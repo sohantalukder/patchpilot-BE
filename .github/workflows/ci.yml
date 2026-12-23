@@ -25,13 +25,26 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
       - name: Install pinned tools
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
+      - name: Install OpenAPI lint tooling from lockfile
+        run: make node-deps
+
       - name: Lint
         run: make lint
+
+      - name: OpenAPI lint
+        run: make api-lint
+
+      - name: Generated code is up to date
+        run: make check-generated
 
       - name: Unit tests (race)
         run: make race

@@ -9,8 +9,9 @@ PG       := 127.0.0.1:55432
 DEV_DB   := postgres://pp_owner:pp_owner-local-dev-only@$(PG)/patchpilot?sslmode=disable
 TEST_DB  := patchpilot_test
 role_url  = postgres://$(1):$(1)-local-dev-only@$(PG)/$(2)?sslmode=disable
+GENERATED := internal/transport
 
-.PHONY: help dev down migrate test race lint security build integration ci
+.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -55,4 +56,16 @@ integration: dev ## Fresh scratch DB, migrations up/down/up, then integration te
 	PP_TEST_WORKER_URL='$(call role_url,pp_worker,$(TEST_DB))' \
 	go test -race -count=1 -tags integration ./tests/integration/...
 
-ci: lint race security build integration ## Everything CI runs
+node-deps: ## Install the pinned OpenAPI lint tooling from its lockfile
+	npm ci --prefix api --no-fund --no-audit
+
+generate: ## Regenerate Go servers from api/*.yaml
+	go generate ./internal/transport/...
+
+check-generated: generate ## Fail if regenerating changes any committed file
+	@test -z "$$(git status --porcelain -- $(GENERATED))" || { git status --porcelain -- $(GENERATED); echo "generated code is stale or uncommitted: run make generate and commit"; exit 1; }
+
+api-lint: ## Lint OpenAPI contracts (Redocly recommended-strict)
+	npm run --silent --prefix api lint
+
+ci: lint race security build api-lint check-generated integration ## Everything CI runs
