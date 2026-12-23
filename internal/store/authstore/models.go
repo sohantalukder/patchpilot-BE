@@ -52,3 +52,32 @@ type Organization struct {
 	Name      string
 	CreatedAt pgtype.Timestamptz
 }
+
+type StaffIdentity struct {
+	ID          uuid.UUID
+	Issuer      string
+	Subject     string
+	Email       string
+	DisplayName string
+	CreatedAt   pgtype.Timestamptz
+	LastLoginAt pgtype.Timestamptz
+}
+
+type StaffLoginFlow struct {
+	StateHash    []byte
+	CodeVerifier string
+	Nonce        string
+	ReturnTo     string
+	ExpiresAt    pgtype.Timestamptz
+}
+
+type StaffSession struct {
+	ID                uuid.UUID
+	IdentityID        uuid.UUID
+	TokenHash         []byte
+	CreatedAt         pgtype.Timestamptz
+	LastSeenAt        pgtype.Timestamptz
+	IdleExpiresAt     pgtype.Timestamptz
+	AbsoluteExpiresAt pgtype.Timestamptz
+	RevokedAt         pgtype.Timestamptz
+}
