@@ -13,11 +13,11 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | V3 Web Frontend Security | dashboards | CSP, cookie flags, frame-ancestors, nosniff | P2 | NOT STARTED |
 | V4 API and Web Service | all APIs | RFC 9457, limits, method/content-type checks | P1 | IN PROGRESS (body limits, problem responses) |
 | V5 File Handling | uploads | allowlist, size limits, archive checks, no execution | P4 | NOT STARTED |
-| V6 Authentication | customer, staff | external IdP, MFA for staff | P2 | IN PROGRESS (customer OIDC, P2.1) |
-| V7 Session Management | dashboards, admin | opaque hashed sessions, rotation, expiry, revoke | P2 | IN PROGRESS (customer sessions, P2.1) |
+| V6 Authentication | customer, staff | external IdP, MFA for staff | P2 | IN PROGRESS (customer OIDC P2.1; staff OIDC with required `acr` P2.2; phishing-resistant factor depends on production IdP) |
+| V7 Session Management | dashboards, admin | opaque hashed sessions, rotation, expiry, revoke | P2 | IN PROGRESS (customer P2.1, staff P2.2: separate cookie, schema, shorter limits) |
 | V8 Authorization | all | deny by default, tenant checks, RLS | P1 (RLS), P2 | IN PROGRESS (RLS baseline) |
 | V9 Self-contained Tokens | ID tokens, signed metadata | signature, alg allowlist, audience, expiry | P2, P4 | NOT STARTED |
-| V10 OAuth and OIDC | login flows | code + PKCE, state, nonce, exact redirects | P2 | IN PROGRESS (code+PKCE, state, nonce, P2.1) |
+| V10 OAuth and OIDC | login flows | code + PKCE, state, nonce, exact redirects | P2 | IN PROGRESS (code+PKCE, state, nonce P2.1; `acr_values` and `acr` check P2.2) |
 | V11 Cryptography | signing, tokens, encryption | standard libraries, KMS, no custom algorithms | P4 | NOT STARTED |
 | V12 Secure Communication | all traffic | TLS 1.2+ (prefer 1.3), verified certs | P1 (local), P12 | NOT STARTED |
 | V13 Configuration | all binaries, CI | fail-closed config, secrets management, hardened containers | P1 | IN PROGRESS (fail-closed config) |
@@ -31,7 +31,7 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | # | Area | Milestone | Test location (planned) | Status |
 |---|---|---|---|---|
 | 1 | Cross-tenant ID substitution on every route and job; RLS as runtime role; tenant context reset on pooled connections | P1 (RLS), P2 onward | `tests/integration`, `tests/security` | IN PROGRESS: RLS as runtime roles, context reset, role privileges VERIFIED (local); per-route tests start in P2 |
-| 2 | Customer vs admin separation; no staff signing, impersonation or self-approval; expired/revoked sessions and tokens; MFA, CSRF, Origin; approval digest races | P2, P5, P9 | `tests/integration/signin_*`, Playwright | IN PROGRESS: customer sessions (expiry, revocation, Origin/CSRF, cookie attributes) VERIFIED (local) in P2.1; staff side P2.2 |
+| 2 | Customer vs admin separation; no staff signing, impersonation or self-approval; expired/revoked sessions and tokens; MFA, CSRF, Origin; approval digest races | P2, P5, P9 | `tests/integration/signin_*`, Playwright | IN PROGRESS: customer sessions (expiry, revocation, Origin/CSRF, cookie attributes) VERIFIED (local) in P2.1; staff sessions, required `acr` and customer/staff session isolation both ways VERIFIED (local) in P2.2; impersonation and approvals later |
 | 3 | Signature and target verification: bad signature, wrong key/role/root/app/platform/runtime/channel/schema, modified bytes, hash/length, lower generation, expired metadata, revocation, rotation, authorized rollback | P4, P5, P6 | `tests/protocol` vectors in Go, Kotlin, Swift | NOT STARTED |
 | 4 | Malformed/oversized metadata, archive attacks, unsigned artifact, expired upload, cross-tenant ticket, overwrite, SSRF, injection, event flood | P4, P7, P9 | `tests/security`, Go fuzz | NOT STARTED |
 | 5 | SDK recovery: offline launch, interrupted download, corrupt file, disk full, kill/crash, concurrent start, bad bundle at startup, health signal, store upgrade, data migration | P6 | physical Android and iOS release builds | NOT STARTED |
@@ -51,13 +51,13 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | Vulnerabilities | `govulncheck ./...` | VERIFIED (local): no vulnerabilities found |
 | Fuzz (bounded) | `go test -fuzz=... -fuzztime=30s` per parser | NOT STARTED (from P4) |
 | Migrations | `make integration`: goose up/down/up on a fresh `patchpilot_test` | VERIFIED (local) |
-| Generated code | `make check-generated` (oapi-codegen REST servers, buf-generated Go RPC code and TS SDK) | VERIFIED (local): regeneration byte-identical |
+| Generated code | `make check-generated` (oapi-codegen REST servers, sqlc stores, buf-generated Go RPC code and TS SDK) | VERIFIED (local): regeneration byte-identical |
 | Proto lint | `make proto-lint` (buf v1.76.0, STANDARD) | VERIFIED (local) |
 | RPC protocol hardening | `internal/platform/rpcx`, `internal/transport/status` tests: Connect only, POST only, protocol header required, 1 MiB cap; delivery has no RPC (archtest) | VERIFIED (local) |
 | TS RPC SDK | `make sdk` (typecheck + build); release workflow checks tag/version and freshness | VERIFIED (local); first publish pending |
 | OpenAPI lint | `make api-lint` (Redocly 2.98.0, recommended-strict) | VERIFIED (local) |
 | Contract conformance | `internal/transport/*/contract_test.go`: served REST routes equal documented operations (RPC routes excluded; their contract is proto); JSON responses validate against the spec, YAML/HTML responses against documented status and content type | VERIFIED (local) |
-| Import boundaries | `internal/archtest` (ADR-0002) | VERIFIED (local); only bites once `internal/transport/*` packages exist (P2) |
+| Import boundaries | `internal/archtest` (ADR-0002, ADR-0003): each binary links only its own store and RPC contract | VERIFIED (local); mutation-checked in P2.2; `make test`/`race` run uncached so `go list` results are never replayed |
 | Frontend | typecheck, lint, test, build per app | moved to `patchpilot-FE` CI (ADR-0009) |
 | Secret scan | `make security`: gitleaks v8.30.1 over full git history | VERIFIED (local): no leaks; positive control detects a planted fake token |
 | Dependency scan (SCA) | `make security`: osv-scanner v2.8.1 on `go.mod` and npm lockfiles, plus govulncheck | VERIFIED (local): no issues |

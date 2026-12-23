@@ -8,7 +8,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
 | P1 Repository and secure local platform | IN PROGRESS: founder chose to start P2 with open P1 items (2026-12-23) | P0 approved | Open: slice 3 verification (token), green GitHub CI, founder gate review |
-| P2 Identity, organizations, RBAC | IN PROGRESS (P2.1 customer sign-in done, awaiting review) | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
+| P2 Identity, organizations, RBAC | IN PROGRESS (P2.1 customer and P2.2 staff sign-in done, awaiting review) | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
 | P5 Deployments and delivery API | NOT STARTED | P4 | |
@@ -275,7 +275,7 @@ Next proposed steps:
 ## P2
 
 Milestone: P2
-Status: IN PROGRESS. P2.1 implemented and verified locally; stopped for review.
+Status: IN PROGRESS. P2.1 and P2.2 implemented and verified locally; stopped for review after P2.2.
 Owner: founder
 
 Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items are unchanged and still required:
@@ -285,7 +285,7 @@ Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items 
 
 Slices:
 - [x] P2.1 customer sign-in: OIDC code+PKCE, server-side sessions, logout, `SessionService.GetMe`, CSRF/Origin defence.
-- [ ] P2.2 staff sign-in: staff realm, `staff` schema, `amr`/`acr` MFA check, private ingress assumptions.
+- [x] P2.2 staff sign-in: staff realm with a second factor, `staff` schema, required `acr`, strict staff cookie, no session crosses surfaces.
 - [ ] P2.3 organizations, memberships, roles, central authorization, cross-tenant tests per route.
 - [ ] P2.4 invitations, scoped API tokens, audit events for sign-in and admin actions, rate limits.
 - [ ] P2.5 frontend sign-in and onboarding screens (patchpilot-FE; needs the npm token).
@@ -351,7 +351,79 @@ Limitations:
 - The frontend has no sign-in screen yet (P2.5).
 - The SDK 0.2.0 is not published.
 
-Next proposed slice: P2.2 staff sign-in. Mirror P2.1 for the staff realm in a separate `staff` schema and admin-api only, with shorter sessions, a required MFA claim (`amr`/`acr`) and a separate cookie name, plus tests that a customer session never works on admin-api and the reverse.
+Next slice after P2.1 was P2.2 (below).
+
+### P2.2: staff sign-in (2026-12-24)
+
+Design and threat mapping: `docs/security/p2-2-staff-signin.md`.
+
+Delivered:
+- Migration `00003_staff_auth.sql`: schema `staff` mirroring `auth` (identities, single-use login flows, sessions), granted only to `pp_admin_api`, with column-level UPDATE grants.
+- Store:
+  - `db/queries/staff.sql` generates `internal/store/staffstore`;
+  - `identity.Store` is now an interface owned by the domain, with a hand-written adapter in each store package (`authstore.NewIdentityStore`, `staffstore.NewIdentityStore`), so one sign-in service serves both surfaces while each binary links only its own store.
+- `internal/domain/identity`:
+  - optional `RequiredACR`: the provider sends `acr_values` and rejects an ID token whose `acr` differs;
+  - `StaffTimeouts` (5 min flow, 15 min idle, 8 h absolute); `DefaultTimeouts` renamed `CustomerTimeouts`.
+- `internal/platform/config`: `OIDC_REQUIRED_ACR` (one ACR value) and `LoadStaffOIDC`, which makes it mandatory; admin-api will not start without it.
+- `internal/transport/websession`: the P2.1 redirect handlers, cookie and RPC guard moved out of `customer` and shared. `CustomerCookie` is `__Host-pp_session` with Lax; `StaffCookie` is `__Host-pp_staff_session` with Strict (ADR-0003).
+- REST: `GET /v1/auth/login` and `/v1/auth/callback` added to `api/admin.v1.yaml`. RPC: `proto/patchpilot/admin/v1/session.proto` (`GetMe`, `Logout`). The TS SDK exports `/admin/v1` (still 0.2.0, unpublished).
+- Local IdP: the staff realm uses a level-of-authentication flow, password (`pwd`, level 1) then OTP (`mfa`, level 2). The client's minimum ACR is `mfa`, OTP codes are single use, and `dev-staff` has a seeded TOTP secret (`local-dev-only`). After editing a realm file, run `docker compose -f infra/docker/compose.yaml up -d --force-recreate keycloak`: `make dev` does not re-import an existing realm.
+- Tooling:
+  - `make generate` runs sqlc, and `check-generated` covers `internal/store`; CI installs sqlc v1.31.1;
+  - `make test` and `make race` run with `-count=1`, because archtest shells out to `go list` and a cached pass could hide a new forbidden import (found during this slice's mutation checks).
+- Archtest: admin-api must not link `authstore` or the customer RPC package; customer-api must not link `staffstore` or the admin RPC package; delivery-api links neither store nor `websession`.
+
+Evidence (local, 2026-12-24):
+- `make lint race security build sbom api-lint proto-lint sdk integration images image-scan image-check`: all exit 0. govulncheck: no vulnerabilities; osv-scanner: no issues; gitleaks: no leaks. `image-check` now starts admin-api with staff sign-in settings under the hardened runtime.
+- Keycloak, observed before writing tests: a password-plus-TOTP sign-in gives an ID token with `acr: "mfa"`, issuer `.../realms/patchpilot-staff` and audience `patchpilot-admin-api`.
+- Unit:
+  - `acr_values` is sent only when required;
+  - a missing, `pwd`, non-string or look-alike `acr` is rejected;
+  - `LoadStaffOIDC` requires an ACR, and a multi-value ACR is refused;
+  - staff and customer cookie attributes, and the staff cookie ignores a customer cookie;
+  - admin contract test covers the new operations, including the 400 IdP-error callback.
+- Integration (real Postgres as `pp_admin_api`/`pp_customer_api`, real Keycloak with TOTP), 41 tests in total:
+  - staff end-to-end through the password and OTP pages:
+    - redirect to the requested path;
+    - cookie `__Host-` Secure HttpOnly Strict with a 256-bit token and Max-Age at most 8 h;
+    - the session row holds only the hash, within the staff limits;
+    - `GetMe` works;
+    - logout revokes the session and clears the cookie;
+  - a server requiring an ACR the realm never issues refuses the real sign-in (400, no cookie);
+  - staff RPCs refuse no Origin, the customer origin and a foreign origin;
+  - customer and staff tokens are each refused by the other surface, under their own cookie name and renamed to the other's, and still work on their own surface;
+  - customer, delivery and worker roles can't read `staff.*`; the admin role can't delete staff sessions or rewrite staff identities;
+  - the TOTP helper matches the RFC 6238 SHA-256 vector.
+  - Two back-to-back `make integration` runs both pass. Each staff sign-in waits for a fresh TOTP step, so a run takes about 90 s.
+- Mutation checks, each reverted and each caught:
+  - `acr` check removed (caught by unit and integration);
+  - `acr_values` not sent;
+  - staff cookie Lax;
+  - staff cookie with the customer name;
+  - `OIDC_REQUIRED_ACR` optional;
+  - customer role granted `staff.*`;
+  - admin-api linking `authstore`;
+  - customer-api linking `staffstore`.
+- Binary:
+  - admin-api without `OIDC_REQUIRED_ACR` exits with a clear error;
+  - `/v1/auth/login` redirects to the staff realm with `acr_values=mfa` and S256;
+  - a forged callback gets 400;
+  - `GetMe` without a session gets 401, and from the customer origin 403;
+  - the customer RPC path does not exist on admin-api (404).
+
+Limitations:
+- Local MFA is TOTP, which is not phishing resistant. ADR-0003 requires WebAuthn or passkeys in production, which depends on the production IdP decision: it must issue a distinct ACR for phishing-resistant sign-ins, and admin-api must require that value.
+- Not done yet:
+  - staff roles and the audited first staff-admin procedure (P2.3);
+  - staff login rate limits and audit events (P2.4);
+  - step-up for privileged staff commands (P9);
+  - the staff dashboard sign-in screen (P2.5);
+  - staff ingress network gating, which is infrastructure (P12).
+- With `SameSite=Strict`, the first page load after the IdP redirect is sent without the staff cookie; the dashboard must read the session through RPC.
+- Same session cleanup limitation as P2.1.
+
+Next proposed slice: P2.3 organizations, memberships and roles. Create and join an organization; a central authorization check per RPC (deny by default); tenant context from the membership, not from the request; cross-tenant tests on every new route; staff roles in the `staff` schema.
 
 ## Risk register
 

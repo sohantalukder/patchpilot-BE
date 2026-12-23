@@ -43,6 +43,8 @@ make help         # all targets
 
 customer-api also needs its sign-in settings (the `OIDC_*` and `PUBLIC_ORIGIN` lines in `.env.example`, matching the local Keycloak realm). Sign-in starts at `/v1/auth/login` (browsers use the customer app's `/api/v1/auth/login`); local user `dev-customer` / `dev-customer-local-dev-only`. Design and threat notes: `docs/security/p2-1-customer-signin.md`.
 
+admin-api needs the staff values listed at the end of `.env.example`, including `OIDC_REQUIRED_ACR=mfa`; it will not start without it. Local staff user: `dev-staff` / `dev-staff-local-dev-only`, plus a TOTP code. The TOTP secret is the raw string `patchpilot-staff-totp-local-dev-only` (HMAC-SHA256, 6 digits, 30 s). Design and threat notes: `docs/security/p2-2-staff-signin.md`. After you change a realm file under `infra/docker/keycloak`, recreate Keycloak, because `make dev` keeps an existing realm: `docker compose -f infra/docker/compose.yaml up -d --force-recreate keycloak`.
+
 With a binary running, its API reference is at `http://127.0.0.1:<port>/docs` (customer 8080, admin 8081, delivery 8082).
 
 To change a REST API: edit `api/<surface>.v1.yaml`, run `make generate api-lint test`, and commit the contract with the regenerated code.
