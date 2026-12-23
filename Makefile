@@ -12,9 +12,11 @@ role_url  = postgres://$(1):$(1)-local-dev-only@$(PG)/$(2)?sslmode=disable
 BUF       := $(GOBIN)/buf
 BINARIES  := customer-api admin-api delivery-api worker migrate
 IDP_URL   := http://127.0.0.1:58080
+IMAGE_TAG ?= dev
+IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/gen sdk/ts/src/gen
 
-.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom ci
+.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -43,6 +45,17 @@ security: ## Vulnerabilities (govulncheck, osv-scanner on Go + npm lockfiles) an
 	$(GOBIN)/govulncheck ./...
 	$(GOBIN)/osv-scanner scan source --lockfile go.mod --lockfile api/package-lock.json --lockfile sdk/ts/package-lock.json
 	$(GOBIN)/gitleaks git --redact --no-banner .
+
+images: ## Build a distroless, non-root image per binary (patchpilot/<binary>:$(IMAGE_TAG))
+	set -e; for spec in $(IMAGE_SPECS); do b=$${spec%%:*}; p=$${spec#*:}; \
+	  docker buildx build --load -q -f infra/docker/Dockerfile --build-arg BINARY=$$b $${p:+--build-arg PORT=$$p} -t patchpilot/$$b:$(IMAGE_TAG) . >/dev/null; \
+	  echo "built patchpilot/$$b:$(IMAGE_TAG)"; done
+
+image-scan: ## Scan each image's packages for known vulnerabilities (osv-scanner)
+	for b in $(BINARIES); do $(GOBIN)/osv-scanner scan image patchpilot/$$b:$(IMAGE_TAG) || exit 1; done
+
+image-check: dev ## Run every image hardened (read-only, no caps, non-root) and probe it
+	infra/docker/image-check.sh $(IMAGE_TAG)
 
 sbom: ## CycloneDX SBOM for every binary into bin/sbom/
 	mkdir -p bin/sbom
@@ -86,4 +99,4 @@ proto-lint: ## Lint RPC contracts (buf STANDARD rules)
 sdk: ## Typecheck and build the TS RPC SDK into sdk/ts/dist
 	npm run --silent --prefix sdk/ts build
 
-ci: lint race security build sbom api-lint proto-lint check-generated sdk integration ## Everything CI runs
+ci: lint race security build sbom api-lint proto-lint check-generated sdk integration images image-scan image-check ## Everything CI runs

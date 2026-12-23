@@ -79,6 +79,15 @@ jobs:
       - name: Integration (Postgres, migrations up/down/up, RLS, Keycloak realms)
         run: make integration
 
+      - name: Container images
+        run: make images
+
+      - name: Image vulnerability scan
+        run: make image-scan
+
+      - name: Images run hardened (read-only, no capabilities, non-root, no shell)
+        run: make migrate image-check
+
       - name: Stop services
         if: always()
         run: make down
