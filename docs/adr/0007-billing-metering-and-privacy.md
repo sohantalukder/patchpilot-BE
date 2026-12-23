@@ -1,0 +1,18 @@
+# ADR-0007: Billing, usage metering and telemetry privacy
+
+Status: Proposed. Payment provider needs founder decision before P8.
+Date: 2026-12-23
+
+## Decision
+
+1. Billing goes through a small provider adapter (checkout, portal, get subscription and invoice, verify webhook, reconcile). Paddle is the first candidate in sandbox only. Paddle's API country list includes Bangladesh as a country it sells to; that says nothing about seller onboarding or payouts for a Bangladesh-based business, which must be confirmed with Paddle before P8. The backend never handles card numbers or CVV.
+2. Webhooks: verify the signature over the raw body with the provider's SDK, enforce a timestamp tolerance, store the provider event ID with a unique constraint, process asynchronously and idempotently, reconcile out-of-order events against the provider API. Browser checkout success is never trusted.
+3. Entitlements come from verified provider state plus versioned immutable plans. Plan edits create a new version; existing subscriptions keep their terms.
+4. Metered unit: one healthy activation per unique `(org, app, installation, update)` for the lifetime of that update, enforced by a unique key in `usage_ledger`. Retries, checks and failed activations are never billed. Counts are installations, not people (reinstall changes the ID).
+5. A lapsed subscription stops new non-critical publishing after a grace period. It never disables valid content already on devices, verification, offline fallback or emergency rollback.
+6. Telemetry privacy: installation ID is random and app-scoped, generated on device. No IMEI, advertising ID, cross-customer device fingerprint, account identifiers, credentials, OTPs or user payloads. Stack traces are scrubbed on device and on server. Events are untrusted input, bounded (initial hypothesis: 100 events and 64 KiB per batch), deduplicated by event UUID, with server receive time as the stored time. Retention follows the plan's tier (7 to 365 days) with a deletion job.
+7. No compliance claim (GDPR, SOC 2, ISO 27001) follows from these controls.
+
+## Open decision (founder)
+
+Payment provider and merchant-of-record arrangement given the founder's business location. Alternatives if Paddle onboarding fails: Lemon Squeezy (now part of Stripe), FastSpring, or Stripe through an eligible entity. No account is created without approval.
