@@ -33,8 +33,16 @@ for spec in customer-api:pp_customer_api:8080:18080 admin-api:pp_admin_api:8081:
   [ "$(shell_count "$image")" = "0" ] || fail "$image contains a shell"
 
   name="pp-image-check-$bin"
+  extra=()
+  if [ "$bin" = customer-api ]; then
+    # Sign-in settings are required at startup; discovery is lazy, so the IdP
+    # need not be reachable from the container for health checks.
+    extra=(-e OIDC_ISSUER_URL=http://127.0.0.1:58080/realms/patchpilot-customer -e OIDC_CLIENT_ID=patchpilot-customer-api
+      -e OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only -e OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback
+      -e PUBLIC_ORIGIN=http://127.0.0.1:3000)
+  fi
   docker run -d --name "$name" "${hardened[@]}" --network "$network" -p "127.0.0.1:$host_port:$port" \
-    -e APP_ENV=development -e DATABASE_URL="$(local_db "$role")" "$image" >/dev/null
+    -e APP_ENV=development -e DATABASE_URL="$(local_db "$role")" ${extra[@]+"${extra[@]}"} "$image" >/dev/null
   started+=("$name")
 
   ok=""

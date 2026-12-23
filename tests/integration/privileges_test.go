@@ -43,3 +43,25 @@ func TestRuntimeRolesCannotReadMigrationState(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyTheCustomerRoleReachesTheAuthSchema(t *testing.T) {
+	ctx := context.Background()
+	for _, env := range []string{adminURL, deliveryURL, workerURL} {
+		for _, table := range []string{"auth.identities", "auth.sessions", "auth.login_flows"} {
+			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
+				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
+			}
+		}
+	}
+	cust := pool(t, customerURL)
+	for _, stmt := range []string{
+		"DELETE FROM auth.sessions",
+		"UPDATE auth.sessions SET token_hash = token_hash",
+		"UPDATE auth.identities SET subject = subject",
+		"DELETE FROM auth.identities",
+	} {
+		if _, err := cust.Exec(ctx, stmt); sqlState(err) != insufficientPrivilege {
+			t.Errorf("customer role %q: err = %v, want permission denied", stmt, err)
+		}
+	}
+}
