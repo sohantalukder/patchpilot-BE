@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
 	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
@@ -73,7 +74,7 @@ func (h staffRPC) GrantStaffRole(ctx context.Context, r *connect.Request[adminv1
 	if err != nil {
 		return nil, err
 	}
-	if err := h.roles.Grant(ctx, me, target, staffRoleFromProto(r.Msg.GetRole())); err != nil {
+	if err := h.roles.Grant(ctx, me.ID, me.AuthTime, target, staffRoleFromProto(r.Msg.GetRole())); err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
 	return connect.NewResponse(&adminv1.GrantStaffRoleResponse{}), nil
@@ -84,7 +85,7 @@ func (h staffRPC) RevokeStaffRole(ctx context.Context, r *connect.Request[adminv
 	if err != nil {
 		return nil, err
 	}
-	if err := h.roles.Revoke(ctx, me, target, staffRoleFromProto(r.Msg.GetRole())); err != nil {
+	if err := h.roles.Revoke(ctx, me.ID, me.AuthTime, target, staffRoleFromProto(r.Msg.GetRole())); err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
 	return connect.NewResponse(&adminv1.RevokeStaffRoleResponse{}), nil
@@ -98,16 +99,16 @@ func callerID(ctx context.Context) (uuid.UUID, error) {
 	return c.Identity.ID, nil
 }
 
-func callerAndTarget(ctx context.Context, rawTarget string) (uuid.UUID, uuid.UUID, error) {
-	me, err := callerID(ctx)
+func callerAndTarget(ctx context.Context, rawTarget string) (identity.Identity, uuid.UUID, error) {
+	c, err := websession.CallerFrom(ctx)
 	if err != nil {
-		return uuid.Nil, uuid.Nil, err
+		return identity.Identity{}, uuid.Nil, err
 	}
 	target, err := uuid.Parse(rawTarget)
 	if err != nil || len(rawTarget) != 36 {
-		return uuid.Nil, uuid.Nil, connect.NewError(connect.CodeNotFound, staffroles.ErrNotFound)
+		return identity.Identity{}, uuid.Nil, connect.NewError(connect.CodeNotFound, staffroles.ErrNotFound)
 	}
-	return me, target, nil
+	return c.Identity, target, nil
 }
 
 func (h staffRPC) rpcError(ctx context.Context, err error) error {
@@ -119,7 +120,7 @@ func (h staffRPC) rpcError(ctx context.Context, err error) error {
 		code = connect.CodeNotFound
 	case errors.Is(err, staffroles.ErrInvalidArgument):
 		code = connect.CodeInvalidArgument
-	case errors.Is(err, staffroles.ErrSelfChange):
+	case errors.Is(err, staffroles.ErrSelfChange), errors.Is(err, staffroles.ErrReauthRequired):
 		code = connect.CodeFailedPrecondition
 	}
 	if code == connect.CodeInternal {

@@ -9,6 +9,7 @@ set -euo pipefail
 tag="${1:?usage: image-check.sh <tag>}"
 network=patchpilot_default
 local_db() { echo "postgres://$1:$1-local-dev-only@postgres:5432/patchpilot?sslmode=disable"; }
+valkey="redis://:valkey-local-dev-only@valkey:6379/0"
 hardened=(--read-only --cap-drop ALL --security-opt no-new-privileges)
 started=()
 cleanup() { [ ${#started[@]} -eq 0 ] || docker rm -f "${started[@]}" >/dev/null 2>&1 || true; }
@@ -39,10 +40,10 @@ for spec in customer-api:pp_customer_api:8080:18080 admin-api:pp_admin_api:8081:
   case "$bin" in
     customer-api) extra=(-e OIDC_ISSUER_URL=http://127.0.0.1:58080/realms/patchpilot-customer -e OIDC_CLIENT_ID=patchpilot-customer-api
       -e OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only -e OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback
-      -e PUBLIC_ORIGIN=http://127.0.0.1:3000) ;;
+      -e PUBLIC_ORIGIN=http://127.0.0.1:3000 -e "VALKEY_URL=$valkey") ;;
     admin-api) extra=(-e OIDC_ISSUER_URL=http://127.0.0.1:58080/realms/patchpilot-staff -e OIDC_CLIENT_ID=patchpilot-admin-api
       -e OIDC_CLIENT_SECRET=patchpilot-admin-api-local-dev-only -e OIDC_REDIRECT_URL=http://127.0.0.1:3001/api/v1/auth/callback
-      -e PUBLIC_ORIGIN=http://127.0.0.1:3001 -e OIDC_REQUIRED_ACR=mfa) ;;
+      -e PUBLIC_ORIGIN=http://127.0.0.1:3001 -e OIDC_REQUIRED_ACR=mfa -e "VALKEY_URL=$valkey") ;;
   esac
   docker run -d --name "$name" "${hardened[@]}" --network "$network" -p "127.0.0.1:$host_port:$port" \
     -e APP_ENV=development -e DATABASE_URL="$(local_db "$role")" ${extra[@]+"${extra[@]}"} "$image" >/dev/null

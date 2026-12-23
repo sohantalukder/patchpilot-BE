@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -9,7 +10,15 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/contracttest"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 )
+
+// allowAll lets every request through; rate limiting has its own tests.
+type allowAll struct{}
+
+func (allowAll) Allow(context.Context, ratelimit.Rule, string) (ratelimit.Decision, error) {
+	return ratelimit.Decision{Allowed: true}, nil
+}
 
 func TestContract(t *testing.T) {
 	spec, err := GetSwagger()
@@ -17,7 +26,7 @@ func TestContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	mount := func(r chi.Router, h httpx.Health) {
-		Mount(r, Deps{Health: h, PublicOrigin: "http://127.0.0.1:3001"})
+		Mount(r, Deps{Health: h, PublicOrigin: "http://127.0.0.1:3001", Limits: allowAll{}})
 	}
 	// The sign-in happy path needs Postgres and an IdP; it is covered by
 	// tests/integration. Here the IdP-error callback checks the 400 problem shape.

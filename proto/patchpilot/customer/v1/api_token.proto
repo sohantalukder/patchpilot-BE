@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package patchpilot.customer.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ApiTokenService manages an organization's API tokens for the CLI and CI
+// (owner, admin). A token acts for one organization, only within its scopes,
+// until it expires or is revoked. The secret is shown once; only its hash is
+// stored. Same access rules as OrganizationService.
+service ApiTokenService {
+  // CreateApiToken issues a token and returns its secret once.
+  rpc CreateApiToken(CreateApiTokenRequest) returns (CreateApiTokenResponse);
+  // ListApiTokens lists tokens, newest first, including revoked ones.
+  rpc ListApiTokens(ListApiTokensRequest) returns (ListApiTokensResponse);
+  // RevokeApiToken stops a token from working immediately.
+  rpc RevokeApiToken(RevokeApiTokenRequest) returns (RevokeApiTokenResponse);
+}
+
+// ApiToken describes a token without its secret.
+message ApiToken {
+  // id is the token ID.
+  string id = 1;
+  // name is a label such as "GitHub Actions".
+  string name = 2;
+  // prefix is the token's first characters, to recognise it.
+  string prefix = 3;
+  // scopes granted; currently only "org:read".
+  repeated string scopes = 4;
+  // created_by is the identity that created it.
+  string created_by = 5;
+  // create_time is when it was created.
+  google.protobuf.Timestamp create_time = 6;
+  // expire_time is when it stops working.
+  google.protobuf.Timestamp expire_time = 7;
+  // last_use_time is unset if never used (updated at most once a minute).
+  google.protobuf.Timestamp last_use_time = 8;
+  // revoke_time is set once revoked.
+  google.protobuf.Timestamp revoke_time = 9;
+}
+
+// CreateApiTokenRequest describes the new token.
+message CreateApiTokenRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // name is 1 to 100 characters.
+  string name = 2;
+  // scopes to grant; at least one known scope.
+  repeated string scopes = 3;
+  // lifetime_days is 1 to 365.
+  int32 lifetime_days = 4;
+}
+
+// CreateApiTokenResponse returns the token and its secret.
+message CreateApiTokenResponse {
+  // api_token describes the token.
+  ApiToken api_token = 1;
+  // secret is shown once. Send it as "Authorization: Bearer <secret>".
+  string secret = 2;
+}
+
+// ListApiTokensRequest names an organization.
+message ListApiTokensRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// ListApiTokensResponse lists tokens.
+message ListApiTokensResponse {
+  // api_tokens, newest first.
+  repeated ApiToken api_tokens = 1;
+}
+
+// RevokeApiTokenRequest names a token.
+message RevokeApiTokenRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // api_token_id is the token ID.
+  string api_token_id = 2;
+}
+
+// RevokeApiTokenResponse has no fields.
+message RevokeApiTokenResponse {}

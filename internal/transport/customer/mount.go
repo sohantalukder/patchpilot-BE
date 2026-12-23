@@ -1,6 +1,11 @@
 package customer
 
 import (
+	"context"
+	"net/http"
+	"net/netip"
+	"time"
+
 	"connectrpc.com/connect"
 	"github.com/go-chi/chi/v5"
 
@@ -9,9 +14,18 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/rpcx"
 	"github.com/sohantalukder/patchpilot/internal/transport/status"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
+)
+
+// Rate limits for this surface (plan P2.4). Sign-in and API-token requests
+// are keyed by client address before authentication; RPCs by identity after it.
+var (
+	SignInLimit   = ratelimit.Rule{Name: "customer_sign_in", Limit: 20, Window: time.Minute}
+	APITokenLimit = ratelimit.Rule{Name: "customer_api", Limit: 120, Window: time.Minute}
+	RPCLimit      = ratelimit.Rule{Name: "customer_rpc", Limit: 300, Window: time.Minute}
 )
 
 // Deps is what the customer surface needs.
@@ -21,24 +35,42 @@ type Deps struct {
 	Orgs   *tenancy.Service
 	// PublicOrigin is the customer app origin; every session RPC must carry it as Origin.
 	PublicOrigin string
+	// Limits counts requests; when it cannot answer, requests are refused.
+	Limits ratelimit.Checker
+	// TrustedProxies may set X-Forwarded-For for the client address.
+	TrustedProxies []netip.Prefix
 }
 
 // Mount registers this surface on r: REST operations from api/customer.v1.yaml
 // and the dashboard's Connect RPC services (ADR-0010).
 // The binary and the contract test both call it, so they serve the same routes.
 func Mount(r chi.Router, d Deps) {
-	web := websession.Surface{Auth: d.Auth, Cookie: websession.CustomerCookie, Origin: d.PublicOrigin, Log: d.Health.Log}
+	log := d.Health.Log
+	clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
+	r.Use(
+		ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, log),
+		ratelimit.HTTP(d.Limits, APITokenLimit, []string{"/v1/organizations/"}, clientIP, log),
+	)
+
+	web := websession.Surface{Auth: d.Auth, Cookie: websession.CustomerCookie, Origin: d.PublicOrigin, Log: log}
 	rest := server{
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Customer API", Spec: api.Customer}},
 		web:      web,
+		orgs:     d.Orgs,
 	}
 	HandlerWithOptions(rest, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 
 	status.Mount(r, d.Health)
 
-	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor()))
+	byIdentity := func(ctx context.Context) string {
+		c, _ := websession.CallerFrom(ctx)
+		return c.Identity.ID.String()
+	}
+	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), ratelimit.Interceptor(d.Limits, RPCLimit, byIdentity, log)))
 	path, handler := customerv1connect.NewSessionServiceHandler(sessionRPC{web: web}, opts...)
 	rpcx.Mount(r, path, handler)
-	path, handler = customerv1connect.NewOrganizationServiceHandler(organizationRPC{orgs: d.Orgs, log: d.Health.Log}, opts...)
+	path, handler = customerv1connect.NewOrganizationServiceHandler(organizationRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewApiTokenServiceHandler(apiTokenRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

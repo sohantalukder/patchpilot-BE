@@ -9,6 +9,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
 	"github.com/sohantalukder/patchpilot/internal/transport/customer"
@@ -25,6 +26,17 @@ func mount(r chi.Router, rt service.Runtime) error {
 		return fmt.Errorf("invalid sign-in configuration: %w", err)
 	}
 	auth := identity.NewService(authstore.NewIdentityStore(rt.Pool), identity.NewOIDCProvider(oidcCfg), identity.CustomerTimeouts)
-	customer.Mount(r, customer.Deps{Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool), PublicOrigin: oidcCfg.PublicOrigin})
+	valkey, err := config.LoadValkey(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return fmt.Errorf("invalid rate-limit configuration: %w", err)
+	}
+	limits, err := ratelimit.Open(valkey.URL)
+	if err != nil {
+		return err
+	}
+	customer.Mount(r, customer.Deps{
+		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool), PublicOrigin: oidcCfg.PublicOrigin,
+		Limits: limits, TrustedProxies: valkey.TrustedProxies,
+	})
 	return nil
 }

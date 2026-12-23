@@ -1,6 +1,11 @@
 package admin
 
 import (
+	"context"
+	"net/http"
+	"net/netip"
+	"time"
+
 	"connectrpc.com/connect"
 	"github.com/go-chi/chi/v5"
 
@@ -9,9 +14,17 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/rpcx"
 	"github.com/sohantalukder/patchpilot/internal/transport/status"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
+)
+
+// Rate limits for this surface (plan P2.4): sign-in keyed by client address,
+// RPCs by staff identity.
+var (
+	SignInLimit = ratelimit.Rule{Name: "staff_sign_in", Limit: 10, Window: time.Minute}
+	RPCLimit    = ratelimit.Rule{Name: "staff_rpc", Limit: 120, Window: time.Minute}
 )
 
 // Deps is what the staff surface needs.
@@ -23,11 +36,18 @@ type Deps struct {
 	Roles *staffroles.Service
 	// PublicOrigin is the staff app origin; every session RPC must carry it as Origin.
 	PublicOrigin string
+	// Limits counts requests; when it cannot answer, requests are refused.
+	Limits ratelimit.Checker
+	// TrustedProxies may set X-Forwarded-For for the client address.
+	TrustedProxies []netip.Prefix
 }
 
 // Mount registers this surface on r: REST operations from api/admin.v1.yaml and the dashboard's Connect RPC services (ADR-0010).
 // The binary and the contract test both call it, so they serve the same routes.
 func Mount(r chi.Router, d Deps) {
+	clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
+	r.Use(ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, d.Health.Log))
+
 	web := websession.Surface{Auth: d.Auth, Cookie: websession.StaffCookie, Origin: d.PublicOrigin, Log: d.Health.Log}
 	rest := server{
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Staff Admin API", Spec: api.Admin}},
@@ -37,7 +57,11 @@ func Mount(r chi.Router, d Deps) {
 
 	status.Mount(r, d.Health)
 
-	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor()))
+	byIdentity := func(ctx context.Context) string {
+		c, _ := websession.CallerFrom(ctx)
+		return c.Identity.ID.String()
+	}
+	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), ratelimit.Interceptor(d.Limits, RPCLimit, byIdentity, d.Health.Log)))
 	path, handler := adminv1connect.NewSessionServiceHandler(sessionRPC{web: web, roles: d.Roles}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = adminv1connect.NewStaffServiceHandler(staffRPC{roles: d.Roles, log: d.Health.Log}, opts...)

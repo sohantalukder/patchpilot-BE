@@ -13,10 +13,12 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for LivenessStatus.
@@ -57,6 +59,13 @@ type Liveness struct {
 // LivenessStatus defines model for Liveness.Status.
 type LivenessStatus string
 
+// Organization defines model for Organization.
+type Organization struct {
+	CreateTime time.Time          `json:"createTime"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+}
+
 // Problem RFC 9457 problem details. Never contains internal error text.
 type Problem struct {
 	Code      string  `json:"code"`
@@ -75,14 +84,32 @@ type Readiness struct {
 // ReadinessStatus defines model for Readiness.Status.
 type ReadinessStatus string
 
+// Forbidden RFC 9457 problem details. Never contains internal error text.
+type Forbidden = Problem
+
 // InvalidLogin RFC 9457 problem details. Never contains internal error text.
 type InvalidLogin = Problem
+
+// InvalidRequest RFC 9457 problem details. Never contains internal error text.
+type InvalidRequest = Problem
+
+// NotFound RFC 9457 problem details. Never contains internal error text.
+type NotFound = Problem
 
 // NotReady RFC 9457 problem details. Never contains internal error text.
 type NotReady = Problem
 
 // SignInUnavailable RFC 9457 problem details. Never contains internal error text.
 type SignInUnavailable = Problem
+
+// TooManyRequests RFC 9457 problem details. Never contains internal error text.
+type TooManyRequests = Problem
+
+// Unauthenticated RFC 9457 problem details. Never contains internal error text.
+type Unauthenticated = Problem
+
+// Unavailable RFC 9457 problem details. Never contains internal error text.
+type Unavailable = Problem
 
 // CompleteLoginParams defines parameters for CompleteLogin.
 type CompleteLoginParams struct {
@@ -119,6 +146,9 @@ type ServerInterface interface {
 	// StartLogin Start customer sign-in
 	// (GET /v1/auth/login)
 	StartLogin(w http.ResponseWriter, r *http.Request, params StartLoginParams)
+	// GetOrganization Get the token's organization
+	// (GET /v1/organizations/{orgId})
+	GetOrganization(w http.ResponseWriter, r *http.Request, orgId openapi_types.UUID)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -157,6 +187,12 @@ func (_ Unimplemented) CompleteLogin(w http.ResponseWriter, r *http.Request, par
 // StartLogin Start customer sign-in
 // (GET /v1/auth/login)
 func (_ Unimplemented) StartLogin(w http.ResponseWriter, r *http.Request, params StartLoginParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOrganization Get the token's organization
+// (GET /v1/organizations/{orgId})
+func (_ Unimplemented) GetOrganization(w http.ResponseWriter, r *http.Request, orgId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -317,6 +353,32 @@ func (siw *ServerInterfaceWrapper) StartLogin(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetOrganization operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganization(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "orgId" -------------
+	var orgId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orgId", chi.URLParam(r, "orgId"), &orgId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "orgId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganization(w, r, orgId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -449,6 +511,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/auth/callback", wrapper.CompleteLogin)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/organizations/{orgId}", wrapper.GetOrganization)
+	})
 
 	return r
 }
@@ -458,34 +523,45 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"vFjbchtHDv0VVG+qnNQOh6ObY3ErD1raWbNWFbMk+cnmOtAMyOm4p3vSDVKiVfz3LfTwfpOdSvIizaUb",
-	"DRycA2D4pHJX1c6S5aA6T8pTqJ0NFG96doJGF9dupK3c584yWZZLrGujc2TtbLv27t5Q9c/fgovLQl5S",
-	"hXL1naeh6qh/tFeHtJu3od1vdqnZbJaogkLudS3mVEe9t5+te7AJjAMV4DzQY609FRAYmRJ5wiWBLsiy",
-	"5inU3k10QR48/UY5UxFfBz2yLW1TuGX0DDhCbVM1S9Qvjm8Ii+nfGdIVFFSTLcjmU9ABxtYT5iXeG0rh",
-	"hthPwSCTjw7e6pHt2fcWJ6iNLPk7Pb3bi+xxl2fJ/NxIm2s9IUshXmNRaDGMpu9dTZ61UGuIJlCi6rVH",
-	"T0qSO45XZMeV6nxQ7rMaJIqnNamOCuy1HcWzPP0+Fj7Imvmu1Tp3LxwQGBdBPufGZvw3P3fh8vziR5gj",
-	"CwUxahNS+IUm5EHygNoG0JbJWzRA3gsj6ZFTtR1U7oqYvRpZVquO+t8HbH0ZyJ+sdflp8JQlL89m36md",
-	"OBPVHCy7K3y8JjviUnUusmzPUkGEAveK7bOy1iW2hoOns9P9Z6xAr/BRV4L7xeVloiptm7vztfMk4hF5",
-	"2ceaDW25drrXtebBswu30hrfLo5Zupk0eO5Ltiha/yms87E2/HHiyUJth05sblKr6+xEhOVsAPQE2kLh",
-	"8tAONeVtT4FbWOvW5CStihTeCKuClEBYUPKj3eHkO2umsdpJTNiYNjpIDSzJUzwmkJ9QkX60KlFG52RD",
-	"TEgj8qEmrzrqunl+Q8OWQOY1MfqpSpTFSoJbfyi0GVeVXHbUHVm03Aq5q6mACi2OqCLLcNXvwXBeqfNx",
-	"YFeRhwJDee/QFwl0r3uAtoBuL10muqP6yHnZ18YxdBebrvo9lagJ+dDAeJJmadYqPA5j5l1NFmutOuos",
-	"PUkzkSByGVPaFnjlYkSxcC5BEqGo/xBf1fq1LEk2G99plm2VXFF3u+TKbNbYbYrsVNOeZfKYs55QRMTT",
-	"kDzZnOZVk/Kx1zxVnQ+DdVRvH3A0Ig/vFxjqMIeBcRSEfjGygdhol4SGyy/H4nw7X/JsnOut5dtayrLq",
-	"H+gptXc5hSCdxI+t1XZ0HIKFvViHaS3yJtx57PPkp1OszDEA3tVkm2SPhZ3fBsTC+DfkXSIWa5L7BOgR",
-	"czZTwAAV6tg/qBD5izjuMf9MtgBPtQuanZ8eB+ZuToYXAWJU/R4Uq7D28CMWtKP0uGlW/IXsWJXnPWC9",
-	"XoxGmprCuBo0ROAX2dkh80t/28uh7hh0Sy+Ok2py0sYxl+0cjZHsrEH3NbOSp0J7yjnEEpzCFcQxGqR3",
-	"xZIXx1jIPck/hEBBKlvzihg0B8id+6xJKuNmsrquqg0xNTO5lDqPFTF5ieJJafHq9zGtl245ViVreVrr",
-	"xOfZ5cs9jW6/oej2IUsnp6/2GtoE7JYY7qcHpveHkuxiaochatMM/w8YIEebkzFUCCL7fIsz2CHfTi/2",
-	"BDnYYvtZdrqbYJnEo1L/tcwqsIv+S5OB+dxFBSCDkZyIgyVhETPypK5dI5dd0/LGNFac3eySWNfpRiw7",
-	"uAqQrW7kyH5WLjjV8Ah+/fTprQvcqutP8ze/wve3ohJK4C1zLXNEArdY0a1m+ukaHxPoI5c/tX847oo4",
-	"c55lzwt042Pya1W9+yV0TN4/a6tDucJxzqU1meN4R+Rm8XW7V+E3Sy3HUu3dQyC/oMAOhVP4d7MiNCUM",
-	"NAOX3o1H5U6GXwRoY61l7+N0V+jxo/WAyjdd7B+gkHgp7RFwyCswUriyUy61HQGXyNKOrWNAMCs+3lPu",
-	"KgrwUbU/qkOK88Rjb+/cQdFl56/+oOputqS2g/OLAJI75/WXiBiQLWqnLX+1+q42tr+/uYYHzeXiBwbr",
-	"bN6UaoT+f7tv4Pb04iXkJRpDdkTPK+IvIHfzK8ZXcDva8JP9ZGmqTkETMq6ejwxjb1RHlcx1p90+Of1R",
-	"xuv0pPMqe5Wp2WB5wI6pxYCGcXjZ6KwhhbuSpuBpQmjAutXX8uLTZcWkee+dJfsKWTPouAe7HKeavFjQ",
-	"a6P1cqyO47LmNetxENq1PRfqst+smvb373qvu1v8iq07MkTo8EMKbybk5zLakJfoqeusFfbe9LtrfsT0",
-	"zAaz/w8A",
+	"zFlrb9tG1v4rg3kLJMFLUbJjt7GKfnDdpjXWmxi2g3xIvOkx50icmpxhZw5lK4b+++LMUBKpiy/Fxrtf",
+	"DIqcy7k85zkX38nMlpU1aMjL4Z106CtrPIYfb6270kqh4R+ZNYSG+BGqqtAZkLamXzl7VWD5/396G5b5",
+	"LMcS+Ok7hyM5lP/XX97Qj199/zTukrPZLJEKfeZ0xcfJobzIUZC9RiMKyK69oByFz2yFgnLtha3QhZuF",
+	"QVQ+lbNEHpsJFFqd2LF+VlE/mGtjb0wiao9KWCfwttIOlfAEhAm/Yem1QkOapqJydqIVOuHwT8wIVVRO",
+	"j01Pm1ScEzgSMAZt2mqd4V81enpOxQ5FBZSz/H/V6KaiAgclEjqhvSihGFlXogpCvrP01tZGPad47yyJ",
+	"EV8aTGwsiYn2+qpg4ESUBADN5TtDUNPnNZ/CCo1Ck03ZYrVxCFkOVwWm4gzJTUUBhC4IeK7H5th8MDAB",
+	"XfCS5w62dXg2uHVAKApd6sbx9VLGH+eo5fcORyEAHFCOvBWMgKKwN6jW1b2w9p9gpg2o/XMqe7bQR+Bt",
+	"hqiW8sGIMCpt6vKKTTASHjNrlBfaxEW9w1FQIpE5gkIXZG994Z/dC8+bE2pDuginx9sdeiTPJy11ommF",
+	"cii1IRyjY/FnifxgoKac3ZMBoXpuZByeHjdUzGGvvddmnCzjPxH1nADnxGeZ2yb2GtWKnT5+/Ng7bOmy",
+	"bqzD4gamXnyWPyM4dJ/lRvt4ctqMl+b5bwRNJ7xf+jrLBfi1iHm1FjJhRcS9uIEnxc1sbopgzBM9QYM+",
+	"PINSmuWC4tRxbiSNXg5HUHhMZNV6dSc9AdXhCU1dyuEnaa/lZbJm2kSylOxPXtPsWq6zV5y8OJbfuzEY",
+	"/RWiXZ4kS+YQCC90GTzHeAKSQ6mAsEf8dk2sRGrVWVvXWm1aZiAeWsLtCZox5XK4Mxg8pGY4K2xN2sJt",
+	"UnsOjYc0XmGft0fiYG//B9HgUSgk0IVPxTucoBOMXtCG+YbQGSgEOsdMjLeUyjX7WRWUrIB4tRzKf32C",
+	"3tdL/jPoHXy5vBsk37+efbfJQPHiFRPtbzBRtBB6Olardw16B9AbXd693t18xxJrJdzqkuG2f3CQyFKb",
+	"+Guvdd+C9BJJmopV7+1uFC2+eHDhipvD1/k1CzGTaM9NzubiQf9Hgs2FMuTvxxtbFbPaaZqeMxfEe6DS",
+	"F0zR64Tajs4Wlb+sKqAvaZq+SkQEuuIUx+SkwOdXFpxKhM/tjRHWZJgITzZwuymmTHQgcvB5Ks65KFcN",
+	"92szFmBUYP8sFDpz9mYVrgKlL3GSE1WRWbUZ2XXRj6yZoOEfXoBDlk/ZzPd9hVnfoaceVLo32UlLlYpf",
+	"OUw81+BiHmOfzVqQvWfpWclFA+FFoT1rn6PDcI1HN0GVfjYykYXO0PiAsFggjTQ6OZQn8f0ZjnqMAaeR",
+	"wE3n3DGU7Zfssbos+XEoL9CAoV5oZZQowcAYSzQUXDNqSq6s9mRLdG1XHJ0cB9MeHacL5A7lKVCWn+rC",
+	"kjiabzo8PZaJnKDz0Yw76SAd9JSDUYCyrdBApeVQvk530gFzClAeUNRn8/LDGEP+XBiJI1/+hnRY6V94",
+	"SdLtEHcHg5XMy3TVz6ksuql2LX2v0uOxIXSQkZ7EusPhCB2aDNMO8uXw02Xbquc3MB6jEx/mNtS+MQPB",
+	"2HM8Bc0u+Yx+jlBQ/vU+PX9vljyoZ7vCeFplscjeW6quytkMvQ+VdW2MNuP7TTA/LyQWbGke1W10b5yf",
+	"TqEs7jPA+wpNdHbN6HyaIeaHP8HvrDGfxr5nLoGMIs2UoENCXNLTFWTXGDimsl6TddP7DXPRgOGFF0Gr",
+	"02OhlmptwEdg6HvhcRZXfEN0LPPNBmP9Mq87NUZiXPaVHOD7g9fbjl/I2180xPeZbiHF/aCa7PS5Qeln",
+	"UBTsnZbpHtNnOlTaYUY+UHAqDkUYeAhOxoHywhylyVIChEfvOZmFT0hCkxeZtdc6ZJuus45sWRVIGIdC",
+	"iVyMMFiLO6lZqjDcWFI3X9vpOVqlxd7g4PsNmXvzQUHsbSft7L7ZeNBq60jiarplfHSTo1k04CPQRey8",
+	"uKfIwGRYFLH/2iRbKCq3yba7v0HJyxW0vx7sbmh19ThG6o8Lr8ZhDMZRUlNIohJAomCfrDSIJzZb9BHd",
+	"o/lLEU+xppsloaru7xITNmTvKGBkMyrnmIo4En98+fK79dSrqi/Nlz/Ey3OOEkzE70QV1xGJOIcSzzXh",
+	"Tydwm4hToPyn/quHG9a9weDhAO1MM3nT7sHDm1bHKo9lg/Xp03208FYb7fOl/RsMtugB6jVyKOZj2Y3M",
+	"cLbggEDxzt54dHPorEE/FT/HFT5Sn9AkKHe2HudryHjhRR8qzXtvp+sEEaatW9ihK+LpFuixlJxWm+nR",
+	"Yo57aKaUc0FMORCncWNJgCiWOL7CzJbIw45+nHNsilSHVDtzYbcG62Dvzd+M1rOVEF2z8wsv2HfWzfsH",
+	"NKqy2tCjo/aws/3D2Ym40ZTPJ+PGmixSPIjTfxz9Ks53978XWQ5FgWaMj4ik/52giGP7R8eEbbVlvn9n",
+	"3fhYzbaGxztE5QW0G7hFnds+KVo39DduPORCJv7TJKBR2DBg6qwH4284jPYGe8uyq9DXKKzBiFxlMWIX",
+	"b7Wn9QjiarF15JYky4BfgjqoK9sdL7ka295+YL4zu/yGxVdHnS3FatuKqXwiqTdQjNt2Ht62OgAO+x6B",
+	"4OV/7sKOvUeVhfH/ON86uO4Jq/Y049PlrBNlvyEFeIcYeNEFfyvW2q9DWR9ucJPNzB5LC4UTLGzV9AW1",
+	"K5oJxbDf39n9gXvodGf4ZvBmIGeXi5vWjpp3YXEK0imffSoucpzycAShEMYuZ3zz+cQyQpoCe70kbCby",
+	"rPuNWfRM4T4wQrf650XvHLhCU+v00O2sn92ZFSkgWEwkltOHRHSwGBkHRDPQaA2YutQfx/liMXVKRfBw",
+	"7F+2DaCiVhkFMZiQOtzFk6i0wyktn68r15QMi4p52Xa8fH/8y9FKpgvNR9CNE9OrVPw6Qdck9E6i58x+",
+	"ZI3hPHp2etQSiA+Us8vZvwcA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

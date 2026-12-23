@@ -89,6 +89,12 @@ paths:
           schema:
             type: string
             maxLength: 2048
+        - name: reauth
+          in: query
+          required: false
+          description: Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Staff role changes need an authentication less than 10 minutes old.
+          schema:
+            type: boolean
       responses:
         "302":
           description: Redirect to the identity provider's authorization endpoint.
@@ -97,6 +103,8 @@ paths:
               description: Authorization URL with state, nonce, a PKCE S256 challenge and acr_values.
               schema:
                 type: string
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/SignInUnavailable"
   /v1/auth/callback:
@@ -140,6 +148,8 @@ paths:
                 type: string
         "400":
           $ref: "#/components/responses/InvalidLogin"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/SignInUnavailable"
 components:
@@ -199,7 +209,18 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     SignInUnavailable:
-      description: The identity provider is unreachable. Retry later.
+      description: The identity provider or the rate limiter is unavailable; sign-in is refused rather than allowed. Retry later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooManyRequests:
+      description: Rate limit exceeded. Retry after the number of seconds in Retry-After.
+      headers:
+        Retry-After:
+          description: Seconds until the limit resets.
+          schema:
+            type: integer
       content:
         application/problem+json:
           schema:

@@ -1,7 +1,7 @@
 # Health probes (200/503) and the docs endpoints (/openapi.yaml, /docs: static
 # 200) have no client-error responses. The sign-in endpoints /v1/auth/login
-# and /v1/auth/callback (customer and admin) are browser redirects: they answer 302 (never 2XX), and
-# login has no client error. Any other finding fails CI (recommended-strict).
+# and /v1/auth/callback (customer and admin) are browser redirects: they
+# answer 302, never 2XX. Any other finding fails CI (recommended-strict).
 # This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
 # See https://redocly.com/docs/cli/ for more information.
 customer.v1.yaml:
@@ -10,7 +10,6 @@ customer.v1.yaml:
     - '#/paths/~1readyz/get/responses'
     - '#/paths/~1openapi.yaml/get/responses'
     - '#/paths/~1docs/get/responses'
-    - '#/paths/~1v1~1auth~1login/get/responses'
   operation-2xx-response:
     - '#/paths/~1v1~1auth~1login/get/responses'
     - '#/paths/~1v1~1auth~1callback/get/responses'
@@ -20,7 +19,6 @@ admin.v1.yaml:
     - '#/paths/~1readyz/get/responses'
     - '#/paths/~1openapi.yaml/get/responses'
     - '#/paths/~1docs/get/responses'
-    - '#/paths/~1v1~1auth~1login/get/responses'
   operation-2xx-response:
     - '#/paths/~1v1~1auth~1login/get/responses'
     - '#/paths/~1v1~1auth~1callback/get/responses'
