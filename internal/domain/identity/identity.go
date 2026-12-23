@@ -1,5 +1,7 @@
-// Package identity signs customers in through OIDC and keeps their server-side
-// sessions (ADR-0003, docs/security/p2-1-customer-signin.md).
+// Package identity signs customers and staff in through OIDC and keeps their
+// server-side sessions (ADR-0003, docs/security/p2-1-customer-signin.md,
+// docs/security/p2-2-staff-signin.md). Each surface gets its own Service with
+// its own Store, provider and timeouts.
 package identity
 
 import (
@@ -30,9 +32,17 @@ type Timeouts struct {
 	SessionAbsolute time.Duration
 }
 
-// DefaultTimeouts follow ADR-0003 for customer sessions.
-var DefaultTimeouts = Timeouts{
+// CustomerTimeouts follow ADR-0003 for customer sessions.
+var CustomerTimeouts = Timeouts{
 	LoginFlow:       10 * time.Minute,
 	SessionIdle:     30 * time.Minute,
 	SessionAbsolute: 12 * time.Hour,
+}
+
+// StaffTimeouts are shorter (ADR-0003) and match the staff realm's own SSO
+// limits, so the API session never outlives the IdP session it came from.
+var StaffTimeouts = Timeouts{
+	LoginFlow:       5 * time.Minute,
+	SessionIdle:     15 * time.Minute,
+	SessionAbsolute: 8 * time.Hour,
 }

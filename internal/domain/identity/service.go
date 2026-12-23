@@ -6,21 +6,18 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
-
-	"github.com/sohantalukder/patchpilot/internal/store/authstore"
 )
 
 // Service runs the login flow and session lifecycle.
 type Service struct {
-	store    *authstore.Queries
+	store    Store
 	provider Provider
 	timeouts Timeouts
 }
 
 // NewService wires the service to its store and IdP.
-func NewService(store *authstore.Queries, provider Provider, timeouts Timeouts) *Service {
+func NewService(store Store, provider Provider, timeouts Timeouts) *Service {
 	return &Service{store: store, provider: provider, timeouts: timeouts}
 }
 
@@ -34,14 +31,8 @@ func (s *Service) StartLogin(ctx context.Context, returnTo string) (string, erro
 	if err := s.store.DeleteExpiredLoginFlows(ctx); err != nil {
 		return "", fmt.Errorf("delete expired login flows: %w", err)
 	}
-	err = s.store.InsertLoginFlow(ctx, authstore.InsertLoginFlowParams{
-		StateHash:    hashSecret(state),
-		CodeVerifier: verifier,
-		Nonce:        nonce,
-		ReturnTo:     SafeReturnTo(returnTo),
-		TtlSeconds:   s.timeouts.LoginFlow.Seconds(),
-	})
-	if err != nil {
+	flow := LoginFlow{StateHash: hashSecret(state), CodeVerifier: verifier, Nonce: nonce, ReturnTo: SafeReturnTo(returnTo)}
+	if err := s.store.InsertLoginFlow(ctx, flow, s.timeouts.LoginFlow); err != nil {
 		return "", fmt.Errorf("insert login flow: %w", err)
 	}
 	return authURL, nil
@@ -59,7 +50,7 @@ func (s *Service) CompleteLogin(ctx context.Context, state, code string) (Sessio
 		return Session{}, ErrInvalidLogin
 	}
 	flow, err := s.store.TakeLoginFlow(ctx, hashSecret(state))
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, ErrNotFound) {
 		return Session{}, fmt.Errorf("%w: unknown, used or expired state", ErrInvalidLogin)
 	}
 	if err != nil {
@@ -69,20 +60,12 @@ func (s *Service) CompleteLogin(ctx context.Context, state, code string) (Sessio
 	if err != nil {
 		return Session{}, err
 	}
-	identityID, err := s.store.UpsertIdentity(ctx, authstore.UpsertIdentityParams{
-		Issuer: claims.Issuer, Subject: claims.Subject, Email: claims.Email, DisplayName: claims.Name,
-	})
+	identityID, err := s.store.UpsertIdentity(ctx, claims)
 	if err != nil {
 		return Session{}, fmt.Errorf("upsert identity: %w", err)
 	}
 	token := newSecret()
-	err = s.store.InsertSession(ctx, authstore.InsertSessionParams{
-		IdentityID:      identityID,
-		TokenHash:       hashSecret(token),
-		IdleSeconds:     s.timeouts.SessionIdle.Seconds(),
-		AbsoluteSeconds: s.timeouts.SessionAbsolute.Seconds(),
-	})
-	if err != nil {
+	if err := s.store.InsertSession(ctx, identityID, hashSecret(token), s.timeouts.SessionIdle, s.timeouts.SessionAbsolute); err != nil {
 		return Session{}, fmt.Errorf("insert session: %w", err)
 	}
 	return Session{Token: token, ReturnTo: flow.ReturnTo}, nil
@@ -93,20 +76,19 @@ func (s *Service) Authenticate(ctx context.Context, token string) (Identity, err
 	if token == "" || len(token) > 128 {
 		return Identity{}, ErrUnauthenticated
 	}
-	row, err := s.store.GetActiveSession(ctx, hashSecret(token))
-	if errors.Is(err, pgx.ErrNoRows) {
+	row, err := s.store.ActiveSession(ctx, hashSecret(token))
+	if errors.Is(err, ErrNotFound) {
 		return Identity{}, ErrUnauthenticated
 	}
 	if err != nil {
 		return Identity{}, fmt.Errorf("get session: %w", err)
 	}
 	if row.NeedsTouch {
-		err := s.store.TouchSession(ctx, authstore.TouchSessionParams{ID: row.ID, IdleSeconds: s.timeouts.SessionIdle.Seconds()})
-		if err != nil {
+		if err := s.store.TouchSession(ctx, row.ID, s.timeouts.SessionIdle); err != nil {
 			return Identity{}, fmt.Errorf("touch session: %w", err)
 		}
 	}
-	return Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName}, nil
+	return row.Identity, nil
 }
 
 // Logout revokes the session. Unknown or already revoked tokens are not an error.

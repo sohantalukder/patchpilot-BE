@@ -23,7 +23,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return fmt.Errorf("invalid sign-in configuration: %w", err)
 	}
-	auth := identity.NewService(authstore.New(rt.Pool), identity.NewOIDCProvider(oidcCfg), identity.DefaultTimeouts)
+	auth := identity.NewService(authstore.NewIdentityStore(rt.Pool), identity.NewOIDCProvider(oidcCfg), identity.CustomerTimeouts)
 	customer.Mount(r, customer.Deps{Health: rt.Health, Auth: auth, PublicOrigin: oidcCfg.PublicOrigin})
 	return nil
 }

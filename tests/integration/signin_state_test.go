@@ -35,7 +35,7 @@ func startFlow(t *testing.T, svc *identity.Service) string {
 }
 
 func TestLoginStateIsSingleUseEvenWithFreshCodes(t *testing.T) {
-	svc := identity.NewService(authstore.New(pool(t, customerURL)), acceptAnyCode{}, identity.DefaultTimeouts)
+	svc := identity.NewService(authstore.NewIdentityStore(pool(t, customerURL)), acceptAnyCode{}, identity.CustomerTimeouts)
 	state := startFlow(t, svc)
 
 	if _, err := svc.CompleteLogin(context.Background(), state, "code-1"); err != nil {
@@ -47,7 +47,7 @@ func TestLoginStateIsSingleUseEvenWithFreshCodes(t *testing.T) {
 }
 
 func TestExpiredLoginFlowIsRejected(t *testing.T) {
-	svc := identity.NewService(authstore.New(pool(t, customerURL)), acceptAnyCode{}, identity.DefaultTimeouts)
+	svc := identity.NewService(authstore.NewIdentityStore(pool(t, customerURL)), acceptAnyCode{}, identity.CustomerTimeouts)
 	state := startFlow(t, svc)
 	_, err := pool(t, ownerURL).Exec(context.Background(),
 		"UPDATE auth.login_flows SET expires_at = now() - interval '1 second' WHERE state_hash = $1", tokenHash(state))
