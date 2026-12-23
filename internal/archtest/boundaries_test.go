@@ -13,7 +13,7 @@ const mod = "github.com/sohantalukder/patchpilot/"
 var forbidden = map[string][]string{
 	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery"},
 	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery"},
-	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin"},
+	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/"},
 	"cmd/worker":       {"internal/transport/"},
 	"cmd/migrate":      {"internal/transport/"},
 }
@@ -30,7 +30,12 @@ func TestBinariesDoNotLinkOtherSurfaces(t *testing.T) {
 		}
 		for _, d := range deps {
 			for _, b := range bad {
-				if strings.HasPrefix(d, mod+b) {
+				// Entries whose first segment has a dot are external modules;
+				// the rest are paths inside this module.
+				if !strings.Contains(strings.SplitN(b, "/", 2)[0], ".") {
+					b = mod + b
+				}
+				if strings.HasPrefix(d, b) {
 					t.Errorf("%s must not import %s", bin, d)
 				}
 			}

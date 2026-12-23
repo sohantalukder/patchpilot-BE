@@ -1,0 +1,21 @@
+# Local plugins only (ADR-0010): Go plugins are pinned as `tool` lines in go.mod,
+# protoc-gen-es is pinned in sdk/ts/package-lock.json.
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/sohantalukder/patchpilot/internal/gen
+clean: true
+plugins:
+  - local: ["go", "tool", "protoc-gen-go"]
+    out: internal/gen
+    opt: paths=source_relative
+  - local: ["go", "tool", "protoc-gen-connect-go"]
+    out: internal/gen
+    opt: paths=source_relative
+  - local: sdk/ts/node_modules/.bin/protoc-gen-es
+    out: sdk/ts/src/gen
+    opt:
+      - target=ts
+      - import_extension=js
