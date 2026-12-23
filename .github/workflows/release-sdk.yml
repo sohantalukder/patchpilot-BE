@@ -1,0 +1,59 @@
+name: release-sdk
+
+# Publishes @sohantalukder/patchpilot-rpc to GitHub Packages (ADR-0010).
+# Trigger: push a tag sdk-vX.Y.Z whose version equals sdk/ts/package.json.
+
+on:
+  push:
+    tags: ["sdk-v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-sdk
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          registry-url: https://npm.pkg.github.com
+          scope: "@sohantalukder"
+
+      - name: Tag matches package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./sdk/ts/package.json').version")"
+          test "$TAG" = "sdk-v$version" || { echo "tag $TAG does not match sdk/ts version $version"; exit 1; }
+
+      - name: Install tooling
+        run: |
+          go install github.com/bufbuild/buf/cmd/buf@v1.76.0
+          make node-deps
+
+      - name: Generated code matches proto/
+        run: make proto-lint check-generated
+
+      - name: Build
+        run: make sdk
+
+      - name: Publish
+        working-directory: sdk/ts
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
