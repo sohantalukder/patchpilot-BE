@@ -17,6 +17,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
+	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
@@ -47,7 +48,7 @@ func customerServer(t *testing.T) *httptest.Server {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := identity.NewService(authstore.NewIdentityStore(p), identity.NewOIDCProvider(cfg), identity.CustomerTimeouts)
 	r := httpx.NewRouter(log)
-	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, PublicOrigin: customerOrigin})
+	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p), PublicOrigin: customerOrigin})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv

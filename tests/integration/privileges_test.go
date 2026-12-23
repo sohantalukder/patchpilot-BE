@@ -87,3 +87,28 @@ func TestOnlyTheAdminRoleReachesTheStaffSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
+	ctx := context.Background()
+	for _, env := range []string{deliveryURL, workerURL} {
+		for _, table := range []string{"memberships", "invitations"} {
+			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
+				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
+			}
+		}
+	}
+	for _, stmt := range []string{
+		"SELECT 1 FROM staff.role_assignments", "SELECT 1 FROM staff.audit_events",
+		"UPDATE invitations SET token_hash = token_hash", "UPDATE invitations SET email = email",
+		"UPDATE memberships SET identity_id = identity_id", "UPDATE memberships SET org_id = org_id",
+	} {
+		if _, err := pool(t, customerURL).Exec(ctx, stmt); sqlState(err) != insufficientPrivilege {
+			t.Errorf("customer role %q: err = %v, want permission denied", stmt, err)
+		}
+	}
+	for _, stmt := range []string{"UPDATE staff.audit_events SET outcome = 'success'", "DELETE FROM staff.audit_events", "UPDATE staff.role_assignments SET role = role"} {
+		if _, err := pool(t, adminURL).Exec(ctx, stmt); sqlState(err) != insufficientPrivilege {
+			t.Errorf("admin role %q: err = %v, want permission denied", stmt, err)
+		}
+	}
+}

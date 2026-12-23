@@ -13,9 +13,9 @@ const mod = "github.com/sohantalukder/patchpilot/"
 // staff sign-in share internal/domain/identity and internal/transport/websession,
 // but each binary links only its own store and RPC contract (ADR-0003).
 var forbidden = map[string][]string{
-	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery", "internal/store/staffstore", "internal/gen/patchpilot/admin/"},
-	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery", "internal/store/authstore", "internal/gen/patchpilot/customer/"},
-	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/transport/websession", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/store/authstore", "internal/store/staffstore"},
+	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery", "internal/store/staffstore", "internal/domain/staffroles", "internal/gen/patchpilot/admin/"},
+	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery", "internal/store/authstore", "internal/store/tenantstore", "internal/domain/tenancy", "internal/gen/patchpilot/customer/"},
+	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/transport/websession", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/domain/tenancy", "internal/domain/authz", "internal/domain/staffroles", "internal/store/authstore", "internal/store/staffstore", "internal/store/tenantstore"},
 	"cmd/worker":       {"internal/transport/"},
 	"cmd/migrate":      {"internal/transport/"},
 }

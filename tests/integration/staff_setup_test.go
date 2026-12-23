@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
+	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
@@ -53,7 +54,7 @@ func staffServer(t *testing.T, requiredACR string) *httptest.Server {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := identity.NewService(staffstore.NewIdentityStore(p), identity.NewOIDCProvider(cfg), identity.StaffTimeouts)
 	r := httpx.NewRouter(log)
-	admin.Mount(r, admin.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, PublicOrigin: staffOrigin})
+	admin.Mount(r, admin.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Roles: staffroles.NewService(p), PublicOrigin: staffOrigin})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv
