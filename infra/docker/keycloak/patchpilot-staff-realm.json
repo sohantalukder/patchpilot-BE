@@ -1,0 +1,64 @@
+{
+  "realm": "patchpilot-staff",
+  "enabled": true,
+  "displayName": "PatchPilot staff (local dev)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 28800,
+  "clients": [
+    {
+      "clientId": "patchpilot-admin-api",
+      "name": "PatchPilot staff (local dev) backend",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "patchpilot-admin-api-local-dev-only",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "http://127.0.0.1:3001/api/v1/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:3001/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "dev-staff",
+      "enabled": true,
+      "email": "dev-staff@example.test",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Staff",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-staff-local-dev-only",
+          "temporary": false
+        }
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    }
+  ],
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30
+}

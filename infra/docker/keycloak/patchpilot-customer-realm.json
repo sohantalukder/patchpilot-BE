@@ -1,0 +1,58 @@
+{
+  "realm": "patchpilot-customer",
+  "enabled": true,
+  "displayName": "PatchPilot customers (local dev)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "clients": [
+    {
+      "clientId": "patchpilot-customer-api",
+      "name": "PatchPilot customers (local dev) backend",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "patchpilot-customer-api-local-dev-only",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "http://127.0.0.1:3000/api/v1/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:3000/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "dev-customer",
+      "enabled": true,
+      "email": "dev-customer@example.test",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Customer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-customer-local-dev-only",
+          "temporary": false
+        }
+      ],
+      "requiredActions": []
+    }
+  ]
+}
