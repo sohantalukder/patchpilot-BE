@@ -7,8 +7,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS (slices 1, 2, 2b, 4a, 4b done; slice 3 pushed to branch `feat/p1-slice3-frontend` but BLOCKED on the GitHub Packages token) | P0 approved | Gate not met yet |
-| P2 Identity, organizations, RBAC | NOT STARTED | P1 | Production IdP decision needed |
+| P1 Repository and secure local platform | IN PROGRESS: founder chose to start P2 with open P1 items (2026-12-23) | P0 approved | Open: slice 3 verification (token), green GitHub CI, founder gate review |
+| P2 Identity, organizations, RBAC | IN PROGRESS (P2.1 customer sign-in done, awaiting review) | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
 | P5 Deployments and delivery API | NOT STARTED | P4 | |
@@ -271,6 +271,87 @@ Next proposed steps:
 2. Observe green GitHub Actions runs for both repos.
 3. P1 gate review with the founder.
 4. P2 (identity, organizations, RBAC) after the production IdP decision.
+
+## P2
+
+Milestone: P2
+Status: IN PROGRESS. P2.1 implemented and verified locally; stopped for review.
+Owner: founder
+
+Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items are unchanged and still required:
+- slice 3 frontend verification, blocked on the GitHub Packages token;
+- a green GitHub Actions run for both repos;
+- the P1 gate review.
+
+Slices:
+- [x] P2.1 customer sign-in: OIDC code+PKCE, server-side sessions, logout, `SessionService.GetMe`, CSRF/Origin defence.
+- [ ] P2.2 staff sign-in: staff realm, `staff` schema, `amr`/`acr` MFA check, private ingress assumptions.
+- [ ] P2.3 organizations, memberships, roles, central authorization, cross-tenant tests per route.
+- [ ] P2.4 invitations, scoped API tokens, audit events for sign-in and admin actions, rate limits.
+- [ ] P2.5 frontend sign-in and onboarding screens (patchpilot-FE; needs the npm token).
+
+P2 gate (plan): create/join org; two real tenants deny access to each other's nested resources; customer token cannot hit admin; support cannot impersonate; revoked sessions and CSRF tests pass.
+
+### P2.1: customer sign-in (2026-12-23)
+
+Design and threat mapping: `docs/security/p2-1-customer-signin.md`.
+
+Delivered:
+- Migration `00002_customer_auth.sql`: schema `auth` (identities keyed by issuer+subject, single-use login flows, sessions) granted only to `pp_customer_api`, with column-level UPDATE grants. Only SHA-256 hashes of state values and session tokens are stored.
+- sqlc introduced (`sqlc.yaml`, `db/queries/auth.sql` to `internal/store/authstore`). Every expiry is computed and compared with the database clock. A login flow is consumed by a single `DELETE ... RETURNING`.
+- `internal/domain/identity`:
+  - `Service`: StartLogin, CompleteLogin, Authenticate with sliding idle expiry, Logout;
+  - `OIDCProvider` on go-oidc v3.22.0 and x/oauth2 v0.38.0, with lazy, retried discovery, PKCE S256, nonce check and verified email only;
+  - `SafeReturnTo` against open redirects.
+- `internal/platform/config`: `LoadOIDC`. Outside development and test it requires https, rejects dev secrets, and requires the callback to be on `PUBLIC_ORIGIN`.
+- REST: `GET /v1/auth/login` and `GET /v1/auth/callback` in `api/customer.v1.yaml` (302 redirects). The session cookie is `__Host-pp_session` (Secure, HttpOnly, SameSite=Lax).
+- RPC: `proto/patchpilot/customer/v1/session.proto` (`SessionService.GetMe`, `Logout`). An interceptor requires `Origin` to equal the app origin and authenticates the cookie. The TS SDK exports `/customer/v1`, version bumped to 0.2.0 (not tagged or published).
+- Platform:
+  - `service.Mount` now receives a `Runtime`;
+  - surface config is validated before the database is contacted (`db.Open`, then `db.Ping`);
+  - generated servers answer parameter errors with RFC 9457 (`httpx.InvalidRequest`);
+  - `contracttest` supports request fixtures and bodyless redirects.
+- Archtest: admin-api and delivery-api must not link `internal/domain/identity` or `internal/store/authstore`.
+
+Evidence (local):
+- `make lint race security build sbom api-lint proto-lint sdk integration images image-scan image-check`: all exit 0. govulncheck: no vulnerabilities; osv-scanner and gitleaks clean.
+- Unit:
+  - fake signing IdP (real RS256): verified claims, verifier sent, nonce mismatch and wrong audience rejected, unverified email dropped, discovery outage returns unavailable and then recovers;
+  - `SafeReturnTo` table;
+  - secrets length and uniqueness;
+  - `LoadOIDC` table;
+  - customer contract test exercises the IdP-error callback (400 problem).
+- Integration (real Postgres as `pp_customer_api`, real Keycloak), 35 tests in total:
+  - end-to-end sign-in through Keycloak's login form, then `GetMe`;
+  - cookie attributes;
+  - a new token per sign-in;
+  - logout revokes and clears;
+  - replayed callback, forged state, IdP error and open redirect are rejected;
+  - wrong or missing Origin gets PermissionDenied;
+  - missing, forged or oversized cookie gets Unauthenticated;
+  - idle-expired, absolute-expired and revoked sessions are rejected;
+  - only hashes are stored;
+  - state is single use even with fresh codes;
+  - an expired login flow is rejected;
+  - admin, delivery and worker roles can't read `auth.*`, and the customer role can't delete sessions or rewrite IDs.
+- Mutation checks, each reverted:
+  - origin check off, open redirect allowed, cookie not Secure, revoked sessions accepted, callback error as plain text, flow expiry ignored: each caught;
+  - state made reusable was at first caught only because Keycloak rejects reused codes, so I added `TestLoginStateIsSingleUseEvenWithFreshCodes` (fake provider, real database), which now catches it.
+- Binary:
+  - `/v1/auth/login` redirects to Keycloak with S256, state, nonce and challenge;
+  - a forged callback gets 400;
+  - `GetMe` without a session gets 401;
+  - missing `OIDC_CLIENT_SECRET` and a production dev secret stop startup before any network call.
+
+Limitations:
+- No rate limiting on login or callback yet (P2.4).
+- No audit events for sign-in or sign-out yet (P2.4).
+- Expired login flows are deleted on each new login, and expired sessions stay until a cleanup job exists (River).
+- CSRF uses Origin plus the required Connect header plus SameSite instead of a synchronizer token; this is documented in the design note and must be revisited if any form-encoded endpoint appears.
+- The frontend has no sign-in screen yet (P2.5).
+- The SDK 0.2.0 is not published.
+
+Next proposed slice: P2.2 staff sign-in. Mirror P2.1 for the staff realm in a separate `staff` schema and admin-api only, with shorter sessions, a required MFA claim (`amr`/`acr`) and a separate cookie name, plus tests that a customer session never works on admin-api and the reverse.
 
 ## Risk register
 
