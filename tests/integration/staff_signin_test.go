@@ -31,8 +31,8 @@ func TestStaffSignInEndToEnd(t *testing.T) {
 	}
 
 	var stored int
-	if err := pool(t, ownerURL).QueryRow(ctx, "SELECT count(*) FROM staff.sessions WHERE token_hash = $1 AND absolute_expires_at <= now() + interval '8 hours' AND idle_expires_at <= now() + interval '15 minutes'", tokenHash(s.Token)).Scan(&stored); err != nil || stored != 1 {
-		t.Fatalf("staff.sessions rows for the token hash with staff limits = %d, err %v", stored, err)
+	if err := pool(t, ownerURL).QueryRow(ctx, "SELECT count(*) FROM staff.sessions WHERE token_hash = $1 AND absolute_expires_at <= now() + interval '8 hours' AND idle_expires_at <= now() + interval '15 minutes' AND auth_time > now() - interval '5 minutes'", tokenHash(s.Token)).Scan(&stored); err != nil || stored != 1 {
+		t.Fatalf("staff.sessions rows for the token hash with staff limits and a fresh auth_time = %d, err %v", stored, err)
 	}
 
 	client := staffClient(srv, staffOrigin, staffAccount.cookie+"="+s.Token)

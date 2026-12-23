@@ -16,7 +16,7 @@ import (
 // our own state handling rather than the IdP's single-use authorization codes.
 type acceptAnyCode struct{}
 
-func (acceptAnyCode) AuthCodeURL(_ context.Context, state, _, _ string) (string, error) {
+func (acceptAnyCode) AuthCodeURL(_ context.Context, state, _, _ string, _ bool) (string, error) {
 	return "https://idp.invalid/auth?state=" + url.QueryEscape(state), nil
 }
 
@@ -26,7 +26,7 @@ func (acceptAnyCode) Exchange(context.Context, string, string, string) (identity
 
 func startFlow(t *testing.T, svc *identity.Service) string {
 	t.Helper()
-	authURL, err := svc.StartLogin(context.Background(), "/")
+	authURL, err := svc.StartLogin(context.Background(), "/", false)
 	if err != nil {
 		t.Fatal(err)
 	}

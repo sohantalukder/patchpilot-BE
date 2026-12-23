@@ -21,6 +21,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
 	"github.com/sohantalukder/patchpilot/internal/transport/customer"
 )
@@ -31,6 +32,12 @@ const customerOrigin = "http://127.0.0.1:3000"
 // customerServer serves the real customer surface: pp_customer_api role,
 // real Keycloak, real session store.
 func customerServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	return customerServerWith(t, testLimits(t))
+}
+
+// customerServerWith serves the customer surface with the given rate limiter.
+func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server {
 	t.Helper()
 	cfg, err := config.LoadOIDC(func(k string) string {
 		return map[string]string{
@@ -48,7 +55,7 @@ func customerServer(t *testing.T) *httptest.Server {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := identity.NewService(authstore.NewIdentityStore(p), identity.NewOIDCProvider(cfg), identity.CustomerTimeouts)
 	r := httpx.NewRouter(log)
-	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p), PublicOrigin: customerOrigin})
+	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p), PublicOrigin: customerOrigin, Limits: limits})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv

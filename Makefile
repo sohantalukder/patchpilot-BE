@@ -80,6 +80,7 @@ integration: dev ## Fresh scratch DB, migrations up/down/up, then integration te
 	PP_TEST_DELIVERY_URL='$(call role_url,pp_delivery_api,$(TEST_DB))' \
 	PP_TEST_WORKER_URL='$(call role_url,pp_worker,$(TEST_DB))' \
 	PP_TEST_IDP_URL='$(IDP_URL)' \
+PP_TEST_VALKEY_URL='redis://:valkey-local-dev-only@127.0.0.1:56379/0' \
 	go test -race -count=1 -tags integration ./tests/integration/...
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles

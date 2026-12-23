@@ -7,6 +7,8 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
@@ -46,7 +49,7 @@ func newPerson(t *testing.T, store identity.Store, name string) person {
 		t.Fatal(err)
 	}
 	token := randomSuffix() + randomSuffix() + randomSuffix()
-	if err := store.InsertSession(ctx, id, tokenHash(token), time.Hour, time.Hour); err != nil {
+	if err := store.InsertSession(ctx, id, tokenHash(token), time.Now(), time.Hour, time.Hour); err != nil {
 		t.Fatal(err)
 	}
 	return person{ID: id, Email: email, Token: token}
@@ -94,4 +97,49 @@ func countInOrg(t *testing.T, org string, query string, args ...any) int {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// testLimits is the real Valkey limiter with keys namespaced per test server,
+// so one test's requests never count against another's limits.
+func testLimits(t *testing.T) ratelimit.Checker {
+	t.Helper()
+	url := os.Getenv("PP_TEST_VALKEY_URL")
+	if url == "" {
+		t.Fatal("PP_TEST_VALKEY_URL not set; run `make integration`")
+	}
+	l, err := ratelimit.Open(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return namespaced{l, randomSuffix() + ":"}
+}
+
+type namespaced struct {
+	c  ratelimit.Checker
+	ns string
+}
+
+func (n namespaced) Allow(ctx context.Context, r ratelimit.Rule, key string) (ratelimit.Decision, error) {
+	return n.c.Allow(ctx, r, n.ns+key)
+}
+
+// newStaffSessionFor gives an existing staff identity a fresh session (as if
+// it had just re-authenticated).
+func newStaffSessionFor(t *testing.T, p person) person {
+	t.Helper()
+	token := randomSuffix() + randomSuffix() + randomSuffix()
+	if err := staffstore.NewIdentityStore(pool(t, adminURL)).InsertSession(context.Background(), p.ID, tokenHash(token), time.Now(), time.Hour, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	p.Token = token
+	return p
+}
+
+func containsAll(s string, parts ...string) bool {
+	for _, p := range parts {
+		if !strings.Contains(s, p) {
+			return false
+		}
+	}
+	return true
 }
