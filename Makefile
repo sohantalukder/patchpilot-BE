@@ -10,11 +10,12 @@ DEV_DB   := postgres://pp_owner:pp_owner-local-dev-only@$(PG)/patchpilot?sslmode
 TEST_DB  := patchpilot_test
 role_url  = postgres://$(1):$(1)-local-dev-only@$(PG)/$(2)?sslmode=disable
 BUF       := $(GOBIN)/buf
+SQLC      := $(GOBIN)/sqlc
 BINARIES  := customer-api admin-api delivery-api worker migrate
 IDP_URL   := http://127.0.0.1:58080
 IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
-GENERATED := internal/transport internal/gen sdk/ts/src/gen
+GENERATED := internal/transport internal/gen internal/store sdk/ts/src/gen
 
 .PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
@@ -30,11 +31,13 @@ down: ## Stop local services (keeps data volume)
 migrate: ## Apply migrations to the local dev database
 	APP_ENV=development MIGRATION_DATABASE_URL='$(DEV_DB)' go run ./cmd/migrate up
 
+# -count=1: archtest shells out to `go list`, which the test cache cannot see,
+# so a cached pass could hide a new forbidden import (CI restores the cache).
 test: ## Unit tests
-	go test ./...
+	go test -count=1 ./...
 
 race: ## Unit tests with the race detector
-	go test -race ./...
+	go test -race -count=1 ./...
 
 lint: ## gofmt, go vet, staticcheck
 	@test -z "$$(gofmt -l .)" || { echo "gofmt needed:"; gofmt -l .; exit 1; }
@@ -83,8 +86,9 @@ node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit
 	npm ci --prefix sdk/ts --no-fund --no-audit
 
-generate: ## Regenerate REST servers from api/*.yaml and RPC code (Go + TS SDK) from proto/
+generate: ## Regenerate REST servers (api/*.yaml), sqlc stores (db/queries) and RPC code (Go + TS SDK, proto/)
 	go generate ./internal/transport/...
+	$(SQLC) generate
 	$(BUF) generate
 
 check-generated: generate ## Fail if regenerating changes any committed file
