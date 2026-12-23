@@ -1,0 +1,17 @@
+extends:
+  - recommended-strict
+apis:
+  customer@v1:
+    root: customer.v1.yaml
+  admin@v1:
+    root: admin.v1.yaml
+  delivery@v1:
+    root: delivery.v1.yaml
+rules:
+  # Every operation must declare security explicitly, including `security: []`.
+  security-defined: error
+  operation-operationId: error
+  operation-operationId-unique: error
+  no-unused-components: error
+  no-server-example.com: error
+  info-license: error

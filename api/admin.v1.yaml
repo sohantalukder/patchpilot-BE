@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: PatchPilot Staff Admin API
+  version: 1.0.0-draft
+  summary: Private API for the staff administration dashboard. Reachable only through the staff ingress; customer credentials are never accepted.
+  description: |
+    Conventions are in docs/spec/rest-api-v1.md. Errors use RFC 9457
+    problem details. Only the operations listed here are served.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://127.0.0.1:8081
+    description: Local development (production is private staff ingress only)
+tags:
+  - name: health
+    description: Liveness and readiness probes. They reveal no internal details.
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness probe
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: The process is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Liveness"
+  /readyz:
+    get:
+      operationId: getReadyz
+      summary: Readiness probe
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: Dependencies are reachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          $ref: "#/components/responses/NotReady"
+components:
+  schemas:
+    Liveness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready]
+    Problem:
+      description: RFC 9457 problem details. Never contains internal error text.
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          maxLength: 200
+        title:
+          type: string
+          maxLength: 200
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,63}$"
+        detail:
+          type: string
+          maxLength: 500
+        requestId:
+          type: string
+          pattern: "^[0-9a-f]{32}$"
+  responses:
+    NotReady:
+      description: A dependency is unreachable. Retry later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

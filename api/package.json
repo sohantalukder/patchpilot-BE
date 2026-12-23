@@ -1,0 +1,11 @@
+{
+  "name": "@patchpilot/api-contracts",
+  "private": true,
+  "description": "Tooling for linting the OpenAPI contracts in this directory.",
+  "scripts": {
+    "lint": "redocly lint"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.98.0"
+  }
+}
