@@ -7,7 +7,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS (slices 1, 2 and 2b done, awaiting review) | P0 approved | Slice 3 (frontend apps, in `patchpilot-FE`) and slice 4 not started |
+| P1 Repository and secure local platform | IN PROGRESS (slices 1, 2, 2b, 4a done; slice 3 written but BLOCKED on the GitHub Packages token; 4b not started) | P0 approved | Gate not met yet |
 | P2 Identity, organizations, RBAC | NOT STARTED | P1 | Production IdP decision needed |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
@@ -92,8 +92,9 @@ Acceptance criteria (plan P1 gate and items):
 - [~] CI workflow written with pinned action SHAs and passes actionlint; first GitHub Actions run not yet observed.
 - [~] No cross-surface routes: import-boundary test exists; it becomes meaningful when `internal/transport/*` packages arrive in P2.
 - [x] Slice 2: OpenAPI contracts, lint, generated Go servers, contract tests, TS clients (now in `patchpilot-FE`). Evidence below.
-- [ ] Slice 3: independent Next.js customer/admin/marketing/docs apps; prove frontends never reach the database.
-- [ ] Slice 4: Keycloak realms in compose, secret scanning, dependency scanning, SBOM, per-service ingress configuration.
+- [ ] Slice 3 (patchpilot-FE): pnpm + Turborepo workspace under `src/` with customer, admin and public Next.js apps and shared `api`, `ui`, `config` packages. Written, but not installed, tested or committed: BLOCKED until a `read:packages` token is in `~/.npmrc` and the FE `NPM_TOKEN` secret (founder will add later).
+- [x] Slice 4a: local Keycloak realms, secret scanning, dependency scanning, SBOM. Evidence below.
+- [ ] Slice 4b: production container images (multi-stage, non-root) and the per-service ingress map.
 
 Evidence/commands/results (2026-12-23, macOS arm64, Go 1.27.5, Colima with Docker 29.5.2):
 - Installed with Homebrew: go 1.27.5, colima 0.10.3, docker 29.10.2 CLI, docker-compose 5.8.1. With `go install`: sqlc v1.31.1, goose v3.30.2, govulncheck v1.11.0, staticcheck v0.8.2 (2026.2.2).
@@ -190,7 +191,45 @@ Limitations:
 - `buf breaking` starts once the first proto is on `main` (P2).
 - HEAD requests to GET routes return 405.
 
-Next proposed slice: restructure `patchpilot-FE` into a production layout (founder request) on top of the RPC SDK: remove `contracts/`, the sync script and the OpenAPI client; set up the workspace layout for the customer, admin and public apps plus shared packages. Then P1 slice 3 builds the Next.js apps with real API readiness from `StatusService`.
+SDK publish: tag `sdk-v0.1.0` pushed 2026-12-23 with founder approval. Whether the release workflow published it is not yet verified, because reading GitHub Packages needs the token.
+
+### P1 slice 4a: local IdP and supply-chain checks (2026-12-23)
+
+Delivered:
+- Keycloak 26.8.4 (pinned by digest) in the local compose stack on `127.0.0.1:58080`, with two realms imported on every start (`infra/docker/keycloak/`):
+  - `patchpilot-customer` and `patchpilot-staff`: separate issuers, clients and users;
+  - confidential clients requiring PKCE S256, authorization code flow only, exactly one redirect URI each;
+  - brute-force protection;
+  - staff sessions 15 min idle / 8 h max, and staff must set up TOTP;
+  - dev users and secrets contain `local-dev-only`.
+- `make security` now runs govulncheck, osv-scanner v2.8.1 (Go module plus both npm lockfiles) and gitleaks v8.30.1 over the full git history. CI checks out the full history for it.
+- `make sbom`: cyclonedx-gomod v1.12.0 writes a CycloneDX 1.6 SBOM per binary to `bin/sbom/`; CI uploads them as a 90-day artifact (`actions/upload-artifact` v7.0.2, pinned SHA).
+- `tests/integration/idp_test.go`:
+  - realms have distinct issuers;
+  - a valid code+PKCE request reaches the login page;
+  - the customer client doesn't exist in the staff realm;
+  - a foreign redirect URI gets 400;
+  - missing PKCE, plain PKCE, implicit and hybrid flows are refused back to the registered callback;
+  - the password grant gets `unauthorized_client` and no token.
+
+Evidence (local):
+- `make lint race security build sbom api-lint proto-lint sdk integration`: all exit 0.
+  - govulncheck: no vulnerabilities.
+  - osv-scanner: no issues (24 Go, 1 + 8 npm packages).
+  - gitleaks: no leaks in 22 commits.
+  - 5 SBOMs written.
+- gitleaks positive control: a planted fake GitHub token in a scratch folder makes it exit 1.
+- Mutation check: a customer realm with the password grant on, wildcard redirect and no PKCE requirement (Keycloak recreated with it) fails 5 IdP tests; after restoring, all pass.
+- actionlint v1.7.12: no findings.
+
+Limitations:
+- The Go services don't use Keycloak yet; OIDC login, sessions and the `amr`/`acr` check come in P2.
+- Staff MFA locally is TOTP. ADR-0003 asks for passkeys in production; that's an IdP configuration task in P2.
+- Keycloak runs in dev mode (in-memory, no TLS) on loopback only.
+- The repository has no LICENSE file, so the SBOM's own-module license is empty; licensing is a founder decision.
+- osv-scanner v2.8.1 was released one day before adoption.
+
+Next proposed slice: P1 slice 4b: multi-stage, non-root container images for the five Go binaries (read-only root filesystem, no shell) and a documented per-service ingress map (public, private-staff, device-facing). After that, slice 3 verification as soon as the token exists, then the P1 gate review.
 
 ## Risk register
 

@@ -59,4 +59,8 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | Contract conformance | `internal/transport/*/contract_test.go`: served REST routes equal documented operations (RPC routes excluded; their contract is proto); JSON responses validate against the spec, YAML/HTML responses against documented status and content type | VERIFIED (local) |
 | Import boundaries | `internal/archtest` (ADR-0002) | VERIFIED (local); only bites once `internal/transport/*` packages exist (P2) |
 | Frontend | typecheck, lint, test, build per app | moved to `patchpilot-FE` CI (ADR-0009) |
-| Secrets, SCA, SBOM, image scan | tools chosen in P1 | NOT STARTED |
+| Secret scan | `make security`: gitleaks v8.30.1 over full git history | VERIFIED (local): no leaks; positive control detects a planted fake token |
+| Dependency scan (SCA) | `make security`: osv-scanner v2.8.1 on `go.mod` and npm lockfiles, plus govulncheck | VERIFIED (local): no issues |
+| SBOM | `make sbom`: CycloneDX 1.6 per binary, uploaded by CI | VERIFIED (local): 5 SBOMs |
+| Local IdP configuration | `tests/integration/idp_test.go` against Keycloak realms | VERIFIED (local); mutation-checked |
+| Container image scan | with production images (P1 slice 4b) | NOT STARTED |

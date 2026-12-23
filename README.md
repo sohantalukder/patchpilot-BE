@@ -25,14 +25,16 @@ The web frontends (customer dashboard, staff admin dashboard, public site) live 
 Requirements: Go 1.27.5, Node 26 (for the OpenAPI linter only), a Docker-compatible runtime with Compose (the project uses Colima), and `staticcheck` and `govulncheck` installed with `go install` at the versions in `docs/adr/0002-modular-go-monolith-and-surfaces.md`.
 
 ```sh
-make dev          # Postgres 18 and Valkey on 127.0.0.1:55432 / :56379
+make dev          # Postgres 18 :55432, Valkey :56379, Keycloak :58080 (customer + staff realms)
 make migrate      # apply migrations to the dev database as pp_owner
 make build        # bin/customer-api, admin-api, delivery-api, worker, migrate
 APP_ENV=development \
 DATABASE_URL='postgres://pp_customer_api:pp_customer_api-local-dev-only@127.0.0.1:55432/patchpilot?sslmode=disable' \
   ./bin/customer-api   # :8080, /healthz and /readyz
 make node-deps    # pinned Redocly CLI for contract linting
-make ci           # lint, race, govulncheck, build, OpenAPI + proto lint, generated-code check, SDK build, integration
+make security     # govulncheck, osv-scanner (Go + npm), gitleaks (git history)
+make sbom         # CycloneDX SBOM per binary in bin/sbom/
+make ci           # lint, race, security, build, SBOM, OpenAPI + proto lint, generated-code check, SDK build, integration
 make help         # all targets
 ```
 
@@ -42,6 +44,6 @@ To change a REST API: edit `api/<surface>.v1.yaml`, run `make generate api-lint 
 
 To change a dashboard RPC: edit `proto/`, run `make generate proto-lint sdk test`, and commit. Then bump `sdk/ts/package.json` `version`, push a matching `sdk-vX.Y.Z` tag to publish, and bump the version in patchpilot-FE.
 
-Tooling also needs `buf` v1.76.0 (`go install github.com/bufbuild/buf/cmd/buf@v1.76.0`); `make node-deps` installs the pinned Node tools for `api/` and `sdk/ts/`.
+Tooling also needs, via `go install`: `buf` v1.76.0, `gitleaks` v8.30.1, `osv-scanner` v2.8.1 and `cyclonedx-gomod` v1.12.0 (exact module paths in `.github/workflows/ci.yml`); `make node-deps` installs the pinned Node tools for `api/` and `sdk/ts/`.
 
 Each binary connects as its own database role (see `.env.example`). The local passwords contain `local-dev-only`; config validation refuses them, and anything weaker than `sslmode=verify-full`, when `APP_ENV` is `staging` or `production`.
