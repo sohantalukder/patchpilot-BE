@@ -65,3 +65,25 @@ func TestOnlyTheCustomerRoleReachesTheAuthSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyTheAdminRoleReachesTheStaffSchema(t *testing.T) {
+	ctx := context.Background()
+	for _, env := range []string{customerURL, deliveryURL, workerURL} {
+		for _, table := range []string{"staff.identities", "staff.sessions", "staff.login_flows"} {
+			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
+				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
+			}
+		}
+	}
+	adm := pool(t, adminURL)
+	for _, stmt := range []string{
+		"DELETE FROM staff.sessions",
+		"UPDATE staff.sessions SET token_hash = token_hash",
+		"UPDATE staff.identities SET subject = subject",
+		"DELETE FROM staff.identities",
+	} {
+		if _, err := adm.Exec(ctx, stmt); sqlState(err) != insufficientPrivilege {
+			t.Errorf("admin role %q: err = %v, want permission denied", stmt, err)
+		}
+	}
+}
