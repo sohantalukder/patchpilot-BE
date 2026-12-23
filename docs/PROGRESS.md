@@ -7,7 +7,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS (slices 1, 2, 2b, 4a done; slice 3 written but BLOCKED on the GitHub Packages token; 4b not started) | P0 approved | Gate not met yet |
+| P1 Repository and secure local platform | IN PROGRESS (slices 1, 2, 2b, 4a, 4b done; slice 3 pushed to branch `feat/p1-slice3-frontend` but BLOCKED on the GitHub Packages token) | P0 approved | Gate not met yet |
 | P2 Identity, organizations, RBAC | NOT STARTED | P1 | Production IdP decision needed |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
@@ -94,7 +94,7 @@ Acceptance criteria (plan P1 gate and items):
 - [x] Slice 2: OpenAPI contracts, lint, generated Go servers, contract tests, TS clients (now in `patchpilot-FE`). Evidence below.
 - [ ] Slice 3 (patchpilot-FE): pnpm + Turborepo workspace under `src/` with customer, admin and public Next.js apps and shared `api`, `ui`, `config` packages. Written, but not installed, tested or committed: BLOCKED until a `read:packages` token is in `~/.npmrc` and the FE `NPM_TOKEN` secret (founder will add later).
 - [x] Slice 4a: local Keycloak realms, secret scanning, dependency scanning, SBOM. Evidence below.
-- [ ] Slice 4b: production container images (multi-stage, non-root) and the per-service ingress map.
+- [x] Slice 4b: production container images (multi-stage, distroless, non-root), image scanning, hardened-runtime check and the per-service ingress map. Evidence below.
 
 Evidence/commands/results (2026-12-23, macOS arm64, Go 1.27.5, Colima with Docker 29.5.2):
 - Installed with Homebrew: go 1.27.5, colima 0.10.3, docker 29.10.2 CLI, docker-compose 5.8.1. With `go install`: sqlc v1.31.1, goose v3.30.2, govulncheck v1.11.0, staticcheck v0.8.2 (2026.2.2).
@@ -229,7 +229,48 @@ Limitations:
 - The repository has no LICENSE file, so the SBOM's own-module license is empty; licensing is a founder decision.
 - osv-scanner v2.8.1 was released one day before adoption.
 
-Next proposed slice: P1 slice 4b: multi-stage, non-root container images for the five Go binaries (read-only root filesystem, no shell) and a documented per-service ingress map (public, private-staff, device-facing). After that, slice 3 verification as soon as the token exists, then the P1 gate review.
+### P1 slice 4b: production images and ingress map (2026-12-23)
+
+Delivered:
+- `infra/docker/Dockerfile`: one multi-stage build for every binary (`--build-arg BINARY=...`).
+  - Build stage: `golang:1.27.5` pinned by digest, static `-trimpath` build, BuildKit caches.
+  - Runtime: `gcr.io/distroless/static-debian13:nonroot` pinned by digest, user 65532, no shell, `HTTP_ADDR=:<port>`.
+  - `.dockerignore` keeps docs, infra, SDK, git and `node_modules` out of the build context.
+- Makefile:
+  - `images` builds `patchpilot/<binary>:dev`;
+  - `image-scan` runs osv-scanner on each image;
+  - `image-check` runs `infra/docker/image-check.sh`.
+  - All three are part of `make ci`, and CI runs them after integration.
+- `infra/docker/image-check.sh`: each service image must
+  - run as 65532:65532;
+  - contain no shell binary anywhere in its filesystem;
+  - start with `--read-only --cap-drop ALL --security-opt no-new-privileges` on the compose network, with its own database role;
+  - return 200 on `/healthz` and `/readyz`.
+
+  `migrate` must run `status` under the same restrictions.
+- `docs/ops/ingress-map.md`: per-service hostnames, exposure, paths each edge may forward, and paths it must never forward (health probes, admin and RPC on device hosts), plus TLS, runtime and environment rules.
+- Local tooling: `docker-buildx` v0.39.1 (Homebrew).
+
+Evidence (local):
+- `make ci`: exit 0 (lint, race, security, build, SBOM, OpenAPI and proto lint, generated-code check, SDK, integration, images, image-scan, image-check).
+- `image-check`: all 4 services serve `/healthz` and `/readyz` 200 under the hardened runtime; `migrate status` succeeds.
+- `image-scan`: no issues found for all 5 images.
+- Mutation checks:
+  - an image built to run as root fails `image-check`;
+  - an image on distroless `debug-nonroot` (shell at `/busybox/sh`) slipped past the first version of the check, which only tried `/bin/sh`. The check now lists the whole image filesystem, and the shell image fails it;
+  - scanner positive control: osv-scanner exits 1 on end-of-life `alpine:3.10` (1 critical, `apk-tools`).
+- actionlint v1.7.12: no findings.
+
+Limitations:
+- Images are built locally and in CI but not pushed to any registry, signed or given provenance attestations; that needs a registry decision and arrives with deployment (P12).
+- The ingress map is a design document: no edge, IAP or DNS exists, and CPU and memory limits are not set yet.
+- Images use the `dev` tag; release tagging (git SHA plus version) is not defined yet.
+
+Next proposed steps:
+1. Founder adds the GitHub Packages token, then I verify slice 3 (`pnpm install`, `pnpm ci`, run the apps against the APIs) and merge `feat/p1-slice3-frontend`.
+2. Observe green GitHub Actions runs for both repos.
+3. P1 gate review with the founder.
+4. P2 (identity, organizations, RBAC) after the production IdP decision.
 
 ## Risk register
 

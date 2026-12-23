@@ -18,7 +18,8 @@ The web frontends (customer dashboard, staff admin dashboard, public site) live 
 | `sdk/ts/` | the TypeScript RPC package published to GitHub Packages |
 | `db/migrations/` | Goose SQL migrations |
 | `tests/integration/` | tests against real Postgres as the runtime roles |
-| `infra/docker/` | local-only Postgres and Valkey |
+| `infra/docker/` | local stack (Postgres, Valkey, Keycloak), production `Dockerfile`, hardened image check |
+| `docs/ops/ingress-map.md` | which host reaches which service, and what each edge may forward |
 
 ## Local development
 
@@ -34,6 +35,8 @@ DATABASE_URL='postgres://pp_customer_api:pp_customer_api-local-dev-only@127.0.0.
 make node-deps    # pinned Redocly CLI for contract linting
 make security     # govulncheck, osv-scanner (Go + npm), gitleaks (git history)
 make sbom         # CycloneDX SBOM per binary in bin/sbom/
+make images       # distroless non-root image per binary (patchpilot/<binary>:dev)
+make image-check  # run each image read-only, no capabilities, non-root, and probe it
 make ci           # lint, race, security, build, SBOM, OpenAPI + proto lint, generated-code check, SDK build, integration
 make help         # all targets
 ```

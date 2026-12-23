@@ -63,4 +63,5 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | Dependency scan (SCA) | `make security`: osv-scanner v2.8.1 on `go.mod` and npm lockfiles, plus govulncheck | VERIFIED (local): no issues |
 | SBOM | `make sbom`: CycloneDX 1.6 per binary, uploaded by CI | VERIFIED (local): 5 SBOMs |
 | Local IdP configuration | `tests/integration/idp_test.go` against Keycloak realms | VERIFIED (local); mutation-checked |
-| Container image scan | with production images (P1 slice 4b) | NOT STARTED |
+| Container image scan | `make image-scan`: osv-scanner on each image | VERIFIED (local): no issues; positive control finds a known CVE in `alpine:3.10` |
+| Hardened container runtime | `make image-check`: non-root, no shell in filesystem, read-only root, no capabilities, `no-new-privileges`, health 200 | VERIFIED (local); root and shell mutants fail |
