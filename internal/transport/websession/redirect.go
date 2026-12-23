@@ -8,9 +8,10 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 )
 
-// StartLogin redirects the browser to the identity provider.
-func (s Surface) StartLogin(w http.ResponseWriter, r *http.Request, returnTo *string) {
-	authURL, err := s.Auth.StartLogin(r.Context(), deref(returnTo))
+// StartLogin redirects the browser to the identity provider. reauth (staff
+// step-up) makes the IdP authenticate again even with a live IdP session.
+func (s Surface) StartLogin(w http.ResponseWriter, r *http.Request, returnTo *string, reauth bool) {
+	authURL, err := s.Auth.StartLogin(r.Context(), deref(returnTo), reauth)
 	if err != nil {
 		s.signInFailed(w, r, err)
 		return

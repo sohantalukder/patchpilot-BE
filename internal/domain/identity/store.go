@@ -35,10 +35,12 @@ type Store interface {
 	// TakeLoginFlow deletes and returns an unexpired flow; ErrNotFound otherwise.
 	TakeLoginFlow(ctx context.Context, stateHash []byte) (LoginFlow, error)
 	UpsertIdentity(ctx context.Context, c Claims) (uuid.UUID, error)
-	InsertSession(ctx context.Context, identityID uuid.UUID, tokenHash []byte, idle, absolute time.Duration) error
+	InsertSession(ctx context.Context, identityID uuid.UUID, tokenHash []byte, authTime time.Time, idle, absolute time.Duration) error
 	// ActiveSession returns an unrevoked, unexpired session; ErrNotFound otherwise.
 	ActiveSession(ctx context.Context, tokenHash []byte) (ActiveSession, error)
 	// TouchSession slides the idle expiry, never past the absolute expiry.
 	TouchSession(ctx context.Context, id uuid.UUID, idle time.Duration) error
 	RevokeSession(ctx context.Context, tokenHash []byte) error
+	// RecordEvent appends a sign-in or sign-out event; identityID may be uuid.Nil.
+	RecordEvent(ctx context.Context, identityID uuid.UUID, action, outcome, requestID string) error
 }

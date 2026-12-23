@@ -16,6 +16,9 @@ type Identity struct {
 	ID          uuid.UUID
 	Email       string
 	DisplayName string
+	// AuthTime is when the person last authenticated at the IdP (ID token
+	// auth_time); zero if the IdP did not say. Step-up checks use it.
+	AuthTime time.Time
 }
 
 // Errors returned to transports. Their text is safe to show; causes are logged.

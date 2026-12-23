@@ -9,7 +9,7 @@ import (
 
 func TestAuthCodeURLCarriesStateNonceAndS256(t *testing.T) {
 	idp := newFakeIdP(t)
-	raw, err := idp.provider().AuthCodeURL(context.Background(), "st", "nn", "verifier-verifier-verifier-verifier-verifier")
+	raw, err := idp.provider().AuthCodeURL(context.Background(), "st", "nn", "verifier-verifier-verifier-verifier-verifier", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,11 +66,11 @@ func TestDiscoveryFailureIsUnavailableThenRetried(t *testing.T) {
 	idp := newFakeIdP(t)
 	idp.down.Store(true)
 	p := idp.provider()
-	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v"); !errors.Is(err, ErrProviderUnavailable) {
+	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", false); !errors.Is(err, ErrProviderUnavailable) {
 		t.Fatalf("err = %v, want ErrProviderUnavailable", err)
 	}
 	idp.down.Store(false)
-	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v"); err != nil {
+	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", false); err != nil {
 		t.Fatalf("after the IdP recovered: %v", err)
 	}
 }
@@ -80,7 +80,7 @@ func TestRequiredACRIsRequestedAndEnforced(t *testing.T) {
 	p := idp.provider()
 	p.cfg.RequiredACR = "mfa"
 
-	raw, err := p.AuthCodeURL(context.Background(), "s", "n", "v")
+	raw, err := p.AuthCodeURL(context.Background(), "s", "n", "v", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,11 +110,36 @@ func TestRequiredACRIsRequestedAndEnforced(t *testing.T) {
 func TestNoRequiredACRIgnoresACR(t *testing.T) {
 	idp := newFakeIdP(t)
 	idp.claims["acr"] = "0"
-	raw, _ := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v")
+	raw, _ := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v", false)
 	if u, _ := url.Parse(raw); u.Query().Has("acr_values") {
 		t.Fatalf("customer authorization URL must not request acr_values: %s", raw)
 	}
 	if _, err := idp.provider().Exchange(context.Background(), "code", "v", "n1"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReauthForcesFreshAuthentication(t *testing.T) {
+	idp := newFakeIdP(t)
+	raw, err := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, _ := url.Parse(raw)
+	if q.Query().Get("max_age") != "0" || q.Query().Get("prompt") != "login" {
+		t.Fatalf("reauth URL lacks max_age=0 and prompt=login: %s", raw)
+	}
+}
+
+func TestExchangeReadsAuthTime(t *testing.T) {
+	idp := newFakeIdP(t)
+	idp.claims["auth_time"] = 1798000000
+	c, err := idp.provider().Exchange(context.Background(), "code", "v", "n1")
+	if err != nil || c.AuthTime.Unix() != 1798000000 {
+		t.Fatalf("auth time = %v, err %v", c.AuthTime, err)
+	}
+	delete(idp.claims, "auth_time")
+	if c, _ := idp.provider().Exchange(context.Background(), "code", "v", "n1"); !c.AuthTime.IsZero() {
+		t.Fatalf("missing auth_time = %v, want zero", c.AuthTime)
 	}
 }

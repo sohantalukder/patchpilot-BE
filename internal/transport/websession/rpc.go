@@ -56,7 +56,7 @@ func (s Surface) Logout(ctx context.Context, h http.Header) error {
 	if err != nil {
 		return err
 	}
-	if err := s.Auth.Logout(ctx, c.token); err != nil {
+	if err := s.Auth.Logout(ctx, c.token, c.Identity.ID); err != nil {
 		s.Log.ErrorContext(ctx, "logout failed", "error", err)
 		return internalError()
 	}

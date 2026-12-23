@@ -55,7 +55,7 @@ func (p *OIDCProvider) ready() (*oauth2.Config, *oidc.IDTokenVerifier, error) {
 }
 
 // AuthCodeURL builds the authorization request with state, nonce and PKCE S256.
-func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier string) (string, error) {
+func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier string, reauth bool) (string, error) {
 	oc, _, err := p.ready()
 	if err != nil {
 		return "", err
@@ -63,6 +63,9 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 	opts := []oauth2.AuthCodeOption{oidc.Nonce(nonce), oauth2.S256ChallengeOption(codeVerifier)}
 	if p.cfg.RequiredACR != "" {
 		opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.RequiredACR))
+	}
+	if reauth {
+		opts = append(opts, oauth2.SetAuthURLParam("max_age", "0"), oauth2.SetAuthURLParam("prompt", "login"))
 	}
 	return oc.AuthCodeURL(state, opts...), nil
 }
@@ -96,6 +99,7 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 		EmailVerified bool   `json:"email_verified"`
 		Name          string `json:"name"`
 		ACR           string `json:"acr"`
+		AuthTime      int64  `json:"auth_time"`
 	}
 	if err := idt.Claims(&extra); err != nil {
 		return Claims{}, fmt.Errorf("%w: claims: %v", ErrInvalidLogin, err)
@@ -104,6 +108,9 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 		return Claims{}, fmt.Errorf("%w: acr %q is not the required %q", ErrInvalidLogin, truncate(extra.ACR, 64), p.cfg.RequiredACR)
 	}
 	c := Claims{Issuer: idt.Issuer, Subject: idt.Subject, Name: truncate(extra.Name, 200)}
+	if extra.AuthTime > 0 {
+		c.AuthTime = time.Unix(extra.AuthTime, 0)
+	}
 	if extra.EmailVerified {
 		c.Email = truncate(extra.Email, 320)
 	}
