@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"compress/flate"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
+	"github.com/oapi-codegen/runtime"
 )
 
 // Defines values for LivenessStatus.
@@ -73,8 +75,29 @@ type Readiness struct {
 // ReadinessStatus defines model for Readiness.Status.
 type ReadinessStatus string
 
+// InvalidLogin RFC 9457 problem details. Never contains internal error text.
+type InvalidLogin = Problem
+
 // NotReady RFC 9457 problem details. Never contains internal error text.
 type NotReady = Problem
+
+// SignInUnavailable RFC 9457 problem details. Never contains internal error text.
+type SignInUnavailable = Problem
+
+// CompleteLoginParams defines parameters for CompleteLogin.
+type CompleteLoginParams struct {
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+
+	// Error Set by the identity provider when sign-in failed or was cancelled.
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// StartLoginParams defines parameters for StartLogin.
+type StartLoginParams struct {
+	// ReturnTo Path on the staff app to open after sign-in. Anything that is not a local path becomes "/".
+	ReturnTo *string `form:"returnTo,omitempty" json:"returnTo,omitempty"`
+}
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -90,6 +113,12 @@ type ServerInterface interface {
 	// GetReadyz Readiness probe
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// CompleteLogin Finish staff sign-in
+	// (GET /v1/auth/callback)
+	CompleteLogin(w http.ResponseWriter, r *http.Request, params CompleteLoginParams)
+	// StartLogin Start staff sign-in
+	// (GET /v1/auth/login)
+	StartLogin(w http.ResponseWriter, r *http.Request, params StartLoginParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -116,6 +145,18 @@ func (_ Unimplemented) GetOpenApiDocument(w http.ResponseWriter, r *http.Request
 // GetReadyz Readiness probe
 // (GET /readyz)
 func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CompleteLogin Finish staff sign-in
+// (GET /v1/auth/callback)
+func (_ Unimplemented) CompleteLogin(w http.ResponseWriter, r *http.Request, params CompleteLoginParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartLogin Start staff sign-in
+// (GET /v1/auth/login)
+func (_ Unimplemented) StartLogin(w http.ResponseWriter, r *http.Request, params StartLoginParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -175,6 +216,98 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadyz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteLogin operation middleware
+func (siw *ServerInterfaceWrapper) CompleteLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteLoginParams
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteLogin(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartLoginParams
+
+	// ------------- Optional query parameter "returnTo" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "returnTo", r.URL.Query(), &params.ReturnTo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "returnTo"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "returnTo", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartLogin(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -310,6 +443,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/docs", wrapper.GetApiDocs)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/login", wrapper.StartLogin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/callback", wrapper.CompleteLogin)
+	})
 
 	return r
 }
@@ -319,24 +458,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"Tcm1jbvR0FKrU2uM9MvF6HQtioCD+dX8fwMA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

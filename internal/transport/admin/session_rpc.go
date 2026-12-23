@@ -1,0 +1,41 @@
+package admin
+
+import (
+	"context"
+
+	"connectrpc.com/connect"
+
+	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
+	"github.com/sohantalukder/patchpilot/internal/transport/websession"
+)
+
+// sessionRPC implements patchpilot.admin.v1.SessionService. The surface's
+// Interceptor has already authenticated every call.
+type sessionRPC struct {
+	web websession.Surface
+}
+
+var _ adminv1connect.SessionServiceHandler = sessionRPC{}
+
+// GetMe returns the signed-in staff identity.
+func (s sessionRPC) GetMe(ctx context.Context, _ *connect.Request[adminv1.GetMeRequest]) (*connect.Response[adminv1.GetMeResponse], error) {
+	caller, err := websession.CallerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&adminv1.GetMeResponse{
+		IdentityId:  caller.Identity.ID.String(),
+		Email:       caller.Identity.Email,
+		DisplayName: caller.Identity.DisplayName,
+	}), nil
+}
+
+// Logout revokes the session and clears the cookie.
+func (s sessionRPC) Logout(ctx context.Context, _ *connect.Request[adminv1.LogoutRequest]) (*connect.Response[adminv1.LogoutResponse], error) {
+	res := connect.NewResponse(&adminv1.LogoutResponse{})
+	if err := s.web.Logout(ctx, res.Header()); err != nil {
+		return nil, err
+	}
+	return res, nil
+}

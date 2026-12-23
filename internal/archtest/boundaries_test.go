@@ -9,11 +9,13 @@ import (
 
 const mod = "github.com/sohantalukder/patchpilot/"
 
-// forbidden maps each binary to transport packages it must never link.
+// forbidden maps each binary to packages it must never link. Customer and
+// staff sign-in share internal/domain/identity and internal/transport/websession,
+// but each binary links only its own store and RPC contract (ADR-0003).
 var forbidden = map[string][]string{
-	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery"},
-	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery", "internal/domain/identity", "internal/store/authstore"},
-	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/store/authstore"},
+	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery", "internal/store/staffstore", "internal/gen/patchpilot/admin/"},
+	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery", "internal/store/authstore", "internal/gen/patchpilot/customer/"},
+	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/transport/websession", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/store/authstore", "internal/store/staffstore"},
 	"cmd/worker":       {"internal/transport/"},
 	"cmd/migrate":      {"internal/transport/"},
 }

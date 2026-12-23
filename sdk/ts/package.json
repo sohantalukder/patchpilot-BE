@@ -17,6 +17,10 @@
     "dist"
   ],
   "exports": {
+    "./admin/v1": {
+      "types": "./dist/gen/patchpilot/admin/v1/session_pb.d.ts",
+      "import": "./dist/gen/patchpilot/admin/v1/session_pb.js"
+    },
     "./common/v1": {
       "types": "./dist/gen/patchpilot/common/v1/status_pb.d.ts",
       "import": "./dist/gen/patchpilot/common/v1/status_pb.js"

@@ -17,6 +17,8 @@ tags:
     description: Liveness and readiness probes. They reveal no internal details.
   - name: docs
     description: The API's own contract and an interactive reference for it.
+  - name: auth
+    description: Browser sign-in redirects (OIDC authorization code with PKCE). The identity provider must report multi-factor sign-in (acr). Everything after sign-in is Connect RPC.
 paths:
   /healthz:
     get:
@@ -72,6 +74,74 @@ paths:
             text/html:
               schema:
                 type: string
+  /v1/auth/login:
+    get:
+      operationId: startLogin
+      summary: Start staff sign-in
+      description: Redirects the browser to the identity provider. Browsers reach it through the staff app's /api proxy on the private staff ingress.
+      tags: [auth]
+      security: []
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          description: Path on the staff app to open after sign-in. Anything that is not a local path becomes "/".
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "302":
+          description: Redirect to the identity provider's authorization endpoint.
+          headers:
+            Location:
+              description: Authorization URL with state, nonce, a PKCE S256 challenge and acr_values.
+              schema:
+                type: string
+        "503":
+          $ref: "#/components/responses/SignInUnavailable"
+  /v1/auth/callback:
+    get:
+      operationId: completeLogin
+      summary: Finish staff sign-in
+      description: The identity provider redirects here. A valid code and state, with an ID token whose acr is the required multi-factor value, create a staff session and set its cookie.
+      tags: [auth]
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+        - name: error
+          in: query
+          required: false
+          description: Set by the identity provider when sign-in failed or was cancelled.
+          schema:
+            type: string
+            maxLength: 256
+      responses:
+        "302":
+          description: Signed in; redirect to the path requested at login.
+          headers:
+            Location:
+              description: Local path on the staff app.
+              schema:
+                type: string
+            Set-Cookie:
+              description: The session cookie `__Host-pp_staff_session` (Secure, HttpOnly, SameSite=Strict, Path=/).
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/InvalidLogin"
+        "503":
+          $ref: "#/components/responses/SignInUnavailable"
 components:
   schemas:
     Liveness:
@@ -118,6 +188,18 @@ components:
   responses:
     NotReady:
       description: A dependency is unreachable. Retry later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    InvalidLogin:
+      description: Unknown, used or expired state, or the identity provider rejected the sign-in (including one without the required second factor). Start again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    SignInUnavailable:
+      description: The identity provider is unreachable. Retry later.
       content:
         application/problem+json:
           schema:
