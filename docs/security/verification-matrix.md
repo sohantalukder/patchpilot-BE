@@ -1,0 +1,58 @@
+# Security verification matrix
+
+Status values: NOT STARTED, IN PROGRESS, VERIFIED (only with recorded command output), N/A (with reason). Every row is NOT STARTED at P0 because no code exists.
+
+Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-chain controls. This is a chapter-level map; P1 adds a requirement-level checklist (requirement ID, applies?, control, test, status) as `docs/security/asvs-checklist.md`. Mapping to ASVS is not a compliance claim.
+
+## ASVS 5.0 chapter map
+
+| ASVS chapter | Applies to | Main controls | First milestone | Status |
+|---|---|---|---|---|
+| V1 Encoding and Sanitization | APIs, dashboards | sqlc parameters, React escaping, no shell | P1 | NOT STARTED |
+| V2 Validation and Business Logic | APIs, state machines | strict DTOs, state transitions, idempotency | P1 | NOT STARTED |
+| V3 Web Frontend Security | dashboards | CSP, cookie flags, frame-ancestors, nosniff | P2 | NOT STARTED |
+| V4 API and Web Service | all APIs | RFC 9457, limits, method/content-type checks | P1 | NOT STARTED |
+| V5 File Handling | uploads | allowlist, size limits, archive checks, no execution | P4 | NOT STARTED |
+| V6 Authentication | customer, staff | external IdP, MFA for staff | P2 | NOT STARTED |
+| V7 Session Management | dashboards, admin | opaque hashed sessions, rotation, expiry, revoke | P2 | NOT STARTED |
+| V8 Authorization | all | deny by default, tenant checks, RLS | P1 (RLS), P2 | NOT STARTED |
+| V9 Self-contained Tokens | ID tokens, signed metadata | signature, alg allowlist, audience, expiry | P2, P4 | NOT STARTED |
+| V10 OAuth and OIDC | login flows | code + PKCE, state, nonce, exact redirects | P2 | NOT STARTED |
+| V11 Cryptography | signing, tokens, encryption | standard libraries, KMS, no custom algorithms | P4 | NOT STARTED |
+| V12 Secure Communication | all traffic | TLS 1.2+ (prefer 1.3), verified certs | P1 (local), P12 | NOT STARTED |
+| V13 Configuration | all binaries, CI | fail-closed config, secrets management, hardened containers | P1 | NOT STARTED |
+| V14 Data Protection | telemetry, billing, logs | minimization, retention, redaction | P7, P8 | NOT STARTED |
+| V15 Secure Coding and Architecture | all | dependency management, layering, concurrency | P1 | NOT STARTED |
+| V16 Security Logging and Error Handling | all | audit events, redaction, safe errors | P1, P2 | NOT STARTED |
+| V17 WebRTC | none | not used | n/a | N/A (no WebRTC) |
+
+## Plan section 12 test matrix
+
+| # | Area | Milestone | Test location (planned) | Status |
+|---|---|---|---|---|
+| 1 | Cross-tenant ID substitution on every route and job; RLS as runtime role; tenant context reset on pooled connections | P1 (RLS), P2 onward | `tests/integration`, `tests/security` | NOT STARTED |
+| 2 | Customer vs admin separation; no staff signing, impersonation or self-approval; expired/revoked sessions and tokens; MFA, CSRF, Origin; approval digest races | P2, P5, P9 | `tests/security`, Playwright | NOT STARTED |
+| 3 | Signature and target verification: bad signature, wrong key/role/root/app/platform/runtime/channel/schema, modified bytes, hash/length, lower generation, expired metadata, revocation, rotation, authorized rollback | P4, P5, P6 | `tests/protocol` vectors in Go, Kotlin, Swift | NOT STARTED |
+| 4 | Malformed/oversized metadata, archive attacks, unsigned artifact, expired upload, cross-tenant ticket, overwrite, SSRF, injection, event flood | P4, P7, P9 | `tests/security`, Go fuzz | NOT STARTED |
+| 5 | SDK recovery: offline launch, interrupted download, corrupt file, disk full, kill/crash, concurrent start, bad bundle at startup, health signal, store upgrade, data migration | P6 | physical Android and iOS release builds | NOT STARTED |
+| 6 | Rollout math at 0/1/5/10/50/100%, monotonic cohorts, pause vs withdraw, promotion expiry, approval invalidation, cache isolation | P5 | unit + integration | NOT STARTED |
+| 7 | Billing: duplicate/out-of-order events, bad signature, quota, grace/cancel keeps app working, unique usage, refunds, invoice access | P8 | provider sandbox integration | NOT STARTED |
+| 8 | Ops: backup restore, KMS rotation, queue crash/retry, DB/Redis/CDN outage, rate-limit fairness, retention, containment, log redaction | P1 (partial), P12 | runbook drills, integration | NOT STARTED |
+| 9 | UI contract: real loading/error/empty states, route permissions, no mocked success, accessibility, pagination, chart denominators and time zones | P2 onward, P9 | Playwright | NOT STARTED |
+| 10 | License and store policy review, independent pentest, no open critical risks at launch | P0 (start), P12 | `docs/security/policy-and-licensing-review.md`, external report | NOT STARTED |
+
+## CI gates (from P1)
+
+| Check | Command (planned) | Status |
+|---|---|---|
+| Format | `gofmt -l .` must print nothing | NOT STARTED |
+| Vet / static | `go vet ./...`, `staticcheck ./...` | NOT STARTED |
+| Tests | `go test ./...`, `go test -race ./...` | NOT STARTED |
+| Vulnerabilities | `govulncheck ./...` | NOT STARTED |
+| Fuzz (bounded) | `go test -fuzz=... -fuzztime=30s` per parser | NOT STARTED (from P4) |
+| Migrations | goose up/down/up on a scratch database | NOT STARTED |
+| Generated code | regenerate sqlc/oapi-codegen/TS clients, `git diff --exit-code` | NOT STARTED |
+| OpenAPI lint | `redocly lint api/*.yaml` | NOT STARTED |
+| Import boundaries | per-binary `go list -deps` check (ADR-0002) | NOT STARTED |
+| Frontend | typecheck, lint, test, build per app | NOT STARTED |
+| Secrets, SCA, SBOM, image scan | tools chosen in P1 | NOT STARTED |
