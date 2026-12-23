@@ -15,7 +15,7 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | V5 File Handling | uploads | allowlist, size limits, archive checks, no execution | P4 | NOT STARTED |
 | V6 Authentication | customer, staff | external IdP, MFA for staff | P2 | IN PROGRESS (customer OIDC P2.1; staff OIDC with required `acr` P2.2; phishing-resistant factor depends on production IdP) |
 | V7 Session Management | dashboards, admin | opaque hashed sessions, rotation, expiry, revoke | P2 | IN PROGRESS (customer P2.1, staff P2.2: separate cookie, schema, shorter limits) |
-| V8 Authorization | all | deny by default, tenant checks, RLS | P1 (RLS), P2 | IN PROGRESS (RLS baseline) |
+| V8 Authorization | all | deny by default, tenant checks, RLS | P1 (RLS), P2 | IN PROGRESS (P2.3: one membership gate, deny-by-default role matrix, identity/invite/token-scoped RLS; P2.4: scoped API tokens) |
 | V9 Self-contained Tokens | ID tokens, signed metadata | signature, alg allowlist, audience, expiry | P2, P4 | NOT STARTED |
 | V10 OAuth and OIDC | login flows | code + PKCE, state, nonce, exact redirects | P2 | IN PROGRESS (code+PKCE, state, nonce P2.1; `acr_values` and `acr` check P2.2) |
 | V11 Cryptography | signing, tokens, encryption | standard libraries, KMS, no custom algorithms | P4 | NOT STARTED |
@@ -23,21 +23,21 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | V13 Configuration | all binaries, CI | fail-closed config, secrets management, hardened containers | P1 | IN PROGRESS (fail-closed config) |
 | V14 Data Protection | telemetry, billing, logs | minimization, retention, redaction | P7, P8 | NOT STARTED |
 | V15 Secure Coding and Architecture | all | dependency management, layering, concurrency | P1 | NOT STARTED |
-| V16 Security Logging and Error Handling | all | audit events, redaction, safe errors | P1, P2 | IN PROGRESS (redaction, RFC 9457, request IDs) |
+| V16 Security Logging and Error Handling | all | audit events, redaction, safe errors | P1, P2 | IN PROGRESS (redaction, RFC 9457, request IDs; P2.3/P2.4 append-only audit of org, member, invitation, token, staff role and sign-in events, IDs only, denials included) |
 | V17 WebRTC | none | not used | n/a | N/A (no WebRTC) |
 
 ## Plan section 12 test matrix
 
 | # | Area | Milestone | Test location (planned) | Status |
 |---|---|---|---|---|
-| 1 | Cross-tenant ID substitution on every route and job; RLS as runtime role; tenant context reset on pooled connections | P1 (RLS), P2 onward | `tests/integration`, `tests/security` | IN PROGRESS: RLS as runtime roles, context reset, role privileges VERIFIED (local); per-route tests start in P2 |
-| 2 | Customer vs admin separation; no staff signing, impersonation or self-approval; expired/revoked sessions and tokens; MFA, CSRF, Origin; approval digest races | P2, P5, P9 | `tests/integration/signin_*`, Playwright | IN PROGRESS: customer sessions (expiry, revocation, Origin/CSRF, cookie attributes) VERIFIED (local) in P2.1; staff sessions, required `acr` and customer/staff session isolation both ways VERIFIED (local) in P2.2; impersonation and approvals later |
+| 1 | Cross-tenant ID substitution on every route and job; RLS as runtime role; tenant context reset on pooled connections | P1 (RLS), P2 onward | `tests/integration`, `tests/security` | IN PROGRESS: RLS as runtime roles, context reset, role privileges VERIFIED (local); every P2 route (OrganizationService, ApiTokenService, token REST) tested with foreign and nested IDs VERIFIED (local) |
+| 2 | Customer vs admin separation; no staff signing, impersonation or self-approval; expired/revoked sessions and tokens; MFA, CSRF, Origin; approval digest races | P2, P5, P9 | `tests/integration/signin_*`, Playwright | IN PROGRESS: customer sessions (expiry, revocation, Origin/CSRF, cookie attributes) VERIFIED (local) in P2.1; staff sessions, required `acr` and customer/staff session isolation both ways VERIFIED (local) in P2.2; no impersonation path and staff role/step-up rules VERIFIED (local) in P2.3/P2.4; approvals with P5 |
 | 3 | Signature and target verification: bad signature, wrong key/role/root/app/platform/runtime/channel/schema, modified bytes, hash/length, lower generation, expired metadata, revocation, rotation, authorized rollback | P4, P5, P6 | `tests/protocol` vectors in Go, Kotlin, Swift | NOT STARTED |
 | 4 | Malformed/oversized metadata, archive attacks, unsigned artifact, expired upload, cross-tenant ticket, overwrite, SSRF, injection, event flood | P4, P7, P9 | `tests/security`, Go fuzz | NOT STARTED |
 | 5 | SDK recovery: offline launch, interrupted download, corrupt file, disk full, kill/crash, concurrent start, bad bundle at startup, health signal, store upgrade, data migration | P6 | physical Android and iOS release builds | NOT STARTED |
 | 6 | Rollout math at 0/1/5/10/50/100%, monotonic cohorts, pause vs withdraw, promotion expiry, approval invalidation, cache isolation | P5 | unit + integration | NOT STARTED |
 | 7 | Billing: duplicate/out-of-order events, bad signature, quota, grace/cancel keeps app working, unique usage, refunds, invoice access | P8 | provider sandbox integration | NOT STARTED |
-| 8 | Ops: backup restore, KMS rotation, queue crash/retry, DB/Redis/CDN outage, rate-limit fairness, retention, containment, log redaction | P1 (partial), P12 | runbook drills, integration | NOT STARTED |
+| 8 | Ops: backup restore, KMS rotation, queue crash/retry, DB/Redis/CDN outage, rate-limit fairness, retention, containment, log redaction | P1 (partial), P12 | runbook drills, integration | IN PROGRESS: Valkey outage fails closed, per-identity RPC fairness and window recovery VERIFIED (local, P2.4) |
 | 9 | UI contract: real loading/error/empty states, route permissions, no mocked success, accessibility, pagination, chart denominators and time zones | P2 onward, P9 | Playwright | NOT STARTED |
 | 10 | License and store policy review, independent pentest, no open critical risks at launch | P0 (start), P12 | `docs/security/policy-and-licensing-review.md`, external report | NOT STARTED |
 

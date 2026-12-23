@@ -8,7 +8,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
 | P1 Repository and secure local platform | IN PROGRESS: founder chose to start P2 with open P1 items (2026-12-23) | P0 approved | Open: slice 3 verification (token), green GitHub CI, founder gate review |
-| P2 Identity, organizations, RBAC | IN PROGRESS (P2.1 customer and P2.2 staff sign-in done, awaiting review) | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
+| P2 Identity, organizations, RBAC | IN PROGRESS: backend P2.1–P2.4 done and verified locally; P2.5 frontend BLOCKED (npm token); gate review pending | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
 | P5 Deployments and delivery API | NOT STARTED | P4 | |
@@ -275,7 +275,7 @@ Next proposed steps:
 ## P2
 
 Milestone: P2
-Status: IN PROGRESS. P2.1 and P2.2 implemented and verified locally; stopped for review after P2.2.
+Status: IN PROGRESS. Backend slices P2.1–P2.4 implemented and verified locally. P2.5 (frontend screens) is BLOCKED on the GitHub Packages token. Stopped for the P2 gate review.
 Owner: founder
 
 Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items are unchanged and still required:
@@ -286,9 +286,9 @@ Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items 
 Slices:
 - [x] P2.1 customer sign-in: OIDC code+PKCE, server-side sessions, logout, `SessionService.GetMe`, CSRF/Origin defence.
 - [x] P2.2 staff sign-in: staff realm with a second factor, `staff` schema, required `acr`, strict staff cookie, no session crosses surfaces.
-- [ ] P2.3 organizations, memberships, roles, central authorization, cross-tenant tests per route.
-- [ ] P2.4 invitations, scoped API tokens, audit events for sign-in and admin actions, rate limits.
-- [ ] P2.5 frontend sign-in and onboarding screens (patchpilot-FE; needs the npm token).
+- [x] P2.3 organizations, memberships, invitations, roles, one authorization gate, cross-tenant tests per route, staff roles and offline staff-admin bootstrap.
+- [x] P2.4 scoped API tokens with a REST read, sign-in audit events, Valkey rate limits (fail closed), staff step-up.
+- [ ] P2.5 frontend sign-in and onboarding screens (patchpilot-FE). BLOCKED: `~/.npmrc` has no `npm.pkg.github.com` token, so the frontend cannot install `@sohantalukder/patchpilot-rpc`.
 
 P2 gate (plan): create/join org; two real tenants deny access to each other's nested resources; customer token cannot hit admin; support cannot impersonate; revoked sessions and CSRF tests pass.
 
@@ -423,7 +423,130 @@ Limitations:
 - With `SameSite=Strict`, the first page load after the IdP redirect is sent without the staff cookie; the dashboard must read the session through RPC.
 - Same session cleanup limitation as P2.1.
 
-Next proposed slice: P2.3 organizations, memberships and roles. Create and join an organization; a central authorization check per RPC (deny by default); tenant context from the membership, not from the request; cross-tenant tests on every new route; staff roles in the `staff` schema.
+Next slice after P2.2 was P2.3 (below).
+
+### P2.3: organizations, roles and staff roles (2026-12-24)
+
+Design and threat mapping: `docs/security/p2-3-organizations.md`. Founder instruction 2026-12-24: complete the whole of P2 without stopping between slices.
+
+Delivered:
+- Migration `00004_organizations.sql`:
+  - `memberships`, `invitations` (forced RLS, `UNIQUE (org_id, id)`), plus two identity-scoped read policies driven by server-set `app.identity_id` and `app.invite_hash`;
+  - audit actor and target columns, holding IDs only;
+  - `staff.role_assignments`, which refuses self-grants;
+  - append-only `staff.audit_events`.
+- `internal/domain/authz`: eight customer roles and a deny-by-default permission matrix. Only owners assign owner.
+- `internal/domain/tenancy`:
+  - one gate, `withMember` (membership, then tenant context, then permission), with denials audited;
+  - organizations; members (final owner protected under an org row lock); invitations (hashed, 7 days, single use, bound to the invitee's verified email); the audit log.
+- RPC `patchpilot.customer.v1.OrganizationService` (12 methods). Unknown, foreign and malformed IDs all answer NOT_FOUND.
+- `internal/domain/staffroles`:
+  - staff roles support, billing, operations, security and staff_admin;
+  - only a staff_admin grants or revokes, never for themselves;
+  - advisory lock; every change and refusal audited.
+  - RPC `patchpilot.admin.v1.StaffService`; staff `GetMe` returns roles.
+- Offline first staff_admin: `docs/ops/staff-bootstrap.sql` and `.md`.
+- Archtest: admin-api must not link tenancy or tenantstore; customer-api must not link staffroles; delivery-api links no identity, tenancy, authz or staffroles package or store.
+- TS SDK exports `/customer/v1/organization` and `/admin/v1/staff`.
+
+### P2.4: API tokens, sign-in audit, rate limits, step-up (2026-12-24)
+
+Design and threat mapping: `docs/security/p2-4-tokens-audit-limits.md`.
+
+Delivered:
+- Migration `00005_tokens_events_stepup.sql`:
+  - `api_tokens`: forced RLS plus an `app.api_token_hash` lookup policy; scopes limited to known values; expiry at most 366 days;
+  - append-only `auth.events`;
+  - `auth_time` on customer and staff sessions.
+- API tokens:
+  - `ApiTokenService` RPC (create once-shown `ppat_` secret, list, revoke; owner or admin);
+  - REST `GET /v1/organizations/{orgId}` with a bearer token: own organization only, `org:read`, 401 with `WWW-Authenticate`, `Cache-Control: no-store`.
+- Sign-in, sign-out and rejected sign-ins recorded (customer `auth.events`, staff `staff.audit_events`).
+- `internal/platform/ratelimit`:
+  - Valkey fixed windows (go-redis v9.24.1) with hashed keys;
+  - HTTP middleware (429 or 503) and a Connect interceptor (RESOURCE_EXHAUSTED or UNAVAILABLE);
+  - client address from `TRUSTED_PROXIES` only.
+  - Limits on sign-in, token REST and RPCs of both surfaces. `VALKEY_URL` is required, and must be rediss outside development.
+- Step-up: staff login `reauth=true` sends `max_age=0` and `prompt=login`. Staff role changes need `auth_time` within 10 minutes.
+- Other changes:
+  - the stale Redocly ignores for login 4xx were removed (429 is now documented);
+  - the image check passes `VALKEY_URL`;
+  - `.env.example` is updated.
+
+Evidence (local, 2026-12-24):
+- `make lint race security build sbom api-lint proto-lint sdk integration images image-scan image-check`: all exit 0. govulncheck: no vulnerabilities; osv-scanner: no issues (go-redis added); gitleaks: no leaks.
+- Integration: 59 tests, real Postgres, Keycloak and Valkey, about 90 s. Gate-relevant ones:
+  - create and join through a real invitation;
+  - every OrganizationService method with the other tenant's IDs, directly and nested, is NOT_FOUND and changes nothing;
+  - with an identity-only context, RLS shows only the caller's memberships, no invitations and no audit events, and a forged invite hash shows nothing;
+  - role limits, with denials audited (5 for the viewer) and nothing written;
+  - final owner protected, including a concurrent mutual-demotion race run 5 times (always exactly one owner);
+  - invitation rules: wrong email, reuse, revoked, expired, made-up, already a member, malformed email;
+  - API tokens:
+    - hash only, own organization only;
+    - 401 for none, wrong scheme, made-up, session value, expired and revoked;
+    - 404 for another or random organization, 400 for a malformed ID;
+    - validation, including an overflowing lifetime;
+    - viewer refused; other tenant NOT_FOUND; audited;
+  - rate limits:
+    - sign-in 21st request 429 with Retry-After; health not limited;
+    - RPC 301st call RESOURCE_EXHAUSTED for that identity only;
+    - Valkey down gives 503 / UNAVAILABLE with readiness still 200;
+    - recovery in the next window against real Valkey;
+  - sign-in events recorded and append only;
+  - step-up:
+    - stale or unknown `auth_time` refused;
+    - a fresh session allowed;
+    - `reauth=true` redirect carries `max_age=0`, `prompt=login` and `acr_values`;
+  - staff roles distinct; support can't grant or list; no self-change; grant to a customer identity NOT_FOUND; the bootstrap script works once and then refuses; audit counts exact;
+  - no impersonation: `pp_admin_api` can't read customer tenant or auth tables, and customer RPC paths are 404 on admin-api;
+  - privileges: tenancy tables customer-only; audit tables append-only.
+- Mutation checks, each reverted and each caught:
+  - P2.3:
+    - permission check skipped;
+    - membership not required;
+    - admin may assign owner;
+    - invite email not matched;
+    - final owner unprotected;
+    - no organization lock (race test);
+    - staff_admin check skipped;
+    - staff self role change allowed;
+    - denials not audited;
+    - memberships RLS policy `USING (true)`;
+  - P2.4:
+    - HTTP limiter fails open;
+    - RPC limiter fails open;
+    - token organization not checked (RLS alone would have allowed it: the app check is what stops it);
+    - revoked tokens accepted;
+    - expired tokens accepted;
+    - step-up skipped;
+    - sign-in failures not recorded;
+    - RPC limit not per identity.
+- Test fixes found while writing P2.3: the schema owner is also subject to forced RLS, so owner-side checks in tests now run inside the organization's tenant context (`countInOrg`).
+- Binary:
+  - customer-api without `VALKEY_URL` exits;
+  - login 302;
+  - token endpoint without a token 401 `Bearer`;
+  - with Valkey unreachable, login 503 and readyz 200.
+
+P2 gate (plan) status:
+- [x] create and join an organization (integration);
+- [x] two real tenants deny access to each other's nested resources (RPC and RLS);
+- [x] a customer token can't reach admin: both directions, cookie and renamed cookie (P2.2), and an API token isn't a session;
+- [x] support can't impersonate: no such API, and `pp_admin_api` can't read customer data;
+- [x] revoked sessions and CSRF tests pass (P2.1, P2.2);
+- [ ] real onboarding UI (plan item 3): BLOCKED on P2.5, which needs the GitHub Packages token.
+- [ ] Founder gate review. GitHub Actions has still not been observed for either repo.
+
+Limitations:
+- Local staff MFA is TOTP (not phishing resistant); the production IdP must map a distinct ACR to passkeys or WebAuthn.
+- Rate limits are fixed windows, so up to twice the limit can pass at a window boundary.
+- `TRUSTED_PROXIES` must list the dashboards' proxy in deployment, or all browser traffic shares one key.
+- API tokens have one scope (`org:read`) until P3 adds app and release scopes. CI workload OIDC (ADR-0003 item 8) is not implemented.
+- Expired login flows, sessions and invitations are not purged yet (needs River). Invitation emails are not sent: the token is returned to the inviter to share. Email delivery needs a provider decision.
+- Support grants (consented, time-boxed customer data access for support) are not built. Until they are, staff have no customer data access at all.
+
+Next proposed step: P2.5 frontend sign-in and onboarding in patchpilot-FE once the npm token is in place: sign-in, create or accept an organization, members and invitations, API tokens, staff sign-in with roles. Then the P2 gate review, then P3.
 
 ## Risk register
 
