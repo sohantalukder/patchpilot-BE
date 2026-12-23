@@ -4,13 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { StaffRole } from "./staff_pb.js";
+import { file_patchpilot_admin_v1_staff } from "./staff_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file patchpilot/admin/v1/session.proto.
  */
 export const file_patchpilot_admin_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("CiFwYXRjaHBpbG90L2FkbWluL3YxL3Nlc3Npb24ucHJvdG8SE3BhdGNocGlsb3QuYWRtaW4udjEiDgoMR2V0TWVSZXF1ZXN0IkkKDUdldE1lUmVzcG9uc2USEwoLaWRlbnRpdHlfaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJIg8KDUxvZ291dFJlcXVlc3QiEAoOTG9nb3V0UmVzcG9uc2UyswEKDlNlc3Npb25TZXJ2aWNlEk4KBUdldE1lEiEucGF0Y2hwaWxvdC5hZG1pbi52MS5HZXRNZVJlcXVlc3QaIi5wYXRjaHBpbG90LmFkbWluLnYxLkdldE1lUmVzcG9uc2USUQoGTG9nb3V0EiIucGF0Y2hwaWxvdC5hZG1pbi52MS5Mb2dvdXRSZXF1ZXN0GiMucGF0Y2hwaWxvdC5hZG1pbi52MS5Mb2dvdXRSZXNwb25zZULjAQoXY29tLnBhdGNocGlsb3QuYWRtaW4udjFCDFNlc3Npb25Qcm90b1ABWkxnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vcGF0Y2hwaWxvdC9hZG1pbi92MTthZG1pbnYxogIDUEFYqgITUGF0Y2hwaWxvdC5BZG1pbi5WMcoCE1BhdGNocGlsb3RcQWRtaW5cVjHiAh9QYXRjaHBpbG90XEFkbWluXFYxXEdQQk1ldGFkYXRh6gIVUGF0Y2hwaWxvdDo6QWRtaW46OlYxYgZwcm90bzM");
+  fileDesc("CiFwYXRjaHBpbG90L2FkbWluL3YxL3Nlc3Npb24ucHJvdG8SE3BhdGNocGlsb3QuYWRtaW4udjEiDgoMR2V0TWVSZXF1ZXN0IngKDUdldE1lUmVzcG9uc2USEwoLaWRlbnRpdHlfaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEi0KBXJvbGVzGAQgAygOMh4ucGF0Y2hwaWxvdC5hZG1pbi52MS5TdGFmZlJvbGUiDwoNTG9nb3V0UmVxdWVzdCIQCg5Mb2dvdXRSZXNwb25zZTKzAQoOU2Vzc2lvblNlcnZpY2USTgoFR2V0TWUSIS5wYXRjaHBpbG90LmFkbWluLnYxLkdldE1lUmVxdWVzdBoiLnBhdGNocGlsb3QuYWRtaW4udjEuR2V0TWVSZXNwb25zZRJRCgZMb2dvdXQSIi5wYXRjaHBpbG90LmFkbWluLnYxLkxvZ291dFJlcXVlc3QaIy5wYXRjaHBpbG90LmFkbWluLnYxLkxvZ291dFJlc3BvbnNlQuMBChdjb20ucGF0Y2hwaWxvdC5hZG1pbi52MUIMU2Vzc2lvblByb3RvUAFaTGdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9wYXRjaHBpbG90L2FkbWluL3YxO2FkbWludjGiAgNQQViqAhNQYXRjaHBpbG90LkFkbWluLlYxygITUGF0Y2hwaWxvdFxBZG1pblxWMeICH1BhdGNocGlsb3RcQWRtaW5cVjFcR1BCTWV0YWRhdGHqAhVQYXRjaHBpbG90OjpBZG1pbjo6VjFiBnByb3RvMw", [file_patchpilot_admin_v1_staff]);
 
 /**
  * GetMeRequest has no fields.
@@ -53,6 +55,13 @@ export type GetMeResponse = Message<"patchpilot.admin.v1.GetMeResponse"> & {
    * @generated from field: string display_name = 3;
    */
   displayName: string;
+
+  /**
+   * roles the staff member holds; empty means no staff permissions yet.
+   *
+   * @generated from field: repeated patchpilot.admin.v1.StaffRole roles = 4;
+   */
+  roles: StaffRole[];
 };
 
 /**

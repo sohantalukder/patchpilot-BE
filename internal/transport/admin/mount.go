@@ -6,6 +6,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/api"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
+	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/rpcx"
@@ -18,6 +19,8 @@ type Deps struct {
 	Health httpx.Health
 	// Auth must be the staff identity service: staff store, staff realm, required ACR.
 	Auth *identity.Service
+	// Roles reads and changes staff roles.
+	Roles *staffroles.Service
 	// PublicOrigin is the staff app origin; every session RPC must carry it as Origin.
 	PublicOrigin string
 }
@@ -35,6 +38,8 @@ func Mount(r chi.Router, d Deps) {
 	status.Mount(r, d.Health)
 
 	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor()))
-	path, handler := adminv1connect.NewSessionServiceHandler(sessionRPC{web: web}, opts...)
+	path, handler := adminv1connect.NewSessionServiceHandler(sessionRPC{web: web, roles: d.Roles}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = adminv1connect.NewStaffServiceHandler(staffRPC{roles: d.Roles, log: d.Health.Log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

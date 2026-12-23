@@ -66,7 +66,9 @@ type GetMeResponse struct {
 	// email is set only when the IdP reports it as verified.
 	Email string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
 	// display_name comes from the IdP profile.
-	DisplayName   string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// roles the staff member holds; empty means no staff permissions yet.
+	Roles         []StaffRole `protobuf:"varint,4,rep,packed,name=roles,proto3,enum=patchpilot.admin.v1.StaffRole" json:"roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -120,6 +122,13 @@ func (x *GetMeResponse) GetDisplayName() string {
 		return x.DisplayName
 	}
 	return ""
+}
+
+func (x *GetMeResponse) GetRoles() []StaffRole {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
 }
 
 // LogoutRequest has no fields.
@@ -200,13 +209,14 @@ var File_patchpilot_admin_v1_session_proto protoreflect.FileDescriptor
 
 const file_patchpilot_admin_v1_session_proto_rawDesc = "" +
 	"\n" +
-	"!patchpilot/admin/v1/session.proto\x12\x13patchpilot.admin.v1\"\x0e\n" +
-	"\fGetMeRequest\"i\n" +
+	"!patchpilot/admin/v1/session.proto\x12\x13patchpilot.admin.v1\x1a\x1fpatchpilot/admin/v1/staff.proto\"\x0e\n" +
+	"\fGetMeRequest\"\x9f\x01\n" +
 	"\rGetMeResponse\x12\x1f\n" +
 	"\videntity_id\x18\x01 \x01(\tR\n" +
 	"identityId\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12!\n" +
-	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"\x0f\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x124\n" +
+	"\x05roles\x18\x04 \x03(\x0e2\x1e.patchpilot.admin.v1.StaffRoleR\x05roles\"\x0f\n" +
 	"\rLogoutRequest\"\x10\n" +
 	"\x0eLogoutResponse2\xb3\x01\n" +
 	"\x0eSessionService\x12N\n" +
@@ -232,17 +242,19 @@ var file_patchpilot_admin_v1_session_proto_goTypes = []any{
 	(*GetMeResponse)(nil),  // 1: patchpilot.admin.v1.GetMeResponse
 	(*LogoutRequest)(nil),  // 2: patchpilot.admin.v1.LogoutRequest
 	(*LogoutResponse)(nil), // 3: patchpilot.admin.v1.LogoutResponse
+	(StaffRole)(0),         // 4: patchpilot.admin.v1.StaffRole
 }
 var file_patchpilot_admin_v1_session_proto_depIdxs = []int32{
-	0, // 0: patchpilot.admin.v1.SessionService.GetMe:input_type -> patchpilot.admin.v1.GetMeRequest
-	2, // 1: patchpilot.admin.v1.SessionService.Logout:input_type -> patchpilot.admin.v1.LogoutRequest
-	1, // 2: patchpilot.admin.v1.SessionService.GetMe:output_type -> patchpilot.admin.v1.GetMeResponse
-	3, // 3: patchpilot.admin.v1.SessionService.Logout:output_type -> patchpilot.admin.v1.LogoutResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	4, // 0: patchpilot.admin.v1.GetMeResponse.roles:type_name -> patchpilot.admin.v1.StaffRole
+	0, // 1: patchpilot.admin.v1.SessionService.GetMe:input_type -> patchpilot.admin.v1.GetMeRequest
+	2, // 2: patchpilot.admin.v1.SessionService.Logout:input_type -> patchpilot.admin.v1.LogoutRequest
+	1, // 3: patchpilot.admin.v1.SessionService.GetMe:output_type -> patchpilot.admin.v1.GetMeResponse
+	3, // 4: patchpilot.admin.v1.SessionService.Logout:output_type -> patchpilot.admin.v1.LogoutResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_patchpilot_admin_v1_session_proto_init() }
@@ -250,6 +262,7 @@ func file_patchpilot_admin_v1_session_proto_init() {
 	if File_patchpilot_admin_v1_session_proto != nil {
 		return
 	}
+	file_patchpilot_admin_v1_staff_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

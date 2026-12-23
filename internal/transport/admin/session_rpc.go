@@ -2,9 +2,11 @@ package admin
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
 	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
@@ -13,7 +15,8 @@ import (
 // sessionRPC implements patchpilot.admin.v1.SessionService. The surface's
 // Interceptor has already authenticated every call.
 type sessionRPC struct {
-	web websession.Surface
+	web   websession.Surface
+	roles *staffroles.Service
 }
 
 var _ adminv1connect.SessionServiceHandler = sessionRPC{}
@@ -24,10 +27,16 @@ func (s sessionRPC) GetMe(ctx context.Context, _ *connect.Request[adminv1.GetMeR
 	if err != nil {
 		return nil, err
 	}
+	roles, err := s.roles.Roles(ctx, caller.Identity.ID)
+	if err != nil {
+		s.web.Log.ErrorContext(ctx, "load staff roles", "error", err)
+		return nil, connect.NewError(connect.CodeInternal, errors.New("internal error"))
+	}
 	return connect.NewResponse(&adminv1.GetMeResponse{
 		IdentityId:  caller.Identity.ID.String(),
 		Email:       caller.Identity.Email,
 		DisplayName: caller.Identity.DisplayName,
+		Roles:       rolesToProto(roles),
 	}), nil
 }
 
