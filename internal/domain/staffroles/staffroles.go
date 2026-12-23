@@ -38,6 +38,8 @@ var (
 	ErrNotFound         = errors.New("not found")
 	ErrInvalidArgument  = errors.New("invalid argument")
 	ErrSelfChange       = errors.New("staff cannot change their own roles")
+	// ErrReauthRequired asks the caller to sign in again (login with reauth=true).
+	ErrReauthRequired = errors.New("sign in again to confirm this change")
 )
 
 // ParseRole accepts only known staff roles.
@@ -99,10 +101,18 @@ func (s *Service) ListStaff(ctx context.Context, actor uuid.UUID) ([]StaffMember
 	return out, err
 }
 
-// Grant gives target a role (staff_admin only, never to themselves).
-func (s *Service) Grant(ctx context.Context, actor, target uuid.UUID, role string) error {
+// StepUpWindow is how recent the actor's IdP authentication must be for a
+// role change (plan P2: step-up foundation).
+const StepUpWindow = 10 * time.Minute
+
+// Grant gives target a role (staff_admin only, never to themselves). authTime
+// is when the actor last authenticated at the IdP.
+func (s *Service) Grant(ctx context.Context, actor uuid.UUID, authTime time.Time, target uuid.UUID, role string) error {
 	r, err := ParseRole(role)
 	if err != nil {
+		return err
+	}
+	if err := s.requireRecentAuth(ctx, actor, authTime, "staff_role.grant", target); err != nil {
 		return err
 	}
 	return s.asStaffAdmin(ctx, actor, "staff_role.grant", target, func(q *staffstore.Queries) error {
@@ -119,9 +129,12 @@ func (s *Service) Grant(ctx context.Context, actor, target uuid.UUID, role strin
 // Revoke removes a role from target (staff_admin only, never their own). The
 // last staff_admin can therefore never be removed: only another staff_admin
 // can revoke the role.
-func (s *Service) Revoke(ctx context.Context, actor, target uuid.UUID, role string) error {
+func (s *Service) Revoke(ctx context.Context, actor uuid.UUID, authTime time.Time, target uuid.UUID, role string) error {
 	r, err := ParseRole(role)
 	if err != nil {
+		return err
+	}
+	if err := s.requireRecentAuth(ctx, actor, authTime, "staff_role.revoke", target); err != nil {
 		return err
 	}
 	return s.asStaffAdmin(ctx, actor, "staff_role.revoke", target, func(q *staffstore.Queries) error {
@@ -163,6 +176,18 @@ func (s *Service) asStaffAdmin(ctx context.Context, actor uuid.UUID, action stri
 		}
 	}
 	return err
+}
+
+// requireRecentAuth refuses (and audits) a change when the actor's IdP
+// authentication is unknown or older than StepUpWindow.
+func (s *Service) requireRecentAuth(ctx context.Context, actor uuid.UUID, authTime time.Time, action string, target uuid.UUID) error {
+	if !authTime.IsZero() && time.Since(authTime) <= StepUpWindow {
+		return nil
+	}
+	if err := audit(ctx, staffstore.New(s.pool), actor, action, "denied", target); err != nil {
+		return errors.Join(ErrReauthRequired, err)
+	}
+	return ErrReauthRequired
 }
 
 func changeable(ctx context.Context, q *staffstore.Queries, actor, target uuid.UUID) error {
