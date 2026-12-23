@@ -11,6 +11,11 @@ sql:
         overrides:
           - db_type: uuid
             go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID
   - engine: postgresql
     schema: db/migrations
     queries: db/queries/staff.sql
@@ -22,3 +27,24 @@ sql:
         overrides:
           - db_type: uuid
             go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/tenancy.sql
+    gen:
+      go:
+        package: tenantstore
+        out: internal/store/tenantstore
+        sql_package: pgx/v5
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID

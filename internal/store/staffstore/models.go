@@ -16,6 +16,10 @@ type AuditEvent struct {
 	Action     string
 	Outcome    string
 	RequestID  string
+	ActorType  string
+	ActorID    uuid.NullUUID
+	TargetType pgtype.Text
+	TargetID   uuid.NullUUID
 }
 
 type AuthIdentity struct {
@@ -47,10 +51,43 @@ type AuthSession struct {
 	RevokedAt         pgtype.Timestamptz
 }
 
+type Invitation struct {
+	ID         uuid.UUID
+	OrgID      uuid.UUID
+	Email      string
+	Role       string
+	TokenHash  []byte
+	InvitedBy  uuid.UUID
+	CreatedAt  pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	AcceptedAt pgtype.Timestamptz
+	AcceptedBy uuid.NullUUID
+	RevokedAt  pgtype.Timestamptz
+}
+
+type Membership struct {
+	ID         uuid.UUID
+	OrgID      uuid.UUID
+	IdentityID uuid.UUID
+	Role       string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type Organization struct {
 	ID        uuid.UUID
 	Name      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type StaffAuditEvent struct {
+	ID         uuid.UUID
+	OccurredAt pgtype.Timestamptz
+	ActorID    uuid.NullUUID
+	Action     string
+	Outcome    string
+	TargetType pgtype.Text
+	TargetID   uuid.NullUUID
+	RequestID  string
 }
 
 type StaffIdentity struct {
@@ -69,6 +106,13 @@ type StaffLoginFlow struct {
 	Nonce        string
 	ReturnTo     string
 	ExpiresAt    pgtype.Timestamptz
+}
+
+type StaffRoleAssignment struct {
+	IdentityID uuid.UUID
+	Role       string
+	GrantedBy  uuid.NullUUID
+	GrantedAt  pgtype.Timestamptz
 }
 
 type StaffSession struct {

@@ -56,3 +56,31 @@ WHERE id = sqlc.arg(id);
 -- name: RevokeSession :exec
 UPDATE staff.sessions SET revoked_at = now()
 WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL;
+
+-- Staff roles and audit (P2.3).
+
+-- name: ListStaffRoles :many
+SELECT role FROM staff.role_assignments WHERE identity_id = sqlc.arg(identity_id) ORDER BY role;
+
+-- name: ListStaffMembers :many
+SELECT i.id, i.email, i.display_name, i.last_login_at,
+       coalesce(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL), '{}')::text[] AS roles
+FROM staff.identities i
+LEFT JOIN staff.role_assignments r ON r.identity_id = i.id
+GROUP BY i.id
+ORDER BY i.email, i.id;
+
+-- name: StaffIdentityExists :one
+SELECT EXISTS (SELECT 1 FROM staff.identities WHERE id = sqlc.arg(identity_id));
+
+-- name: GrantStaffRole :execrows
+INSERT INTO staff.role_assignments (identity_id, role, granted_by)
+VALUES (sqlc.arg(identity_id), sqlc.arg(role), sqlc.arg(granted_by))
+ON CONFLICT DO NOTHING;
+
+-- name: RevokeStaffRole :execrows
+DELETE FROM staff.role_assignments WHERE identity_id = sqlc.arg(identity_id) AND role = sqlc.arg(role);
+
+-- name: InsertStaffAuditEvent :exec
+INSERT INTO staff.audit_events (actor_id, action, outcome, target_type, target_id, request_id)
+VALUES (sqlc.narg(actor_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.narg(target_type), sqlc.narg(target_id), sqlc.arg(request_id));

@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const deleteExpiredLoginFlows = `-- name: DeleteExpiredLoginFlows :exec
@@ -57,6 +58,26 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.NeedsTouch,
 	)
 	return i, err
+}
+
+const grantStaffRole = `-- name: GrantStaffRole :execrows
+INSERT INTO staff.role_assignments (identity_id, role, granted_by)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+`
+
+type GrantStaffRoleParams struct {
+	IdentityID uuid.UUID
+	Role       string
+	GrantedBy  uuid.NullUUID
+}
+
+func (q *Queries) GrantStaffRole(ctx context.Context, arg GrantStaffRoleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, grantStaffRole, arg.IdentityID, arg.Role, arg.GrantedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const insertLoginFlow = `-- name: InsertLoginFlow :exec
@@ -112,6 +133,101 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 	return err
 }
 
+const insertStaffAuditEvent = `-- name: InsertStaffAuditEvent :exec
+INSERT INTO staff.audit_events (actor_id, action, outcome, target_type, target_id, request_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertStaffAuditEventParams struct {
+	ActorID    uuid.NullUUID
+	Action     string
+	Outcome    string
+	TargetType pgtype.Text
+	TargetID   uuid.NullUUID
+	RequestID  string
+}
+
+func (q *Queries) InsertStaffAuditEvent(ctx context.Context, arg InsertStaffAuditEventParams) error {
+	_, err := q.db.Exec(ctx, insertStaffAuditEvent,
+		arg.ActorID,
+		arg.Action,
+		arg.Outcome,
+		arg.TargetType,
+		arg.TargetID,
+		arg.RequestID,
+	)
+	return err
+}
+
+const listStaffMembers = `-- name: ListStaffMembers :many
+SELECT i.id, i.email, i.display_name, i.last_login_at,
+       coalesce(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL), '{}')::text[] AS roles
+FROM staff.identities i
+LEFT JOIN staff.role_assignments r ON r.identity_id = i.id
+GROUP BY i.id
+ORDER BY i.email, i.id
+`
+
+type ListStaffMembersRow struct {
+	ID          uuid.UUID
+	Email       string
+	DisplayName string
+	LastLoginAt pgtype.Timestamptz
+	Roles       []string
+}
+
+func (q *Queries) ListStaffMembers(ctx context.Context) ([]ListStaffMembersRow, error) {
+	rows, err := q.db.Query(ctx, listStaffMembers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStaffMembersRow
+	for rows.Next() {
+		var i ListStaffMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.DisplayName,
+			&i.LastLoginAt,
+			&i.Roles,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStaffRoles = `-- name: ListStaffRoles :many
+
+SELECT role FROM staff.role_assignments WHERE identity_id = $1 ORDER BY role
+`
+
+// Staff roles and audit (P2.3).
+func (q *Queries) ListStaffRoles(ctx context.Context, identityID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listStaffRoles, identityID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var role string
+		if err := rows.Scan(&role); err != nil {
+			return nil, err
+		}
+		items = append(items, role)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const revokeSession = `-- name: RevokeSession :exec
 UPDATE staff.sessions SET revoked_at = now()
 WHERE token_hash = $1 AND revoked_at IS NULL
@@ -120,6 +236,34 @@ WHERE token_hash = $1 AND revoked_at IS NULL
 func (q *Queries) RevokeSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, revokeSession, tokenHash)
 	return err
+}
+
+const revokeStaffRole = `-- name: RevokeStaffRole :execrows
+DELETE FROM staff.role_assignments WHERE identity_id = $1 AND role = $2
+`
+
+type RevokeStaffRoleParams struct {
+	IdentityID uuid.UUID
+	Role       string
+}
+
+func (q *Queries) RevokeStaffRole(ctx context.Context, arg RevokeStaffRoleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeStaffRole, arg.IdentityID, arg.Role)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const staffIdentityExists = `-- name: StaffIdentityExists :one
+SELECT EXISTS (SELECT 1 FROM staff.identities WHERE id = $1)
+`
+
+func (q *Queries) StaffIdentityExists(ctx context.Context, identityID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, staffIdentityExists, identityID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const takeLoginFlow = `-- name: TakeLoginFlow :one

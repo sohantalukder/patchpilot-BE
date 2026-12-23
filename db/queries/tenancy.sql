@@ -1,0 +1,105 @@
+-- Tenancy queries (P2.3). Every query runs inside tenancy.Service's
+-- transaction, which has already set app.identity_id and, once membership is
+-- verified, app.org_id. Queries still filter by org_id (ADR-0004: RLS is
+-- defence in depth, not the only check).
+
+-- name: SetTenantSetting :exec
+SELECT set_config(sqlc.arg(name)::text, sqlc.arg(value)::text, true);
+
+-- name: GetMembership :one
+SELECT m.id, m.role
+FROM memberships m
+WHERE m.org_id = sqlc.arg(org_id) AND m.identity_id = sqlc.arg(identity_id);
+
+-- name: LockOrganization :one
+-- Serializes membership changes within one organization (final-owner rule).
+SELECT id FROM organizations WHERE id = sqlc.arg(org_id) FOR UPDATE;
+
+-- name: InsertOrganization :one
+INSERT INTO organizations (id, name) VALUES (sqlc.arg(id), sqlc.arg(name))
+RETURNING id, name, created_at;
+
+-- name: GetOrganization :one
+SELECT id, name, created_at FROM organizations WHERE id = sqlc.arg(org_id);
+
+-- name: UpdateOrganizationName :one
+UPDATE organizations SET name = sqlc.arg(name) WHERE id = sqlc.arg(org_id)
+RETURNING id, name, created_at;
+
+-- name: ListMyOrganizations :many
+SELECT o.id, o.name, o.created_at, m.role
+FROM memberships m
+JOIN organizations o ON o.id = m.org_id
+WHERE m.identity_id = sqlc.arg(identity_id)
+ORDER BY o.name, o.id;
+
+-- name: InsertMembership :one
+INSERT INTO memberships (org_id, identity_id, role)
+VALUES (sqlc.arg(org_id), sqlc.arg(identity_id), sqlc.arg(role))
+RETURNING id;
+
+-- name: ListMembers :many
+SELECT m.id, m.identity_id, m.role, m.created_at, i.email, i.display_name
+FROM memberships m
+JOIN auth.identities i ON i.id = m.identity_id
+WHERE m.org_id = sqlc.arg(org_id)
+ORDER BY m.created_at, m.id;
+
+-- name: GetMember :one
+SELECT id, identity_id, role FROM memberships
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(member_id);
+
+-- name: CountOwners :one
+SELECT count(*) FROM memberships WHERE org_id = sqlc.arg(org_id) AND role = 'owner';
+
+-- name: UpdateMemberRole :exec
+UPDATE memberships SET role = sqlc.arg(role)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(member_id);
+
+-- name: DeleteMember :exec
+DELETE FROM memberships WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(member_id);
+
+-- name: InsertInvitation :one
+INSERT INTO invitations (org_id, email, role, token_hash, invited_by, expires_at)
+VALUES (
+    sqlc.arg(org_id), sqlc.arg(email), sqlc.arg(role), sqlc.arg(token_hash), sqlc.arg(invited_by),
+    now() + make_interval(secs => sqlc.arg(ttl_seconds)::double precision)
+)
+RETURNING id, expires_at;
+
+-- name: ListPendingInvitations :many
+SELECT id, email, role, created_at, expires_at
+FROM invitations
+WHERE org_id = sqlc.arg(org_id) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+ORDER BY created_at, id;
+
+-- name: RevokeInvitation :execrows
+UPDATE invitations SET revoked_at = now()
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(invitation_id) AND accepted_at IS NULL AND revoked_at IS NULL;
+
+-- name: GetInvitationByToken :one
+-- Visible only through the app.invite_hash policy (or the org's own context).
+SELECT id, org_id, email, role, (accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now())::boolean AS usable
+FROM invitations WHERE token_hash = sqlc.arg(token_hash);
+
+-- name: MarkInvitationAccepted :execrows
+UPDATE invitations SET accepted_at = now(), accepted_by = sqlc.arg(identity_id)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(invitation_id)
+  AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now();
+
+-- name: GetIdentityEmail :one
+SELECT email FROM auth.identities WHERE id = sqlc.arg(identity_id);
+
+-- name: InsertAuditEvent :exec
+INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, actor_id, target_type, target_id)
+VALUES (
+    sqlc.arg(org_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.arg(request_id),
+    sqlc.arg(actor_type), sqlc.arg(actor_id), sqlc.narg(target_type), sqlc.narg(target_id)
+);
+
+-- name: ListAuditEvents :many
+SELECT id, occurred_at, action, outcome, actor_type, actor_id, target_type, target_id, request_id
+FROM audit_events
+WHERE org_id = sqlc.arg(org_id)
+ORDER BY occurred_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);
