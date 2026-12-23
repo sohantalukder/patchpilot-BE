@@ -8,5 +8,9 @@ Entry points, one per contract package, so each app imports only what its role n
 |---|---|
 | `@sohantalukder/patchpilot-rpc/common/v1` | `StatusService` |
 | `@sohantalukder/patchpilot-rpc/customer/v1` | `SessionService` (customer app only) |
+| `@sohantalukder/patchpilot-rpc/customer/v1/organization` | `OrganizationService`, `Role` (customer app only) |
+| `@sohantalukder/patchpilot-rpc/customer/v1/api_token` | `ApiTokenService` (customer app only) |
+| `@sohantalukder/patchpilot-rpc/admin/v1` | staff `SessionService` (admin app only) |
+| `@sohantalukder/patchpilot-rpc/admin/v1/staff` | `StaffService`, `StaffRole` (admin app only) |
 
 Published to GitHub Packages when a `sdk-vX.Y.Z` tag matching `version` is pushed. Installing needs a token with `read:packages`.
