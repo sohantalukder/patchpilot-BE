@@ -5,11 +5,13 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
@@ -17,8 +19,18 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/logging"
 )
 
-// Mount registers a binary's routes on the baseline router.
-type Mount func(r chi.Router, health httpx.Health)
+// Runtime is what Main hands to a binary's mount function.
+type Runtime struct {
+	Config config.Config
+	Log    *slog.Logger
+	Pool   *pgxpool.Pool
+	Health httpx.Health
+	Getenv func(string) string
+}
+
+// Mount registers a binary's routes on the baseline router. An error (for
+// example invalid surface-specific configuration) stops the process.
+type Mount func(r chi.Router, rt Runtime) error
 
 // Main runs the named service and exits non-zero on any startup or serve error.
 func Main(name string, spec config.Spec, mount Mount) {
@@ -38,14 +50,21 @@ func run(name string, spec config.Spec, mount Mount) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := db.Connect(ctx, cfg.DatabaseURL, name)
+	// Mount before touching the network, so configuration errors surface first.
+	pool, err := db.Open(ctx, cfg.DatabaseURL, name)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
-	log.Info("starting", "env", string(cfg.Env))
 	router := httpx.NewRouter(log)
-	mount(router, httpx.Health{Log: log, Ready: pool})
+	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Getenv: os.Getenv}
+	if err := mount(router, rt); err != nil {
+		return err
+	}
+	if err := db.Ping(ctx, pool); err != nil {
+		return err
+	}
+	log.Info("starting", "env", string(cfg.Env))
 	return httpx.Serve(ctx, httpx.NewServer(cfg.HTTPAddr, router, log), log)
 }

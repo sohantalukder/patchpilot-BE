@@ -5,14 +5,14 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
-	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 )
 
 func main() {
 	service.Main("worker", config.Spec{DefaultHTTPAddr: "127.0.0.1:8083", DatabaseURLVar: "DATABASE_URL"},
-		func(r chi.Router, h httpx.Health) {
-			r.Get("/healthz", h.GetHealthz)
-			r.Get("/readyz", h.GetReadyz)
+		func(r chi.Router, rt service.Runtime) error {
+			r.Get("/healthz", rt.Health.GetHealthz)
+			r.Get("/readyz", rt.Health.GetReadyz)
+			return nil
 		})
 }

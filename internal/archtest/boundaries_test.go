@@ -12,8 +12,8 @@ const mod = "github.com/sohantalukder/patchpilot/"
 // forbidden maps each binary to transport packages it must never link.
 var forbidden = map[string][]string{
 	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery"},
-	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery"},
-	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/"},
+	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery", "internal/domain/identity", "internal/store/authstore"},
+	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/store/authstore"},
 	"cmd/worker":       {"internal/transport/"},
 	"cmd/migrate":      {"internal/transport/"},
 }

@@ -2,11 +2,16 @@
 package main
 
 import (
+	"github.com/go-chi/chi/v5"
+
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/transport/admin"
 )
 
 func main() {
-	service.Main("admin-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8081", DatabaseURLVar: "DATABASE_URL"}, admin.Mount)
+	service.Main("admin-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8081", DatabaseURLVar: "DATABASE_URL"}, func(r chi.Router, rt service.Runtime) error {
+		admin.Mount(r, rt.Health)
+		return nil
+	})
 }

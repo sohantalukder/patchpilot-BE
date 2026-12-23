@@ -7,5 +7,6 @@ Entry points, one per contract package, so each app imports only what its role n
 | Import | Contents |
 |---|---|
 | `@sohantalukder/patchpilot-rpc/common/v1` | `StatusService` |
+| `@sohantalukder/patchpilot-rpc/customer/v1` | `SessionService` (customer app only) |
 
 Published to GitHub Packages when a `sdk-vX.Y.Z` tag matching `version` is pushed. Installing needs a token with `read:packages`.

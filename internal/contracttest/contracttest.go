@@ -33,13 +33,17 @@ func (p pinger) Ping(context.Context) error { return p.err }
 // Mount registers the surface's generated routes, as its binary does.
 type Mount func(r chi.Router, h httpx.Health)
 
-// Check runs the contract checks. Every operation is exercised with healthy
+// Fixture builds the request that exercises one operation, given the
+// contract's server URL. Fixtures are keyed "METHOD /path" as in the contract.
+type Fixture func(serverURL string) *http.Request
+
+// Check runs the contract checks. Every exercised operation runs with healthy
 // and failing dependencies so both success and error responses are validated.
-//
-// shortcut: only parameterless GET operations are exercised; extend with
-// per-operation request fixtures when the first operation with parameters or
-// a body lands (P2).
-func Check(t *testing.T, spec *openapi3.T, mount Mount) {
+// Parameterless GET operations are exercised automatically; operations with
+// parameters only when a fixture is given (their full behaviour needs real
+// dependencies and is covered by integration tests). All operations are
+// route-checked.
+func Check(t *testing.T, spec *openapi3.T, mount Mount, fixtures map[string]Fixture) {
 	t.Helper()
 	ctx := context.Background()
 	if err := spec.Validate(ctx); err != nil {
@@ -75,10 +79,15 @@ func Check(t *testing.T, spec *openapi3.T, mount Mount) {
 
 		for op := range documented {
 			method, path, _ := strings.Cut(op, " ")
-			if method != http.MethodGet || strings.Contains(path, "{") {
-				t.Fatalf("%s: contracttest cannot exercise this operation yet", op)
+			var req *http.Request
+			switch fixture, ok := fixtures[op]; {
+			case ok:
+				req = fixture(spec.Servers[0].URL)
+			case method == http.MethodGet && !strings.Contains(path, "{") && len(spec.Paths.Find(path).GetOperation(method).Parameters) == 0:
+				req = httptest.NewRequest(method, spec.Servers[0].URL+path, nil)
+			default:
+				continue // route-checked above; behaviour covered by integration tests
 			}
-			req := httptest.NewRequest(method, spec.Servers[0].URL+path, nil)
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, req)
 
@@ -98,7 +107,8 @@ func Check(t *testing.T, spec *openapi3.T, mount Mount) {
 			}
 			if !isJSON {
 				ref := route.Operation.Responses.Status(rec.Code)
-				if ref == nil || ref.Value.Content.Get(strings.TrimSpace(strings.Split(contentType, ";")[0])) == nil {
+				bodyless := ref != nil && rec.Body.Len() == 0 && len(ref.Value.Content) == 0
+				if !bodyless && (ref == nil || ref.Value.Content.Get(strings.TrimSpace(strings.Split(contentType, ";")[0])) == nil) {
 					t.Errorf("%s returned %d with undocumented content type %q", op, rec.Code, contentType)
 				}
 			}

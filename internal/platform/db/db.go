@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Connect opens a bounded pool and checks connectivity. Statement and idle
-// transaction timeouts stop one slow query from holding a connection forever.
-func Connect(ctx context.Context, url, appName string) (*pgxpool.Pool, error) {
+// Open creates a bounded pool without contacting the database. Statement and
+// idle-transaction timeouts stop one slow query from holding a connection forever.
+func Open(ctx context.Context, url, appName string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, errors.New("invalid database url")
@@ -30,11 +30,28 @@ func Connect(ctx context.Context, url, appName string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open pool: %w", err)
 	}
-	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	return pool, nil
+}
+
+// Ping checks connectivity with a bounded wait.
+func Ping(ctx context.Context, pool *pgxpool.Pool) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	if err := pool.Ping(pingCtx); err != nil {
+	if err := pool.Ping(ctx); err != nil {
+		return fmt.Errorf("ping database: %w", err)
+	}
+	return nil
+}
+
+// Connect opens a pool and checks connectivity.
+func Connect(ctx context.Context, url, appName string) (*pgxpool.Pool, error) {
+	pool, err := Open(ctx, url, appName)
+	if err != nil {
+		return nil, err
+	}
+	if err := Ping(ctx, pool); err != nil {
 		pool.Close()
-		return nil, fmt.Errorf("ping database: %w", err)
+		return nil, err
 	}
 	return pool, nil
 }

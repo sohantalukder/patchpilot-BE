@@ -11,6 +11,6 @@ import (
 // Mount registers this surface on r: REST operations from api/admin.v1.yaml and the dashboard's Connect RPC services (ADR-0010).
 // The binary and the contract test both call it, so they serve the same routes.
 func Mount(r chi.Router, h httpx.Health) {
-	HandlerFromMux(httpx.Handlers{Health: h, Docs: httpx.Docs{Title: "PatchPilot Staff Admin API", Spec: api.Admin}}, r)
+	HandlerWithOptions(httpx.Handlers{Health: h, Docs: httpx.Docs{Title: "PatchPilot Staff Admin API", Spec: api.Admin}}, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 	status.Mount(r, h)
 }

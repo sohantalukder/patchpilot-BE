@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package patchpilot.customer.v1;
+
+// SessionService is the signed-in customer's own session. Every method needs
+// a valid session cookie and the customer app's Origin; sign-in itself is the
+// REST redirect flow under /v1/auth (browsers can't redirect through RPC).
+service SessionService {
+  // GetMe returns the signed-in identity.
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+  // Logout revokes the current session and clears its cookie.
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+}
+
+// GetMeRequest has no fields.
+message GetMeRequest {}
+
+// GetMeResponse describes the signed-in identity.
+message GetMeResponse {
+  // identity_id is the stable PatchPilot identity ID.
+  string identity_id = 1;
+  // email is set only when the IdP reports it as verified.
+  string email = 2;
+  // display_name comes from the IdP profile.
+  string display_name = 3;
+}
+
+// LogoutRequest has no fields.
+message LogoutRequest {}
+
+// LogoutResponse has no fields.
+message LogoutResponse {}

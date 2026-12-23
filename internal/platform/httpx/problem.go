@@ -15,6 +15,12 @@ type Problem struct {
 	RequestID string `json:"requestId,omitempty"`
 }
 
+// InvalidRequest answers a request whose parameters could not be parsed. It is
+// the generated servers' ErrorHandlerFunc; the parse error is not echoed.
+func InvalidRequest(w http.ResponseWriter, r *http.Request, _ error) {
+	WriteProblem(w, r, http.StatusBadRequest, "invalid_request", "One or more request parameters are invalid.")
+}
+
 // WriteProblem writes a problem response. Detail must never carry internals.
 func WriteProblem(w http.ResponseWriter, r *http.Request, status int, code, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")

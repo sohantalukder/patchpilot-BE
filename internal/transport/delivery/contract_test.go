@@ -11,5 +11,5 @@ func TestContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contracttest.Check(t, spec, Mount)
+	contracttest.Check(t, spec, Mount, nil)
 }
