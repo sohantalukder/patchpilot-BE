@@ -10,14 +10,16 @@ DEV_DB   := postgres://pp_owner:pp_owner-local-dev-only@$(PG)/patchpilot?sslmode
 TEST_DB  := patchpilot_test
 role_url  = postgres://$(1):$(1)-local-dev-only@$(PG)/$(2)?sslmode=disable
 BUF       := $(GOBIN)/buf
+BINARIES  := customer-api admin-api delivery-api worker migrate
+IDP_URL   := http://127.0.0.1:58080
 GENERATED := internal/transport internal/gen sdk/ts/src/gen
 
-.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk ci
+.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
 
-dev: ## Start local Postgres and Valkey and wait until healthy
+dev: ## Start local Postgres, Valkey and Keycloak and wait until healthy
 	$(COMPOSE) up -d --wait
 
 down: ## Stop local services (keeps data volume)
@@ -37,8 +39,14 @@ lint: ## gofmt, go vet, staticcheck
 	go vet ./...
 	$(GOBIN)/staticcheck ./...
 
-security: ## Known-vulnerability scan of reachable code
+security: ## Vulnerabilities (govulncheck, osv-scanner on Go + npm lockfiles) and secrets in git history (gitleaks)
 	$(GOBIN)/govulncheck ./...
+	$(GOBIN)/osv-scanner scan source --lockfile go.mod --lockfile api/package-lock.json --lockfile sdk/ts/package-lock.json
+	$(GOBIN)/gitleaks git --redact --no-banner .
+
+sbom: ## CycloneDX SBOM for every binary into bin/sbom/
+	mkdir -p bin/sbom
+	for b in $(BINARIES); do $(GOBIN)/cyclonedx-gomod app -json -licenses -main cmd/$$b -output bin/sbom/$$b.cdx.json . || exit 1; done
 
 build: ## Build every binary into bin/
 	go build -trimpath -o bin/ ./cmd/...
@@ -55,6 +63,7 @@ integration: dev ## Fresh scratch DB, migrations up/down/up, then integration te
 	PP_TEST_ADMIN_URL='$(call role_url,pp_admin_api,$(TEST_DB))' \
 	PP_TEST_DELIVERY_URL='$(call role_url,pp_delivery_api,$(TEST_DB))' \
 	PP_TEST_WORKER_URL='$(call role_url,pp_worker,$(TEST_DB))' \
+	PP_TEST_IDP_URL='$(IDP_URL)' \
 	go test -race -count=1 -tags integration ./tests/integration/...
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
@@ -77,4 +86,4 @@ proto-lint: ## Lint RPC contracts (buf STANDARD rules)
 sdk: ## Typecheck and build the TS RPC SDK into sdk/ts/dist
 	npm run --silent --prefix sdk/ts build
 
-ci: lint race security build api-lint proto-lint check-generated sdk integration ## Everything CI runs
+ci: lint race security build sbom api-lint proto-lint check-generated sdk integration ## Everything CI runs
