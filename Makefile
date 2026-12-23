@@ -9,9 +9,10 @@ PG       := 127.0.0.1:55432
 DEV_DB   := postgres://pp_owner:pp_owner-local-dev-only@$(PG)/patchpilot?sslmode=disable
 TEST_DB  := patchpilot_test
 role_url  = postgres://$(1):$(1)-local-dev-only@$(PG)/$(2)?sslmode=disable
-GENERATED := internal/transport
+BUF       := $(GOBIN)/buf
+GENERATED := internal/transport internal/gen sdk/ts/src/gen
 
-.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint ci
+.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -56,11 +57,13 @@ integration: dev ## Fresh scratch DB, migrations up/down/up, then integration te
 	PP_TEST_WORKER_URL='$(call role_url,pp_worker,$(TEST_DB))' \
 	go test -race -count=1 -tags integration ./tests/integration/...
 
-node-deps: ## Install the pinned OpenAPI lint tooling from its lockfile
+node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit
+	npm ci --prefix sdk/ts --no-fund --no-audit
 
-generate: ## Regenerate Go servers from api/*.yaml
+generate: ## Regenerate REST servers from api/*.yaml and RPC code (Go + TS SDK) from proto/
 	go generate ./internal/transport/...
+	$(BUF) generate
 
 check-generated: generate ## Fail if regenerating changes any committed file
 	@test -z "$$(git status --porcelain -- $(GENERATED))" || { git status --porcelain -- $(GENERATED); echo "generated code is stale or uncommitted: run make generate and commit"; exit 1; }
@@ -68,4 +71,10 @@ check-generated: generate ## Fail if regenerating changes any committed file
 api-lint: ## Lint OpenAPI contracts (Redocly recommended-strict)
 	npm run --silent --prefix api lint
 
-ci: lint race security build api-lint check-generated integration ## Everything CI runs
+proto-lint: ## Lint RPC contracts (buf STANDARD rules)
+	$(BUF) lint
+
+sdk: ## Typecheck and build the TS RPC SDK into sdk/ts/dist
+	npm run --silent --prefix sdk/ts build
+
+ci: lint race security build api-lint proto-lint check-generated sdk integration ## Everything CI runs

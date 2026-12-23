@@ -33,8 +33,9 @@ jobs:
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          go install github.com/bufbuild/buf/cmd/buf@v1.76.0
 
-      - name: Install OpenAPI lint tooling from lockfile
+      - name: Install Node tooling from lockfiles
         run: make node-deps
 
       - name: Lint
@@ -43,8 +44,14 @@ jobs:
       - name: OpenAPI lint
         run: make api-lint
 
+      - name: Proto lint
+        run: make proto-lint
+
       - name: Generated code is up to date
         run: make check-generated
+
+      - name: TS RPC SDK builds
+        run: make sdk
 
       - name: Unit tests (race)
         run: make race
