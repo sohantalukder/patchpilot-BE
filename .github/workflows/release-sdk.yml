@@ -44,6 +44,7 @@ jobs:
       - name: Install tooling
         run: |
           go install github.com/bufbuild/buf/cmd/buf@v1.76.0
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
           make node-deps
 
       - name: Generated code matches proto/
