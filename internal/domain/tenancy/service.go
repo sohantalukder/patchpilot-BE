@@ -26,9 +26,10 @@ func NewService(pool *pgxpool.Pool) *Service {
 
 // member is the verified caller inside withMember.
 type member struct {
-	identityID uuid.UUID
+	identityID uuid.UUID // the person, or the API token for actorType "api_token"
 	orgID      uuid.UUID
 	role       authz.Role
+	actorType  string // "" means "identity"
 }
 
 // inTx runs fn in a transaction whose RLS identity context is identityID.
@@ -93,6 +94,9 @@ func audit(ctx context.Context, q *tenantstore.Queries, m member, action, outcom
 	p := tenantstore.InsertAuditEventParams{
 		OrgID: m.orgID, Action: action, Outcome: outcome, RequestID: requestID(ctx),
 		ActorType: "identity", ActorID: uuid.NullUUID{UUID: m.identityID, Valid: true},
+	}
+	if m.actorType != "" {
+		p.ActorType = m.actorType
 	}
 	if targetType != "" {
 		p.TargetType.String, p.TargetType.Valid = targetType, true
