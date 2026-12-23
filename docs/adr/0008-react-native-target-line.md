@@ -1,6 +1,6 @@
 # ADR-0008: React Native target line for the MVP
 
-Status: Proposed. Exact patch version pinned in P6 after physical-device release builds pass.
+Status: Accepted 2026-12-23 (P0 gate). Exact patch version pinned in P6 after physical-device release builds pass.
 Date: 2026-12-23
 
 ## Context

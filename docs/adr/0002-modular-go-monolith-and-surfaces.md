@@ -1,6 +1,6 @@
 # ADR-0002: Modular Go monolith, separate surfaces, REST/OpenAPI and pinned versions
 
-Status: Proposed (awaiting founder review)
+Status: Accepted 2026-12-23 (P0 gate approved by founder)
 Date: 2026-12-23
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-0007: Billing, usage metering and telemetry privacy
 
-Status: Proposed. Payment provider needs founder decision before P8.
+Status: Accepted 2026-12-23 (P0 gate). Payment provider needs founder decision before P8.
 Date: 2026-12-23
 
 ## Decision

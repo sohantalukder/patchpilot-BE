@@ -6,8 +6,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
-| P0 Discovery, architecture, policy, threat model | IN PROGRESS (documents written, awaiting founder review) | none | Gate needs review; see below |
-| P1 Repository and secure local platform | NOT STARTED, BLOCKED on tooling | P0 approved | Go and a container runtime are not installed |
+| P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
+| P1 Repository and secure local platform | IN PROGRESS (slice 1 of 4 done, awaiting review) | P0 approved | Slices 2–4 not started |
 | P2 Identity, organizations, RBAC | NOT STARTED | P1 | Production IdP decision needed |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
@@ -23,7 +23,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 ## P0
 
 Milestone: P0
-Status: IN PROGRESS (all deliverables written; gate waits on founder review)
+Status: VERIFIED. Founder approved the gate on 2026-12-23 and chose Colima, Homebrew install by Claude, Valkey and SeaweedFS.
 Owner: founder
 Approved slice: P0 only, per the first-session prompt
 Dependencies: none
@@ -40,8 +40,8 @@ Acceptance criteria:
 - [x] RN bundle-loading feasibility checked in RN 0.89.0 source; device availability recorded.
 - [x] Local IdP chosen (Keycloak, two realms); production IdP left as a founder decision.
 - [x] Tracker, risk register, prerequisites (this file).
-- [ ] Founder architecture review of ADRs 0001–0008 and the threat model.
-- [ ] Founder decisions listed below.
+- [x] Founder architecture review of ADRs 0001–0008 and the threat model (approved 2026-12-23).
+- [x] Founder decisions needed for P1 (container runtime, install, local images). Later decisions remain open below.
 - [x] No paid or production infrastructure provisioned; no production code written.
 
 Evidence/commands/results (2026-12-23):
@@ -72,6 +72,63 @@ Next proposed slice: P1 slice 1 (below), after review and prerequisites.
 | No prohibited claims | `grep -rniE 'unhackable\|production-ready\|is compliant\|certified' docs README.md` | Pass. Only hits are the rules that forbid those claims |
 | Markdown lint, Mermaid render | not run (no linter installed) | Not verified |
 
+## P1
+
+Milestone: P1
+Status: IN PROGRESS. Slice 1 (Go platform baseline) implemented and verified locally; stopped for review.
+Owner: founder
+Approved slice: slice 1 from the P1 proposal (approved with the P0 gate)
+Dependencies: P0 (VERIFIED)
+
+Acceptance criteria (plan P1 gate and items):
+- [x] Go module, five binaries (`customer-api`, `admin-api`, `delivery-api`, `worker`, `migrate`) with validated fail-closed config and `/healthz`, `/readyz`.
+- [x] Compose: Postgres 18.7 and Valkey 9.2.2, images pinned by digest, loopback-only ports. Migration owner role and four runtime roles.
+- [x] Structured redacted logs, server-generated request IDs, server timeouts, body limits, graceful shutdown.
+- [x] Basic RLS tenant isolation schema and tests run as the real runtime roles.
+- [x] Health probe tests; no default secrets accepted outside development/test.
+- [x] Reproducible local startup for the Go side (`make dev`, `make migrate`, `make build`).
+- [x] Migrations succeed on a clean database, including up/down/up.
+- [x] Makefile targets run real commands: `dev`, `down`, `migrate`, `test`, `race`, `lint`, `security`, `build`, `integration`, `ci`.
+- [~] CI workflow written with pinned action SHAs and passes actionlint; first GitHub Actions run not yet observed.
+- [~] No cross-surface routes: import-boundary test exists; it becomes meaningful when `internal/transport/*` packages arrive in P2.
+- [ ] Slice 2: OpenAPI files, lint, generation, oapi-codegen 3.1 spike, TS clients.
+- [ ] Slice 3: independent Next.js customer/admin/marketing/docs apps; prove frontends never reach the database.
+- [ ] Slice 4: Keycloak realms in compose, secret scanning, dependency scanning, SBOM, per-service ingress configuration.
+
+Evidence/commands/results (2026-12-23, macOS arm64, Go 1.27.5, Colima with Docker 29.5.2):
+- Installed with Homebrew: go 1.27.5, colima 0.10.3, docker 29.10.2 CLI, docker-compose 5.8.1. With `go install`: sqlc v1.31.1, goose v3.30.2, govulncheck v1.11.0, staticcheck v0.8.2 (2026.2.2).
+- `make lint`: gofmt clean, `go vet` clean, staticcheck no findings.
+- `make race`: all packages pass (`cmd/migrate`, `internal/archtest`, `internal/platform/{config,httpx,logging}`).
+- `make security`: "No vulnerabilities found."
+- `make integration`: fresh `patchpilot_test`, migrations up, down, up all OK; 9 integration tests pass with `-race`.
+- `make ci`: exit 0.
+- Mutation check (each change applied to the scratch DB, suite re-run, change reverted):
+  - customer role given BYPASSRLS: 5 tests fail, including all isolation subtests.
+  - `organizations` set to NO FORCE RLS: `TestEveryPublicTableForcesRLS` fails.
+  - DELETE granted on `audit_events`: `TestCustomerRoleCannotRewriteHistoryOrIDs` fails.
+  - SELECT on `organizations` granted to admin role: `TestOtherRolesHaveNoTenantTableAccess` fails.
+  - After revert: suite passes.
+- Binary smoke test (bash script in session scratchpad): all four services return 200 on `/healthz` and `/readyz` under their own roles. Unknown route gives an RFC 9457 404 with a request ID. A 1 MiB + 1 byte POST gets 413. `nosniff`, `no-store` and CSP headers are present. SIGTERM gives a clean shutdown for all four. Logs contain no `local-dev-only` strings.
+- Fail-closed: `APP_ENV=production` with a local URL exits 1 (`sslmode must be verify-full`); `migrate down` in production exits 1.
+- actionlint v1.7.12 on `.github/workflows/ci.yml`: no findings.
+
+Changed files: `go.mod`, `go.sum`, `cmd/{customer-api,admin-api,delivery-api,worker,migrate}/`, `internal/platform/{config,logging,httpx,db,service}/`, `internal/archtest/`, `db/migrations/`, `tests/integration/rls_test.go`, `infra/docker/compose.yaml`, `infra/docker/postgres/init.sql`, `Makefile`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `README.md`, `docs/security/p1-platform-baseline.md`, `docs/security/verification-matrix.md`, `docs/adr/*` (status Accepted; ADR-0006 records Valkey, SeaweedFS, Colima), this file.
+
+Security tests: see `docs/security/p1-platform-baseline.md` for the control-to-test map.
+
+Known limitations and unresolved risks:
+- No authentication or authorization exists yet. Every endpoint is health only (P2).
+- `organizations` and `audit_events` are minimal; P2 adds memberships, identities and actor columns. Composite tenant FKs start with the first non-org parent table (P3).
+- Local Postgres runs without TLS on loopback. Non-development config refuses anything below `verify-full`, but that path is unit-tested only, never run against a TLS server.
+- The worker serves health only; River and jobs come in a later slice.
+- `/readyz` is unauthenticated (only reports ready/not ready). Before deployment it should be reachable only from the platform's health checker.
+- Database pool size and timeouts (10 conns, 5 s statements) are guesses, not measurements.
+- CI has not run on GitHub yet.
+
+Decisions needing founder approval: none for slice 2. Production IdP is still needed before P2.
+
+Next proposed slice: P1 slice 2: `api/{customer,admin,delivery,events}.v1.yaml` with the health operations and RFC 9457 problem schema, Redocly lint, an oapi-codegen v2.9.0 OpenAPI 3.1 spike (falling back to 3.0.3), a generated-code freshness check in CI, and TypeScript clients via openapi-typescript.
+
 ## Risk register
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner | Status |
@@ -80,33 +137,30 @@ Next proposed slice: P1 slice 1 (below), after review and prerequisites.
 | R2 | Custom protocol (ADR-0005) has a design flaw | Medium | Critical | Test vectors, fuzzing, external review before P6; prefer real TUF if clients exist | founder + reviewer | Open |
 | R3 | RN bundle hooks change between minors | Medium | Medium | Support one pinned line; integration test per RN upgrade | founder | Open |
 | R4 | No physical Android device; iPhones offline; Apple developer membership unconfirmed | High | High for P6 | Acquire devices before P6 | founder | Open |
-| R5 | Go and container runtime missing locally | Certain | Blocks P1 | Install before P1 | founder | Open |
+| R5 | Go and container runtime missing locally | n/a | n/a | Installed 2026-12-23 (Go 1.27.5, Colima) | founder | Closed |
 | R6 | Payment provider won't onboard a Bangladesh-based seller | Unknown | High for P8 | Confirm with Paddle early; alternatives in ADR-0007 | founder | Open |
 | R7 | Solo founder bandwidth vs scope (plan estimates 4–8 months for RN MVP with a small team) | High | High | Strict milestone gates, narrow slices | founder | Open |
 | R8 | Cross-tenant bug in a new route | Medium | Critical | Cross-tenant test required per route; RLS backstop | dev | Open |
 | R9 | Service-held delegated deployment key misuse | Low | High | Scoped delegation, KMS logs, revocation (T13) | dev | Open |
 | R10 | Trademark conflict on "PatchPilot" | Unknown | Medium | Trademark search before public launch | founder | Open |
 | R11 | TypeScript 7 incompatible with Next.js 16.5 | Medium | Low | Check in P1, fall back to documented version | dev | Open |
-| R12 | Local S3 emulator choice (MinIO status changed) | Medium | Low | Pick SeaweedFS or Garage in P1 | dev | Open |
+| R12 | Local S3 emulator choice (MinIO status changed) | n/a | n/a | SeaweedFS chosen 2026-12-23 | founder | Closed |
+| R13 | Dev-only placeholder passwords committed in compose/init/.env.example | Low | Low | All contain `local-dev-only`, ports bound to loopback, config refuses them outside dev/test | dev | Accepted |
 
 ## Decisions needing founder approval
 
-1. Approve or amend ADRs 0001–0008, especially ADR-0005 (DSSE envelopes, ECDSA P-256, roles, generation rules) and ADR-0004 (PostgreSQL 18 rather than 19).
-2. Production IdP (ADR-0003). Not needed until P2.
-3. Container runtime for local dev: Docker Desktop (check its license terms for your situation), OrbStack, or Colima.
-4. Local images: Redis 8 or Valkey; SeaweedFS or Garage for S3.
-5. Payment provider path and seller eligibility (ADR-0007). Not needed until P8.
-6. Test devices and Apple Developer Program membership (ADR-0008). Not needed until P6.
-7. Whether an external reviewer looks at ADR-0005 before P4 starts.
+Decided 2026-12-23: ADRs approved, Colima, Valkey, SeaweedFS.
 
-## Local prerequisites for P1
+1. Production IdP (ADR-0003). Needed before P2.
+2. Payment provider path and seller eligibility (ADR-0007). Not needed until P8.
+3. Test devices and Apple Developer Program membership (ADR-0008). Not needed until P6.
+4. Whether an external reviewer looks at ADR-0005 before P4 starts.
 
-- Go 1.27.5 (official installer or Homebrew).
-- A container runtime with Compose (decision 3).
-- Installed via `go install` after Go: sqlc v1.31.1, goose v3.30.2, govulncheck v1.11.0, staticcheck v0.8.2.
-- Node 26 LTS and pnpm (present).
+## Local prerequisites
 
-## P1 proposal (not started; needs approval)
+Installed 2026-12-23: Go 1.27.5, Colima 0.10.3 with docker CLI and Compose, sqlc v1.31.1, goose v3.30.2, govulncheck v1.11.0, staticcheck v0.8.2. Node 26 and pnpm were already present. See `README.md`.
+
+## P1 slice plan (slice 1 done; see the P1 section)
 
 Slice 1, Go platform skeleton:
 - `go.mod` (go 1.27.5), `cmd/{customer-api,admin-api,delivery-api,worker,migrate}` with validated config (fail closed on missing values outside development), structured logging with redaction, request IDs, server timeouts, body limits, graceful shutdown, `/healthz` and `/readyz`.

@@ -1,6 +1,6 @@
 # ADR-0004: PostgreSQL tenancy, row-level security and database roles
 
-Status: Proposed (awaiting founder review)
+Status: Accepted 2026-12-23 (P0 gate approved by founder)
 Date: 2026-12-23
 
 ## Context

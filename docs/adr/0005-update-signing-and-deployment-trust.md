@@ -1,6 +1,6 @@
 # ADR-0005: Update signing, deployment authorization and client verification
 
-Status: Proposed. Requires independent security review before P4 implementation and again before P6 activation.
+Status: Accepted 2026-12-23 (P0 gate). Requires independent security review before P4 implementation and again before P6 activation.
 Date: 2026-12-23
 
 ## Context

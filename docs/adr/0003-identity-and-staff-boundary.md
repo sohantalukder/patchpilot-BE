@@ -1,6 +1,6 @@
 # ADR-0003: Identity provider, sessions and the staff boundary
 
-Status: Proposed. Production IdP choice needs founder decision (paid service).
+Status: Accepted 2026-12-23 (P0 gate). Production IdP choice needs founder decision (paid service).
 Date: 2026-12-23
 
 ## Context
