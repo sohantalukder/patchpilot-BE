@@ -6,7 +6,7 @@ Read IMPLEMENTATION_PLAN.md before changing anything. PatchPilot is a working na
 
 - Go backend: net/http + chi, pgx/sqlc, PostgreSQL, Goose, Redis and River. No Node.js backend. TypeScript is permitted in independent Next.js frontends.
 - Separate customer dashboard, staff administration dashboard, marketing/docs, Go customer API, private staff API, public update-delivery API and Go worker. Share reviewed domain packages, not credentials or privilege boundaries.
-- REST/OpenAPI contracts. No direct database access from frontend. No Expo dependency or protocol.
+- Hybrid API (ADR-0010, founder decision 2026-12-23): Connect RPC with `.proto` contracts for the first-party dashboards; REST/OpenAPI contracts for the CLI/CI, mobile delivery and webhooks. No direct database access from frontend. No Expo dependency or protocol.
 - Bare React Native first; Flutter compiled-code OTA is gated R&D; KMP and native SDKs initially support approved assets, data, flags, config and store release management. Never promise arbitrary native executable replacement or app review bypass.
 - Customer-controlled signing, immutable verified artifacts, distinct deployment authorization, safe fallback, least privilege, explicit tenant authorization, private network, auditable high-risk actions.
 - No production secret in source/client code, no disabled certificate validation, homemade cryptography, generic staff impersonation or arbitrary SQL/shell admin functionality.

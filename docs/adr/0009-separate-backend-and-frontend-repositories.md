@@ -1,6 +1,6 @@
 # ADR-0009: Separate backend and frontend repositories
 
-Status: Accepted 2026-12-23 (founder decision). Supersedes the single-repository layout in plan section 2.3 and ADR-0002 item 5 for frontends.
+Status: Accepted 2026-12-23 (founder decision). Supersedes the single-repository layout in plan section 2.3 and ADR-0002 item 5 for frontends. Items 3 and 4 (copying OpenAPI contracts into the web repo) are superseded by ADR-0010: the dashboards use Connect RPC through the versioned `@sohantalukder/patchpilot-rpc` package.
 Date: 2026-12-23
 
 ## Context
