@@ -1,0 +1,76 @@
+// Package authz is the central authorization model for customer organizations:
+// roles, permissions and the role-to-permission matrix. Everything not listed
+// is denied. Callers never compare role names themselves; they ask Can.
+package authz
+
+import "fmt"
+
+// Role is a member's role in one organization (IMPLEMENTATION_PLAN.md §9).
+type Role string
+
+const (
+	Owner          Role = "owner"
+	Admin          Role = "admin"
+	Developer      Role = "developer"
+	ReleaseManager Role = "release_manager"
+	Approver       Role = "approver"
+	QA             Role = "qa"
+	Viewer         Role = "viewer"
+	Billing        Role = "billing"
+)
+
+// Permission is one action on an organization's resources.
+type Permission string
+
+const (
+	OrgRead           Permission = "org.read"
+	OrgUpdate         Permission = "org.update"
+	MembersRead       Permission = "members.read"
+	MembersManage     Permission = "members.manage"
+	InvitationsManage Permission = "invitations.manage"
+	APITokensManage   Permission = "api_tokens.manage"
+	AuditRead         Permission = "audit.read"
+)
+
+var matrix = map[Role][]Permission{
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead},
+	Developer:      {OrgRead, MembersRead},
+	ReleaseManager: {OrgRead, MembersRead},
+	Approver:       {OrgRead, MembersRead},
+	QA:             {OrgRead, MembersRead},
+	Viewer:         {OrgRead, MembersRead},
+	Billing:        {OrgRead, MembersRead},
+}
+
+// Can reports whether role r grants p. Unknown roles and permissions are denied.
+func (r Role) Can(p Permission) bool {
+	for _, q := range matrix[r] {
+		if q == p {
+			return true
+		}
+	}
+	return false
+}
+
+// CanAssign reports whether a member with role r may give or take away role
+// target. Only owners manage owners; admins manage every other role.
+func (r Role) CanAssign(target Role) bool {
+	if !r.Can(MembersManage) {
+		return false
+	}
+	return target != Owner || r == Owner
+}
+
+// ParseRole accepts only known roles.
+func ParseRole(s string) (Role, error) {
+	if _, ok := matrix[Role(s)]; !ok {
+		return "", fmt.Errorf("unknown role %q", s)
+	}
+	return Role(s), nil
+}
+
+// Roles lists every role, for documentation and exhaustive tests.
+func Roles() []Role {
+	return []Role{Owner, Admin, Developer, ReleaseManager, Approver, QA, Viewer, Billing}
+}
