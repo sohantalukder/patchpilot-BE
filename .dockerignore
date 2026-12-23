@@ -1,0 +1,12 @@
+# Only Go sources and embedded files reach the image build context.
+.git
+.github
+bin
+docs
+infra
+**/node_modules
+sdk
+proto
+*.md
+.env
+.env.*
