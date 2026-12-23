@@ -7,8 +7,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS: founder chose to start P2 with open P1 items (2026-12-23) | P0 approved | Open: slice 3 verification (token), green GitHub CI, founder gate review |
-| P2 Identity, organizations, RBAC | IN PROGRESS: backend P2.1–P2.4 done and verified locally; P2.5 frontend BLOCKED (npm token); gate review pending | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
+| P1 Repository and secure local platform | IN PROGRESS: every slice verified locally; awaiting a green GitHub Actions run (pushed 2026-12-24, not yet observed) and founder gate review | P0 approved | FE CI never ran its checks before 2026-12-24 (`pnpm ci` bug, fixed) |
+| P2 Identity, organizations, RBAC | IN PROGRESS: P2.1–P2.5 implemented and verified locally; every plan gate item has local evidence; awaiting GitHub Actions and founder gate review | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
 | P5 Deployments and delivery API | NOT STARTED | P4 | |
@@ -92,7 +92,7 @@ Acceptance criteria (plan P1 gate and items):
 - [~] CI workflow written with pinned action SHAs and passes actionlint; first GitHub Actions run not yet observed.
 - [~] No cross-surface routes: import-boundary test exists; it becomes meaningful when `internal/transport/*` packages arrive in P2.
 - [x] Slice 2: OpenAPI contracts, lint, generated Go servers, contract tests, TS clients (now in `patchpilot-FE`). Evidence below.
-- [ ] Slice 3 (patchpilot-FE): pnpm + Turborepo workspace under `src/` with customer, admin and public Next.js apps and shared `api`, `ui`, `config` packages. Written, but not installed, tested or committed: BLOCKED until a `read:packages` token is in `~/.npmrc` and the FE `NPM_TOKEN` secret (founder will add later).
+- [x] Slice 3 (patchpilot-FE): pnpm + Turborepo workspace under `src/` with customer, admin and public Next.js apps and shared `api`, `ui`, `config` packages. Verified locally 2026-12-24 on branch `feat/p1-slice3-frontend` (not merged to `main` yet). Evidence below.
 - [x] Slice 4a: local Keycloak realms, secret scanning, dependency scanning, SBOM. Evidence below.
 - [x] Slice 4b: production container images (multi-stage, distroless, non-root), image scanning, hardened-runtime check and the per-service ingress map. Evidence below.
 
@@ -193,6 +193,17 @@ Limitations:
 
 SDK publish: tag `sdk-v0.1.0` pushed 2026-12-23 with founder approval. Whether the release workflow published it is not yet verified, because reading GitHub Packages needs the token.
 
+### P1 slice 3 verification (2026-12-24)
+
+`~/.npmrc` now has the `npm.pkg.github.com` token, so `@sohantalukder/patchpilot-rpc` installs. Node 26.13.1, pnpm 12.30.1.
+- `pnpm install --frozen-lockfile`: lockfile passes supply-chain policies, 427 packages.
+- `pnpm run ci` (turbo lint, typecheck, test, build): 17/17 tasks successful, exit 0. Note: `pnpm ci` is pnpm's built-in clean install, not the script; use `pnpm run ci`.
+- Live stack (`make dev`, `make run-customer`, `make run-admin`, `pnpm dev`):
+  - `StatusService.GetStatus` through the customer (:3000) and admin (:3001) `/api` proxies: 200 `{"ready":true}`. Without `Connect-Protocol-Version` it gets 400.
+  - customer `SessionService.GetMe` with no session: 401 `unauthenticated`; with no Origin header: 403.
+  - public site (:3002): page 200, `/api` 404 (no API proxy).
+- Not verified: the FE GitHub Actions run (no `gh` login here; anonymous API rate-limited), and whether the `NPM_TOKEN` repo secret exists.
+
 ### P1 slice 4a: local IdP and supply-chain checks (2026-12-23)
 
 Delivered:
@@ -275,11 +286,11 @@ Next proposed steps:
 ## P2
 
 Milestone: P2
-Status: IN PROGRESS. Backend slices P2.1–P2.4 implemented and verified locally. P2.5 (frontend screens) is BLOCKED on the GitHub Packages token. Stopped for the P2 gate review.
+Status: IN PROGRESS. P2.1–P2.5 implemented and verified locally (P2.5 on 2026-12-24). Stopped for the P2 gate review; GitHub Actions not yet observed.
 Owner: founder
 
 Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items are unchanged and still required:
-- slice 3 frontend verification, blocked on the GitHub Packages token;
+- ~~slice 3 frontend verification~~ done 2026-12-24;
 - a green GitHub Actions run for both repos;
 - the P1 gate review.
 
@@ -288,7 +299,11 @@ Slices:
 - [x] P2.2 staff sign-in: staff realm with a second factor, `staff` schema, required `acr`, strict staff cookie, no session crosses surfaces.
 - [x] P2.3 organizations, memberships, invitations, roles, one authorization gate, cross-tenant tests per route, staff roles and offline staff-admin bootstrap.
 - [x] P2.4 scoped API tokens with a REST read, sign-in audit events, Valkey rate limits (fail closed), staff step-up.
-- [ ] P2.5 frontend sign-in and onboarding screens (patchpilot-FE). BLOCKED: `~/.npmrc` has no `npm.pkg.github.com` token, so the frontend cannot install `@sohantalukder/patchpilot-rpc`.
+- [x] P2.5 frontend sign-in and onboarding screens (patchpilot-FE), split per `docs/security/p2-5-frontend-onboarding.md`:
+  - [x] P2.5a customer sign-in, identity, sign-out, list and create organizations.
+  - [x] P2.5b organization settings (rename), members, roles, invitations (including accept by link).
+  - [x] P2.5c API tokens.
+  - [x] P2.5d staff sign-in and staff roles.
 
 P2 gate (plan): create/join org; two real tenants deny access to each other's nested resources; customer token cannot hit admin; support cannot impersonate; revoked sessions and CSRF tests pass.
 
@@ -535,8 +550,9 @@ P2 gate (plan) status:
 - [x] a customer token can't reach admin: both directions, cookie and renamed cookie (P2.2), and an API token isn't a session;
 - [x] support can't impersonate: no such API, and `pp_admin_api` can't read customer data;
 - [x] revoked sessions and CSRF tests pass (P2.1, P2.2);
-- [ ] real onboarding UI (plan item 3): BLOCKED on P2.5, which needs the GitHub Packages token.
-- [ ] Founder gate review. GitHub Actions has still not been observed for either repo.
+- [x] real onboarding UI (plan item 3): sign-in, create an organization, invite, join by link, members and roles, settings, API tokens; staff sign-in with roles (P2.5).
+- [ ] GitHub Actions green for both repos: pushed 2026-12-24, not observed here (no `gh` login; both repos are private).
+- [ ] Founder gate review.
 
 Limitations:
 - Local staff MFA is TOTP (not phishing resistant); the production IdP must map a distinct ACR to passkeys or WebAuthn.
@@ -546,7 +562,49 @@ Limitations:
 - Expired login flows, sessions and invitations are not purged yet (needs River). Invitation emails are not sent: the token is returned to the inviter to share. Email delivery needs a provider decision.
 - Support grants (consented, time-boxed customer data access for support) are not built. Until they are, staff have no customer data access at all.
 
-Next proposed step: P2.5 frontend sign-in and onboarding in patchpilot-FE once the npm token is in place: sign-in, create or accept an organization, members and invitations, API tokens, staff sign-in with roles. Then the P2 gate review, then P3.
+### P2.5a: customer sign-in and organizations UI (2026-12-24)
+
+Security and test note: `docs/security/p2-5-frontend-onboarding.md`. patchpilot-FE branch `feat/p2-5a-customer-onboarding` (stacked on `feat/p1-slice3-frontend`), not committed yet.
+
+What exists:
+- `@patchpilot/api`: `@sohantalukder/patchpilot-rpc` bumped to 0.2.0 (published from `sdk-v0.2.0`); customer client gains `session` and `organizations`; `@patchpilot/api/errors` with `isUnauthenticated` and `isInvalidArgument`.
+- Customer app `/`: GetMe decides the view. `unauthenticated` shows the sign-in card (link to `/api/v1/auth/login?returnTo=%2F`); any other error shows a retryable error, never the sign-in screen and never raw error text. Signed in: account bar with sign-out, organization list with role and creation date, empty state, create form (client check mirrors the API rule, field errors via `aria-describedby`, the API decides).
+- Session end: sign-out, or any query or mutation answering `unauthenticated`, resets the identity query and removes every other cached account query. A failed sign-out (outage) keeps the console because the session is still valid.
+
+Fixed along the way: FE CI ran `pnpm ci`, which on pnpm 12 is a clean install, so lint, typecheck, test and build never ran in CI. Now `pnpm run ci` (actionlint v1.7.12: no findings). README and FE `CLAUDE.md` corrected.
+
+Evidence:
+- `pnpm run ci`: 18/18 turbo tasks successful (the customer app now has a `test` task).
+- Customer tests: 17 pass (6 files: home, account bar, organization list, create form, role labels, name rule). API package: 9 pass, including `isUnauthenticated` against a real 401 through the Connect client.
+- Mutation check: treating every GetMe error as signed out fails the outage test; ending the session on any sign-out failure fails the failed-sign-out test. Both reverted.
+- Live stack (Keycloak `dev-customer`, scripted browser flow through the :3000 proxy, script in the session scratchpad): GetMe 401 before sign-in; login 302 to the customer realm; IdP login 302 to the app callback; callback sets `__Host-pp_session` and returns to `/`; GetMe 200; CreateOrganization trims the name and returns `ROLE_OWNER`; a 101-character name gets 400 `invalid_argument`; the new organization is listed; Logout 200; GetMe 401 afterwards.
+- `GET /` on the dev server: 200, renders the session check and the status panel.
+
+Not verified:
+- The screens in a real browser (no browser automation here; covered by jsdom tests and the scripted flow).
+- GitHub Actions for either repo (no `gh` login).
+
+### P2.5b–d: organizations, invitations, API tokens and staff screens (2026-12-24)
+
+patchpilot-FE branch `feat/p2-5-frontend` (P2.5a–d, 14 commits). Backend: `sdk-v0.3.0` adds the missing `customer/v1/api_token` export (0.2.0 shipped the file but not the export path); published by the release workflow and installed.
+
+What exists:
+- Customer `/orgs/[orgId]`: settings (rename) for owners and admins; members with role change, remove (two-step) and Leave for yourself; invitations (invite by email and role, never owner; one-time link; pending list with revoke); API tokens (name, lifetime 7–365 days, `org:read`; secret shown once; list with prefix, scopes, last use, active/expired/revoked; revoke). Controls follow the caller's role; the API decides.
+- Customer `/invitations/accept#token=…`: token taken off the URL before any redirect, kept in sessionStorage only across sign-in, joining needs a press, clear copy for unusable, wrong-account and already-member cases.
+- Staff console `/`: staff sign-in (password + TOTP), the caller's roles, a no-roles explanation, and for staff admins the staff list with grant and revoke (never your own), with a `reauth=true` step-up prompt when the API asks for a fresher sign-in.
+- Shared: presentational controls moved to `@patchpilot/ui` (buttons, text field, confirm button, load error, show-once secret, sign-in card); `@patchpilot/api/errors` gives `rpcCode` so screens pick fixed copy and never render raw API messages.
+
+Evidence:
+- `pnpm run ci`: 19/19 turbo tasks. Tests: customer 49, admin 11, api 11, ui 14 (85 total).
+- Live stack, scripted HTTP client through the :3000 and :3001 proxies (scripts in the session scratchpad):
+  - P2.5b, 23 checks: invite normalises the email; owner role can't be invited; pending list never contains tokens; wrong-account accept is `failed_precondition`; the org is `not_found` before joining; accept gives the invited role; the token is single use; QA can't list invitations or change the owner; cross-tenant read is `not_found`; owner changes a role; the final owner can't leave; owner renames, viewer can't; leaving removes access; revoke empties the pending list.
+  - P2.5c, 13 checks: secret returned once and never listed; lifetime 0 and 366, unknown and empty scopes are `invalid_argument`; the secret reads its own org over REST (200) but not another org (404); a non-member can't list tokens; an unknown token is 401; after revoke the token is 401 with `WWW-Authenticate: Bearer` and the list shows `revokeTime`.
+  - P2.5d, 19 checks: staff sign-in asks the staff realm for `acr_values=mfa` and needs password + TOTP; `dev-staff` was made the first `staff_admin` with `docs/ops/staff-bootstrap.sql` (local database only); a staff member without `staff_admin` can't list staff; grant and revoke work; nobody changes their own roles; support can't grant itself `staff_admin`; `reauth=true` sends `max_age=0` and `prompt=login`, and role changes work after it; a staff cookie is not a customer session (401); sign-out revokes the session.
+- Not exercised live: a role change with a sign-in older than 10 minutes (needs a 10-minute wait; covered by backend unit tests and a UI test of the step-up prompt).
+
+Local data created by the checks: organizations named `E2E Org …`, `Invite Test …`, `Tokens …`, `Private …`, `Other …` in the local database; Keycloak users `e2e-second` (customer) and `e2e-staff` (staff), which disappear on the next Keycloak restart; `dev-staff` is `staff_admin` locally.
+
+Next proposed step: P1 and P2 gate reviews with the founder, once GitHub Actions is observed green for both repos. Then P3 (apps, releases, compatibility, CLI).
 
 ## Risk register
 
