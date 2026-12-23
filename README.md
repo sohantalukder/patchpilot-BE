@@ -27,6 +27,9 @@ Requirements: Go 1.27.5, Node 26 (for the OpenAPI linter only), a Docker-compati
 
 ```sh
 make dev          # Postgres 18 :55432, Valkey :56379, Keycloak :58080 (customer + staff realms)
+make migrate      # apply migrations to the local database
+make run-customer # customer-api on :8080 (own terminal)
+make run-admin    # admin-api on :8081 (own terminal)
 make migrate      # apply migrations to the dev database as pp_owner
 make build        # bin/customer-api, admin-api, delivery-api, worker, migrate
 APP_ENV=development \

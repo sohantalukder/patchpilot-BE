@@ -17,7 +17,7 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -30,6 +30,23 @@ down: ## Stop local services (keeps data volume)
 
 migrate: ## Apply migrations to the local dev database
 	APP_ENV=development MIGRATION_DATABASE_URL='$(DEV_DB)' go run ./cmd/migrate up
+
+# Local-only settings matching infra/docker (every secret is a local-dev-only placeholder).
+LOCAL_VALKEY := redis://:valkey-local-dev-only@127.0.0.1:56379/0
+
+run-customer: ## Run customer-api on :8080 against the local stack (needs make dev migrate)
+	APP_ENV=development DATABASE_URL='$(call role_url,pp_customer_api,patchpilot)' \
+	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-customer OIDC_CLIENT_ID=patchpilot-customer-api \
+	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
+	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
+	VALKEY_URL='$(LOCAL_VALKEY)' go run ./cmd/customer-api
+
+run-admin: ## Run admin-api on :8081 against the local stack (needs make dev migrate)
+	APP_ENV=development DATABASE_URL='$(call role_url,pp_admin_api,patchpilot)' \
+	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-staff OIDC_CLIENT_ID=patchpilot-admin-api \
+	OIDC_CLIENT_SECRET=patchpilot-admin-api-local-dev-only OIDC_REQUIRED_ACR=mfa \
+	OIDC_REDIRECT_URL=http://127.0.0.1:3001/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3001 \
+	VALKEY_URL='$(LOCAL_VALKEY)' go run ./cmd/admin-api
 
 # -count=1: archtest shells out to `go list`, which the test cache cannot see,
 # so a cached pass could hide a new forbidden import (CI restores the cache).
