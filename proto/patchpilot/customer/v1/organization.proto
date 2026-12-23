@@ -1,0 +1,264 @@
+syntax = "proto3";
+
+package patchpilot.customer.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// OrganizationService manages the signed-in customer's organizations,
+// members, invitations and audit log. Every call needs a valid session cookie
+// and the customer app's Origin. Access to an organization requires
+// membership: an organization the caller does not belong to answers
+// NOT_FOUND, exactly like one that does not exist. A role that lacks the
+// permission answers PERMISSION_DENIED and the attempt is audited.
+service OrganizationService {
+  // CreateOrganization creates an organization with the caller as owner.
+  rpc CreateOrganization(CreateOrganizationRequest) returns (CreateOrganizationResponse);
+  // ListOrganizations lists the caller's organizations and roles.
+  rpc ListOrganizations(ListOrganizationsRequest) returns (ListOrganizationsResponse);
+  // GetOrganization returns one of the caller's organizations.
+  rpc GetOrganization(GetOrganizationRequest) returns (GetOrganizationResponse);
+  // RenameOrganization changes the display name (owner, admin).
+  rpc RenameOrganization(RenameOrganizationRequest) returns (RenameOrganizationResponse);
+  // ListMembers lists members (any member).
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  // ChangeMemberRole changes a member's role (owner, admin; only owners manage owners).
+  rpc ChangeMemberRole(ChangeMemberRoleRequest) returns (ChangeMemberRoleResponse);
+  // RemoveMember removes a member, or lets the caller leave. The last owner stays.
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  // CreateInvitation invites an email address; the token is returned once.
+  rpc CreateInvitation(CreateInvitationRequest) returns (CreateInvitationResponse);
+  // ListInvitations lists pending invitations (owner, admin).
+  rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse);
+  // RevokeInvitation cancels a pending invitation (owner, admin).
+  rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse);
+  // AcceptInvitation joins the organization the token was issued for. The
+  // caller's verified email must equal the invited address.
+  rpc AcceptInvitation(AcceptInvitationRequest) returns (AcceptInvitationResponse);
+  // ListAuditEvents returns recent audit events (owner, admin). IDs only.
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse);
+}
+
+// Role is a member's role in an organization.
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_OWNER = 1;
+  ROLE_ADMIN = 2;
+  ROLE_DEVELOPER = 3;
+  ROLE_RELEASE_MANAGER = 4;
+  ROLE_APPROVER = 5;
+  ROLE_QA = 6;
+  ROLE_VIEWER = 7;
+  ROLE_BILLING = 8;
+}
+
+// Organization is a tenant as seen by one of its members.
+message Organization {
+  // id is the organization ID.
+  string id = 1;
+  // name is the display name.
+  string name = 2;
+  // create_time is when it was created.
+  google.protobuf.Timestamp create_time = 3;
+  // my_role is the caller's role in it.
+  Role my_role = 4;
+}
+
+// Member is one membership.
+message Member {
+  // id is the membership ID (use it to change or remove the member).
+  string id = 1;
+  // identity_id is the member's identity.
+  string identity_id = 2;
+  // role is the member's role.
+  Role role = 3;
+  // email is the member's verified email, if known.
+  string email = 4;
+  // display_name comes from the IdP profile.
+  string display_name = 5;
+  // join_time is when the member joined.
+  google.protobuf.Timestamp join_time = 6;
+}
+
+// Invitation is a pending invitation.
+message Invitation {
+  // id is the invitation ID.
+  string id = 1;
+  // email is the invited address.
+  string email = 2;
+  // role is the role the invitee gets.
+  Role role = 3;
+  // expire_time is when the link stops working.
+  google.protobuf.Timestamp expire_time = 4;
+}
+
+// AuditEvent is one audit log entry. It holds identifiers, never personal data.
+message AuditEvent {
+  // id is the event ID.
+  string id = 1;
+  // occur_time is when it happened.
+  google.protobuf.Timestamp occur_time = 2;
+  // action, e.g. "member.role_change".
+  string action = 3;
+  // outcome is "success", "denied" or "failure".
+  string outcome = 4;
+  // actor_type is "identity", "api_token" or "system".
+  string actor_type = 5;
+  // actor_id identifies the actor.
+  string actor_id = 6;
+  // target_type, e.g. "membership".
+  string target_type = 7;
+  // target_id identifies the target.
+  string target_id = 8;
+  // request_id matches the API request logs.
+  string request_id = 9;
+}
+
+// CreateOrganizationRequest names the new organization.
+message CreateOrganizationRequest {
+  // name is 1 to 100 characters.
+  string name = 1;
+}
+
+// CreateOrganizationResponse returns the new organization.
+message CreateOrganizationResponse {
+  // organization is the created organization.
+  Organization organization = 1;
+}
+
+// ListOrganizationsRequest has no fields.
+message ListOrganizationsRequest {}
+
+// ListOrganizationsResponse lists the caller's organizations.
+message ListOrganizationsResponse {
+  // organizations the caller belongs to.
+  repeated Organization organizations = 1;
+}
+
+// GetOrganizationRequest names an organization.
+message GetOrganizationRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// GetOrganizationResponse returns the organization.
+message GetOrganizationResponse {
+  // organization is the requested organization.
+  Organization organization = 1;
+}
+
+// RenameOrganizationRequest sets a new name.
+message RenameOrganizationRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // name is 1 to 100 characters.
+  string name = 2;
+}
+
+// RenameOrganizationResponse returns the renamed organization.
+message RenameOrganizationResponse {
+  // organization is the renamed organization.
+  Organization organization = 1;
+}
+
+// ListMembersRequest names an organization.
+message ListMembersRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// ListMembersResponse lists members.
+message ListMembersResponse {
+  // members of the organization.
+  repeated Member members = 1;
+}
+
+// ChangeMemberRoleRequest sets a member's role.
+message ChangeMemberRoleRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // member_id is the membership ID.
+  string member_id = 2;
+  // role is the new role.
+  Role role = 3;
+}
+
+// ChangeMemberRoleResponse has no fields.
+message ChangeMemberRoleResponse {}
+
+// RemoveMemberRequest removes a membership.
+message RemoveMemberRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // member_id is the membership ID.
+  string member_id = 2;
+}
+
+// RemoveMemberResponse has no fields.
+message RemoveMemberResponse {}
+
+// CreateInvitationRequest invites an address.
+message CreateInvitationRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // email is the address to invite.
+  string email = 2;
+  // role is any role except owner.
+  Role role = 3;
+}
+
+// CreateInvitationResponse returns the invitation and its one-time token.
+message CreateInvitationResponse {
+  // invitation is the pending invitation.
+  Invitation invitation = 1;
+  // token is shown once; send it to the invitee. Only its hash is stored.
+  string token = 2;
+}
+
+// ListInvitationsRequest names an organization.
+message ListInvitationsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// ListInvitationsResponse lists pending invitations.
+message ListInvitationsResponse {
+  // invitations that can still be accepted.
+  repeated Invitation invitations = 1;
+}
+
+// RevokeInvitationRequest cancels an invitation.
+message RevokeInvitationRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // invitation_id is the invitation ID.
+  string invitation_id = 2;
+}
+
+// RevokeInvitationResponse has no fields.
+message RevokeInvitationResponse {}
+
+// AcceptInvitationRequest carries the invitation token.
+message AcceptInvitationRequest {
+  // token from the invitation link.
+  string token = 1;
+}
+
+// AcceptInvitationResponse returns the joined organization.
+message AcceptInvitationResponse {
+  // organization the caller joined.
+  Organization organization = 1;
+}
+
+// ListAuditEventsRequest names an organization.
+message ListAuditEventsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // page_size is 1 to 200 (default 100).
+  int32 page_size = 2;
+}
+
+// ListAuditEventsResponse lists events, newest first.
+message ListAuditEventsResponse {
+  // events, newest first.
+  repeated AuditEvent events = 1;
+}

@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
+	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
@@ -17,13 +18,13 @@ func main() {
 	service.Main("customer-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8080", DatabaseURLVar: "DATABASE_URL"}, mount)
 }
 
-// mount wires customer sign-in (P2.1) to the customer surface.
+// mount wires customer sign-in (P2.1) and organizations (P2.3) to the customer surface.
 func mount(r chi.Router, rt service.Runtime) error {
 	oidcCfg, err := config.LoadOIDC(rt.Getenv, rt.Config.Env)
 	if err != nil {
 		return fmt.Errorf("invalid sign-in configuration: %w", err)
 	}
 	auth := identity.NewService(authstore.NewIdentityStore(rt.Pool), identity.NewOIDCProvider(oidcCfg), identity.CustomerTimeouts)
-	customer.Mount(r, customer.Deps{Health: rt.Health, Auth: auth, PublicOrigin: oidcCfg.PublicOrigin})
+	customer.Mount(r, customer.Deps{Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool), PublicOrigin: oidcCfg.PublicOrigin})
 	return nil
 }

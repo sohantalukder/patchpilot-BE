@@ -1,0 +1,45 @@
+package customer
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"connectrpc.com/connect"
+	"github.com/google/uuid"
+
+	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
+)
+
+// rpcError maps domain errors to Connect codes. Domain error text is safe to
+// show; anything else is logged and answered as a bare internal error.
+func rpcError(ctx context.Context, log *slog.Logger, err error) error {
+	code := connect.CodeInternal
+	switch {
+	case errors.Is(err, tenancy.ErrNotFound):
+		code = connect.CodeNotFound
+	case errors.Is(err, tenancy.ErrPermissionDenied):
+		code = connect.CodePermissionDenied
+	case errors.Is(err, tenancy.ErrInvalidArgument):
+		code = connect.CodeInvalidArgument
+	case errors.Is(err, tenancy.ErrAlreadyMember):
+		code = connect.CodeAlreadyExists
+	case errors.Is(err, tenancy.ErrFinalOwner), errors.Is(err, tenancy.ErrInvitationUnusable), errors.Is(err, tenancy.ErrEmailMismatch):
+		code = connect.CodeFailedPrecondition
+	}
+	if code == connect.CodeInternal {
+		log.ErrorContext(ctx, "rpc failed", "error", err)
+		return connect.NewError(code, errors.New("internal error"))
+	}
+	return connect.NewError(code, err)
+}
+
+// parseID reads a UUID argument. A malformed ID is NotFound, like an unknown
+// one, so probing reveals nothing.
+func parseID(s string) (uuid.UUID, error) {
+	id, err := uuid.Parse(s)
+	if err != nil || len(s) != 36 {
+		return uuid.Nil, connect.NewError(connect.CodeNotFound, tenancy.ErrNotFound)
+	}
+	return id, nil
+}
