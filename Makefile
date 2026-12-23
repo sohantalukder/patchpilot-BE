@@ -1,0 +1,58 @@
+# Local development and CI entry points. Every target runs real commands.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+GOBIN    := $(shell go env GOPATH)/bin
+COMPOSE  := docker compose -f infra/docker/compose.yaml
+PSQL_SU  := $(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres
+PG       := 127.0.0.1:55432
+DEV_DB   := postgres://pp_owner:pp_owner-local-dev-only@$(PG)/patchpilot?sslmode=disable
+TEST_DB  := patchpilot_test
+role_url  = postgres://$(1):$(1)-local-dev-only@$(PG)/$(2)?sslmode=disable
+
+.PHONY: help dev down migrate test race lint security build integration ci
+
+help: ## List targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
+
+dev: ## Start local Postgres and Valkey and wait until healthy
+	$(COMPOSE) up -d --wait
+
+down: ## Stop local services (keeps data volume)
+	$(COMPOSE) down
+
+migrate: ## Apply migrations to the local dev database
+	APP_ENV=development MIGRATION_DATABASE_URL='$(DEV_DB)' go run ./cmd/migrate up
+
+test: ## Unit tests
+	go test ./...
+
+race: ## Unit tests with the race detector
+	go test -race ./...
+
+lint: ## gofmt, go vet, staticcheck
+	@test -z "$$(gofmt -l .)" || { echo "gofmt needed:"; gofmt -l .; exit 1; }
+	go vet ./...
+	$(GOBIN)/staticcheck ./...
+
+security: ## Known-vulnerability scan of reachable code
+	$(GOBIN)/govulncheck ./...
+
+build: ## Build every binary into bin/
+	go build -trimpath -o bin/ ./cmd/...
+
+integration: dev ## Fresh scratch DB, migrations up/down/up, then integration tests
+	$(PSQL_SU) -c 'DROP DATABASE IF EXISTS $(TEST_DB) WITH (FORCE)' -c 'CREATE DATABASE $(TEST_DB) OWNER pp_owner' \
+	  -c 'REVOKE ALL ON DATABASE $(TEST_DB) FROM PUBLIC' \
+	  -c 'GRANT CONNECT ON DATABASE $(TEST_DB) TO pp_customer_api, pp_admin_api, pp_delivery_api, pp_worker'
+	for step in up down up; do \
+	  APP_ENV=test MIGRATION_DATABASE_URL='$(call role_url,pp_owner,$(TEST_DB))' go run ./cmd/migrate $$step || exit 1; \
+	done
+	PP_TEST_OWNER_URL='$(call role_url,pp_owner,$(TEST_DB))' \
+	PP_TEST_CUSTOMER_URL='$(call role_url,pp_customer_api,$(TEST_DB))' \
+	PP_TEST_ADMIN_URL='$(call role_url,pp_admin_api,$(TEST_DB))' \
+	PP_TEST_DELIVERY_URL='$(call role_url,pp_delivery_api,$(TEST_DB))' \
+	PP_TEST_WORKER_URL='$(call role_url,pp_worker,$(TEST_DB))' \
+	go test -race -count=1 -tags integration ./tests/integration/...
+
+ci: lint race security build integration ## Everything CI runs
