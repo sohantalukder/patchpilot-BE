@@ -22,6 +22,10 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 )
 
+// rpcRoutePrefix marks Connect RPC routes (ADR-0010). Their contract is the
+// proto files, so they are excluded from the OpenAPI route comparison.
+const rpcRoutePrefix = "/patchpilot."
+
 type pinger struct{ err error }
 
 func (p pinger) Ping(context.Context) error { return p.err }
@@ -60,7 +64,9 @@ func Check(t *testing.T, spec *openapi3.T, mount Mount) {
 
 		served := map[string]bool{}
 		_ = chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-			served[method+" "+route] = true
+			if !strings.HasPrefix(route, rpcRoutePrefix) {
+				served[method+" "+route] = true
+			}
 			return nil
 		})
 		if a, b := keys(documented), keys(served); strings.Join(a, ",") != strings.Join(b, ",") {
@@ -80,11 +86,21 @@ func Check(t *testing.T, spec *openapi3.T, mount Mount) {
 			if err != nil {
 				t.Fatalf("%s: %v", op, err)
 			}
+			// JSON bodies are schema-validated; documents and HTML pages
+			// (openapi.yaml, docs) are checked for status and content type only.
+			contentType := rec.Header().Get("Content-Type")
+			isJSON := strings.Contains(contentType, "json")
 			in := &openapi3filter.ResponseValidationInput{
 				RequestValidationInput: &openapi3filter.RequestValidationInput{Request: req, PathParams: params, Route: route},
 				Status:                 rec.Code,
 				Header:                 rec.Header(),
-				Options:                &openapi3filter.Options{IncludeResponseStatus: true},
+				Options:                &openapi3filter.Options{IncludeResponseStatus: true, ExcludeResponseBody: !isJSON},
+			}
+			if !isJSON {
+				ref := route.Operation.Responses.Status(rec.Code)
+				if ref == nil || ref.Value.Content.Get(strings.TrimSpace(strings.Split(contentType, ";")[0])) == nil {
+					t.Errorf("%s returned %d with undocumented content type %q", op, rec.Code, contentType)
+				}
 			}
 			in.SetBodyBytes(rec.Body.Bytes())
 			if err := openapi3filter.ValidateResponse(ctx, in); err != nil {

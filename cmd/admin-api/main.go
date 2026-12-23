@@ -1,16 +1,12 @@
-// Command admin-api: Private staff administration API.
+// Command admin-api: Private staff API, Connect RPC for the staff dashboard plus REST health and docs (ADR-0010).
 package main
 
 import (
-	"github.com/go-chi/chi/v5"
-
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
-	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/transport/admin"
 )
 
 func main() {
-	service.Main("admin-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8081", DatabaseURLVar: "DATABASE_URL"},
-		func(r chi.Router, h httpx.Health) { admin.HandlerFromMux(h, r) })
+	service.Main("admin-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8081", DatabaseURLVar: "DATABASE_URL"}, admin.Mount)
 }

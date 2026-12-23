@@ -78,9 +78,15 @@ type NotReady = Problem
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetApiDocs Swagger UI for this API
+	// (GET /docs)
+	GetApiDocs(w http.ResponseWriter, r *http.Request)
 	// GetHealthz Liveness probe
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
+	// GetOpenApiDocument This API's OpenAPI document
+	// (GET /openapi.yaml)
+	GetOpenApiDocument(w http.ResponseWriter, r *http.Request)
 	// GetReadyz Readiness probe
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
@@ -89,9 +95,21 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
 
+// GetApiDocs Swagger UI for this API
+// (GET /docs)
+func (_ Unimplemented) GetApiDocs(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetHealthz Liveness probe
 // (GET /healthz)
 func (_ Unimplemented) GetHealthz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetOpenApiDocument This API's OpenAPI document
+// (GET /openapi.yaml)
+func (_ Unimplemented) GetOpenApiDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -110,11 +128,39 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(http.Handler) http.Handler
 
+// GetApiDocs operation middleware
+func (siw *ServerInterfaceWrapper) GetApiDocs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApiDocs(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealthz operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthz(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealthz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOpenApiDocument operation middleware
+func (siw *ServerInterfaceWrapper) GetOpenApiDocument(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOpenApiDocument(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -258,6 +304,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/readyz", wrapper.GetReadyz)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/openapi.yaml", wrapper.GetOpenApiDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/docs", wrapper.GetApiDocs)
+	})
 
 	return r
 }
@@ -267,21 +319,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"tFVLbxs3EP4rxDS37st23MTbU5D0EcBIBSM3Ry3G5EjLmEtuyVnVG0P/vZhdPWxZddCiuUiz5Ly+mW+G",
-	"96BD2wVPnhPU9xApdcEnGj8+BL4iNIPIOngmzyJi1zmrkW3wZRfDjaP2+88peLlLuqEWRXoRaQE1fFfu",
-	"A5TTbSpnkxWs1+sMDCUdbSfuoIY3ylBH3pDXg7JJ9T4S6gZvHBXqijgOyiFTLEBsNw4l3qVdkac0ymiM",
-	"FX/oZjF0FNkKoAW6RBl0D47uITFyP0rk+xbqawi3MM+Ah46ghsTR+uUYK9KfvY1kRGdjtdcLN59JM6wz",
-	"2GL7WhqPYV/9/FZdvDx/pTYFVYYYrUuF+kArikrKj9YnZT1T9OgUxRiiYrrjAg5B6WBI/jtk0YYafr/G",
-	"/Mtcfqr84o/5fZX9cLZ+AU9wZjAFFusW7y7JL7mB+ryqjqhKRSjxe3MYq8ovMF/M789Oj8fYF73FO9tK",
-	"3c8vLjJorZ++Xj6IJ4iXFMWOLTs6SO30aGrTwVcVD9o63m7D7NLMpnoea7aMh/1fWBfHQfvvxBNF6xdB",
-	"fD6m1tvgV+TlIymMpKxXJuhUpo50GSlxjp3NVydFawr1k7AqqT6R2lLyk3/Cyd+8GxQ3pAQTTq6dTUxG",
-	"NRRpDJMorsgUnzxk4Kwmn8aGWCO5LCxFqOFyOr+iRS4li5YY4wAZeGwF3MNDoU3ftiLWMOtvnNXK0Mpq",
-	"yheorV+qN7P3ahGi6juDTEo3pG9TppJdejKqJUaDjAq9USb85V1Ao9jqW+IkqwVNHrwbflQ+qBY9Lqkl",
-	"zw8gFjtq1DBD1s3MusDqHTm7ojhIfMhgRTFNhT8pqqLKTcTFyJXQkcfOQg1nxUlRydAiNyMJyobQcfNF",
-	"5CWNS3YXVqYLfiH+daOSPd7Rp1X1zHr+d2t5t0KP7OWPDclu0pSSrOXYe2/9crOFSffR8gD19fxhl7b+",
-	"xqU2DhYuk7B4ggtzMS5H5j8L/WrS+IbI93N8BPq77YNkaZqg/YskfT2vzv7J/S7fcveUPlevXRbPFGw0",
-	"j0IyqK8PR/0yaHQyFeRCJ+yFDProoIaGuavL8uT0lZCyOKlfV69PYT3fhXjiats7GZf4OLFUqI8NDSrS",
-	"itDJvOxepe2K2M/wJvX1fP33AA==",
+	"tFbfb9s2EP5XCK7AHiZLStKsjfYUNPsRIGiNLHtKveFCni02FKmRJyeq4f99OMmWHcdzkGF9SWjpeHff",
+	"dx8/aiGVr2rv0FGUxUIGjLV3EbsfHz1dI+iW18o7Qke8hLq2RgEZ77I6+DuL1Q9fonf8LqoSK+DVm4BT",
+	"Wcjvsk2BrH8bs3G/Sy6Xy0RqjCqYmtPJQp4LjTU6jU61wkTRuICgSrizmIprpNAKC4Qhlbx3lZDrXZk5",
+	"OozdGrQ2nA/sOPgaAxkGNAUbMZH11qOFjATUdCt0TSWLW+nv5SSR1NYoCxkpGDfragX8uzEBNcesdm3i",
+	"/N0XVCSXiVxje6mNp7Cvf/kgzt6evhMrQoVGAmNjKj7iHINg+sG4KIwjDA6swBB8EISPlMpdUMpr5P81",
+	"EEfLQv55C6OvE/6Tj87+mizy5MeT5Rv5DGci+8K8u4LHK3QzKmVxmud7QpkRjHSpd2vlozMYTSeLk+P9",
+	"NTakV/BoKub99OwskZVx/a+3W/UY8QwD7yNDFndaO97bWv/gxcCdsXZv12WGNpOez33D5uNh/hfVhe6g",
+	"/XfhcaBxU885n0rrg3dzdPwjCggojBPaq5jFGlUWMNIIajOaH6WVTsXPrKoomohiLcnP7pkmPznbCipR",
+	"MCboU1sTCbUoMWBXJmKYo04/O5lIaxS62A3EaO5lajDIQl71z69xOmLKgkGC0MpEOqgY3PZDlk1TVbws",
+	"5Li5s0YJjXOjcDQFZdxMnI8vxdQH0dQaCIUqUd3HREQzc6hFhQQaCAQ4LbR/cNaDFmTUPVJkawE98s62",
+	"PwnnRQUOZlihoy2I6SCNQo6BVDk21pO4QGvmGFquLxM5xxB74o/SPM1HOsC004qv0UFtZCFP0qM050ML",
+	"VHYiyHggvJhh57BDTT5a8lek89pccEjy1KCP83zHm9kPspIq+9SMd0X1zHYvHWEARWaOHY8BpxjQKVz5",
+	"LKomGGplcTvZnsPvDzCbYRB/9MxTaeKKBoJZZMF2yCacIysRLJVfD+H8bRXyIs7tO+h1d89wT+xh4aZE",
+	"NmCFMfLdExrnjJsdpmCdr3Nu3ELew11hXw0/baGyhwj4VKPrh92w+l5HxDr5K+bOiDkbzz4R+AiKbCsg",
+	"igpMd+OgZsPgs34H6h6dFgFrHw350B4m5mYlhu+j6FCNL4XewNqjj84CD8rjuo/4hurYGPoesi7WXyYG",
+	"eyvdfJrwAT/NT/4t/dBvNnxTHaJu6OKAqLrtgd1GFre7nn/lFVi2R7S+XjHeBCsLWRLVRZYdHb9jd0qP",
+	"ivf5+2O5nAwlnqVa6xu62T9pLKbipsRWBJwjWDbO4fNkfVdszHzV+jJZ7NFgrxP/4AY1dvXACbPlTIMr",
+	"dW5jaCt7p6PlZPnPAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

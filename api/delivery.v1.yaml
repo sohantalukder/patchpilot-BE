@@ -15,6 +15,8 @@ servers:
 tags:
   - name: health
     description: Liveness and readiness probes. They reveal no internal details.
+  - name: docs
+    description: The API's own contract and an interactive reference for it.
 paths:
   /healthz:
     get:
@@ -44,6 +46,32 @@ paths:
                 $ref: "#/components/schemas/Readiness"
         "503":
           $ref: "#/components/responses/NotReady"
+  /openapi.yaml:
+    get:
+      operationId: getOpenApiDocument
+      summary: This API's OpenAPI document
+      tags: [docs]
+      security: []
+      responses:
+        "200":
+          description: The contract, exactly as maintained in the backend repository.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /docs:
+    get:
+      operationId: getApiDocs
+      summary: Swagger UI for this API
+      tags: [docs]
+      security: []
+      responses:
+        "200":
+          description: Interactive API reference.
+          content:
+            text/html:
+              schema:
+                type: string
 components:
   schemas:
     Liveness:
