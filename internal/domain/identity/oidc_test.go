@@ -74,3 +74,47 @@ func TestDiscoveryFailureIsUnavailableThenRetried(t *testing.T) {
 		t.Fatalf("after the IdP recovered: %v", err)
 	}
 }
+
+func TestRequiredACRIsRequestedAndEnforced(t *testing.T) {
+	idp := newFakeIdP(t)
+	p := idp.provider()
+	p.cfg.RequiredACR = "mfa"
+
+	raw, err := p.AuthCodeURL(context.Background(), "s", "n", "v")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := url.Parse(raw); u.Query().Get("acr_values") != "mfa" {
+		t.Fatalf("authorization URL does not request acr_values=mfa: %s", raw)
+	}
+
+	for name, acr := range map[string]any{"missing": nil, "password only": "pwd", "wrong type": 2, "prefix": "mfa-not"} {
+		t.Run(name, func(t *testing.T) {
+			if acr == nil {
+				delete(idp.claims, "acr")
+			} else {
+				idp.claims["acr"] = acr
+			}
+			if _, err := p.Exchange(context.Background(), "code", "v", "n1"); !errors.Is(err, ErrInvalidLogin) {
+				t.Fatalf("acr %v: err = %v, want ErrInvalidLogin", acr, err)
+			}
+		})
+	}
+
+	idp.claims["acr"] = "mfa"
+	if _, err := p.Exchange(context.Background(), "code", "v", "n1"); err != nil {
+		t.Fatalf("acr mfa: %v", err)
+	}
+}
+
+func TestNoRequiredACRIgnoresACR(t *testing.T) {
+	idp := newFakeIdP(t)
+	idp.claims["acr"] = "0"
+	raw, _ := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v")
+	if u, _ := url.Parse(raw); u.Query().Has("acr_values") {
+		t.Fatalf("customer authorization URL must not request acr_values: %s", raw)
+	}
+	if _, err := idp.provider().Exchange(context.Background(), "code", "v", "n1"); err != nil {
+		t.Fatal(err)
+	}
+}

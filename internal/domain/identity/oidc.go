@@ -60,11 +60,16 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 	if err != nil {
 		return "", err
 	}
-	return oc.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(codeVerifier)), nil
+	opts := []oauth2.AuthCodeOption{oidc.Nonce(nonce), oauth2.S256ChallengeOption(codeVerifier)}
+	if p.cfg.RequiredACR != "" {
+		opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.RequiredACR))
+	}
+	return oc.AuthCodeURL(state, opts...), nil
 }
 
 // Exchange redeems the code with the PKCE verifier and verifies the ID token
-// (signature, issuer, audience, expiry) and its nonce.
+// (signature, issuer, audience, expiry), its nonce and, when configured, that
+// its acr is the required one.
 func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce string) (Claims, error) {
 	oc, verifier, err := p.ready()
 	if err != nil {
@@ -90,9 +95,13 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 		Email         string `json:"email"`
 		EmailVerified bool   `json:"email_verified"`
 		Name          string `json:"name"`
+		ACR           string `json:"acr"`
 	}
 	if err := idt.Claims(&extra); err != nil {
 		return Claims{}, fmt.Errorf("%w: claims: %v", ErrInvalidLogin, err)
+	}
+	if p.cfg.RequiredACR != "" && extra.ACR != p.cfg.RequiredACR {
+		return Claims{}, fmt.Errorf("%w: acr %q is not the required %q", ErrInvalidLogin, truncate(extra.ACR, 64), p.cfg.RequiredACR)
 	}
 	c := Claims{Issuer: idt.Issuer, Subject: idt.Subject, Name: truncate(extra.Name, 200)}
 	if extra.EmailVerified {

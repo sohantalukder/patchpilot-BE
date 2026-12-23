@@ -39,6 +39,7 @@ func TestLoadOIDC(t *testing.T) {
 		{"origin with path", Production, map[string]string{"PUBLIC_ORIGIN": "https://app.example.com/app"}, "bare origin"},
 		{"redirect on another host", Production, map[string]string{"OIDC_REDIRECT_URL": "https://evil.example/api/v1/auth/callback"}, "must be on PUBLIC_ORIGIN"},
 		{"credentials in issuer", Production, map[string]string{"OIDC_ISSUER_URL": "https://u:p@id.example.com/r"}, "without credentials"},
+		{"several ACR values", Production, map[string]string{"OIDC_REQUIRED_ACR": "mfa pwd"}, "one ACR value"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -57,5 +58,15 @@ func TestLoadOIDCErrorsDoNotEchoSecret(t *testing.T) {
 	_, err := LoadOIDC(oidcEnv(map[string]string{"OIDC_CLIENT_SECRET": "topsecret-local-dev-only"}), Production)
 	if err == nil || strings.Contains(err.Error(), "topsecret") {
 		t.Fatalf("error must not contain the secret: %v", err)
+	}
+}
+
+func TestLoadStaffOIDCRequiresACR(t *testing.T) {
+	if _, err := LoadStaffOIDC(oidcEnv(nil), Production); err == nil || !strings.Contains(err.Error(), "OIDC_REQUIRED_ACR is required") {
+		t.Fatalf("error = %v, want OIDC_REQUIRED_ACR is required", err)
+	}
+	c, err := LoadStaffOIDC(oidcEnv(map[string]string{"OIDC_REQUIRED_ACR": "mfa"}), Production)
+	if err != nil || c.RequiredACR != "mfa" {
+		t.Fatalf("config = %+v, err %v", c, err)
 	}
 }
