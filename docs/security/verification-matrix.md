@@ -51,9 +51,12 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | Vulnerabilities | `govulncheck ./...` | VERIFIED (local): no vulnerabilities found |
 | Fuzz (bounded) | `go test -fuzz=... -fuzztime=30s` per parser | NOT STARTED (from P4) |
 | Migrations | `make integration`: goose up/down/up on a fresh `patchpilot_test` | VERIFIED (local) |
-| Generated code | `make check-generated` (oapi-codegen servers; TS clients are checked in `patchpilot-FE`) | VERIFIED (local): regeneration byte-identical |
+| Generated code | `make check-generated` (oapi-codegen REST servers, buf-generated Go RPC code and TS SDK) | VERIFIED (local): regeneration byte-identical |
+| Proto lint | `make proto-lint` (buf v1.76.0, STANDARD) | VERIFIED (local) |
+| RPC protocol hardening | `internal/platform/rpcx`, `internal/transport/status` tests: Connect only, POST only, protocol header required, 1 MiB cap; delivery has no RPC (archtest) | VERIFIED (local) |
+| TS RPC SDK | `make sdk` (typecheck + build); release workflow checks tag/version and freshness | VERIFIED (local); first publish pending |
 | OpenAPI lint | `make api-lint` (Redocly 2.98.0, recommended-strict) | VERIFIED (local) |
-| Contract conformance | `internal/transport/*/contract_test.go`: served routes equal documented operations; responses validate against the spec | VERIFIED (local) |
+| Contract conformance | `internal/transport/*/contract_test.go`: served REST routes equal documented operations (RPC routes excluded; their contract is proto); JSON responses validate against the spec, YAML/HTML responses against documented status and content type | VERIFIED (local) |
 | Import boundaries | `internal/archtest` (ADR-0002) | VERIFIED (local); only bites once `internal/transport/*` packages exist (P2) |
 | Frontend | typecheck, lint, test, build per app | moved to `patchpilot-FE` CI (ADR-0009) |
 | Secrets, SCA, SBOM, image scan | tools chosen in P1 | NOT STARTED |

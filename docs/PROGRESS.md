@@ -7,7 +7,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS (slices 1–2 of 4 done, awaiting review) | P0 approved | Slice 3 (frontend apps, in `patchpilot-FE`) and slice 4 not started |
+| P1 Repository and secure local platform | IN PROGRESS (slices 1, 2 and 2b done, awaiting review) | P0 approved | Slice 3 (frontend apps, in `patchpilot-FE`) and slice 4 not started |
 | P2 Identity, organizations, RBAC | NOT STARTED | P1 | Production IdP decision needed |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
@@ -155,7 +155,42 @@ Evidence (local):
 
 Limitations: `contracttest` only exercises parameterless GET operations (marked `shortcut:` in code; extend in P2). The three contracts duplicate the `Problem`, `Liveness` and `Readiness` schemas; contract tests check each against behaviour, but nothing checks they stay identical to each other. `check-generated` reads `git status`, so it only means something on a clean checkout (CI). kin-openapi resolves to v0.153.0 (oapi-codegen's requirement), one minor behind latest.
 
-Next proposed slice: P1 slice 3 in `patchpilot-FE`: independent Next.js apps for the customer dashboard, the staff admin dashboard and the public site, each with its own manifest, env schema and same-origin `/api` proxy to its Go API. A build check stops the customer and public apps from importing admin code, and a health page shows real API readiness. Needs the UI design skills and your OK.
+### P1 slice 2b: hybrid REST + Connect RPC (2026-12-23)
+
+Founder decisions: no contract copying between repos; hybrid API with Connect RPC for the dashboards and REST with Swagger for the CLI/CI, devices and webhooks; the TS RPC client ships as a GitHub Packages npm package (ADR-0010). CLAUDE.md's API line was updated to match.
+
+Delivered:
+- `proto/patchpilot/common/v1/status.proto` (`StatusService.GetStatus`), `buf.yaml` (STANDARD lint), `buf.gen.yaml` with local plugins only: `protoc-gen-go` v1.36.12 and `protoc-gen-connect-go` v1.21.1 pinned as `tool` lines in `go.mod`; `protoc-gen-es` 2.17.0 pinned in `sdk/ts`. buf CLI v1.76.0.
+- `internal/platform/rpcx`: Connect handler options (1 MiB read cap, `Connect-Protocol-Version` required) and a guard admitting only Connect unary over POST (gRPC and gRPC-Web get 415, other methods 405).
+- `internal/transport/status`: `StatusService` on customer-api and admin-api; returns `ready=false`, never internal error text, when the database is down. The delivery API never mounts RPC, and archtest enforces it (no `connectrpc.com`, `internal/gen`, `rpcx` or `transport/status` in its dependency graph).
+- Each REST surface serves `/openapi.yaml` (verbatim from `api/`, embedded) and Swagger UI at `/docs`. Swagger UI 5.36.0 loads from jsDelivr with SRI and a page CSP that allows only the hashed init script.
+- Each transport package has a `Mount` used by both the binary and its contract test, so tests cover exactly what ships.
+- `sdk/ts`: `@sohantalukder/patchpilot-rpc` 0.1.0, ESM plus `.d.ts`, one subpath export per proto package (`/common/v1`); `.github/workflows/release-sdk.yml` publishes to GitHub Packages on `sdk-vX.Y.Z` tags after checking that the tag matches the version and the generated code is fresh.
+- Makefile: `proto-lint`, `sdk`; `generate` also runs `buf generate`; `check-generated` covers `internal/gen` and `sdk/ts/src/gen`.
+
+Evidence (local):
+- `make node-deps lint race security build api-lint proto-lint sdk integration`: all exit 0. govulncheck: no vulnerabilities.
+- `make generate` twice: 6 generated files byte-identical.
+- actionlint v1.7.12 on `ci.yml` and `release-sdk.yml`: no findings.
+- End to end against the running binaries, using the SDK packed by `npm pack` and installed with `@connectrpc/connect-web` 2.4.2 in a throwaway Node consumer:
+  - consumer typechecks;
+  - customer-api and admin-api answer `ready=true`;
+  - delivery-api answers `unimplemented`;
+  - gRPC content type gets 415;
+  - all three serve `/openapi.yaml` (`application/yaml`) and `/docs` (200, page CSP present on GET).
+- Mutation checks, each reverted:
+  - dropping the `Connect-Protocol-Version` requirement fails `TestRequestWithoutConnectProtocolHeaderIsRefused`;
+  - removing the protocol guard fails `TestGRPCProtocolIsRefused`;
+  - mounting RPC on delivery fails archtest.
+
+Limitations:
+- The SDK is not published yet. That needs a pushed `sdk-v0.1.0` tag, and installs in patchpilot-FE need a `read:packages` token.
+- Swagger UI has not been opened in a real browser; SRI hashes and the CSP script hash are checked by tests and by computing them from the CDN files.
+- `/docs` and `/openapi.yaml` are served in every environment. That's fine for the customer and delivery contracts (public API docs) and the admin one (private ingress), but revisit before launch.
+- `buf breaking` starts once the first proto is on `main` (P2).
+- HEAD requests to GET routes return 405.
+
+Next proposed slice: restructure `patchpilot-FE` into a production layout (founder request) on top of the RPC SDK: remove `contracts/`, the sync script and the OpenAPI client; set up the workspace layout for the customer, admin and public apps plus shared packages. Then P1 slice 3 builds the Next.js apps with real API readiness from `StatusService`.
 
 ## Risk register
 

@@ -2,16 +2,20 @@
 
 Backend for PatchPilot (working name), a multi-tenant mobile OTA and release management service. Not production ready. Scope, architecture and milestones are in `IMPLEMENTATION_PLAN.md`, `docs/adr/` and `docs/PROGRESS.md`.
 
-The web frontends (customer dashboard, staff admin dashboard, public site) live in [patchpilot-FE](https://github.com/sohantalukder/patchpilot-FE) and talk to this backend only through the REST contracts in `api/` (ADR-0009).
+The web frontends (customer dashboard, staff admin dashboard, public site) live in [patchpilot-FE](https://github.com/sohantalukder/patchpilot-FE). The API is hybrid (ADR-0010): the dashboards call Connect RPC through the `@sohantalukder/patchpilot-rpc` package, while the CLI/CI, mobile SDKs and webhooks use REST.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `api/` | OpenAPI 3.1 contracts, the source of truth for every REST surface |
+| `api/` | OpenAPI 3.1 contracts for the REST surfaces, served at `/openapi.yaml` and as Swagger UI at `/docs` |
+| `proto/` | Connect RPC contracts for the dashboards (buf) |
 | `cmd/` | one binary per surface: `customer-api`, `admin-api`, `delivery-api`, `worker`, `migrate` |
-| `internal/platform/` | config, logging, HTTP baseline, database helpers, service runner |
-| `internal/transport/<surface>/` | generated server for that surface's contract (`api.gen.go`, never hand-edited) |
+| `internal/platform/` | config, logging, HTTP and RPC baselines, database helpers, service runner |
+| `internal/transport/<surface>/` | that surface's routes: generated REST server (`api.gen.go`) plus `Mount` |
+| `internal/transport/status/` | `StatusService` RPC (customer and admin APIs only) |
+| `internal/gen/` | Go code generated from `proto/` (never hand-edited) |
+| `sdk/ts/` | the TypeScript RPC package published to GitHub Packages |
 | `db/migrations/` | Goose SQL migrations |
 | `tests/integration/` | tests against real Postgres as the runtime roles |
 | `infra/docker/` | local-only Postgres and Valkey |
@@ -28,10 +32,16 @@ APP_ENV=development \
 DATABASE_URL='postgres://pp_customer_api:pp_customer_api-local-dev-only@127.0.0.1:55432/patchpilot?sslmode=disable' \
   ./bin/customer-api   # :8080, /healthz and /readyz
 make node-deps    # pinned Redocly CLI for contract linting
-make ci           # lint, race tests, govulncheck, build, contract lint, generated-code check, integration
+make ci           # lint, race, govulncheck, build, OpenAPI + proto lint, generated-code check, SDK build, integration
 make help         # all targets
 ```
 
-To change an API: edit `api/<surface>.v1.yaml`, run `make generate api-lint test`, commit the contract and the regenerated code together, then sync the contract into `patchpilot-FE`.
+With a binary running, its API reference is at `http://127.0.0.1:<port>/docs` (customer 8080, admin 8081, delivery 8082).
+
+To change a REST API: edit `api/<surface>.v1.yaml`, run `make generate api-lint test`, and commit the contract with the regenerated code.
+
+To change a dashboard RPC: edit `proto/`, run `make generate proto-lint sdk test`, and commit. Then bump `sdk/ts/package.json` `version`, push a matching `sdk-vX.Y.Z` tag to publish, and bump the version in patchpilot-FE.
+
+Tooling also needs `buf` v1.76.0 (`go install github.com/bufbuild/buf/cmd/buf@v1.76.0`); `make node-deps` installs the pinned Node tools for `api/` and `sdk/ts/`.
 
 Each binary connects as its own database role (see `.env.example`). The local passwords contain `local-dev-only`; config validation refuses them, and anything weaker than `sslmode=verify-full`, when `APP_ENV` is `staging` or `production`.
