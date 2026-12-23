@@ -30,6 +30,7 @@ SELECT
     i.id AS identity_id,
     i.email,
     i.display_name,
+    s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM staff.sessions s
 JOIN staff.identities i ON i.id = s.identity_id
@@ -44,6 +45,7 @@ type GetActiveSessionRow struct {
 	IdentityID  uuid.UUID
 	Email       string
 	DisplayName string
+	AuthTime    pgtype.Timestamptz
 	NeedsTouch  bool
 }
 
@@ -55,6 +57,7 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.IdentityID,
 		&i.Email,
 		&i.DisplayName,
+		&i.AuthTime,
 		&i.NeedsTouch,
 	)
 	return i, err
@@ -108,17 +111,18 @@ func (q *Queries) InsertLoginFlow(ctx context.Context, arg InsertLoginFlowParams
 }
 
 const insertSession = `-- name: InsertSession :exec
-INSERT INTO staff.sessions (identity_id, token_hash, idle_expires_at, absolute_expires_at)
+INSERT INTO staff.sessions (identity_id, token_hash, auth_time, idle_expires_at, absolute_expires_at)
 VALUES (
-    $1, $2,
-    now() + make_interval(secs => $3::double precision),
-    now() + make_interval(secs => $4::double precision)
+    $1, $2, $3,
+    now() + make_interval(secs => $4::double precision),
+    now() + make_interval(secs => $5::double precision)
 )
 `
 
 type InsertSessionParams struct {
 	IdentityID      uuid.UUID
 	TokenHash       []byte
+	AuthTime        pgtype.Timestamptz
 	IdleSeconds     float64
 	AbsoluteSeconds float64
 }
@@ -127,6 +131,7 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 	_, err := q.db.Exec(ctx, insertSession,
 		arg.IdentityID,
 		arg.TokenHash,
+		arg.AuthTime,
 		arg.IdleSeconds,
 		arg.AbsoluteSeconds,
 	)

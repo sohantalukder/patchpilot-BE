@@ -9,6 +9,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ApiToken struct {
+	ID         uuid.UUID
+	OrgID      uuid.UUID
+	Name       string
+	Prefix     string
+	TokenHash  []byte
+	Scopes     []string
+	CreatedBy  uuid.UUID
+	CreatedAt  pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	RevokedAt  pgtype.Timestamptz
+}
+
 type AuditEvent struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID
@@ -20,6 +34,15 @@ type AuditEvent struct {
 	ActorID    uuid.NullUUID
 	TargetType pgtype.Text
 	TargetID   uuid.NullUUID
+}
+
+type AuthEvent struct {
+	ID         uuid.UUID
+	OccurredAt pgtype.Timestamptz
+	IdentityID uuid.NullUUID
+	Action     string
+	Outcome    string
+	RequestID  string
 }
 
 type AuthIdentity struct {
@@ -49,6 +72,7 @@ type AuthSession struct {
 	IdleExpiresAt     pgtype.Timestamptz
 	AbsoluteExpiresAt pgtype.Timestamptz
 	RevokedAt         pgtype.Timestamptz
+	AuthTime          pgtype.Timestamptz
 }
 
 type Invitation struct {
@@ -124,4 +148,5 @@ type StaffSession struct {
 	IdleExpiresAt     pgtype.Timestamptz
 	AbsoluteExpiresAt pgtype.Timestamptz
 	RevokedAt         pgtype.Timestamptz
+	AuthTime          pgtype.Timestamptz
 }

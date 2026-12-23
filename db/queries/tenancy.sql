@@ -103,3 +103,29 @@ FROM audit_events
 WHERE org_id = sqlc.arg(org_id)
 ORDER BY occurred_at DESC, id DESC
 LIMIT sqlc.arg(max_rows);
+
+-- name: InsertAPIToken :one
+INSERT INTO api_tokens (org_id, name, prefix, token_hash, scopes, created_by, expires_at)
+VALUES (
+    sqlc.arg(org_id), sqlc.arg(name), sqlc.arg(prefix), sqlc.arg(token_hash), sqlc.arg(scopes)::text[], sqlc.arg(created_by),
+    now() + make_interval(secs => sqlc.arg(ttl_seconds)::double precision)
+)
+RETURNING id, created_at, expires_at;
+
+-- name: ListAPITokens :many
+SELECT id, name, prefix, scopes, created_by, created_at, expires_at, last_used_at, revoked_at
+FROM api_tokens WHERE org_id = sqlc.arg(org_id)
+ORDER BY created_at DESC, id DESC;
+
+-- name: RevokeAPIToken :execrows
+UPDATE api_tokens SET revoked_at = now()
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(token_id) AND revoked_at IS NULL;
+
+-- name: GetActiveAPIToken :one
+-- Visible only through the app.api_token_hash policy.
+SELECT id, org_id, scopes, (last_used_at IS NULL OR now() - last_used_at > interval '1 minute')::boolean AS needs_touch
+FROM api_tokens
+WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL AND expires_at > now();
+
+-- name: TouchAPIToken :exec
+UPDATE api_tokens SET last_used_at = now() WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(token_id);

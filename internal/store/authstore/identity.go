@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 )
@@ -43,9 +44,10 @@ func (s IdentityStore) UpsertIdentity(ctx context.Context, c identity.Claims) (u
 	return s.q.UpsertIdentity(ctx, UpsertIdentityParams{Issuer: c.Issuer, Subject: c.Subject, Email: c.Email, DisplayName: c.Name})
 }
 
-func (s IdentityStore) InsertSession(ctx context.Context, identityID uuid.UUID, tokenHash []byte, idle, absolute time.Duration) error {
+func (s IdentityStore) InsertSession(ctx context.Context, identityID uuid.UUID, tokenHash []byte, authTime time.Time, idle, absolute time.Duration) error {
 	return s.q.InsertSession(ctx, InsertSessionParams{
-		IdentityID: identityID, TokenHash: tokenHash, IdleSeconds: idle.Seconds(), AbsoluteSeconds: absolute.Seconds(),
+		IdentityID: identityID, TokenHash: tokenHash, AuthTime: pgtype.Timestamptz{Time: authTime, Valid: !authTime.IsZero()},
+		IdleSeconds: idle.Seconds(), AbsoluteSeconds: absolute.Seconds(),
 	})
 }
 
@@ -56,7 +58,7 @@ func (s IdentityStore) ActiveSession(ctx context.Context, tokenHash []byte) (ide
 	}
 	return identity.ActiveSession{
 		ID:         row.ID,
-		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName},
+		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time},
 		NeedsTouch: row.NeedsTouch,
 	}, nil
 }
@@ -67,6 +69,12 @@ func (s IdentityStore) TouchSession(ctx context.Context, id uuid.UUID, idle time
 
 func (s IdentityStore) RevokeSession(ctx context.Context, tokenHash []byte) error {
 	return s.q.RevokeSession(ctx, tokenHash)
+}
+
+func (s IdentityStore) RecordEvent(ctx context.Context, identityID uuid.UUID, action, outcome, requestID string) error {
+	return s.q.InsertEvent(ctx, InsertEventParams{
+		IdentityID: uuid.NullUUID{UUID: identityID, Valid: identityID != uuid.Nil}, Action: action, Outcome: outcome, RequestID: requestID,
+	})
 }
 
 func notFound(err error) error {

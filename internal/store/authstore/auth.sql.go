@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const deleteExpiredLoginFlows = `-- name: DeleteExpiredLoginFlows :exec
@@ -29,6 +30,7 @@ SELECT
     i.id AS identity_id,
     i.email,
     i.display_name,
+    s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
 JOIN auth.identities i ON i.id = s.identity_id
@@ -43,6 +45,7 @@ type GetActiveSessionRow struct {
 	IdentityID  uuid.UUID
 	Email       string
 	DisplayName string
+	AuthTime    pgtype.Timestamptz
 	NeedsTouch  bool
 }
 
@@ -54,9 +57,33 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.IdentityID,
 		&i.Email,
 		&i.DisplayName,
+		&i.AuthTime,
 		&i.NeedsTouch,
 	)
 	return i, err
+}
+
+const insertEvent = `-- name: InsertEvent :exec
+INSERT INTO auth.events (identity_id, action, outcome, request_id)
+VALUES ($1, $2, $3, $4)
+`
+
+type InsertEventParams struct {
+	IdentityID uuid.NullUUID
+	Action     string
+	Outcome    string
+	RequestID  string
+}
+
+// Sign-in and sign-out events (P2.4). IDs only.
+func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error {
+	_, err := q.db.Exec(ctx, insertEvent,
+		arg.IdentityID,
+		arg.Action,
+		arg.Outcome,
+		arg.RequestID,
+	)
+	return err
 }
 
 const insertLoginFlow = `-- name: InsertLoginFlow :exec
@@ -87,17 +114,18 @@ func (q *Queries) InsertLoginFlow(ctx context.Context, arg InsertLoginFlowParams
 }
 
 const insertSession = `-- name: InsertSession :exec
-INSERT INTO auth.sessions (identity_id, token_hash, idle_expires_at, absolute_expires_at)
+INSERT INTO auth.sessions (identity_id, token_hash, auth_time, idle_expires_at, absolute_expires_at)
 VALUES (
-    $1, $2,
-    now() + make_interval(secs => $3::double precision),
-    now() + make_interval(secs => $4::double precision)
+    $1, $2, $3,
+    now() + make_interval(secs => $4::double precision),
+    now() + make_interval(secs => $5::double precision)
 )
 `
 
 type InsertSessionParams struct {
 	IdentityID      uuid.UUID
 	TokenHash       []byte
+	AuthTime        pgtype.Timestamptz
 	IdleSeconds     float64
 	AbsoluteSeconds float64
 }
@@ -106,6 +134,7 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 	_, err := q.db.Exec(ctx, insertSession,
 		arg.IdentityID,
 		arg.TokenHash,
+		arg.AuthTime,
 		arg.IdleSeconds,
 		arg.AbsoluteSeconds,
 	)

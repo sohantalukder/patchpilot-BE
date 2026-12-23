@@ -25,9 +25,9 @@ SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, last_login_at 
 RETURNING id;
 
 -- name: InsertSession :exec
-INSERT INTO auth.sessions (identity_id, token_hash, idle_expires_at, absolute_expires_at)
+INSERT INTO auth.sessions (identity_id, token_hash, auth_time, idle_expires_at, absolute_expires_at)
 VALUES (
-    sqlc.arg(identity_id), sqlc.arg(token_hash),
+    sqlc.arg(identity_id), sqlc.arg(token_hash), sqlc.narg(auth_time),
     now() + make_interval(secs => sqlc.arg(idle_seconds)::double precision),
     now() + make_interval(secs => sqlc.arg(absolute_seconds)::double precision)
 );
@@ -38,6 +38,7 @@ SELECT
     i.id AS identity_id,
     i.email,
     i.display_name,
+    s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
 JOIN auth.identities i ON i.id = s.identity_id
@@ -56,3 +57,8 @@ WHERE id = sqlc.arg(id);
 -- name: RevokeSession :exec
 UPDATE auth.sessions SET revoked_at = now()
 WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL;
+
+-- name: InsertEvent :exec
+-- Sign-in and sign-out events (P2.4). IDs only.
+INSERT INTO auth.events (identity_id, action, outcome, request_id)
+VALUES (sqlc.narg(identity_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.arg(request_id));

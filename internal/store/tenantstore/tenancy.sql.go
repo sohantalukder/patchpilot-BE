@@ -37,6 +37,32 @@ func (q *Queries) DeleteMember(ctx context.Context, arg DeleteMemberParams) erro
 	return err
 }
 
+const getActiveAPIToken = `-- name: GetActiveAPIToken :one
+SELECT id, org_id, scopes, (last_used_at IS NULL OR now() - last_used_at > interval '1 minute')::boolean AS needs_touch
+FROM api_tokens
+WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
+`
+
+type GetActiveAPITokenRow struct {
+	ID         uuid.UUID
+	OrgID      uuid.UUID
+	Scopes     []string
+	NeedsTouch bool
+}
+
+// Visible only through the app.api_token_hash policy.
+func (q *Queries) GetActiveAPIToken(ctx context.Context, tokenHash []byte) (GetActiveAPITokenRow, error) {
+	row := q.db.QueryRow(ctx, getActiveAPIToken, tokenHash)
+	var i GetActiveAPITokenRow
+	err := row.Scan(
+		&i.ID,
+		&i.OrgID,
+		&i.Scopes,
+		&i.NeedsTouch,
+	)
+	return i, err
+}
+
 const getIdentityEmail = `-- name: GetIdentityEmail :one
 SELECT email FROM auth.identities WHERE id = $1
 `
@@ -129,6 +155,46 @@ func (q *Queries) GetOrganization(ctx context.Context, orgID uuid.UUID) (Organiz
 	row := q.db.QueryRow(ctx, getOrganization, orgID)
 	var i Organization
 	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
+	return i, err
+}
+
+const insertAPIToken = `-- name: InsertAPIToken :one
+INSERT INTO api_tokens (org_id, name, prefix, token_hash, scopes, created_by, expires_at)
+VALUES (
+    $1, $2, $3, $4, $5::text[], $6,
+    now() + make_interval(secs => $7::double precision)
+)
+RETURNING id, created_at, expires_at
+`
+
+type InsertAPITokenParams struct {
+	OrgID      uuid.UUID
+	Name       string
+	Prefix     string
+	TokenHash  []byte
+	Scopes     []string
+	CreatedBy  uuid.UUID
+	TtlSeconds float64
+}
+
+type InsertAPITokenRow struct {
+	ID        uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) InsertAPIToken(ctx context.Context, arg InsertAPITokenParams) (InsertAPITokenRow, error) {
+	row := q.db.QueryRow(ctx, insertAPIToken,
+		arg.OrgID,
+		arg.Name,
+		arg.Prefix,
+		arg.TokenHash,
+		arg.Scopes,
+		arg.CreatedBy,
+		arg.TtlSeconds,
+	)
+	var i InsertAPITokenRow
+	err := row.Scan(&i.ID, &i.CreatedAt, &i.ExpiresAt)
 	return i, err
 }
 
@@ -236,6 +302,54 @@ func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganization
 	var i Organization
 	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
+}
+
+const listAPITokens = `-- name: ListAPITokens :many
+SELECT id, name, prefix, scopes, created_by, created_at, expires_at, last_used_at, revoked_at
+FROM api_tokens WHERE org_id = $1
+ORDER BY created_at DESC, id DESC
+`
+
+type ListAPITokensRow struct {
+	ID         uuid.UUID
+	Name       string
+	Prefix     string
+	Scopes     []string
+	CreatedBy  uuid.UUID
+	CreatedAt  pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+	RevokedAt  pgtype.Timestamptz
+}
+
+func (q *Queries) ListAPITokens(ctx context.Context, orgID uuid.UUID) ([]ListAPITokensRow, error) {
+	rows, err := q.db.Query(ctx, listAPITokens, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAPITokensRow
+	for rows.Next() {
+		var i ListAPITokensRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Prefix,
+			&i.Scopes,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.LastUsedAt,
+			&i.RevokedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAuditEvents = `-- name: ListAuditEvents :many
@@ -450,6 +564,24 @@ func (q *Queries) MarkInvitationAccepted(ctx context.Context, arg MarkInvitation
 	return result.RowsAffected(), nil
 }
 
+const revokeAPIToken = `-- name: RevokeAPIToken :execrows
+UPDATE api_tokens SET revoked_at = now()
+WHERE org_id = $1 AND id = $2 AND revoked_at IS NULL
+`
+
+type RevokeAPITokenParams struct {
+	OrgID   uuid.UUID
+	TokenID uuid.UUID
+}
+
+func (q *Queries) RevokeAPIToken(ctx context.Context, arg RevokeAPITokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeAPIToken, arg.OrgID, arg.TokenID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokeInvitation = `-- name: RevokeInvitation :execrows
 UPDATE invitations SET revoked_at = now()
 WHERE org_id = $1 AND id = $2 AND accepted_at IS NULL AND revoked_at IS NULL
@@ -484,6 +616,20 @@ type SetTenantSettingParams struct {
 // defence in depth, not the only check).
 func (q *Queries) SetTenantSetting(ctx context.Context, arg SetTenantSettingParams) error {
 	_, err := q.db.Exec(ctx, setTenantSetting, arg.Name, arg.Value)
+	return err
+}
+
+const touchAPIToken = `-- name: TouchAPIToken :exec
+UPDATE api_tokens SET last_used_at = now() WHERE org_id = $1 AND id = $2
+`
+
+type TouchAPITokenParams struct {
+	OrgID   uuid.UUID
+	TokenID uuid.UUID
+}
+
+func (q *Queries) TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error {
+	_, err := q.db.Exec(ctx, touchAPIToken, arg.OrgID, arg.TokenID)
 	return err
 }
 

@@ -25,9 +25,9 @@ SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, last_login_at 
 RETURNING id;
 
 -- name: InsertSession :exec
-INSERT INTO staff.sessions (identity_id, token_hash, idle_expires_at, absolute_expires_at)
+INSERT INTO staff.sessions (identity_id, token_hash, auth_time, idle_expires_at, absolute_expires_at)
 VALUES (
-    sqlc.arg(identity_id), sqlc.arg(token_hash),
+    sqlc.arg(identity_id), sqlc.arg(token_hash), sqlc.narg(auth_time),
     now() + make_interval(secs => sqlc.arg(idle_seconds)::double precision),
     now() + make_interval(secs => sqlc.arg(absolute_seconds)::double precision)
 );
@@ -38,6 +38,7 @@ SELECT
     i.id AS identity_id,
     i.email,
     i.display_name,
+    s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM staff.sessions s
 JOIN staff.identities i ON i.id = s.identity_id
