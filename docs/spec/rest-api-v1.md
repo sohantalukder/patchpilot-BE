@@ -1,0 +1,25 @@
+# REST API conventions v1 (draft)
+
+Status: Draft. OpenAPI files under `api/` start in P1 with linting and code generation; this file sets the rules they follow. Endpoint inventory is plan section 4.
+
+## Surfaces and security schemes
+
+| Document | Host | Auth | Notes |
+|---|---|---|---|
+| `api/customer.v1.yaml` | api.example.com, app.example.com/api via proxy | customer session cookie + CSRF header; scoped API token (`Authorization: Bearer pp_...`) for CLI/CI | tenant-bound |
+| `api/admin.v1.yaml` | private staff ingress | staff session cookie + CSRF header, step-up for privileged ops | never reachable with customer credentials |
+| `api/delivery.v1.yaml` | updates.example.com | public app ID; optional installation credential | read-only eligibility and metadata |
+| `api/events.v1.yaml` | events.example.com | public app ID + installation ID, rate limited | telemetry only |
+
+No document references another's paths. P1 adds health endpoints (`/healthz` liveness, `/readyz` readiness) that reveal no internals.
+
+## Rules
+
+- Paths under `/v1`. IDs are opaque UUIDv7 strings. Times RFC 3339 UTC.
+- Request bodies: `additionalProperties: false`, explicit `maxLength`, `maxItems`, numeric bounds. Server caps body size per route (default 1 MiB, lower where possible) with `http.MaxBytesReader`.
+- Errors: RFC 9457 `application/problem+json` with `type`, `title`, `status`, `code`, `detail`, `requestId`. Never SQL, stack traces, tokens, or whether another tenant's resource exists (cross-tenant lookups return 404).
+- Pagination: cursor-based, `limit` default 25, max 100, stable sort on indexed columns, allowlisted filters.
+- Concurrency: state changes take `If-Match` with the resource's ETag or version; mismatch returns 412.
+- Idempotency: create, publish, rollback and billing operations require `Idempotency-Key`. The key is bound to actor, tenant, route and body hash; same key with a different body returns 409. Stored durably with the result.
+- Rate limits return 429 with `Retry-After`.
+- Authenticated responses send `Cache-Control: no-store`.
