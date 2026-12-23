@@ -1,0 +1,45 @@
+//go:build integration
+
+package integration
+
+import (
+	"context"
+	"testing"
+)
+
+func TestCustomerRoleCannotRewriteHistoryOrIDs(t *testing.T) {
+	cust := pool(t, customerURL)
+	org := newOrg(t, cust, "append only")
+	for _, stmt := range []string{
+		"UPDATE audit_events SET outcome = 'success'",
+		"DELETE FROM audit_events",
+		"TRUNCATE audit_events",
+		"DELETE FROM organizations",
+		"UPDATE organizations SET id = uuidv7()",
+	} {
+		if err := execInTenant(cust, org, stmt); sqlState(err) != insufficientPrivilege {
+			t.Errorf("%q err = %v, want permission denied", stmt, err)
+		}
+	}
+}
+
+func TestOtherRolesHaveNoTenantTableAccess(t *testing.T) {
+	ctx := context.Background()
+	for _, env := range []string{adminURL, deliveryURL, workerURL} {
+		p := pool(t, env)
+		for _, table := range []string{"organizations", "audit_events"} {
+			if _, err := p.Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
+				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
+			}
+		}
+	}
+}
+
+func TestRuntimeRolesCannotReadMigrationState(t *testing.T) {
+	ctx := context.Background()
+	for _, env := range []string{customerURL, adminURL, deliveryURL, workerURL} {
+		if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM goose_db_version LIMIT 1"); sqlState(err) != insufficientPrivilege {
+			t.Errorf("%s reading goose_db_version: err = %v, want permission denied", env, err)
+		}
+	}
+}
