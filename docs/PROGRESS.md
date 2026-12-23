@@ -7,7 +7,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS (slice 1 of 4 done, awaiting review) | P0 approved | Slices 2–4 not started |
+| P1 Repository and secure local platform | IN PROGRESS (slices 1–2 of 4 done, awaiting review) | P0 approved | Slice 3 (frontend apps, in `patchpilot-FE`) and slice 4 not started |
 | P2 Identity, organizations, RBAC | NOT STARTED | P1 | Production IdP decision needed |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
@@ -75,7 +75,7 @@ Next proposed slice: P1 slice 1 (below), after review and prerequisites.
 ## P1
 
 Milestone: P1
-Status: IN PROGRESS. Slice 1 (Go platform baseline) implemented and verified locally; stopped for review.
+Status: IN PROGRESS. Slices 1 and 2 implemented and verified locally; stopped for review.
 Owner: founder
 Approved slice: slice 1 from the P1 proposal (approved with the P0 gate)
 Dependencies: P0 (VERIFIED)
@@ -91,7 +91,7 @@ Acceptance criteria (plan P1 gate and items):
 - [x] Makefile targets run real commands: `dev`, `down`, `migrate`, `test`, `race`, `lint`, `security`, `build`, `integration`, `ci`.
 - [~] CI workflow written with pinned action SHAs and passes actionlint; first GitHub Actions run not yet observed.
 - [~] No cross-surface routes: import-boundary test exists; it becomes meaningful when `internal/transport/*` packages arrive in P2.
-- [ ] Slice 2: OpenAPI files, lint, generation, oapi-codegen 3.1 spike, TS clients.
+- [x] Slice 2: OpenAPI contracts, lint, generated Go servers, contract tests, TS clients (now in `patchpilot-FE`). Evidence below.
 - [ ] Slice 3: independent Next.js customer/admin/marketing/docs apps; prove frontends never reach the database.
 - [ ] Slice 4: Keycloak realms in compose, secret scanning, dependency scanning, SBOM, per-service ingress configuration.
 
@@ -127,7 +127,35 @@ Known limitations and unresolved risks:
 
 Decisions needing founder approval: none for slice 2. Production IdP is still needed before P2.
 
-Next proposed slice: P1 slice 2: `api/{customer,admin,delivery,events}.v1.yaml` with the health operations and RFC 9457 problem schema, Redocly lint, an oapi-codegen v2.9.0 OpenAPI 3.1 spike (falling back to 3.0.3), a generated-code freshness check in CI, and TypeScript clients via openapi-typescript.
+### P1 slice 2: REST contracts and generated code (2026-12-23)
+
+Founder decisions during this slice: keep code and tests split by responsibility (no single large files); move all frontends to a separate repository, `patchpilot-FE`, and rename this one `patchpilot-BE` (ADR-0009).
+
+Delivered:
+- `api/customer.v1.yaml`, `api/admin.v1.yaml`, `api/delivery.v1.yaml`: OpenAPI 3.1.0, health operations, RFC 9457 `Problem` schema, explicit `security: []`.
+- OpenAPI 3.1 spike: oapi-codegen v2.9.0 parses 3.1 and its output compiles. It maps `const` to `any`, so contracts use one-value `enum`s. Decision: stay on 3.1.0.
+- `internal/transport/{customer,admin,delivery}`: generated chi servers (`go tool oapi-codegen`, pinned in `go.mod`); each binary mounts only its own surface. `httpx.Health` implements every surface's generated interface.
+- `internal/contracttest`: per surface, served routes must equal documented operations, and real responses (dependency up and down) must validate against the contract with kin-openapi.
+- `httpx` split into `router.go`, `middleware.go`, `problem.go`, `requestid.go`, `health.go`, `server.go`, with one test file each plus `helpers_test.go`. Integration tests split into `setup_test.go`, `roles_test.go`, `privileges_test.go`, `rls_test.go`, `tenant_context_test.go`.
+- Makefile: `node-deps`, `generate`, `check-generated`, `api-lint`; CI runs them.
+- TypeScript clients (openapi-typescript 7.13.0, openapi-fetch 0.17.0, TypeScript 5.9.3) moved to `patchpilot-FE` with a contract sync script.
+
+Evidence (local):
+- `make api-lint`: clean under recommended-strict; 6 health-probe `operation-4xx-response` findings ignored in `api/.redocly.lint-ignore.yaml` with the reason. A contract missing `operationId` and `security` fails with exit 2.
+- `make lint race security build integration`: all exit 0. govulncheck: no vulnerabilities (now including kin-openapi v0.153.0).
+- `make generate` run twice gives byte-identical generated files.
+- Mutation checks, each reverted:
+  - Liveness returns an undocumented status value: contract test fails.
+  - Error `code` violates the documented pattern: contract test fails.
+  - Undocumented route mounted: contract test fails (served vs documented differ).
+  - `customer-api` imports admin transport: archtest fails.
+  - TS client: an undocumented path made valid in the generated types makes `@ts-expect-error` unused, so typecheck fails.
+- Binary smoke test: all four services 200 on `/healthz` and `/readyz` with routes now served from generated code; 404/413/headers unchanged.
+- actionlint v1.7.12: no findings.
+
+Limitations: `contracttest` only exercises parameterless GET operations (marked `shortcut:` in code; extend in P2). The three contracts duplicate the `Problem`, `Liveness` and `Readiness` schemas; contract tests check each against behaviour, but nothing checks they stay identical to each other. `check-generated` reads `git status`, so it only means something on a clean checkout (CI). kin-openapi resolves to v0.153.0 (oapi-codegen's requirement), one minor behind latest.
+
+Next proposed slice: P1 slice 3 in `patchpilot-FE`: independent Next.js apps for the customer dashboard, the staff admin dashboard and the public site, each with its own manifest, env schema and same-origin `/api` proxy to its Go API. A build check stops the customer and public apps from importing admin code, and a health page shows real API readiness. Needs the UI design skills and your OK.
 
 ## Risk register
 
@@ -143,7 +171,7 @@ Next proposed slice: P1 slice 2: `api/{customer,admin,delivery,events}.v1.yaml` 
 | R8 | Cross-tenant bug in a new route | Medium | Critical | Cross-tenant test required per route; RLS backstop | dev | Open |
 | R9 | Service-held delegated deployment key misuse | Low | High | Scoped delegation, KMS logs, revocation (T13) | dev | Open |
 | R10 | Trademark conflict on "PatchPilot" | Unknown | Medium | Trademark search before public launch | founder | Open |
-| R11 | TypeScript 7 incompatible with Next.js 16.5 | Medium | Low | Check in P1, fall back to documented version | dev | Open |
+| R11 | TypeScript 7 incompatible with Next.js 16.5 | Medium | Low | openapi-typescript 7.13 requires TypeScript ^5, so clients use 5.9.3; Next.js check in slice 3 | dev | Open |
 | R12 | Local S3 emulator choice (MinIO status changed) | n/a | n/a | SeaweedFS chosen 2026-12-23 | founder | Closed |
 | R13 | Dev-only placeholder passwords committed in compose/init/.env.example | Low | Low | All contain `local-dev-only`, ports bound to loopback, config refuses them outside dev/test | dev | Accepted |
 

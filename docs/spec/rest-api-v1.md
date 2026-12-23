@@ -1,6 +1,6 @@
 # REST API conventions v1 (draft)
 
-Status: Draft. OpenAPI files under `api/` start in P1 with linting and code generation; this file sets the rules they follow. Endpoint inventory is plan section 4.
+Status: Draft. The contracts are `api/customer.v1.yaml`, `api/admin.v1.yaml` and `api/delivery.v1.yaml` (OpenAPI 3.1.0, health operations only so far), linted by Redocly `recommended-strict`; this file sets the rules they follow. Use one-value `enum` instead of `const`, because oapi-codegen v2.9.0 generates `const` as an untyped `any`. `events.v1.yaml` is added with the first event operation (P7). Endpoint inventory is plan section 4.
 
 ## Surfaces and security schemes
 

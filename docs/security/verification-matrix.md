@@ -51,8 +51,9 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | Vulnerabilities | `govulncheck ./...` | VERIFIED (local): no vulnerabilities found |
 | Fuzz (bounded) | `go test -fuzz=... -fuzztime=30s` per parser | NOT STARTED (from P4) |
 | Migrations | `make integration`: goose up/down/up on a fresh `patchpilot_test` | VERIFIED (local) |
-| Generated code | regenerate sqlc/oapi-codegen/TS clients, `git diff --exit-code` | NOT STARTED |
-| OpenAPI lint | `redocly lint api/*.yaml` | NOT STARTED |
+| Generated code | `make check-generated` (oapi-codegen servers; TS clients are checked in `patchpilot-FE`) | VERIFIED (local): regeneration byte-identical |
+| OpenAPI lint | `make api-lint` (Redocly 2.98.0, recommended-strict) | VERIFIED (local) |
+| Contract conformance | `internal/transport/*/contract_test.go`: served routes equal documented operations; responses validate against the spec | VERIFIED (local) |
 | Import boundaries | `internal/archtest` (ADR-0002) | VERIFIED (local); only bites once `internal/transport/*` packages exist (P2) |
-| Frontend | typecheck, lint, test, build per app | NOT STARTED |
+| Frontend | typecheck, lint, test, build per app | moved to `patchpilot-FE` CI (ADR-0009) |
 | Secrets, SCA, SBOM, image scan | tools chosen in P1 | NOT STARTED |
