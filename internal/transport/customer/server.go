@@ -1,15 +1,15 @@
 package customer
 
 import (
-	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
 // server implements the generated ServerInterface: shared health and docs
-// operations plus the customer-only sign-in redirects.
+// operations plus the customer sign-in redirects.
 type server struct {
 	httpx.Handlers
-	auth *identity.Service
+	web websession.Surface
 }
 
 var _ ServerInterface = server{}
