@@ -12,7 +12,7 @@ import (
 // Version is set at build time with -ldflags "-X .../internal/cli.Version=...".
 var Version = "dev"
 
-const usage = `patchpilot registers React Native store builds with PatchPilot.
+const usage = `patchpilot registers React Native store builds and signs updates with PatchPilot.
 
 Usage:
   patchpilot login --api-url <url> [--token-stdin]   save and check an API token
@@ -22,6 +22,16 @@ Usage:
   patchpilot release register --platform <android|ios> --version <v> --build <n>
                               [--variant <name>] [--dir <path>]
   patchpilot status [--dir <path>]                   show the app and recent releases
+  patchpilot keys generate --out <file>              make a P-256 signing key (kept on this machine)
+  patchpilot keys show --key <file>                  print a key's ID
+  patchpilot root create|push|pull ...               build, upload or fetch the app's trust root
+  patchpilot sign --type <root|content> --key <file> --in <file> --out <file>
+                                                     sign locally (add signatures to an envelope)
+  patchpilot update create --platform <android|ios> --bundle <file> [--assets <dir>] [--key <file>]
+                                                     upload files, draft an update, optionally sign it
+  patchpilot update sign <update id> --key <file>    sign a draft
+  patchpilot deploy create|list|step|sign|pause|resume ...
+                                                     deploy a signed update and sign each rollout step
   patchpilot version
 
 In CI, set PATCHPILOT_API_URL and PATCHPILOT_TOKEN instead of running login.
@@ -38,6 +48,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil

@@ -33,7 +33,7 @@ func apiError(status int, body []byte) error {
 	case status == http.StatusUnauthorized:
 		return fmt.Errorf("the API token was refused (missing, expired or revoked); run `patchpilot login` again")
 	case status == http.StatusForbidden:
-		return fmt.Errorf("the API token lacks the scope for this (needs apps:read for reading, releases:write for registering)")
+		return fmt.Errorf("the API token lacks the scope for this (apps:read to read; releases:write, artifacts:write, roots:write or updates:write to change things)")
 	case status == http.StatusNotFound:
 		return fmt.Errorf("not found: the app doesn't exist or belongs to another organization")
 	case status == http.StatusTooManyRequests:
@@ -44,3 +44,6 @@ func apiError(status int, body []byte) error {
 		return fmt.Errorf("the API answered %d", status)
 	}
 }
+
+// apiClient is the generated REST client.
+type apiClient = apiclient.ClientWithResponses
