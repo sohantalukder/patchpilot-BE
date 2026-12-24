@@ -23,6 +23,24 @@ type ApiToken struct {
 	RevokedAt  pgtype.Timestamptz
 }
 
+type App struct {
+	ID        uuid.UUID
+	OrgID     uuid.UUID
+	Name      string
+	Slug      string
+	Framework string
+	CreatedBy uuid.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppPlatform struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Platform  string
+	StoreID   string
+	CreatedAt pgtype.Timestamptz
+}
+
 type AuditEvent struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID
@@ -75,6 +93,15 @@ type AuthSession struct {
 	AuthTime          pgtype.Timestamptz
 }
 
+type Channel struct {
+	ID        uuid.UUID
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Name      string
+	Protected bool
+	CreatedAt pgtype.Timestamptz
+}
+
 type Invitation struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID
@@ -101,6 +128,34 @@ type Organization struct {
 	ID        uuid.UUID
 	Name      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type Release struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+	Platform      string
+	RuntimeID     uuid.UUID
+	Version       string
+	Build         string
+	CreatedByType string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
+type Runtime struct {
+	ID               uuid.UUID
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	Platform         string
+	Fingerprint      string
+	Inputs           []byte
+	FrameworkVersion string
+	EngineVersion    string
+	BuildVariant     string
+	CreatedByType    string
+	CreatedBy        uuid.UUID
+	CreatedAt        pgtype.Timestamptz
 }
 
 type StaffAuditEvent struct {

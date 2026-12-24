@@ -34,7 +34,7 @@ sql:
               type: NullUUID
   - engine: postgresql
     schema: db/migrations
-    queries: db/queries/tenancy.sql
+    queries: [db/queries/tenancy.sql, db/queries/catalog.sql]
     gen:
       go:
         package: tenantstore
