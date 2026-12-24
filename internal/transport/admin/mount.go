@@ -40,6 +40,9 @@ type Deps struct {
 	Limits ratelimit.Checker
 	// TrustedProxies may set X-Forwarded-For for the client address.
 	TrustedProxies []netip.Prefix
+	// PlainHTTPCookies drops the __Host- prefix and Secure flag from the
+	// session cookie, for a dashboard on http:// in local development only.
+	PlainHTTPCookies bool
 }
 
 // Mount registers this surface on r: REST operations from api/admin.v1.yaml and the dashboard's Connect RPC services (ADR-0010).
@@ -48,7 +51,11 @@ func Mount(r chi.Router, d Deps) {
 	clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
 	r.Use(ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, d.Health.Log))
 
-	web := websession.Surface{Auth: d.Auth, Cookie: websession.StaffCookie, Origin: d.PublicOrigin, Log: d.Health.Log}
+	cookie := websession.StaffCookie
+	if d.PlainHTTPCookies {
+		cookie = cookie.PlainHTTP()
+	}
+	web := websession.Surface{Auth: d.Auth, Cookie: cookie, Origin: d.PublicOrigin, Log: d.Health.Log}
 	rest := server{
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Staff Admin API", Spec: api.Admin}},
 		web:      web,
@@ -61,7 +68,7 @@ func Mount(r chi.Router, d Deps) {
 		c, _ := websession.CallerFrom(ctx)
 		return c.Identity.ID.String()
 	}
-	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), ratelimit.Interceptor(d.Limits, RPCLimit, byIdentity, d.Health.Log)))
+	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), rpcx.RateLimit(d.Limits, RPCLimit, byIdentity, d.Health.Log)))
 	path, handler := adminv1connect.NewSessionServiceHandler(sessionRPC{web: web, roles: d.Roles}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = adminv1connect.NewStaffServiceHandler(staffRPC{roles: d.Roles, log: d.Health.Log}, opts...)

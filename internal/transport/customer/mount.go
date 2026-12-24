@@ -39,6 +39,9 @@ type Deps struct {
 	Limits ratelimit.Checker
 	// TrustedProxies may set X-Forwarded-For for the client address.
 	TrustedProxies []netip.Prefix
+	// PlainHTTPCookies drops the __Host- prefix and Secure flag from the
+	// session cookie, for a dashboard on http:// in local development only.
+	PlainHTTPCookies bool
 }
 
 // Mount registers this surface on r: REST operations from api/customer.v1.yaml
@@ -52,7 +55,11 @@ func Mount(r chi.Router, d Deps) {
 		ratelimit.HTTP(d.Limits, APITokenLimit, []string{"/v1/organizations/", "/v1/apps", "/v1/token"}, clientIP, log),
 	)
 
-	web := websession.Surface{Auth: d.Auth, Cookie: websession.CustomerCookie, Origin: d.PublicOrigin, Log: log}
+	cookie := websession.CustomerCookie
+	if d.PlainHTTPCookies {
+		cookie = cookie.PlainHTTP()
+	}
+	web := websession.Surface{Auth: d.Auth, Cookie: cookie, Origin: d.PublicOrigin, Log: log}
 	rest := server{
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Customer API", Spec: api.Customer}},
 		web:      web,
@@ -66,7 +73,7 @@ func Mount(r chi.Router, d Deps) {
 		c, _ := websession.CallerFrom(ctx)
 		return c.Identity.ID.String()
 	}
-	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), ratelimit.Interceptor(d.Limits, RPCLimit, byIdentity, log)))
+	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), rpcx.RateLimit(d.Limits, RPCLimit, byIdentity, log)))
 	path, handler := customerv1connect.NewSessionServiceHandler(sessionRPC{web: web}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewOrganizationServiceHandler(organizationRPC{orgs: d.Orgs, log: log}, opts...)
@@ -74,5 +81,7 @@ func Mount(r chi.Router, d Deps) {
 	path, handler = customerv1connect.NewApiTokenServiceHandler(apiTokenRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewAppServiceHandler(appRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewDeploymentServiceHandler(deploymentRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

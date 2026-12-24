@@ -3,6 +3,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -37,6 +38,8 @@ func mount(r chi.Router, rt service.Runtime) error {
 	admin.Mount(r, admin.Deps{
 		Health: rt.Health, Auth: auth, Roles: staffroles.NewService(rt.Pool), PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
+		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
+		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),
 	})
 	return nil
 }

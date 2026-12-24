@@ -3,12 +3,15 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
+	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
@@ -19,7 +22,7 @@ func main() {
 	service.Main("customer-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8080", DatabaseURLVar: "DATABASE_URL"}, mount)
 }
 
-// mount wires customer sign-in (P2.1) and organizations (P2.3) to the customer surface.
+// mount wires customer sign-in (P2.1), organizations (P2.3) and artifact uploads (P4.1) to the customer surface.
 func mount(r chi.Router, rt service.Runtime) error {
 	oidcCfg, err := config.LoadOIDC(rt.Getenv, rt.Config.Env)
 	if err != nil {
@@ -34,9 +37,19 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return err
 	}
+	storage, err := config.LoadStorage(rt.Getenv, rt.Config.Env, true, false)
+	if err != nil {
+		return fmt.Errorf("invalid storage configuration: %w", err)
+	}
+	inserter, err := jobs.Inserter(rt.Pool)
+	if err != nil {
+		return err
+	}
 	customer.Mount(r, customer.Deps{
-		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool), PublicOrigin: oidcCfg.PublicOrigin,
+		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool, objstore.Open(storage), inserter), PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
+		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
+		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),
 	})
 	return nil
 }

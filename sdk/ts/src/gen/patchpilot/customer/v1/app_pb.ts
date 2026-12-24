@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file patchpilot/customer/v1/app.proto.
  */
 export const file_patchpilot_customer_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("CiBwYXRjaHBpbG90L2N1c3RvbWVyL3YxL2FwcC5wcm90bxIWcGF0Y2hwaWxvdC5jdXN0b21lci52MSJTCgtBcHBQbGF0Zm9ybRIyCghwbGF0Zm9ybRgBIAEoDjIgLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuUGxhdGZvcm0SEAoIc3RvcmVfaWQYAiABKAkiZwoHQ2hhbm5lbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXByb3RlY3RlZBgDIAEoCBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiyQEKA0FwcBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSNgoJcGxhdGZvcm1zGAQgAygLMiMucGF0Y2hwaWxvdC5jdXN0b21lci52MS5BcHBQbGF0Zm9ybRIxCghjaGFubmVscxgFIAMoCzIfLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQ2hhbm5lbBIvCgtjcmVhdGVfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi8AEKB1J1bnRpbWUSCgoCaWQYASABKAkSMgoIcGxhdGZvcm0YAiABKA4yIC5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlBsYXRmb3JtEhMKC2ZpbmdlcnByaW50GAMgASgJEhkKEWZyYW1ld29ya192ZXJzaW9uGAQgASgJEhYKDmVuZ2luZV92ZXJzaW9uGAUgASgJEhUKDWJ1aWxkX3ZhcmlhbnQYBiABKAkSFQoNcmVsZWFzZV9jb3VudBgHIAEoBRIvCgtjcmVhdGVfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi4AEKB1JlbGVhc2USCgoCaWQYASABKAkSMgoIcGxhdGZvcm0YAiABKA4yIC5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlBsYXRmb3JtEg8KB3ZlcnNpb24YAyABKAkSDQoFYnVpbGQYBCABKAkSEgoKcnVudGltZV9pZBgFIAEoCRITCgtmaW5nZXJwcmludBgGIAEoCRIbChNyZWdpc3RlcmVkX2J5X3Rva2VuGAcgASgIEi8KC2NyZWF0ZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ/ChBDcmVhdGVBcHBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSNgoJcGxhdGZvcm1zGAQgAygLMiMucGF0Y2hwaWxvdC5jdXN0b21lci52MS5BcHBQbGF0Zm9ybSI9ChFDcmVhdGVBcHBSZXNwb25zZRIoCgNhcHAYASABKAsyGy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkFwcCIqCg9MaXN0QXBwc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJIj0KEExpc3RBcHBzUmVzcG9uc2USKQoEYXBwcxgBIAMoCzIbLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQXBwIjgKDUdldEFwcFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSI6Cg5HZXRBcHBSZXNwb25zZRIoCgNhcHAYASABKAsyGy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkFwcCI+ChNMaXN0UnVudGltZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiSQoUTGlzdFJ1bnRpbWVzUmVzcG9uc2USMQoIcnVudGltZXMYASADKAsyHy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlJ1bnRpbWUiPgoTTGlzdFJlbGVhc2VzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIkkKFExpc3RSZWxlYXNlc1Jlc3BvbnNlEjEKCHJlbGVhc2VzGAEgAygLMh8ucGF0Y2hwaWxvdC5jdXN0b21lci52MS5SZWxlYXNlKkwKCFBsYXRmb3JtEhgKFFBMQVRGT1JNX1VOU1BFQ0lGSUVEEAASFAoQUExBVEZPUk1fQU5EUk9JRBABEhAKDFBMQVRGT1JNX0lPUxACMvwDCgpBcHBTZXJ2aWNlEmAKCUNyZWF0ZUFwcBIoLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVxdWVzdBopLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVzcG9uc2USXQoITGlzdEFwcHMSJy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkxpc3RBcHBzUmVxdWVzdBooLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdEFwcHNSZXNwb25zZRJXCgZHZXRBcHASJS5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkdldEFwcFJlcXVlc3QaJi5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkdldEFwcFJlc3BvbnNlEmkKDExpc3RSdW50aW1lcxIrLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVxdWVzdBosLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVzcG9uc2USaQoMTGlzdFJlbGVhc2VzEisucGF0Y2hwaWxvdC5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXF1ZXN0GiwucGF0Y2hwaWxvdC5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXNwb25zZUL0AQoaY29tLnBhdGNocGlsb3QuY3VzdG9tZXIudjFCCEFwcFByb3RvUAFaUmdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9wYXRjaHBpbG90L2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNQQ1iqAhZQYXRjaHBpbG90LkN1c3RvbWVyLlYxygIWUGF0Y2hwaWxvdFxDdXN0b21lclxWMeICIlBhdGNocGlsb3RcQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAhhQYXRjaHBpbG90OjpDdXN0b21lcjo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("CiBwYXRjaHBpbG90L2N1c3RvbWVyL3YxL2FwcC5wcm90bxIWcGF0Y2hwaWxvdC5jdXN0b21lci52MSJTCgtBcHBQbGF0Zm9ybRIyCghwbGF0Zm9ybRgBIAEoDjIgLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuUGxhdGZvcm0SEAoIc3RvcmVfaWQYAiABKAkiZwoHQ2hhbm5lbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXByb3RlY3RlZBgDIAEoCBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiyQEKA0FwcBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSNgoJcGxhdGZvcm1zGAQgAygLMiMucGF0Y2hwaWxvdC5jdXN0b21lci52MS5BcHBQbGF0Zm9ybRIxCghjaGFubmVscxgFIAMoCzIfLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQ2hhbm5lbBIvCgtjcmVhdGVfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi8AEKB1J1bnRpbWUSCgoCaWQYASABKAkSMgoIcGxhdGZvcm0YAiABKA4yIC5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlBsYXRmb3JtEhMKC2ZpbmdlcnByaW50GAMgASgJEhkKEWZyYW1ld29ya192ZXJzaW9uGAQgASgJEhYKDmVuZ2luZV92ZXJzaW9uGAUgASgJEhUKDWJ1aWxkX3ZhcmlhbnQYBiABKAkSFQoNcmVsZWFzZV9jb3VudBgHIAEoBRIvCgtjcmVhdGVfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi4AEKB1JlbGVhc2USCgoCaWQYASABKAkSMgoIcGxhdGZvcm0YAiABKA4yIC5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlBsYXRmb3JtEg8KB3ZlcnNpb24YAyABKAkSDQoFYnVpbGQYBCABKAkSEgoKcnVudGltZV9pZBgFIAEoCRITCgtmaW5nZXJwcmludBgGIAEoCRIbChNyZWdpc3RlcmVkX2J5X3Rva2VuGAcgASgIEi8KC2NyZWF0ZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ/ChBDcmVhdGVBcHBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSNgoJcGxhdGZvcm1zGAQgAygLMiMucGF0Y2hwaWxvdC5jdXN0b21lci52MS5BcHBQbGF0Zm9ybSI9ChFDcmVhdGVBcHBSZXNwb25zZRIoCgNhcHAYASABKAsyGy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkFwcCIqCg9MaXN0QXBwc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJIj0KEExpc3RBcHBzUmVzcG9uc2USKQoEYXBwcxgBIAMoCzIbLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQXBwIjgKDUdldEFwcFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSI6Cg5HZXRBcHBSZXNwb25zZRIoCgNhcHAYASABKAsyGy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkFwcCI+ChNMaXN0UnVudGltZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiSQoUTGlzdFJ1bnRpbWVzUmVzcG9uc2USMQoIcnVudGltZXMYASADKAsyHy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlJ1bnRpbWUiPgoTTGlzdFJlbGVhc2VzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIkkKFExpc3RSZWxlYXNlc1Jlc3BvbnNlEjEKCHJlbGVhc2VzGAEgAygLMh8ucGF0Y2hwaWxvdC5jdXN0b21lci52MS5SZWxlYXNlIvsCCgZVcGRhdGUSCgoCaWQYASABKAkSMgoIcGxhdGZvcm0YAiABKA4yIC5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDgoGZm9ybWF0GAQgASgJEjQKBnN0YXR1cxgFIAEoDjIkLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuVXBkYXRlU3RhdHVzEhcKD21hbmlmZXN0X3NoYTI1NhgGIAEoCRIWCg5hcnRpZmFjdF9jb3VudBgHIAEoBRIUCgxyb290X3ZlcnNpb24YCCABKAMSFgoOc2lnbmVyX2tleV9pZHMYCSADKAkSGAoQY3JlYXRlZF9ieV90b2tlbhgKIAEoCBIvCgtjcmVhdGVfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJc2lnbl90aW1lGAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJxCgpVcGRhdGVGaWxlEgwKBHBhdGgYASABKAkSEwoLYXJ0aWZhY3RfaWQYAiABKAkSDAoEa2luZBgDIAEoCRIOCgZzaGEyNTYYBCABKAkSEgoKc2l6ZV9ieXRlcxgFIAEoAxIOCgZzdGF0dXMYBiABKAkiPQoSTGlzdFVwZGF0ZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiRgoTTGlzdFVwZGF0ZXNSZXNwb25zZRIvCgd1cGRhdGVzGAEgAygLMh4ucGF0Y2hwaWxvdC5jdXN0b21lci52MS5VcGRhdGUiTgoQR2V0VXBkYXRlUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhEKCXVwZGF0ZV9pZBgDIAEoCSJ2ChFHZXRVcGRhdGVSZXNwb25zZRIuCgZ1cGRhdGUYASABKAsyHi5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLlVwZGF0ZRIxCgVmaWxlcxgCIAMoCzIiLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuVXBkYXRlRmlsZSpMCghQbGF0Zm9ybRIYChRQTEFURk9STV9VTlNQRUNJRklFRBAAEhQKEFBMQVRGT1JNX0FORFJPSUQQARIQCgxQTEFURk9STV9JT1MQAipgCgxVcGRhdGVTdGF0dXMSHQoZVVBEQVRFX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1VQREFURV9TVEFUVVNfRFJBRlQQARIYChRVUERBVEVfU1RBVFVTX1NJR05FRBACMsYFCgpBcHBTZXJ2aWNlEmAKCUNyZWF0ZUFwcBIoLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVxdWVzdBopLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVzcG9uc2USXQoITGlzdEFwcHMSJy5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkxpc3RBcHBzUmVxdWVzdBooLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdEFwcHNSZXNwb25zZRJXCgZHZXRBcHASJS5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkdldEFwcFJlcXVlc3QaJi5wYXRjaHBpbG90LmN1c3RvbWVyLnYxLkdldEFwcFJlc3BvbnNlEmkKDExpc3RSdW50aW1lcxIrLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVxdWVzdBosLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVzcG9uc2USaQoMTGlzdFJlbGVhc2VzEisucGF0Y2hwaWxvdC5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXF1ZXN0GiwucGF0Y2hwaWxvdC5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXNwb25zZRJmCgtMaXN0VXBkYXRlcxIqLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuTGlzdFVwZGF0ZXNSZXF1ZXN0GisucGF0Y2hwaWxvdC5jdXN0b21lci52MS5MaXN0VXBkYXRlc1Jlc3BvbnNlEmAKCUdldFVwZGF0ZRIoLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuR2V0VXBkYXRlUmVxdWVzdBopLnBhdGNocGlsb3QuY3VzdG9tZXIudjEuR2V0VXBkYXRlUmVzcG9uc2VC9AEKGmNvbS5wYXRjaHBpbG90LmN1c3RvbWVyLnYxQghBcHBQcm90b1ABWlJnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vcGF0Y2hwaWxvdC9jdXN0b21lci92MTtjdXN0b21lcnYxogIDUENYqgIWUGF0Y2hwaWxvdC5DdXN0b21lci5WMcoCFlBhdGNocGlsb3RcQ3VzdG9tZXJcVjHiAiJQYXRjaHBpbG90XEN1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIYUGF0Y2hwaWxvdDo6Q3VzdG9tZXI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * AppPlatform is the app on one platform.
@@ -533,6 +533,272 @@ export const ListReleasesResponseSchema: GenMessage<ListReleasesResponse> = /*@_
   messageDesc(file_patchpilot_customer_v1_app, 14);
 
 /**
+ * Update is a drafted or signed update.
+ *
+ * @generated from message patchpilot.customer.v1.Update
+ */
+export type Update = Message<"patchpilot.customer.v1.Update"> & {
+  /**
+   * id is the update ID (also in the signed manifest).
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * platform is android or ios.
+   *
+   * @generated from field: patchpilot.customer.v1.Platform platform = 2;
+   */
+  platform: Platform;
+
+  /**
+   * runtime_id is the native runtime the update runs on.
+   *
+   * @generated from field: string runtime_id = 3;
+   */
+  runtimeId: string;
+
+  /**
+   * format is the content format, rn-hermes-bundle-v1.
+   *
+   * @generated from field: string format = 4;
+   */
+  format: string;
+
+  /**
+   * status is draft or signed.
+   *
+   * @generated from field: patchpilot.customer.v1.UpdateStatus status = 5;
+   */
+  status: UpdateStatus;
+
+  /**
+   * manifest_sha256 is the SHA-256 of the manifest bytes that are (or get) signed.
+   *
+   * @generated from field: string manifest_sha256 = 6;
+   */
+  manifestSha256: string;
+
+  /**
+   * artifact_count is the number of files.
+   *
+   * @generated from field: int32 artifact_count = 7;
+   */
+  artifactCount: number;
+
+  /**
+   * root_version is the trust root whose content keys verified the signature; 0 while a draft.
+   *
+   * @generated from field: int64 root_version = 8;
+   */
+  rootVersion: bigint;
+
+  /**
+   * signer_key_ids are the content keys that signed.
+   *
+   * @generated from field: repeated string signer_key_ids = 9;
+   */
+  signerKeyIds: string[];
+
+  /**
+   * created_by_token is true when an API token (the CLI) drafted it.
+   *
+   * @generated from field: bool created_by_token = 10;
+   */
+  createdByToken: boolean;
+
+  /**
+   * create_time is when it was drafted.
+   *
+   * @generated from field: google.protobuf.Timestamp create_time = 11;
+   */
+  createTime?: Timestamp | undefined;
+
+  /**
+   * sign_time is when it was signed; unset while a draft.
+   *
+   * @generated from field: google.protobuf.Timestamp sign_time = 12;
+   */
+  signTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message patchpilot.customer.v1.Update.
+ * Use `create(UpdateSchema)` to create a new message.
+ */
+export const UpdateSchema: GenMessage<Update> = /*@__PURE__*/
+  messageDesc(file_patchpilot_customer_v1_app, 15);
+
+/**
+ * UpdateFile is one file of an update.
+ *
+ * @generated from message patchpilot.customer.v1.UpdateFile
+ */
+export type UpdateFile = Message<"patchpilot.customer.v1.UpdateFile"> & {
+  /**
+   * path is where the file goes in the update.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * artifact_id is the uploaded artifact.
+   *
+   * @generated from field: string artifact_id = 2;
+   */
+  artifactId: string;
+
+  /**
+   * kind is hermes_bundle or asset.
+   *
+   * @generated from field: string kind = 3;
+   */
+  kind: string;
+
+  /**
+   * sha256 is the file's digest.
+   *
+   * @generated from field: string sha256 = 4;
+   */
+  sha256: string;
+
+  /**
+   * size_bytes is the file's size.
+   *
+   * @generated from field: int64 size_bytes = 5;
+   */
+  sizeBytes: bigint;
+
+  /**
+   * status is the artifact's verification status (verified for every file of a stored update).
+   *
+   * @generated from field: string status = 6;
+   */
+  status: string;
+};
+
+/**
+ * Describes the message patchpilot.customer.v1.UpdateFile.
+ * Use `create(UpdateFileSchema)` to create a new message.
+ */
+export const UpdateFileSchema: GenMessage<UpdateFile> = /*@__PURE__*/
+  messageDesc(file_patchpilot_customer_v1_app, 16);
+
+/**
+ * ListUpdatesRequest names an app.
+ *
+ * @generated from message patchpilot.customer.v1.ListUpdatesRequest
+ */
+export type ListUpdatesRequest = Message<"patchpilot.customer.v1.ListUpdatesRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+};
+
+/**
+ * Describes the message patchpilot.customer.v1.ListUpdatesRequest.
+ * Use `create(ListUpdatesRequestSchema)` to create a new message.
+ */
+export const ListUpdatesRequestSchema: GenMessage<ListUpdatesRequest> = /*@__PURE__*/
+  messageDesc(file_patchpilot_customer_v1_app, 17);
+
+/**
+ * ListUpdatesResponse lists updates.
+ *
+ * @generated from message patchpilot.customer.v1.ListUpdatesResponse
+ */
+export type ListUpdatesResponse = Message<"patchpilot.customer.v1.ListUpdatesResponse"> & {
+  /**
+   * updates, newest first, at most 200.
+   *
+   * @generated from field: repeated patchpilot.customer.v1.Update updates = 1;
+   */
+  updates: Update[];
+};
+
+/**
+ * Describes the message patchpilot.customer.v1.ListUpdatesResponse.
+ * Use `create(ListUpdatesResponseSchema)` to create a new message.
+ */
+export const ListUpdatesResponseSchema: GenMessage<ListUpdatesResponse> = /*@__PURE__*/
+  messageDesc(file_patchpilot_customer_v1_app, 18);
+
+/**
+ * GetUpdateRequest names an update.
+ *
+ * @generated from message patchpilot.customer.v1.GetUpdateRequest
+ */
+export type GetUpdateRequest = Message<"patchpilot.customer.v1.GetUpdateRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * update_id is the update ID.
+   *
+   * @generated from field: string update_id = 3;
+   */
+  updateId: string;
+};
+
+/**
+ * Describes the message patchpilot.customer.v1.GetUpdateRequest.
+ * Use `create(GetUpdateRequestSchema)` to create a new message.
+ */
+export const GetUpdateRequestSchema: GenMessage<GetUpdateRequest> = /*@__PURE__*/
+  messageDesc(file_patchpilot_customer_v1_app, 19);
+
+/**
+ * GetUpdateResponse is one update with its files.
+ *
+ * @generated from message patchpilot.customer.v1.GetUpdateResponse
+ */
+export type GetUpdateResponse = Message<"patchpilot.customer.v1.GetUpdateResponse"> & {
+  /**
+   * update is the update.
+   *
+   * @generated from field: patchpilot.customer.v1.Update update = 1;
+   */
+  update?: Update | undefined;
+
+  /**
+   * files, sorted by path.
+   *
+   * @generated from field: repeated patchpilot.customer.v1.UpdateFile files = 2;
+   */
+  files: UpdateFile[];
+};
+
+/**
+ * Describes the message patchpilot.customer.v1.GetUpdateResponse.
+ * Use `create(GetUpdateResponseSchema)` to create a new message.
+ */
+export const GetUpdateResponseSchema: GenMessage<GetUpdateResponse> = /*@__PURE__*/
+  messageDesc(file_patchpilot_customer_v1_app, 20);
+
+/**
  * Platform is a mobile platform.
  *
  * @generated from enum patchpilot.customer.v1.Platform
@@ -559,6 +825,38 @@ export enum Platform {
  */
 export const PlatformSchema: GenEnum<Platform> = /*@__PURE__*/
   enumDesc(file_patchpilot_customer_v1_app, 0);
+
+/**
+ * UpdateStatus is where an update is in signing.
+ *
+ * @generated from enum patchpilot.customer.v1.UpdateStatus
+ */
+export enum UpdateStatus {
+  /**
+   * @generated from enum value: UPDATE_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * UPDATE_STATUS_DRAFT has a server-built manifest that is not signed yet.
+   *
+   * @generated from enum value: UPDATE_STATUS_DRAFT = 1;
+   */
+  DRAFT = 1,
+
+  /**
+   * UPDATE_STATUS_SIGNED was signed by the app's content keys and never changes.
+   *
+   * @generated from enum value: UPDATE_STATUS_SIGNED = 2;
+   */
+  SIGNED = 2,
+}
+
+/**
+ * Describes the enum patchpilot.customer.v1.UpdateStatus.
+ */
+export const UpdateStatusSchema: GenEnum<UpdateStatus> = /*@__PURE__*/
+  enumDesc(file_patchpilot_customer_v1_app, 1);
 
 /**
  * AppService manages an organization's apps and shows their runtimes and
@@ -618,6 +916,26 @@ export const AppService: GenService<{
     methodKind: "unary";
     input: typeof ListReleasesRequestSchema;
     output: typeof ListReleasesResponseSchema;
+  },
+  /**
+   * ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
+   *
+   * @generated from rpc patchpilot.customer.v1.AppService.ListUpdates
+   */
+  listUpdates: {
+    methodKind: "unary";
+    input: typeof ListUpdatesRequestSchema;
+    output: typeof ListUpdatesResponseSchema;
+  },
+  /**
+   * GetUpdate returns one update with its files and each file's verification status.
+   *
+   * @generated from rpc patchpilot.customer.v1.AppService.GetUpdate
+   */
+  getUpdate: {
+    methodKind: "unary";
+    input: typeof GetUpdateRequestSchema;
+    output: typeof GetUpdateResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_patchpilot_customer_v1_app, 0);

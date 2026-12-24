@@ -13,10 +13,10 @@ const mod = "github.com/sohantalukder/patchpilot/"
 // staff sign-in share internal/domain/identity and internal/transport/websession,
 // but each binary links only its own store and RPC contract (ADR-0003).
 var forbidden = map[string][]string{
-	"cmd/customer-api": {"internal/transport/admin", "internal/transport/delivery", "internal/store/staffstore", "internal/domain/staffroles", "internal/gen/patchpilot/admin/"},
-	"cmd/admin-api":    {"internal/transport/customer", "internal/transport/delivery", "internal/store/authstore", "internal/store/tenantstore", "internal/domain/tenancy", "internal/gen/patchpilot/customer/"},
-	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/transport/websession", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/domain/tenancy", "internal/domain/authz", "internal/domain/staffroles", "internal/store/authstore", "internal/store/staffstore", "internal/store/tenantstore"},
-	"cmd/worker":       {"internal/transport/"},
+	"cmd/customer-api": {"internal/worker", "internal/store/workerstore", "internal/domain/delivery", "internal/store/deliverystore", "internal/transport/admin", "internal/transport/delivery", "internal/store/staffstore", "internal/domain/staffroles", "internal/gen/patchpilot/admin/"},
+	"cmd/admin-api":    {"internal/worker", "internal/store/workerstore", "internal/domain/delivery", "internal/store/deliverystore", "internal/transport/customer", "internal/transport/delivery", "internal/store/authstore", "internal/store/tenantstore", "internal/domain/tenancy", "internal/gen/patchpilot/customer/"},
+	"cmd/delivery-api": {"internal/worker", "internal/store/workerstore", "internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/transport/websession", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/domain/tenancy", "internal/domain/authz", "internal/domain/staffroles", "internal/store/authstore", "internal/store/staffstore", "internal/store/tenantstore"},
+	"cmd/worker":       {"internal/transport/", "internal/store/deliverystore", "internal/store/authstore", "internal/store/staffstore", "internal/store/tenantstore", "internal/domain/tenancy", "internal/domain/identity"},
 	"cmd/migrate":      {"internal/transport/"},
 	// The CLI runs on customer machines and CI: only the generated REST client and the fingerprint package.
 	"cmd/patchpilot": {"internal/transport/", "internal/store/", "internal/domain/", "internal/platform/", "internal/gen/", "connectrpc.com/", "github.com/jackc/"},

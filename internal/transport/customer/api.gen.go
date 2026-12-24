@@ -36,6 +36,153 @@ func (e AppFramework) Valid() bool {
 	}
 }
 
+// Defines values for ArtifactStatus.
+const (
+	ArtifactStatusAwaitingUpload ArtifactStatus = "awaiting_upload"
+	ArtifactStatusExpired        ArtifactStatus = "expired"
+	ArtifactStatusRejected       ArtifactStatus = "rejected"
+	ArtifactStatusVerified       ArtifactStatus = "verified"
+	ArtifactStatusVerifying      ArtifactStatus = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the ArtifactStatus enum.
+func (e ArtifactStatus) Valid() bool {
+	switch e {
+	case ArtifactStatusAwaitingUpload:
+		return true
+	case ArtifactStatusExpired:
+		return true
+	case ArtifactStatusRejected:
+		return true
+	case ArtifactStatusVerified:
+		return true
+	case ArtifactStatusVerifying:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ArtifactKind.
+const (
+	Asset        ArtifactKind = "asset"
+	HermesBundle ArtifactKind = "hermes_bundle"
+)
+
+// Valid indicates whether the value is a known member of the ArtifactKind enum.
+func (e ArtifactKind) Valid() bool {
+	switch e {
+	case Asset:
+		return true
+	case HermesBundle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentRequestedBy.
+const (
+	DeploymentRequestedByApiToken DeploymentRequestedBy = "api_token"
+	DeploymentRequestedByIdentity DeploymentRequestedBy = "identity"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentRequestedBy enum.
+func (e DeploymentRequestedBy) Valid() bool {
+	switch e {
+	case DeploymentRequestedByApiToken:
+		return true
+	case DeploymentRequestedByIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentState.
+const (
+	DeploymentStateActive           DeploymentState = "active"
+	DeploymentStateApproved         DeploymentState = "approved"
+	DeploymentStateAwaitingApproval DeploymentState = "awaiting_approval"
+	DeploymentStatePaused           DeploymentState = "paused"
+	DeploymentStateRejected         DeploymentState = "rejected"
+	DeploymentStateSuperseded       DeploymentState = "superseded"
+	DeploymentStateWithdrawn        DeploymentState = "withdrawn"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentState enum.
+func (e DeploymentState) Valid() bool {
+	switch e {
+	case DeploymentStateActive:
+		return true
+	case DeploymentStateApproved:
+		return true
+	case DeploymentStateAwaitingApproval:
+		return true
+	case DeploymentStatePaused:
+		return true
+	case DeploymentStateRejected:
+		return true
+	case DeploymentStateSuperseded:
+		return true
+	case DeploymentStateWithdrawn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentStepAction.
+const (
+	DeploymentStepActionActivate DeploymentStepAction = "activate"
+	DeploymentStepActionWithdraw DeploymentStepAction = "withdraw"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentStepAction enum.
+func (e DeploymentStepAction) Valid() bool {
+	switch e {
+	case DeploymentStepActionActivate:
+		return true
+	case DeploymentStepActionWithdraw:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentStepStatus.
+const (
+	Prepared  DeploymentStepStatus = "prepared"
+	Published DeploymentStepStatus = "published"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentStepStatus enum.
+func (e DeploymentStepStatus) Valid() bool {
+	switch e {
+	case Prepared:
+		return true
+	case Published:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DraftUpdateRequestFormat.
+const (
+	DraftUpdateRequestFormatRnHermesBundleV1 DraftUpdateRequestFormat = "rn-hermes-bundle-v1"
+)
+
+// Valid indicates whether the value is a known member of the DraftUpdateRequestFormat enum.
+func (e DraftUpdateRequestFormat) Valid() bool {
+	switch e {
+	case DraftUpdateRequestFormatRnHermesBundleV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	Ok LivenessStatus = "ok"
@@ -69,6 +216,39 @@ func (e Platform) Valid() bool {
 	}
 }
 
+// Defines values for PrepareStepRequestAction.
+const (
+	PrepareStepRequestActionActivate PrepareStepRequestAction = "activate"
+	PrepareStepRequestActionWithdraw PrepareStepRequestAction = "withdraw"
+)
+
+// Valid indicates whether the value is a known member of the PrepareStepRequestAction enum.
+func (e PrepareStepRequestAction) Valid() bool {
+	switch e {
+	case PrepareStepRequestActionActivate:
+		return true
+	case PrepareStepRequestActionWithdraw:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PresignedUploadMethod.
+const (
+	PUT PresignedUploadMethod = "PUT"
+)
+
+// Valid indicates whether the value is a known member of the PresignedUploadMethod enum.
+func (e PresignedUploadMethod) Valid() bool {
+	switch e {
+	case PUT:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReadinessStatus.
 const (
 	Ready ReadinessStatus = "ready"
@@ -86,16 +266,16 @@ func (e ReadinessStatus) Valid() bool {
 
 // Defines values for ReleaseCreatedBy.
 const (
-	ApiToken ReleaseCreatedBy = "api_token"
-	Identity ReleaseCreatedBy = "identity"
+	ReleaseCreatedByApiToken ReleaseCreatedBy = "api_token"
+	ReleaseCreatedByIdentity ReleaseCreatedBy = "identity"
 )
 
 // Valid indicates whether the value is a known member of the ReleaseCreatedBy enum.
 func (e ReleaseCreatedBy) Valid() bool {
 	switch e {
-	case ApiToken:
+	case ReleaseCreatedByApiToken:
 		return true
-	case Identity:
+	case ReleaseCreatedByIdentity:
 		return true
 	default:
 		return false
@@ -134,9 +314,13 @@ func (e RuntimeInputsSdkProtocol) Valid() bool {
 
 // Defines values for TokenInfoScopes.
 const (
-	AppsRead      TokenInfoScopes = "apps:read"
-	OrgRead       TokenInfoScopes = "org:read"
-	ReleasesWrite TokenInfoScopes = "releases:write"
+	AppsRead         TokenInfoScopes = "apps:read"
+	ArtifactsWrite   TokenInfoScopes = "artifacts:write"
+	DeploymentsWrite TokenInfoScopes = "deployments:write"
+	OrgRead          TokenInfoScopes = "org:read"
+	ReleasesWrite    TokenInfoScopes = "releases:write"
+	RootsWrite       TokenInfoScopes = "roots:write"
+	UpdatesWrite     TokenInfoScopes = "updates:write"
 )
 
 // Valid indicates whether the value is a known member of the TokenInfoScopes enum.
@@ -144,9 +328,95 @@ func (e TokenInfoScopes) Valid() bool {
 	switch e {
 	case AppsRead:
 		return true
+	case ArtifactsWrite:
+		return true
+	case DeploymentsWrite:
+		return true
 	case OrgRead:
 		return true
 	case ReleasesWrite:
+		return true
+	case RootsWrite:
+		return true
+	case UpdatesWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateCreatedBy.
+const (
+	UpdateCreatedByApiToken UpdateCreatedBy = "api_token"
+	UpdateCreatedByIdentity UpdateCreatedBy = "identity"
+)
+
+// Valid indicates whether the value is a known member of the UpdateCreatedBy enum.
+func (e UpdateCreatedBy) Valid() bool {
+	switch e {
+	case UpdateCreatedByApiToken:
+		return true
+	case UpdateCreatedByIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateFormat.
+const (
+	UpdateFormatRnHermesBundleV1 UpdateFormat = "rn-hermes-bundle-v1"
+)
+
+// Valid indicates whether the value is a known member of the UpdateFormat enum.
+func (e UpdateFormat) Valid() bool {
+	switch e {
+	case UpdateFormatRnHermesBundleV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateStatus.
+const (
+	Draft  UpdateStatus = "draft"
+	Signed UpdateStatus = "signed"
+)
+
+// Valid indicates whether the value is a known member of the UpdateStatus enum.
+func (e UpdateStatus) Valid() bool {
+	switch e {
+	case Draft:
+		return true
+	case Signed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateFileStatus.
+const (
+	UpdateFileStatusAwaitingUpload UpdateFileStatus = "awaiting_upload"
+	UpdateFileStatusExpired        UpdateFileStatus = "expired"
+	UpdateFileStatusRejected       UpdateFileStatus = "rejected"
+	UpdateFileStatusVerified       UpdateFileStatus = "verified"
+	UpdateFileStatusVerifying      UpdateFileStatus = "verifying"
+)
+
+// Valid indicates whether the value is a known member of the UpdateFileStatus enum.
+func (e UpdateFileStatus) Valid() bool {
+	switch e {
+	case UpdateFileStatusAwaitingUpload:
+		return true
+	case UpdateFileStatusExpired:
+		return true
+	case UpdateFileStatusRejected:
+		return true
+	case UpdateFileStatusVerified:
+		return true
+	case UpdateFileStatusVerifying:
 		return true
 	default:
 		return false
@@ -178,6 +448,37 @@ type AppList struct {
 	Apps []App `json:"apps"`
 }
 
+// Artifact defines model for Artifact.
+type Artifact struct {
+	// BytecodeVersion Hermes bytecode version of a verified bundle.
+	BytecodeVersion *int32             `json:"bytecodeVersion,omitempty"`
+	CreateTime      time.Time          `json:"createTime"`
+	Id              openapi_types.UUID `json:"id"`
+	Kind            ArtifactKind       `json:"kind"`
+
+	// MediaType What the worker found the bytes to be. Set when verified.
+	MediaType    *string        `json:"mediaType,omitempty"`
+	RejectReason *string        `json:"rejectReason,omitempty"`
+	Sha256       string         `json:"sha256"`
+	SizeBytes    int64          `json:"sizeBytes"`
+	Status       ArtifactStatus `json:"status"`
+	VerifyTime   *time.Time     `json:"verifyTime,omitempty"`
+}
+
+// ArtifactStatus defines model for Artifact.Status.
+type ArtifactStatus string
+
+// ArtifactKind defines model for ArtifactKind.
+type ArtifactKind string
+
+// ArtifactUpload defines model for ArtifactUpload.
+type ArtifactUpload struct {
+	Artifact Artifact `json:"artifact"`
+
+	// Upload A one-file PUT to staging storage. Send exactly these headers; any other length is refused.
+	Upload *PresignedUpload `json:"upload,omitempty"`
+}
+
 // Channel defines model for Channel.
 type Channel struct {
 	CreateTime time.Time          `json:"createTime"`
@@ -186,6 +487,112 @@ type Channel struct {
 
 	// Protected Protected channels (production) can't be deleted, and deployments to them need approval (P5).
 	Protected bool `json:"protected"`
+}
+
+// CreateArtifactUploadRequest defines model for CreateArtifactUploadRequest.
+type CreateArtifactUploadRequest struct {
+	Kind      ArtifactKind `json:"kind"`
+	Sha256    string       `json:"sha256"`
+	SizeBytes int64        `json:"sizeBytes"`
+}
+
+// CreateDeploymentRequest defines model for CreateDeploymentRequest.
+type CreateDeploymentRequest struct {
+	Channel string `json:"channel"`
+
+	// MaxBasisPoints The largest rollout this deployment may reach, in basis points (10000 = 100%).
+	MaxBasisPoints int                `json:"maxBasisPoints"`
+	UpdateId       openapi_types.UUID `json:"updateId"`
+}
+
+// Deployment defines model for Deployment.
+type Deployment struct {
+	ApprovalDigest     *string    `json:"approvalDigest,omitempty"`
+	ApprovalExpireTime *time.Time `json:"approvalExpireTime,omitempty"`
+	ApprovalRequired   bool       `json:"approvalRequired"`
+	Channel            string     `json:"channel"`
+	CreateTime         time.Time  `json:"createTime"`
+
+	// CurrentBasisPoints Rollout of the latest published step; 0 before the first.
+	CurrentBasisPoints int                   `json:"currentBasisPoints"`
+	Id                 openapi_types.UUID    `json:"id"`
+	LatestGeneration   int64                 `json:"latestGeneration"`
+	MaxBasisPoints     int                   `json:"maxBasisPoints"`
+	Platform           Platform              `json:"platform"`
+	RequestedBy        DeploymentRequestedBy `json:"requestedBy"`
+	RuntimeId          openapi_types.UUID    `json:"runtimeId"`
+	State              DeploymentState       `json:"state"`
+
+	// Steps Not in lists.
+	Steps    *[]DeploymentStep  `json:"steps,omitempty"`
+	UpdateId openapi_types.UUID `json:"updateId"`
+}
+
+// DeploymentRequestedBy defines model for Deployment.RequestedBy.
+type DeploymentRequestedBy string
+
+// DeploymentState defines model for Deployment.State.
+type DeploymentState string
+
+// DeploymentList defines model for DeploymentList.
+type DeploymentList struct {
+	Deployments []Deployment `json:"deployments"`
+}
+
+// DeploymentStep defines model for DeploymentStep.
+type DeploymentStep struct {
+	Action      DeploymentStepAction `json:"action"`
+	BasisPoints int                  `json:"basisPoints"`
+	CreateTime  time.Time            `json:"createTime"`
+
+	// Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+	Envelope   *Envelope          `json:"envelope,omitempty"`
+	ExpireTime time.Time          `json:"expireTime"`
+	Generation int64              `json:"generation"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Payload Base64 of the deployment document to sign; only while prepared.
+	Payload       *string              `json:"payload,omitempty"`
+	PayloadSha256 string               `json:"payloadSha256"`
+	PublishTime   *time.Time           `json:"publishTime,omitempty"`
+	RootVersion   *int64               `json:"rootVersion,omitempty"`
+	SignerKeyIds  *[]string            `json:"signerKeyIds,omitempty"`
+	Status        DeploymentStepStatus `json:"status"`
+}
+
+// DeploymentStepAction defines model for DeploymentStep.Action.
+type DeploymentStepAction string
+
+// DeploymentStepStatus defines model for DeploymentStep.Status.
+type DeploymentStepStatus string
+
+// DraftUpdateRequest defines model for DraftUpdateRequest.
+type DraftUpdateRequest struct {
+	DataSchemaFrom *int `json:"dataSchemaFrom,omitempty"`
+	DataSchemaTo   *int `json:"dataSchemaTo,omitempty"`
+	Files          []struct {
+		ArtifactId openapi_types.UUID `json:"artifactId"`
+		Path       string             `json:"path"`
+	} `json:"files"`
+	Format    DraftUpdateRequestFormat `json:"format"`
+	Platform  Platform                 `json:"platform"`
+	RuntimeId openapi_types.UUID       `json:"runtimeId"`
+}
+
+// DraftUpdateRequestFormat defines model for DraftUpdateRequest.Format.
+type DraftUpdateRequestFormat string
+
+// Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+type Envelope struct {
+	// Payload Standard base64 of the exact payload bytes.
+	Payload     string `json:"payload"`
+	PayloadType string `json:"payloadType"`
+	Signatures  []struct {
+		Keyid string `json:"keyid"`
+
+		// Sig Base64 DER ECDSA P-256 signature.
+		Sig string `json:"sig"`
+	} `json:"signatures"`
 }
 
 // Liveness defines model for Liveness.
@@ -205,6 +612,28 @@ type Organization struct {
 
 // Platform defines model for Platform.
 type Platform string
+
+// PrepareStepRequest defines model for PrepareStepRequest.
+type PrepareStepRequest struct {
+	Action PrepareStepRequestAction `json:"action"`
+
+	// BasisPoints Rollout for an activation, 1 to the approved maximum. Ignored for a withdrawal (always 10000).
+	BasisPoints *int `json:"basisPoints,omitempty"`
+}
+
+// PrepareStepRequestAction defines model for PrepareStepRequest.Action.
+type PrepareStepRequestAction string
+
+// PresignedUpload A one-file PUT to staging storage. Send exactly these headers; any other length is refused.
+type PresignedUpload struct {
+	ExpireTime time.Time             `json:"expireTime"`
+	Headers    map[string]string     `json:"headers"`
+	Method     PresignedUploadMethod `json:"method"`
+	Url        string                `json:"url"`
+}
+
+// PresignedUploadMethod defines model for PresignedUpload.Method.
+type PresignedUploadMethod string
 
 // Problem RFC 9457 problem details. Never contains internal error text.
 type Problem struct {
@@ -314,6 +743,78 @@ type TokenInfo struct {
 // TokenInfoScopes defines model for TokenInfo.Scopes.
 type TokenInfoScopes string
 
+// TrustRoot defines model for TrustRoot.
+type TrustRoot struct {
+	CreateTime time.Time `json:"createTime"`
+
+	// Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+	Envelope   Envelope  `json:"envelope"`
+	ExpireTime time.Time `json:"expireTime"`
+	Version    int64     `json:"version"`
+}
+
+// Update defines model for Update.
+type Update struct {
+	ArtifactCount int             `json:"artifactCount"`
+	CreateTime    time.Time       `json:"createTime"`
+	CreatedBy     UpdateCreatedBy `json:"createdBy"`
+
+	// Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+	Envelope *Envelope `json:"envelope,omitempty"`
+
+	// Files Not in lists.
+	Files  *[]UpdateFile      `json:"files,omitempty"`
+	Format UpdateFormat       `json:"format"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// Payload Base64 of the exact manifest bytes to sign. Not in lists.
+	Payload       *string  `json:"payload,omitempty"`
+	PayloadSha256 string   `json:"payloadSha256"`
+	Platform      Platform `json:"platform"`
+
+	// RootVersion The root whose content keys verified the signature.
+	RootVersion  *int64             `json:"rootVersion,omitempty"`
+	RuntimeId    openapi_types.UUID `json:"runtimeId"`
+	SignTime     *time.Time         `json:"signTime,omitempty"`
+	SignerKeyIds *[]string          `json:"signerKeyIds,omitempty"`
+	Status       UpdateStatus       `json:"status"`
+}
+
+// UpdateCreatedBy defines model for Update.CreatedBy.
+type UpdateCreatedBy string
+
+// UpdateFormat defines model for Update.Format.
+type UpdateFormat string
+
+// UpdateStatus defines model for Update.Status.
+type UpdateStatus string
+
+// UpdateFile defines model for UpdateFile.
+type UpdateFile struct {
+	ArtifactId openapi_types.UUID `json:"artifactId"`
+	Kind       ArtifactKind       `json:"kind"`
+	Path       string             `json:"path"`
+	Sha256     string             `json:"sha256"`
+	SizeBytes  int64              `json:"sizeBytes"`
+	Status     UpdateFileStatus   `json:"status"`
+}
+
+// UpdateFileStatus defines model for UpdateFile.Status.
+type UpdateFileStatus string
+
+// UpdateList defines model for UpdateList.
+type UpdateList struct {
+	Updates []Update `json:"updates"`
+}
+
+// UpdateValidation defines model for UpdateValidation.
+type UpdateValidation struct {
+	ArtifactCount int `json:"artifactCount"`
+
+	// Entry Path of the Hermes bundle the update starts from.
+	Entry string `json:"entry"`
+}
+
 // Conflict RFC 9457 problem details. Never contains internal error text.
 type Conflict = Problem
 
@@ -360,10 +861,37 @@ type CompleteLoginParams struct {
 type StartLoginParams struct {
 	// ReturnTo Path on the customer app to open after sign-in. Anything that is not a local path becomes "/".
 	ReturnTo *string `form:"returnTo,omitempty" json:"returnTo,omitempty"`
+
+	// Reauth Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
+	Reauth *bool `form:"reauth,omitempty" json:"reauth,omitempty"`
 }
+
+// CreateArtifactUploadJSONRequestBody defines body for CreateArtifactUpload for application/json ContentType.
+type CreateArtifactUploadJSONRequestBody = CreateArtifactUploadRequest
+
+// CreateDeploymentJSONRequestBody defines body for CreateDeployment for application/json ContentType.
+type CreateDeploymentJSONRequestBody = CreateDeploymentRequest
+
+// PrepareDeploymentStepJSONRequestBody defines body for PrepareDeploymentStep for application/json ContentType.
+type PrepareDeploymentStepJSONRequestBody = PrepareStepRequest
+
+// PublishDeploymentStepJSONRequestBody defines body for PublishDeploymentStep for application/json ContentType.
+type PublishDeploymentStepJSONRequestBody = Envelope
 
 // RegisterReleaseJSONRequestBody defines body for RegisterRelease for application/json ContentType.
 type RegisterReleaseJSONRequestBody = RegisterReleaseRequest
+
+// PushRootJSONRequestBody defines body for PushRoot for application/json ContentType.
+type PushRootJSONRequestBody = Envelope
+
+// DraftUpdateJSONRequestBody defines body for DraftUpdate for application/json ContentType.
+type DraftUpdateJSONRequestBody = DraftUpdateRequest
+
+// ValidateUpdateJSONRequestBody defines body for ValidateUpdate for application/json ContentType.
+type ValidateUpdateJSONRequestBody = DraftUpdateRequest
+
+// SignUpdateJSONRequestBody defines body for SignUpdate for application/json ContentType.
+type SignUpdateJSONRequestBody = Envelope
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -385,15 +913,66 @@ type ServerInterface interface {
 	// GetApp Get one app with its platforms and channels
 	// (GET /v1/apps/{appId})
 	GetApp(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// CreateArtifactUpload Start uploading one update file
+	// (POST /v1/apps/{appId}/artifacts)
+	CreateArtifactUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// GetArtifact Get an artifact's status
+	// (GET /v1/apps/{appId}/artifacts/{artifactId})
+	GetArtifact(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID)
+	// CompleteArtifactUpload Hand an uploaded file to verification
+	// (POST /v1/apps/{appId}/artifacts/{artifactId}/complete)
+	CompleteArtifactUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID)
+	// ListDeployments List an app's deployments
+	// (GET /v1/apps/{appId}/deployments)
+	ListDeployments(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// CreateDeployment Request a deployment of a signed update
+	// (POST /v1/apps/{appId}/deployments)
+	CreateDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// GetDeployment Get a deployment with its steps
+	// (GET /v1/apps/{appId}/deployments/{deploymentId})
+	GetDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID)
+	// PauseDeployment Pause a deployment
+	// (POST /v1/apps/{appId}/deployments/{deploymentId}/pause)
+	PauseDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID)
+	// ResumeDeployment Resume a deployment
+	// (POST /v1/apps/{appId}/deployments/{deploymentId}/resume)
+	ResumeDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID)
+	// PrepareDeploymentStep Prepare the next signed step
+	// (POST /v1/apps/{appId}/deployments/{deploymentId}/steps)
+	PrepareDeploymentStep(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID)
+	// PublishDeploymentStep Publish a step with its signature
+	// (POST /v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature)
+	PublishDeploymentStep(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID, stepId openapi_types.UUID)
 	// ListReleases List an app's store releases
 	// (GET /v1/apps/{appId}/releases)
 	ListReleases(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
 	// RegisterRelease Register a store build and its runtime
 	// (POST /v1/apps/{appId}/releases)
 	RegisterRelease(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// PushRoot Upload the app's next trust root
+	// (POST /v1/apps/{appId}/roots)
+	PushRoot(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// GetLatestRoot Get the app's newest trust root
+	// (GET /v1/apps/{appId}/roots/latest)
+	GetLatestRoot(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
 	// ListRuntimes List an app's registered runtimes
 	// (GET /v1/apps/{appId}/runtimes)
 	ListRuntimes(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// ListUpdates List an app's updates
+	// (GET /v1/apps/{appId}/updates)
+	ListUpdates(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// DraftUpdate Draft an update
+	// (POST /v1/apps/{appId}/updates)
+	DraftUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// ValidateUpdate Check an update without storing it
+	// (POST /v1/apps/{appId}/updates/validate)
+	ValidateUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// GetUpdate Get an update with its files
+	// (GET /v1/apps/{appId}/updates/{updateId})
+	GetUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, updateId openapi_types.UUID)
+	// SignUpdate Submit the signature of a draft
+	// (POST /v1/apps/{appId}/updates/{updateId}/signature)
+	SignUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, updateId openapi_types.UUID)
 	// CompleteLogin Finish customer sign-in
 	// (GET /v1/auth/callback)
 	CompleteLogin(w http.ResponseWriter, r *http.Request, params CompleteLoginParams)
@@ -447,6 +1026,66 @@ func (_ Unimplemented) GetApp(w http.ResponseWriter, r *http.Request, appId open
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateArtifactUpload Start uploading one update file
+// (POST /v1/apps/{appId}/artifacts)
+func (_ Unimplemented) CreateArtifactUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetArtifact Get an artifact's status
+// (GET /v1/apps/{appId}/artifacts/{artifactId})
+func (_ Unimplemented) GetArtifact(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CompleteArtifactUpload Hand an uploaded file to verification
+// (POST /v1/apps/{appId}/artifacts/{artifactId}/complete)
+func (_ Unimplemented) CompleteArtifactUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDeployments List an app's deployments
+// (GET /v1/apps/{appId}/deployments)
+func (_ Unimplemented) ListDeployments(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDeployment Request a deployment of a signed update
+// (POST /v1/apps/{appId}/deployments)
+func (_ Unimplemented) CreateDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDeployment Get a deployment with its steps
+// (GET /v1/apps/{appId}/deployments/{deploymentId})
+func (_ Unimplemented) GetDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PauseDeployment Pause a deployment
+// (POST /v1/apps/{appId}/deployments/{deploymentId}/pause)
+func (_ Unimplemented) PauseDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResumeDeployment Resume a deployment
+// (POST /v1/apps/{appId}/deployments/{deploymentId}/resume)
+func (_ Unimplemented) ResumeDeployment(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PrepareDeploymentStep Prepare the next signed step
+// (POST /v1/apps/{appId}/deployments/{deploymentId}/steps)
+func (_ Unimplemented) PrepareDeploymentStep(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PublishDeploymentStep Publish a step with its signature
+// (POST /v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature)
+func (_ Unimplemented) PublishDeploymentStep(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, deploymentId openapi_types.UUID, stepId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListReleases List an app's store releases
 // (GET /v1/apps/{appId}/releases)
 func (_ Unimplemented) ListReleases(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
@@ -459,9 +1098,51 @@ func (_ Unimplemented) RegisterRelease(w http.ResponseWriter, r *http.Request, a
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// PushRoot Upload the app's next trust root
+// (POST /v1/apps/{appId}/roots)
+func (_ Unimplemented) PushRoot(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetLatestRoot Get the app's newest trust root
+// (GET /v1/apps/{appId}/roots/latest)
+func (_ Unimplemented) GetLatestRoot(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListRuntimes List an app's registered runtimes
 // (GET /v1/apps/{appId}/runtimes)
 func (_ Unimplemented) ListRuntimes(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListUpdates List an app's updates
+// (GET /v1/apps/{appId}/updates)
+func (_ Unimplemented) ListUpdates(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DraftUpdate Draft an update
+// (POST /v1/apps/{appId}/updates)
+func (_ Unimplemented) DraftUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ValidateUpdate Check an update without storing it
+// (POST /v1/apps/{appId}/updates/validate)
+func (_ Unimplemented) ValidateUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUpdate Get an update with its files
+// (GET /v1/apps/{appId}/updates/{updateId})
+func (_ Unimplemented) GetUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, updateId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignUpdate Submit the signature of a draft
+// (POST /v1/apps/{appId}/updates/{updateId}/signature)
+func (_ Unimplemented) SignUpdate(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, updateId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -594,6 +1275,338 @@ func (siw *ServerInterfaceWrapper) GetApp(w http.ResponseWriter, r *http.Request
 	handler.ServeHTTP(w, r)
 }
 
+// CreateArtifactUpload operation middleware
+func (siw *ServerInterfaceWrapper) CreateArtifactUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateArtifactUpload(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetArtifact operation middleware
+func (siw *ServerInterfaceWrapper) GetArtifact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "artifactId" -------------
+	var artifactId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "artifactId", chi.URLParam(r, "artifactId"), &artifactId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "artifactId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetArtifact(w, r, appId, artifactId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteArtifactUpload operation middleware
+func (siw *ServerInterfaceWrapper) CompleteArtifactUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "artifactId" -------------
+	var artifactId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "artifactId", chi.URLParam(r, "artifactId"), &artifactId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "artifactId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteArtifactUpload(w, r, appId, artifactId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDeployments operation middleware
+func (siw *ServerInterfaceWrapper) ListDeployments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDeployments(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDeployment operation middleware
+func (siw *ServerInterfaceWrapper) CreateDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDeployment(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDeployment operation middleware
+func (siw *ServerInterfaceWrapper) GetDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deploymentId" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deploymentId", chi.URLParam(r, "deploymentId"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deploymentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDeployment(w, r, appId, deploymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PauseDeployment operation middleware
+func (siw *ServerInterfaceWrapper) PauseDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deploymentId" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deploymentId", chi.URLParam(r, "deploymentId"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deploymentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PauseDeployment(w, r, appId, deploymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResumeDeployment operation middleware
+func (siw *ServerInterfaceWrapper) ResumeDeployment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deploymentId" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deploymentId", chi.URLParam(r, "deploymentId"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deploymentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResumeDeployment(w, r, appId, deploymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PrepareDeploymentStep operation middleware
+func (siw *ServerInterfaceWrapper) PrepareDeploymentStep(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deploymentId" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deploymentId", chi.URLParam(r, "deploymentId"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deploymentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PrepareDeploymentStep(w, r, appId, deploymentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PublishDeploymentStep operation middleware
+func (siw *ServerInterfaceWrapper) PublishDeploymentStep(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "deploymentId" -------------
+	var deploymentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deploymentId", chi.URLParam(r, "deploymentId"), &deploymentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deploymentId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stepId" -------------
+	var stepId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stepId", chi.URLParam(r, "stepId"), &stepId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stepId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PublishDeploymentStep(w, r, appId, deploymentId, stepId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListReleases operation middleware
 func (siw *ServerInterfaceWrapper) ListReleases(w http.ResponseWriter, r *http.Request) {
 
@@ -646,6 +1659,58 @@ func (siw *ServerInterfaceWrapper) RegisterRelease(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// PushRoot operation middleware
+func (siw *ServerInterfaceWrapper) PushRoot(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PushRoot(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLatestRoot operation middleware
+func (siw *ServerInterfaceWrapper) GetLatestRoot(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLatestRoot(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRuntimes operation middleware
 func (siw *ServerInterfaceWrapper) ListRuntimes(w http.ResponseWriter, r *http.Request) {
 
@@ -663,6 +1728,154 @@ func (siw *ServerInterfaceWrapper) ListRuntimes(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListRuntimes(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListUpdates operation middleware
+func (siw *ServerInterfaceWrapper) ListUpdates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListUpdates(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DraftUpdate operation middleware
+func (siw *ServerInterfaceWrapper) DraftUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DraftUpdate(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidateUpdate operation middleware
+func (siw *ServerInterfaceWrapper) ValidateUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidateUpdate(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUpdate operation middleware
+func (siw *ServerInterfaceWrapper) GetUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "updateId" -------------
+	var updateId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "updateId", chi.URLParam(r, "updateId"), &updateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "updateId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUpdate(w, r, appId, updateId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignUpdate operation middleware
+func (siw *ServerInterfaceWrapper) SignUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "updateId" -------------
+	var updateId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "updateId", chi.URLParam(r, "updateId"), &updateId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "updateId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignUpdate(w, r, appId, updateId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -749,6 +1962,19 @@ func (siw *ServerInterfaceWrapper) StartLogin(w http.ResponseWriter, r *http.Req
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "returnTo"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "returnTo", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "reauth" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "reauth", r.URL.Query(), &params.Reauth, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "reauth"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reauth", Err: err})
 		}
 		return
 	}
@@ -957,6 +2183,57 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/apps/{appId}/releases", wrapper.RegisterRelease)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/artifacts", wrapper.CreateArtifactUpload)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/artifacts/{artifactId}", wrapper.GetArtifact)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/artifacts/{artifactId}/complete", wrapper.CompleteArtifactUpload)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/roots", wrapper.PushRoot)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/roots/latest", wrapper.GetLatestRoot)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/updates/validate", wrapper.ValidateUpdate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/updates", wrapper.ListUpdates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/updates", wrapper.DraftUpdate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/updates/{updateId}", wrapper.GetUpdate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/updates/{updateId}/signature", wrapper.SignUpdate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/deployments", wrapper.ListDeployments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/deployments", wrapper.CreateDeployment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/deployments/{deploymentId}", wrapper.GetDeployment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/deployments/{deploymentId}/steps", wrapper.PrepareDeploymentStep)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature", wrapper.PublishDeploymentStep)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/deployments/{deploymentId}/pause", wrapper.PauseDeployment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/deployments/{deploymentId}/resume", wrapper.ResumeDeployment)
+	})
 
 	return r
 }
@@ -966,71 +2243,134 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"cxbt12PBORpJZ6fHIcqgNn93eff/BwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -72,6 +72,58 @@ func (Platform) EnumDescriptor() ([]byte, []int) {
 	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{0}
 }
 
+// UpdateStatus is where an update is in signing.
+type UpdateStatus int32
+
+const (
+	UpdateStatus_UPDATE_STATUS_UNSPECIFIED UpdateStatus = 0
+	// UPDATE_STATUS_DRAFT has a server-built manifest that is not signed yet.
+	UpdateStatus_UPDATE_STATUS_DRAFT UpdateStatus = 1
+	// UPDATE_STATUS_SIGNED was signed by the app's content keys and never changes.
+	UpdateStatus_UPDATE_STATUS_SIGNED UpdateStatus = 2
+)
+
+// Enum value maps for UpdateStatus.
+var (
+	UpdateStatus_name = map[int32]string{
+		0: "UPDATE_STATUS_UNSPECIFIED",
+		1: "UPDATE_STATUS_DRAFT",
+		2: "UPDATE_STATUS_SIGNED",
+	}
+	UpdateStatus_value = map[string]int32{
+		"UPDATE_STATUS_UNSPECIFIED": 0,
+		"UPDATE_STATUS_DRAFT":       1,
+		"UPDATE_STATUS_SIGNED":      2,
+	}
+)
+
+func (x UpdateStatus) Enum() *UpdateStatus {
+	p := new(UpdateStatus)
+	*p = x
+	return p
+}
+
+func (x UpdateStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UpdateStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_patchpilot_customer_v1_app_proto_enumTypes[1].Descriptor()
+}
+
+func (UpdateStatus) Type() protoreflect.EnumType {
+	return &file_patchpilot_customer_v1_app_proto_enumTypes[1]
+}
+
+func (x UpdateStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UpdateStatus.Descriptor instead.
+func (UpdateStatus) EnumDescriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{1}
+}
+
 // AppPlatform is the app on one platform.
 type AppPlatform struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1023,6 +1075,462 @@ func (x *ListReleasesResponse) GetReleases() []*Release {
 	return nil
 }
 
+// Update is a drafted or signed update.
+type Update struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the update ID (also in the signed manifest).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// platform is android or ios.
+	Platform Platform `protobuf:"varint,2,opt,name=platform,proto3,enum=patchpilot.customer.v1.Platform" json:"platform,omitempty"`
+	// runtime_id is the native runtime the update runs on.
+	RuntimeId string `protobuf:"bytes,3,opt,name=runtime_id,json=runtimeId,proto3" json:"runtime_id,omitempty"`
+	// format is the content format, rn-hermes-bundle-v1.
+	Format string `protobuf:"bytes,4,opt,name=format,proto3" json:"format,omitempty"`
+	// status is draft or signed.
+	Status UpdateStatus `protobuf:"varint,5,opt,name=status,proto3,enum=patchpilot.customer.v1.UpdateStatus" json:"status,omitempty"`
+	// manifest_sha256 is the SHA-256 of the manifest bytes that are (or get) signed.
+	ManifestSha256 string `protobuf:"bytes,6,opt,name=manifest_sha256,json=manifestSha256,proto3" json:"manifest_sha256,omitempty"`
+	// artifact_count is the number of files.
+	ArtifactCount int32 `protobuf:"varint,7,opt,name=artifact_count,json=artifactCount,proto3" json:"artifact_count,omitempty"`
+	// root_version is the trust root whose content keys verified the signature; 0 while a draft.
+	RootVersion int64 `protobuf:"varint,8,opt,name=root_version,json=rootVersion,proto3" json:"root_version,omitempty"`
+	// signer_key_ids are the content keys that signed.
+	SignerKeyIds []string `protobuf:"bytes,9,rep,name=signer_key_ids,json=signerKeyIds,proto3" json:"signer_key_ids,omitempty"`
+	// created_by_token is true when an API token (the CLI) drafted it.
+	CreatedByToken bool `protobuf:"varint,10,opt,name=created_by_token,json=createdByToken,proto3" json:"created_by_token,omitempty"`
+	// create_time is when it was drafted.
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// sign_time is when it was signed; unset while a draft.
+	SignTime      *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=sign_time,json=signTime,proto3" json:"sign_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Update) Reset() {
+	*x = Update{}
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Update) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Update) ProtoMessage() {}
+
+func (x *Update) ProtoReflect() protoreflect.Message {
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Update.ProtoReflect.Descriptor instead.
+func (*Update) Descriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *Update) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Update) GetPlatform() Platform {
+	if x != nil {
+		return x.Platform
+	}
+	return Platform_PLATFORM_UNSPECIFIED
+}
+
+func (x *Update) GetRuntimeId() string {
+	if x != nil {
+		return x.RuntimeId
+	}
+	return ""
+}
+
+func (x *Update) GetFormat() string {
+	if x != nil {
+		return x.Format
+	}
+	return ""
+}
+
+func (x *Update) GetStatus() UpdateStatus {
+	if x != nil {
+		return x.Status
+	}
+	return UpdateStatus_UPDATE_STATUS_UNSPECIFIED
+}
+
+func (x *Update) GetManifestSha256() string {
+	if x != nil {
+		return x.ManifestSha256
+	}
+	return ""
+}
+
+func (x *Update) GetArtifactCount() int32 {
+	if x != nil {
+		return x.ArtifactCount
+	}
+	return 0
+}
+
+func (x *Update) GetRootVersion() int64 {
+	if x != nil {
+		return x.RootVersion
+	}
+	return 0
+}
+
+func (x *Update) GetSignerKeyIds() []string {
+	if x != nil {
+		return x.SignerKeyIds
+	}
+	return nil
+}
+
+func (x *Update) GetCreatedByToken() bool {
+	if x != nil {
+		return x.CreatedByToken
+	}
+	return false
+}
+
+func (x *Update) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *Update) GetSignTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SignTime
+	}
+	return nil
+}
+
+// UpdateFile is one file of an update.
+type UpdateFile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// path is where the file goes in the update.
+	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	// artifact_id is the uploaded artifact.
+	ArtifactId string `protobuf:"bytes,2,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	// kind is hermes_bundle or asset.
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// sha256 is the file's digest.
+	Sha256 string `protobuf:"bytes,4,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	// size_bytes is the file's size.
+	SizeBytes int64 `protobuf:"varint,5,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	// status is the artifact's verification status (verified for every file of a stored update).
+	Status        string `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateFile) Reset() {
+	*x = UpdateFile{}
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateFile) ProtoMessage() {}
+
+func (x *UpdateFile) ProtoReflect() protoreflect.Message {
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateFile.ProtoReflect.Descriptor instead.
+func (*UpdateFile) Descriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *UpdateFile) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *UpdateFile) GetArtifactId() string {
+	if x != nil {
+		return x.ArtifactId
+	}
+	return ""
+}
+
+func (x *UpdateFile) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *UpdateFile) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *UpdateFile) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *UpdateFile) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+// ListUpdatesRequest names an app.
+type ListUpdatesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUpdatesRequest) Reset() {
+	*x = ListUpdatesRequest{}
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUpdatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUpdatesRequest) ProtoMessage() {}
+
+func (x *ListUpdatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUpdatesRequest.ProtoReflect.Descriptor instead.
+func (*ListUpdatesRequest) Descriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListUpdatesRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ListUpdatesRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+// ListUpdatesResponse lists updates.
+type ListUpdatesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// updates, newest first, at most 200.
+	Updates       []*Update `protobuf:"bytes,1,rep,name=updates,proto3" json:"updates,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUpdatesResponse) Reset() {
+	*x = ListUpdatesResponse{}
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUpdatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUpdatesResponse) ProtoMessage() {}
+
+func (x *ListUpdatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUpdatesResponse.ProtoReflect.Descriptor instead.
+func (*ListUpdatesResponse) Descriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListUpdatesResponse) GetUpdates() []*Update {
+	if x != nil {
+		return x.Updates
+	}
+	return nil
+}
+
+// GetUpdateRequest names an update.
+type GetUpdateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// update_id is the update ID.
+	UpdateId      string `protobuf:"bytes,3,opt,name=update_id,json=updateId,proto3" json:"update_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUpdateRequest) Reset() {
+	*x = GetUpdateRequest{}
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUpdateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUpdateRequest) ProtoMessage() {}
+
+func (x *GetUpdateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUpdateRequest.ProtoReflect.Descriptor instead.
+func (*GetUpdateRequest) Descriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetUpdateRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *GetUpdateRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetUpdateRequest) GetUpdateId() string {
+	if x != nil {
+		return x.UpdateId
+	}
+	return ""
+}
+
+// GetUpdateResponse is one update with its files.
+type GetUpdateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// update is the update.
+	Update *Update `protobuf:"bytes,1,opt,name=update,proto3" json:"update,omitempty"`
+	// files, sorted by path.
+	Files         []*UpdateFile `protobuf:"bytes,2,rep,name=files,proto3" json:"files,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUpdateResponse) Reset() {
+	*x = GetUpdateResponse{}
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUpdateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUpdateResponse) ProtoMessage() {}
+
+func (x *GetUpdateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_patchpilot_customer_v1_app_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUpdateResponse.ProtoReflect.Descriptor instead.
+func (*GetUpdateResponse) Descriptor() ([]byte, []int) {
+	return file_patchpilot_customer_v1_app_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetUpdateResponse) GetUpdate() *Update {
+	if x != nil {
+		return x.Update
+	}
+	return nil
+}
+
+func (x *GetUpdateResponse) GetFiles() []*UpdateFile {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
 var File_patchpilot_customer_v1_app_proto protoreflect.FileDescriptor
 
 const file_patchpilot_customer_v1_app_proto_rawDesc = "" +
@@ -1091,18 +1599,62 @@ const file_patchpilot_customer_v1_app_proto_rawDesc = "" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\"S\n" +
 	"\x14ListReleasesResponse\x12;\n" +
-	"\breleases\x18\x01 \x03(\v2\x1f.patchpilot.customer.v1.ReleaseR\breleases*L\n" +
+	"\breleases\x18\x01 \x03(\v2\x1f.patchpilot.customer.v1.ReleaseR\breleases\"\x84\x04\n" +
+	"\x06Update\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12<\n" +
+	"\bplatform\x18\x02 \x01(\x0e2 .patchpilot.customer.v1.PlatformR\bplatform\x12\x1d\n" +
+	"\n" +
+	"runtime_id\x18\x03 \x01(\tR\truntimeId\x12\x16\n" +
+	"\x06format\x18\x04 \x01(\tR\x06format\x12<\n" +
+	"\x06status\x18\x05 \x01(\x0e2$.patchpilot.customer.v1.UpdateStatusR\x06status\x12'\n" +
+	"\x0fmanifest_sha256\x18\x06 \x01(\tR\x0emanifestSha256\x12%\n" +
+	"\x0eartifact_count\x18\a \x01(\x05R\rartifactCount\x12!\n" +
+	"\froot_version\x18\b \x01(\x03R\vrootVersion\x12$\n" +
+	"\x0esigner_key_ids\x18\t \x03(\tR\fsignerKeyIds\x12(\n" +
+	"\x10created_by_token\x18\n" +
+	" \x01(\bR\x0ecreatedByToken\x12;\n" +
+	"\vcreate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x127\n" +
+	"\tsign_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\bsignTime\"\xa4\x01\n" +
+	"\n" +
+	"UpdateFile\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1f\n" +
+	"\vartifact_id\x18\x02 \x01(\tR\n" +
+	"artifactId\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06sha256\x18\x04 \x01(\tR\x06sha256\x12\x1d\n" +
+	"\n" +
+	"size_bytes\x18\x05 \x01(\x03R\tsizeBytes\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\"T\n" +
+	"\x12ListUpdatesRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\"O\n" +
+	"\x13ListUpdatesResponse\x128\n" +
+	"\aupdates\x18\x01 \x03(\v2\x1e.patchpilot.customer.v1.UpdateR\aupdates\"o\n" +
+	"\x10GetUpdateRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tupdate_id\x18\x03 \x01(\tR\bupdateId\"\x85\x01\n" +
+	"\x11GetUpdateResponse\x126\n" +
+	"\x06update\x18\x01 \x01(\v2\x1e.patchpilot.customer.v1.UpdateR\x06update\x128\n" +
+	"\x05files\x18\x02 \x03(\v2\".patchpilot.customer.v1.UpdateFileR\x05files*L\n" +
 	"\bPlatform\x12\x18\n" +
 	"\x14PLATFORM_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10PLATFORM_ANDROID\x10\x01\x12\x10\n" +
-	"\fPLATFORM_IOS\x10\x022\xfc\x03\n" +
+	"\fPLATFORM_IOS\x10\x02*`\n" +
+	"\fUpdateStatus\x12\x1d\n" +
+	"\x19UPDATE_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13UPDATE_STATUS_DRAFT\x10\x01\x12\x18\n" +
+	"\x14UPDATE_STATUS_SIGNED\x10\x022\xc6\x05\n" +
 	"\n" +
 	"AppService\x12`\n" +
 	"\tCreateApp\x12(.patchpilot.customer.v1.CreateAppRequest\x1a).patchpilot.customer.v1.CreateAppResponse\x12]\n" +
 	"\bListApps\x12'.patchpilot.customer.v1.ListAppsRequest\x1a(.patchpilot.customer.v1.ListAppsResponse\x12W\n" +
 	"\x06GetApp\x12%.patchpilot.customer.v1.GetAppRequest\x1a&.patchpilot.customer.v1.GetAppResponse\x12i\n" +
 	"\fListRuntimes\x12+.patchpilot.customer.v1.ListRuntimesRequest\x1a,.patchpilot.customer.v1.ListRuntimesResponse\x12i\n" +
-	"\fListReleases\x12+.patchpilot.customer.v1.ListReleasesRequest\x1a,.patchpilot.customer.v1.ListReleasesResponseB\xf4\x01\n" +
+	"\fListReleases\x12+.patchpilot.customer.v1.ListReleasesRequest\x1a,.patchpilot.customer.v1.ListReleasesResponse\x12f\n" +
+	"\vListUpdates\x12*.patchpilot.customer.v1.ListUpdatesRequest\x1a+.patchpilot.customer.v1.ListUpdatesResponse\x12`\n" +
+	"\tGetUpdate\x12(.patchpilot.customer.v1.GetUpdateRequest\x1a).patchpilot.customer.v1.GetUpdateResponseB\xf4\x01\n" +
 	"\x1acom.patchpilot.customer.v1B\bAppProtoP\x01ZRgithub.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1;customerv1\xa2\x02\x03PCX\xaa\x02\x16Patchpilot.Customer.V1\xca\x02\x16Patchpilot\\Customer\\V1\xe2\x02\"Patchpilot\\Customer\\V1\\GPBMetadata\xea\x02\x18Patchpilot::Customer::V1b\x06proto3"
 
 var (
@@ -1117,58 +1669,76 @@ func file_patchpilot_customer_v1_app_proto_rawDescGZIP() []byte {
 	return file_patchpilot_customer_v1_app_proto_rawDescData
 }
 
-var file_patchpilot_customer_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_patchpilot_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_patchpilot_customer_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_patchpilot_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_patchpilot_customer_v1_app_proto_goTypes = []any{
 	(Platform)(0),                 // 0: patchpilot.customer.v1.Platform
-	(*AppPlatform)(nil),           // 1: patchpilot.customer.v1.AppPlatform
-	(*Channel)(nil),               // 2: patchpilot.customer.v1.Channel
-	(*App)(nil),                   // 3: patchpilot.customer.v1.App
-	(*Runtime)(nil),               // 4: patchpilot.customer.v1.Runtime
-	(*Release)(nil),               // 5: patchpilot.customer.v1.Release
-	(*CreateAppRequest)(nil),      // 6: patchpilot.customer.v1.CreateAppRequest
-	(*CreateAppResponse)(nil),     // 7: patchpilot.customer.v1.CreateAppResponse
-	(*ListAppsRequest)(nil),       // 8: patchpilot.customer.v1.ListAppsRequest
-	(*ListAppsResponse)(nil),      // 9: patchpilot.customer.v1.ListAppsResponse
-	(*GetAppRequest)(nil),         // 10: patchpilot.customer.v1.GetAppRequest
-	(*GetAppResponse)(nil),        // 11: patchpilot.customer.v1.GetAppResponse
-	(*ListRuntimesRequest)(nil),   // 12: patchpilot.customer.v1.ListRuntimesRequest
-	(*ListRuntimesResponse)(nil),  // 13: patchpilot.customer.v1.ListRuntimesResponse
-	(*ListReleasesRequest)(nil),   // 14: patchpilot.customer.v1.ListReleasesRequest
-	(*ListReleasesResponse)(nil),  // 15: patchpilot.customer.v1.ListReleasesResponse
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(UpdateStatus)(0),             // 1: patchpilot.customer.v1.UpdateStatus
+	(*AppPlatform)(nil),           // 2: patchpilot.customer.v1.AppPlatform
+	(*Channel)(nil),               // 3: patchpilot.customer.v1.Channel
+	(*App)(nil),                   // 4: patchpilot.customer.v1.App
+	(*Runtime)(nil),               // 5: patchpilot.customer.v1.Runtime
+	(*Release)(nil),               // 6: patchpilot.customer.v1.Release
+	(*CreateAppRequest)(nil),      // 7: patchpilot.customer.v1.CreateAppRequest
+	(*CreateAppResponse)(nil),     // 8: patchpilot.customer.v1.CreateAppResponse
+	(*ListAppsRequest)(nil),       // 9: patchpilot.customer.v1.ListAppsRequest
+	(*ListAppsResponse)(nil),      // 10: patchpilot.customer.v1.ListAppsResponse
+	(*GetAppRequest)(nil),         // 11: patchpilot.customer.v1.GetAppRequest
+	(*GetAppResponse)(nil),        // 12: patchpilot.customer.v1.GetAppResponse
+	(*ListRuntimesRequest)(nil),   // 13: patchpilot.customer.v1.ListRuntimesRequest
+	(*ListRuntimesResponse)(nil),  // 14: patchpilot.customer.v1.ListRuntimesResponse
+	(*ListReleasesRequest)(nil),   // 15: patchpilot.customer.v1.ListReleasesRequest
+	(*ListReleasesResponse)(nil),  // 16: patchpilot.customer.v1.ListReleasesResponse
+	(*Update)(nil),                // 17: patchpilot.customer.v1.Update
+	(*UpdateFile)(nil),            // 18: patchpilot.customer.v1.UpdateFile
+	(*ListUpdatesRequest)(nil),    // 19: patchpilot.customer.v1.ListUpdatesRequest
+	(*ListUpdatesResponse)(nil),   // 20: patchpilot.customer.v1.ListUpdatesResponse
+	(*GetUpdateRequest)(nil),      // 21: patchpilot.customer.v1.GetUpdateRequest
+	(*GetUpdateResponse)(nil),     // 22: patchpilot.customer.v1.GetUpdateResponse
+	(*timestamppb.Timestamp)(nil), // 23: google.protobuf.Timestamp
 }
 var file_patchpilot_customer_v1_app_proto_depIdxs = []int32{
 	0,  // 0: patchpilot.customer.v1.AppPlatform.platform:type_name -> patchpilot.customer.v1.Platform
-	16, // 1: patchpilot.customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
-	1,  // 2: patchpilot.customer.v1.App.platforms:type_name -> patchpilot.customer.v1.AppPlatform
-	2,  // 3: patchpilot.customer.v1.App.channels:type_name -> patchpilot.customer.v1.Channel
-	16, // 4: patchpilot.customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
+	23, // 1: patchpilot.customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
+	2,  // 2: patchpilot.customer.v1.App.platforms:type_name -> patchpilot.customer.v1.AppPlatform
+	3,  // 3: patchpilot.customer.v1.App.channels:type_name -> patchpilot.customer.v1.Channel
+	23, // 4: patchpilot.customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 5: patchpilot.customer.v1.Runtime.platform:type_name -> patchpilot.customer.v1.Platform
-	16, // 6: patchpilot.customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
+	23, // 6: patchpilot.customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 7: patchpilot.customer.v1.Release.platform:type_name -> patchpilot.customer.v1.Platform
-	16, // 8: patchpilot.customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
-	1,  // 9: patchpilot.customer.v1.CreateAppRequest.platforms:type_name -> patchpilot.customer.v1.AppPlatform
-	3,  // 10: patchpilot.customer.v1.CreateAppResponse.app:type_name -> patchpilot.customer.v1.App
-	3,  // 11: patchpilot.customer.v1.ListAppsResponse.apps:type_name -> patchpilot.customer.v1.App
-	3,  // 12: patchpilot.customer.v1.GetAppResponse.app:type_name -> patchpilot.customer.v1.App
-	4,  // 13: patchpilot.customer.v1.ListRuntimesResponse.runtimes:type_name -> patchpilot.customer.v1.Runtime
-	5,  // 14: patchpilot.customer.v1.ListReleasesResponse.releases:type_name -> patchpilot.customer.v1.Release
-	6,  // 15: patchpilot.customer.v1.AppService.CreateApp:input_type -> patchpilot.customer.v1.CreateAppRequest
-	8,  // 16: patchpilot.customer.v1.AppService.ListApps:input_type -> patchpilot.customer.v1.ListAppsRequest
-	10, // 17: patchpilot.customer.v1.AppService.GetApp:input_type -> patchpilot.customer.v1.GetAppRequest
-	12, // 18: patchpilot.customer.v1.AppService.ListRuntimes:input_type -> patchpilot.customer.v1.ListRuntimesRequest
-	14, // 19: patchpilot.customer.v1.AppService.ListReleases:input_type -> patchpilot.customer.v1.ListReleasesRequest
-	7,  // 20: patchpilot.customer.v1.AppService.CreateApp:output_type -> patchpilot.customer.v1.CreateAppResponse
-	9,  // 21: patchpilot.customer.v1.AppService.ListApps:output_type -> patchpilot.customer.v1.ListAppsResponse
-	11, // 22: patchpilot.customer.v1.AppService.GetApp:output_type -> patchpilot.customer.v1.GetAppResponse
-	13, // 23: patchpilot.customer.v1.AppService.ListRuntimes:output_type -> patchpilot.customer.v1.ListRuntimesResponse
-	15, // 24: patchpilot.customer.v1.AppService.ListReleases:output_type -> patchpilot.customer.v1.ListReleasesResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	23, // 8: patchpilot.customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
+	2,  // 9: patchpilot.customer.v1.CreateAppRequest.platforms:type_name -> patchpilot.customer.v1.AppPlatform
+	4,  // 10: patchpilot.customer.v1.CreateAppResponse.app:type_name -> patchpilot.customer.v1.App
+	4,  // 11: patchpilot.customer.v1.ListAppsResponse.apps:type_name -> patchpilot.customer.v1.App
+	4,  // 12: patchpilot.customer.v1.GetAppResponse.app:type_name -> patchpilot.customer.v1.App
+	5,  // 13: patchpilot.customer.v1.ListRuntimesResponse.runtimes:type_name -> patchpilot.customer.v1.Runtime
+	6,  // 14: patchpilot.customer.v1.ListReleasesResponse.releases:type_name -> patchpilot.customer.v1.Release
+	0,  // 15: patchpilot.customer.v1.Update.platform:type_name -> patchpilot.customer.v1.Platform
+	1,  // 16: patchpilot.customer.v1.Update.status:type_name -> patchpilot.customer.v1.UpdateStatus
+	23, // 17: patchpilot.customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
+	23, // 18: patchpilot.customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
+	17, // 19: patchpilot.customer.v1.ListUpdatesResponse.updates:type_name -> patchpilot.customer.v1.Update
+	17, // 20: patchpilot.customer.v1.GetUpdateResponse.update:type_name -> patchpilot.customer.v1.Update
+	18, // 21: patchpilot.customer.v1.GetUpdateResponse.files:type_name -> patchpilot.customer.v1.UpdateFile
+	7,  // 22: patchpilot.customer.v1.AppService.CreateApp:input_type -> patchpilot.customer.v1.CreateAppRequest
+	9,  // 23: patchpilot.customer.v1.AppService.ListApps:input_type -> patchpilot.customer.v1.ListAppsRequest
+	11, // 24: patchpilot.customer.v1.AppService.GetApp:input_type -> patchpilot.customer.v1.GetAppRequest
+	13, // 25: patchpilot.customer.v1.AppService.ListRuntimes:input_type -> patchpilot.customer.v1.ListRuntimesRequest
+	15, // 26: patchpilot.customer.v1.AppService.ListReleases:input_type -> patchpilot.customer.v1.ListReleasesRequest
+	19, // 27: patchpilot.customer.v1.AppService.ListUpdates:input_type -> patchpilot.customer.v1.ListUpdatesRequest
+	21, // 28: patchpilot.customer.v1.AppService.GetUpdate:input_type -> patchpilot.customer.v1.GetUpdateRequest
+	8,  // 29: patchpilot.customer.v1.AppService.CreateApp:output_type -> patchpilot.customer.v1.CreateAppResponse
+	10, // 30: patchpilot.customer.v1.AppService.ListApps:output_type -> patchpilot.customer.v1.ListAppsResponse
+	12, // 31: patchpilot.customer.v1.AppService.GetApp:output_type -> patchpilot.customer.v1.GetAppResponse
+	14, // 32: patchpilot.customer.v1.AppService.ListRuntimes:output_type -> patchpilot.customer.v1.ListRuntimesResponse
+	16, // 33: patchpilot.customer.v1.AppService.ListReleases:output_type -> patchpilot.customer.v1.ListReleasesResponse
+	20, // 34: patchpilot.customer.v1.AppService.ListUpdates:output_type -> patchpilot.customer.v1.ListUpdatesResponse
+	22, // 35: patchpilot.customer.v1.AppService.GetUpdate:output_type -> patchpilot.customer.v1.GetUpdateResponse
+	29, // [29:36] is the sub-list for method output_type
+	22, // [22:29] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_patchpilot_customer_v1_app_proto_init() }
@@ -1181,8 +1751,8 @@ func file_patchpilot_customer_v1_app_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_patchpilot_customer_v1_app_proto_rawDesc), len(file_patchpilot_customer_v1_app_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   15,
+			NumEnums:      2,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

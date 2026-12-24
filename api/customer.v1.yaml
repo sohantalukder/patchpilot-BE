@@ -21,6 +21,12 @@ tags:
     description: Organization data for the CLI and CI, authenticated with a scoped API token (Authorization Bearer ppat_...). Tokens are created in the dashboard and act for one organization only.
   - name: apps
     description: Apps, runtimes and store releases for the CLI and CI (ADR-0012), authenticated with a scoped API token. Reads need apps:read; registering a release needs releases:write.
+  - name: artifacts
+    description: Update files for the CLI and CI (ADR-0013), uploaded straight to storage with a presigned URL and verified by the worker. Uploading needs artifacts:write; reading status needs apps:read.
+  - name: signing
+    description: Trust roots, update drafts and content signatures (ADR-0014). Keys are generated and kept by the customer; the API only ever receives public keys and signatures.
+  - name: deployments
+    description: Deployments of signed updates to channels, with approvals and signed steps (ADR-0015). Steps are signed with the customer's deployment key in the CLI; approvals happen in the dashboard.
   - name: auth
     description: Browser sign-in redirects (OIDC authorization code with PKCE). Everything after sign-in is Connect RPC.
 paths:
@@ -93,6 +99,12 @@ paths:
           schema:
             type: string
             maxLength: 2048
+        - name: reauth
+          in: query
+          required: false
+          description: Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
+          schema:
+            type: boolean
       responses:
         "302":
           description: Redirect to the identity provider's authorization endpoint.
@@ -380,6 +392,738 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/artifacts:
+    post:
+      operationId: createArtifactUpload
+      summary: Start uploading one update file
+      description: |
+        Needs artifacts:write (ADR-0013). Declare the file's kind, SHA-256 and size. If this app already has that
+        content verified, the answer has no upload. Otherwise PUT the exact bytes to upload.url with upload.headers
+        before upload.expireTime, then call complete. A hermes_bundle is at most 64 MiB, an asset at most 16 MiB.
+        409 means the same content is being verified, or the organization's artifact quota is used up.
+      tags: [artifacts]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateArtifactUploadRequest"
+      responses:
+        "200":
+          description: The artifact, with an upload unless its content is already verified.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactUpload"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/artifacts/{artifactId}:
+    get:
+      operationId: getArtifact
+      summary: Get an artifact's status
+      description: Needs apps:read.
+      tags: [artifacts]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: artifactId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artifact"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/artifacts/{artifactId}/complete:
+    post:
+      operationId: completeArtifactUpload
+      summary: Hand an uploaded file to verification
+      description: |
+        Needs artifacts:write. The worker checks length, SHA-256 and kind, then stores the bytes immutably; poll the
+        artifact until its status is verified or rejected. Calling this again is harmless. 409 means the upload
+        expired or was rejected; start a new upload.
+      tags: [artifacts]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: artifactId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The artifact, now verifying (or already verified).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artifact"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/roots:
+    post:
+      operationId: pushRoot
+      summary: Upload the app's next trust root
+      description: |
+        Needs roots:write (ADR-0014). The body is the signed root's DSSE envelope, at most 64 KiB. The first root must be
+        version 1 and signed by a threshold of its own root keys; each later version must be exactly one higher and signed by a
+        threshold of the previous version's root keys and of its own. Private keys are never accepted. Refused roots are audited.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Envelope"
+      responses:
+        "201":
+          description: The root was verified and stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustRoot"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/roots/latest:
+    get:
+      operationId: getLatestRoot
+      summary: Get the app's newest trust root
+      description: Needs apps:read. 409 if the app has no root yet.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustRoot"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/updates/validate:
+    post:
+      operationId: validateUpdate
+      summary: Check an update without storing it
+      description: Needs updates:write. Runs every draft check and stores nothing.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftUpdateRequest"
+      responses:
+        "200":
+          description: The update would be accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateValidation"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/updates:
+    get:
+      operationId: listUpdates
+      summary: List an app's updates
+      description: Needs apps:read. Newest first, at most 200, without payloads or files.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: draftUpdate
+      summary: Draft an update
+      description: |
+        Needs updates:write (ADR-0014). The runtime must be a supported runtime of this app and platform; every file must be a
+        verified artifact of this app, with exactly one hermes_bundle (the entry); paths must be relative, NFC, without "." or ".."
+        segments or backslashes, and unique ignoring case. The server assigns the update ID and builds the manifest; sign its
+        exact payload bytes locally and send the envelope to the signature endpoint.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftUpdateRequest"
+      responses:
+        "201":
+          description: The draft, with the payload to sign.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Update"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/updates/{updateId}:
+    get:
+      operationId: getUpdate
+      summary: Get an update with its files
+      description: Needs apps:read.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: updateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Update"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/updates/{updateId}/signature:
+    post:
+      operationId: signUpdate
+      summary: Submit the signature of a draft
+      description: |
+        Needs updates:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by
+        a threshold of the content keys in the app's latest, unexpired root. A signed update never changes. 409 if it is already
+        signed or the app has no root. Refused signatures are audited.
+      tags: [signing]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: updateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Envelope"
+      responses:
+        "200":
+          description: The signed update.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Update"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/deployments:
+    get:
+      operationId: listDeployments
+      summary: List an app's deployments
+      description: |
+        Needs apps:read. Newest first, at most 200, without steps.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createDeployment
+      summary: Request a deployment of a signed update
+      description: |
+        Needs deployments:write (ADR-0015). Puts a signed update on one channel of its runtime, up to maxBasisPoints. On a
+        protected channel it waits for an approval in the dashboard by a different member who signed in within 10 minutes;
+        otherwise it starts approved. The new content must read the data schemas the active content may have written.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDeploymentRequest"
+      responses:
+        "201":
+          description: The deployment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/deployments/{deploymentId}:
+    get:
+      operationId: getDeployment
+      summary: Get a deployment with its steps
+      description: |
+        Needs apps:read. Includes the prepared step's payload to sign, if any.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deploymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/deployments/{deploymentId}/steps:
+    post:
+      operationId: prepareDeploymentStep
+      summary: Prepare the next signed step
+      description: |
+        Needs deployments:write. Builds the next deployment document (generation, 90-day validity, rollout, approval digest)
+        for the customer's deployment key to sign: activate at basisPoints (at most the approved maximum) or withdraw. It
+        replaces any other prepared step on the same target.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deploymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrepareStepRequest"
+      responses:
+        "201":
+          description: The prepared step with the payload to sign.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentStep"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature:
+    post:
+      operationId: publishDeploymentStep
+      summary: Publish a step with its signature
+      description: |
+        Needs deployments:write. The body is a DSSE envelope (at most 16 KiB) over exactly the prepared payload, signed by a
+        threshold of the deployment keys in the app's latest root, which must name the channel. The step's generation must
+        still be the target's next. A published step never changes. Refused signatures are audited.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deploymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: stepId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Envelope"
+      responses:
+        "200":
+          description: The published step.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentStep"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/deployments/{deploymentId}/pause:
+    post:
+      operationId: pauseDeployment
+      summary: Pause a deployment
+      description: |
+        Needs deployments:write. Stops offering an active deployment to installations that don't have it yet. Nothing on devices changes.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deploymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The deployment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/deployments/{deploymentId}/resume:
+    post:
+      operationId: resumeDeployment
+      summary: Resume a deployment
+      description: |
+        Needs deployments:write. Offers a paused deployment again if its latest signed step and the app's root are still valid.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: deploymentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The deployment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
   securitySchemes:
     apiToken:
@@ -403,7 +1147,7 @@ components:
           maxItems: 16
           items:
             type: string
-            enum: [org:read, apps:read, releases:write]
+            enum: [org:read, apps:read, releases:write, artifacts:write, roots:write, updates:write, deployments:write]
     Platform:
       type: string
       enum: [android, ios]
@@ -623,6 +1367,405 @@ components:
         newRuntime:
           description: True when this call registered the runtime as well.
           type: boolean
+    CreateArtifactUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, sha256, sizeBytes]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ArtifactKind"
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 67108864
+    ArtifactKind:
+      type: string
+      enum: [hermes_bundle, asset]
+    Artifact:
+      type: object
+      additionalProperties: false
+      required: [id, kind, sha256, sizeBytes, status, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/ArtifactKind"
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        sizeBytes:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [awaiting_upload, verifying, verified, rejected, expired]
+        rejectReason:
+          type: string
+          maxLength: 200
+        mediaType:
+          description: What the worker found the bytes to be. Set when verified.
+          type: string
+          maxLength: 100
+        bytecodeVersion:
+          description: Hermes bytecode version of a verified bundle.
+          type: integer
+          format: int32
+        createTime:
+          type: string
+          format: date-time
+        verifyTime:
+          type: string
+          format: date-time
+    ArtifactUpload:
+      type: object
+      additionalProperties: false
+      required: [artifact]
+      properties:
+        artifact:
+          $ref: "#/components/schemas/Artifact"
+        upload:
+          $ref: "#/components/schemas/PresignedUpload"
+    PresignedUpload:
+      description: A one-file PUT to staging storage. Send exactly these headers; any other length is refused.
+      type: object
+      additionalProperties: false
+      required: [method, url, headers, expireTime]
+      properties:
+        method:
+          type: string
+          enum: [PUT]
+        url:
+          type: string
+          format: uri
+          maxLength: 4096
+        headers:
+          type: object
+          maxProperties: 8
+          additionalProperties:
+            type: string
+            maxLength: 256
+        expireTime:
+          type: string
+          format: date-time
+    Envelope:
+      description: A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+      type: object
+      additionalProperties: false
+      required: [payloadType, payload, signatures]
+      properties:
+        payloadType:
+          type: string
+          maxLength: 100
+        payload:
+          description: Standard base64 of the exact payload bytes.
+          type: string
+          maxLength: 1048576
+        signatures:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [keyid, sig]
+            properties:
+              keyid:
+                type: string
+                pattern: "^[0-9a-f]{64}$"
+              sig:
+                description: Base64 DER ECDSA P-256 signature.
+                type: string
+                maxLength: 128
+    TrustRoot:
+      type: object
+      additionalProperties: false
+      required: [version, envelope, expireTime, createTime]
+      properties:
+        version:
+          type: integer
+          format: int64
+        envelope:
+          $ref: "#/components/schemas/Envelope"
+        expireTime:
+          type: string
+          format: date-time
+        createTime:
+          type: string
+          format: date-time
+    DraftUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, runtimeId, format, files]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        runtimeId:
+          type: string
+          format: uuid
+        format:
+          type: string
+          enum: [rn-hermes-bundle-v1]
+        dataSchemaFrom:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        dataSchemaTo:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        files:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, artifactId]
+            properties:
+              path:
+                type: string
+                maxLength: 512
+              artifactId:
+                type: string
+                format: uuid
+    UpdateValidation:
+      type: object
+      additionalProperties: false
+      required: [entry, artifactCount]
+      properties:
+        entry:
+          description: Path of the Hermes bundle the update starts from.
+          type: string
+          maxLength: 512
+        artifactCount:
+          type: integer
+    UpdateFile:
+      type: object
+      additionalProperties: false
+      required: [path, artifactId, kind, sha256, sizeBytes, status]
+      properties:
+        path:
+          type: string
+          maxLength: 512
+        artifactId:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/ArtifactKind"
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        sizeBytes:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [awaiting_upload, verifying, verified, rejected, expired]
+    Update:
+      type: object
+      additionalProperties: false
+      required: [id, platform, runtimeId, format, status, payloadSha256, artifactCount, createdBy, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        runtimeId:
+          type: string
+          format: uuid
+        format:
+          type: string
+          enum: [rn-hermes-bundle-v1]
+        status:
+          type: string
+          enum: [draft, signed]
+        payload:
+          description: Base64 of the exact manifest bytes to sign. Not in lists.
+          type: string
+          maxLength: 1048576
+        payloadSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        artifactCount:
+          type: integer
+        files:
+          description: Not in lists.
+          type: array
+          maxItems: 2000
+          items:
+            $ref: "#/components/schemas/UpdateFile"
+        envelope:
+          $ref: "#/components/schemas/Envelope"
+        rootVersion:
+          description: The root whose content keys verified the signature.
+          type: integer
+          format: int64
+        signerKeyIds:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+        signTime:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          enum: [identity, api_token]
+        createTime:
+          type: string
+          format: date-time
+    UpdateList:
+      type: object
+      additionalProperties: false
+      required: [updates]
+      properties:
+        updates:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Update"
+    CreateDeploymentRequest:
+      type: object
+      additionalProperties: false
+      required: [updateId, channel, maxBasisPoints]
+      properties:
+        updateId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          maxLength: 40
+        maxBasisPoints:
+          description: The largest rollout this deployment may reach, in basis points (10000 = 100%).
+          type: integer
+          minimum: 1
+          maximum: 10000
+    PrepareStepRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [activate, withdraw]
+        basisPoints:
+          description: Rollout for an activation, 1 to the approved maximum. Ignored for a withdrawal (always 10000).
+          type: integer
+          minimum: 1
+          maximum: 10000
+    DeploymentStep:
+      type: object
+      additionalProperties: false
+      required: [id, generation, action, basisPoints, status, payloadSha256, expireTime, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        generation:
+          type: integer
+          format: int64
+        action:
+          type: string
+          enum: [activate, withdraw]
+        basisPoints:
+          type: integer
+        status:
+          type: string
+          enum: [prepared, published]
+        payload:
+          description: Base64 of the deployment document to sign; only while prepared.
+          type: string
+          maxLength: 16384
+        payloadSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        expireTime:
+          type: string
+          format: date-time
+        envelope:
+          $ref: "#/components/schemas/Envelope"
+        rootVersion:
+          type: integer
+          format: int64
+        signerKeyIds:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+        publishTime:
+          type: string
+          format: date-time
+        createTime:
+          type: string
+          format: date-time
+    Deployment:
+      type: object
+      additionalProperties: false
+      required: [id, platform, runtimeId, channel, updateId, state, maxBasisPoints, currentBasisPoints, latestGeneration, approvalRequired, requestedBy, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        runtimeId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          maxLength: 40
+        updateId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [awaiting_approval, approved, rejected, active, paused, superseded, withdrawn]
+        maxBasisPoints:
+          type: integer
+        currentBasisPoints:
+          description: Rollout of the latest published step; 0 before the first.
+          type: integer
+        latestGeneration:
+          type: integer
+          format: int64
+        approvalRequired:
+          type: boolean
+        approvalDigest:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        approvalExpireTime:
+          type: string
+          format: date-time
+        requestedBy:
+          type: string
+          enum: [identity, api_token]
+        createTime:
+          type: string
+          format: date-time
+        steps:
+          description: Not in lists.
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DeploymentStep"
+    DeploymentList:
+      type: object
+      additionalProperties: false
+      required: [deployments]
+      properties:
+        deployments:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Deployment"
     Organization:
       type: object
       additionalProperties: false
@@ -686,7 +1829,7 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     Conflict:
-      description: The resource already exists.
+      description: The request conflicts with the current state (for example, the resource already exists).
       content:
         application/problem+json:
           schema:

@@ -12,10 +12,54 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for CheckRequestPlatform.
+const (
+	Android CheckRequestPlatform = "android"
+	Ios     CheckRequestPlatform = "ios"
+)
+
+// Valid indicates whether the value is a known member of the CheckRequestPlatform enum.
+func (e CheckRequestPlatform) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Ios:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CheckResponseStatus.
+const (
+	NoUpdate               CheckResponseStatus = "no_update"
+	TemporarilyUnavailable CheckResponseStatus = "temporarily_unavailable"
+	UpdateAvailable        CheckResponseStatus = "update_available"
+	Withdrawn              CheckResponseStatus = "withdrawn"
+)
+
+// Valid indicates whether the value is a known member of the CheckResponseStatus enum.
+func (e CheckResponseStatus) Valid() bool {
+	switch e {
+	case NoUpdate:
+		return true
+	case TemporarilyUnavailable:
+		return true
+	case UpdateAvailable:
+		return true
+	case Withdrawn:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for LivenessStatus.
 const (
@@ -47,6 +91,68 @@ func (e ReadinessStatus) Valid() bool {
 	}
 }
 
+// CheckEnvelope A DSSE envelope (docs/spec/update-protocol-v1.md).
+type CheckEnvelope struct {
+	Payload     string `json:"payload"`
+	PayloadType string `json:"payloadType"`
+	Signatures  []struct {
+		Keyid string `json:"keyid"`
+		Sig   string `json:"sig"`
+	} `json:"signatures"`
+}
+
+// CheckRequest defines model for CheckRequest.
+type CheckRequest struct {
+	AppId   openapi_types.UUID `json:"appId"`
+	Channel string             `json:"channel"`
+
+	// Generation The highest deployment generation this installation accepted (0 if none).
+	Generation int64 `json:"generation"`
+
+	// InstallationId Random, app-scoped and stable for the installation; not an account or device identifier.
+	InstallationId string               `json:"installationId"`
+	OrganizationId openapi_types.UUID   `json:"organizationId"`
+	Platform       CheckRequestPlatform `json:"platform"`
+
+	// Protocol Update protocol version; only 1.
+	Protocol int `json:"protocol"`
+
+	// RootVersion The newest root version the installation trusts.
+	RootVersion int64              `json:"rootVersion"`
+	RuntimeId   openapi_types.UUID `json:"runtimeId"`
+}
+
+// CheckRequestPlatform defines model for CheckRequest.Platform.
+type CheckRequestPlatform string
+
+// CheckResponse defines model for CheckResponse.
+type CheckResponse struct {
+	// Content The signed content manifest (update_available).
+	Content *CheckEnvelope `json:"content,omitempty"`
+
+	// Deployment The signed deployment document (update_available and withdrawn).
+	Deployment *CheckEnvelope `json:"deployment,omitempty"`
+	Downloads  *[]Download    `json:"downloads,omitempty"`
+
+	// Roots Roots newer than the installation's, oldest first, to verify in order.
+	Roots  *[]CheckEnvelope    `json:"roots,omitempty"`
+	Status CheckResponseStatus `json:"status"`
+}
+
+// CheckResponseStatus defines model for CheckResponse.Status.
+type CheckResponseStatus string
+
+// Download defines model for Download.
+type Download struct {
+	ExpireTime time.Time `json:"expireTime"`
+	Path       string    `json:"path"`
+	Sha256     string    `json:"sha256"`
+	SizeBytes  int64     `json:"sizeBytes"`
+
+	// Url Presigned GET, valid until expireTime. Proves nothing about content; check sha256 and size.
+	Url string `json:"url"`
+}
+
 // Liveness defines model for Liveness.
 type Liveness struct {
 	Status LivenessStatus `json:"status"`
@@ -76,6 +182,9 @@ type ReadinessStatus string
 // NotReady RFC 9457 problem details. Never contains internal error text.
 type NotReady = Problem
 
+// CheckForUpdateJSONRequestBody defines body for CheckForUpdate for application/json ContentType.
+type CheckForUpdateJSONRequestBody = CheckRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetApiDocs Swagger UI for this API
@@ -90,6 +199,9 @@ type ServerInterface interface {
 	// GetReadyz Readiness probe
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// CheckForUpdate Check for an update
+	// (POST /v1/check)
+	CheckForUpdate(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -116,6 +228,12 @@ func (_ Unimplemented) GetOpenApiDocument(w http.ResponseWriter, r *http.Request
 // GetReadyz Readiness probe
 // (GET /readyz)
 func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckForUpdate Check for an update
+// (POST /v1/check)
+func (_ Unimplemented) CheckForUpdate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -175,6 +293,20 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadyz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckForUpdate operation middleware
+func (siw *ServerInterfaceWrapper) CheckForUpdate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckForUpdate(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -299,6 +431,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	}
 
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/check", wrapper.CheckForUpdate)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
 	r.Group(func(r chi.Router) {
@@ -319,24 +454,44 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"tFbfb9s2EP5XCK7AHiZLStKsjfYUNPsRIGiNLHtKveFCni02FKmRJyeq4f99OMmWHcdzkGF9SWjpeHff",
-	"dx8/aiGVr2rv0FGUxUIGjLV3EbsfHz1dI+iW18o7Qke8hLq2RgEZ77I6+DuL1Q9fonf8LqoSK+DVm4BT",
-	"Wcjvsk2BrH8bs3G/Sy6Xy0RqjCqYmtPJQp4LjTU6jU61wkTRuICgSrizmIprpNAKC4Qhlbx3lZDrXZk5",
-	"OozdGrQ2nA/sOPgaAxkGNAUbMZH11qOFjATUdCt0TSWLW+nv5SSR1NYoCxkpGDfragX8uzEBNcesdm3i",
-	"/N0XVCSXiVxje6mNp7Cvf/kgzt6evhMrQoVGAmNjKj7iHINg+sG4KIwjDA6swBB8EISPlMpdUMpr5P81",
-	"EEfLQv55C6OvE/6Tj87+mizy5MeT5Rv5DGci+8K8u4LHK3QzKmVxmud7QpkRjHSpd2vlozMYTSeLk+P9",
-	"NTakV/BoKub99OwskZVx/a+3W/UY8QwD7yNDFndaO97bWv/gxcCdsXZv12WGNpOez33D5uNh/hfVhe6g",
-	"/XfhcaBxU885n0rrg3dzdPwjCggojBPaq5jFGlUWMNIIajOaH6WVTsXPrKoomohiLcnP7pkmPznbCipR",
-	"MCboU1sTCbUoMWBXJmKYo04/O5lIaxS62A3EaO5lajDIQl71z69xOmLKgkGC0MpEOqgY3PZDlk1TVbws",
-	"5Li5s0YJjXOjcDQFZdxMnI8vxdQH0dQaCIUqUd3HREQzc6hFhQQaCAQ4LbR/cNaDFmTUPVJkawE98s62",
-	"PwnnRQUOZlihoy2I6SCNQo6BVDk21pO4QGvmGFquLxM5xxB74o/SPM1HOsC004qv0UFtZCFP0qM050ML",
-	"VHYiyHggvJhh57BDTT5a8lek89pccEjy1KCP83zHm9kPspIq+9SMd0X1zHYvHWEARWaOHY8BpxjQKVz5",
-	"LKomGGplcTvZnsPvDzCbYRB/9MxTaeKKBoJZZMF2yCacIysRLJVfD+H8bRXyIs7tO+h1d89wT+xh4aZE",
-	"NmCFMfLdExrnjJsdpmCdr3Nu3ELew11hXw0/baGyhwj4VKPrh92w+l5HxDr5K+bOiDkbzz4R+AiKbCsg",
-	"igpMd+OgZsPgs34H6h6dFgFrHw350B4m5mYlhu+j6FCNL4XewNqjj84CD8rjuo/4hurYGPoesi7WXyYG",
-	"eyvdfJrwAT/NT/4t/dBvNnxTHaJu6OKAqLrtgd1GFre7nn/lFVi2R7S+XjHeBCsLWRLVRZYdHb9jd0qP",
-	"ivf5+2O5nAwlnqVa6xu62T9pLKbipsRWBJwjWDbO4fNkfVdszHzV+jJZ7NFgrxP/4AY1dvXACbPlTIMr",
-	"dW5jaCt7p6PlZPnPAA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

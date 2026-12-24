@@ -43,6 +43,10 @@ const (
 	AppServiceListRuntimesProcedure = "/patchpilot.customer.v1.AppService/ListRuntimes"
 	// AppServiceListReleasesProcedure is the fully-qualified name of the AppService's ListReleases RPC.
 	AppServiceListReleasesProcedure = "/patchpilot.customer.v1.AppService/ListReleases"
+	// AppServiceListUpdatesProcedure is the fully-qualified name of the AppService's ListUpdates RPC.
+	AppServiceListUpdatesProcedure = "/patchpilot.customer.v1.AppService/ListUpdates"
+	// AppServiceGetUpdateProcedure is the fully-qualified name of the AppService's GetUpdate RPC.
+	AppServiceGetUpdateProcedure = "/patchpilot.customer.v1.AppService/GetUpdate"
 )
 
 // AppServiceClient is a client for the patchpilot.customer.v1.AppService service.
@@ -57,6 +61,10 @@ type AppServiceClient interface {
 	ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error)
 	// ListReleases lists an app's store releases, newest first.
 	ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error)
+	// ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
+	ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error)
+	// GetUpdate returns one update with its files and each file's verification status.
+	GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error)
 }
 
 // NewAppServiceClient constructs a client for the patchpilot.customer.v1.AppService service. By
@@ -100,6 +108,18 @@ func NewAppServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(appServiceMethods.ByName("ListReleases")),
 			connect.WithClientOptions(opts...),
 		),
+		listUpdates: connect.NewClient[v1.ListUpdatesRequest, v1.ListUpdatesResponse](
+			httpClient,
+			baseURL+AppServiceListUpdatesProcedure,
+			connect.WithSchema(appServiceMethods.ByName("ListUpdates")),
+			connect.WithClientOptions(opts...),
+		),
+		getUpdate: connect.NewClient[v1.GetUpdateRequest, v1.GetUpdateResponse](
+			httpClient,
+			baseURL+AppServiceGetUpdateProcedure,
+			connect.WithSchema(appServiceMethods.ByName("GetUpdate")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -110,6 +130,8 @@ type appServiceClient struct {
 	getApp       *connect.Client[v1.GetAppRequest, v1.GetAppResponse]
 	listRuntimes *connect.Client[v1.ListRuntimesRequest, v1.ListRuntimesResponse]
 	listReleases *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
+	listUpdates  *connect.Client[v1.ListUpdatesRequest, v1.ListUpdatesResponse]
+	getUpdate    *connect.Client[v1.GetUpdateRequest, v1.GetUpdateResponse]
 }
 
 // CreateApp calls patchpilot.customer.v1.AppService.CreateApp.
@@ -137,6 +159,16 @@ func (c *appServiceClient) ListReleases(ctx context.Context, req *connect.Reques
 	return c.listReleases.CallUnary(ctx, req)
 }
 
+// ListUpdates calls patchpilot.customer.v1.AppService.ListUpdates.
+func (c *appServiceClient) ListUpdates(ctx context.Context, req *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error) {
+	return c.listUpdates.CallUnary(ctx, req)
+}
+
+// GetUpdate calls patchpilot.customer.v1.AppService.GetUpdate.
+func (c *appServiceClient) GetUpdate(ctx context.Context, req *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error) {
+	return c.getUpdate.CallUnary(ctx, req)
+}
+
 // AppServiceHandler is an implementation of the patchpilot.customer.v1.AppService service.
 type AppServiceHandler interface {
 	// CreateApp registers an app with its platforms; production (protected) and staging channels are created with it.
@@ -149,6 +181,10 @@ type AppServiceHandler interface {
 	ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error)
 	// ListReleases lists an app's store releases, newest first.
 	ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error)
+	// ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
+	ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error)
+	// GetUpdate returns one update with its files and each file's verification status.
+	GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error)
 }
 
 // NewAppServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -188,6 +224,18 @@ func NewAppServiceHandler(svc AppServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(appServiceMethods.ByName("ListReleases")),
 		connect.WithHandlerOptions(opts...),
 	)
+	appServiceListUpdatesHandler := connect.NewUnaryHandler(
+		AppServiceListUpdatesProcedure,
+		svc.ListUpdates,
+		connect.WithSchema(appServiceMethods.ByName("ListUpdates")),
+		connect.WithHandlerOptions(opts...),
+	)
+	appServiceGetUpdateHandler := connect.NewUnaryHandler(
+		AppServiceGetUpdateProcedure,
+		svc.GetUpdate,
+		connect.WithSchema(appServiceMethods.ByName("GetUpdate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/patchpilot.customer.v1.AppService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AppServiceCreateAppProcedure:
@@ -200,6 +248,10 @@ func NewAppServiceHandler(svc AppServiceHandler, opts ...connect.HandlerOption) 
 			appServiceListRuntimesHandler.ServeHTTP(w, r)
 		case AppServiceListReleasesProcedure:
 			appServiceListReleasesHandler.ServeHTTP(w, r)
+		case AppServiceListUpdatesProcedure:
+			appServiceListUpdatesHandler.ServeHTTP(w, r)
+		case AppServiceGetUpdateProcedure:
+			appServiceGetUpdateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -227,4 +279,12 @@ func (UnimplementedAppServiceHandler) ListRuntimes(context.Context, *connect.Req
 
 func (UnimplementedAppServiceHandler) ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("patchpilot.customer.v1.AppService.ListReleases is not implemented"))
+}
+
+func (UnimplementedAppServiceHandler) ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("patchpilot.customer.v1.AppService.ListUpdates is not implemented"))
+}
+
+func (UnimplementedAppServiceHandler) GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("patchpilot.customer.v1.AppService.GetUpdate is not implemented"))
 }

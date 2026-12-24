@@ -1,11 +1,17 @@
-// Command worker: Background job worker. In P1 it only exposes private health endpoints; jobs arrive with River in a later slice.
+// Command worker: background jobs on River (ADR-0006): artifact verification
+// and upload expiry (ADR-0013). Private health endpoints only.
 package main
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
+	"github.com/sohantalukder/patchpilot/internal/worker"
 )
 
 func main() {
@@ -13,6 +19,17 @@ func main() {
 		func(r chi.Router, rt service.Runtime) error {
 			r.Get("/healthz", rt.Health.GetHealthz)
 			r.Get("/readyz", rt.Health.GetReadyz)
+			storage, err := config.LoadStorage(rt.Getenv, rt.Config.Env, true, true)
+			if err != nil {
+				return fmt.Errorf("invalid storage configuration: %w", err)
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), rt.Log)
+			if err != nil {
+				return err
+			}
+			// Shutdown goes through Stop, which lets running jobs finish; the
+			// signal context would cancel them instead.
+			rt.Background(func(ctx context.Context) error { return client.Start(context.WithoutCancel(ctx)) }, client.Stop)
 			return nil
 		})
 }

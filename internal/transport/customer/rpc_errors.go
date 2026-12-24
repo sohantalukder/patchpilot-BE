@@ -24,8 +24,11 @@ func rpcError(ctx context.Context, log *slog.Logger, err error) error {
 		code = connect.CodeInvalidArgument
 	case errors.Is(err, tenancy.ErrAlreadyMember), errors.Is(err, tenancy.ErrAlreadyExists):
 		code = connect.CodeAlreadyExists
-	case errors.Is(err, tenancy.ErrFinalOwner), errors.Is(err, tenancy.ErrInvitationUnusable), errors.Is(err, tenancy.ErrEmailMismatch):
+	case errors.Is(err, tenancy.ErrFinalOwner), errors.Is(err, tenancy.ErrInvitationUnusable), errors.Is(err, tenancy.ErrEmailMismatch),
+		errors.Is(err, tenancy.ErrStepUpRequired):
 		code = connect.CodeFailedPrecondition
+	case errors.Is(err, tenancy.ErrConflict), errors.Is(err, tenancy.ErrNoRoot), errors.Is(err, tenancy.ErrQuotaExceeded):
+		code = connect.CodeAborted // the resource's state changed or doesn't allow this now
 	}
 	if code == connect.CodeInternal {
 		log.ErrorContext(ctx, "rpc failed", "error", err)
