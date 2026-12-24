@@ -1,0 +1,59 @@
+# Edge for the single-unit deployment (ADR-0011), implementing docs/ops/ingress-map.md.
+# Public listeners serve app., api., updates., events. and www.; admin. exists only on the
+# staff listener (ADMIN_PORT), which compose publishes on a private address.
+{
+	http_port {$HTTP_PORT}
+	https_port {$HTTPS_PORT}
+	admin off
+	{$CADDY_GLOBAL_OPTIONS}
+}
+
+(edge) {
+	header -Server
+	# Health and readiness are for the orchestrator only (ingress map).
+	@probe path /healthz /readyz
+	respond @probe 404
+}
+
+app.{$DOMAIN} {
+	import edge
+	reverse_proxy customer-api:3000
+}
+
+api.{$DOMAIN} {
+	import edge
+	@customer path /v1/* /patchpilot.common.v1.* /patchpilot.customer.v1.* /openapi.yaml /docs /docs/*
+	handle @customer {
+		reverse_proxy customer-api:8080
+	}
+	handle {
+		respond 404
+	}
+}
+
+updates.{$DOMAIN}, events.{$DOMAIN} {
+	import edge
+	@delivery path /v1/* /openapi.yaml /docs /docs/*
+	handle @delivery {
+		reverse_proxy delivery-api:8082
+	}
+	handle {
+		respond 404
+	}
+}
+
+www.{$DOMAIN} {
+	import edge
+	reverse_proxy public-web:3002
+}
+
+# Any other host on the public listeners, admin. included, gets its connection
+# dropped instead of Caddy's default empty 200.
+https://:{$HTTPS_PORT}, http://:{$HTTP_PORT} {
+	abort
+}
+
+admin.{$DOMAIN}:{$ADMIN_PORT} {
+	import edge
+	reverse_proxy admin-api:3001
+}

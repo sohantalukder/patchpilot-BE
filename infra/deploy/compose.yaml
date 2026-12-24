@@ -1,0 +1,210 @@
+# The whole product as one deployment unit (ADR-0011). Run through the Makefile:
+#   NPM_TOKEN=... make deploy-up DEPLOY_ENV=infra/deploy/local.env
+# Every value comes from the env file; nothing here is a default secret.
+# Only the edge publishes ports, and the staff listener binds to ADMIN_PUBLISH.
+name: patchpilot-unit
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-go-build: &go-build
+  context: ../..
+  dockerfile: infra/docker/Dockerfile
+
+x-web-build: &web-build
+  context: ${FE_DIR:?FE_DIR must point at a patchpilot-FE checkout}
+  secrets: [npm_token]
+
+x-go-env: &go-env
+  APP_ENV: ${APP_ENV:?}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  VALKEY_URL: ${VALKEY_URL:?}
+  # The edge network and the web app beside each API (loopback) forward client addresses.
+  TRUSTED_PROXIES: 127.0.0.1/32,${EDGE_SUBNET:?}
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - ${POSTGRES_INIT_SQL:?}:/docker-entrypoint-initdb.d/00-init.sql:ro
+      - pgdata:/var/lib/postgresql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d patchpilot"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    mem_limit: 1g
+
+  valkey:
+    image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+    command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD:?}", "--save", ""]
+    # Start as the image's own user, so the entrypoint never needs chown or setuid.
+    user: "999:1000"
+    networks: [backend]
+    tmpfs: ["/data:uid=999,gid=1000"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "${VALKEY_PASSWORD:?}", "--no-auth-warning", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    <<: *hardened
+    mem_limit: 256m
+
+  migrate:
+    build: { <<: *go-build, args: { BINARY: migrate } }
+    image: patchpilot/migrate:unit
+    command: ["up"]
+    environment:
+      APP_ENV: ${APP_ENV:?}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?}
+    networks: [backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+    <<: *hardened
+    restart: "no"
+    mem_limit: 256m
+
+  customer-api:
+    build: { <<: *go-build, args: { BINARY: customer-api, PORT: "8080" } }
+    image: patchpilot/customer-api:unit
+    environment:
+      <<: *go-env
+      DATABASE_URL: ${CUSTOMER_DATABASE_URL:?}
+      PUBLIC_ORIGIN: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
+      OIDC_REDIRECT_URL: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}/api/v1/auth/callback
+      OIDC_ISSUER_URL: ${CUSTOMER_OIDC_ISSUER_URL:?}
+      OIDC_CLIENT_ID: ${CUSTOMER_OIDC_CLIENT_ID:?}
+      OIDC_CLIENT_SECRET: ${CUSTOMER_OIDC_CLIENT_SECRET:?}
+    networks: [backend, edge]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    <<: *hardened
+    mem_limit: 256m
+    cpus: 1
+
+  customer-web:
+    build: { <<: *web-build, args: { APP: customer, PORT: "3000", API_ENV: "CUSTOMER_API_ORIGIN=http://127.0.0.1:8080" } }
+    image: patchpilot/customer-web:unit
+    # Shares customer-api's network namespace: /api proxies to loopback (ADR-0011 rule 3).
+    network_mode: service:customer-api
+    tmpfs: [/app/src/app/.next/cache]
+    depends_on: [customer-api]
+    <<: *hardened
+    mem_limit: 512m
+    cpus: 1
+
+  admin-api:
+    build: { <<: *go-build, args: { BINARY: admin-api, PORT: "8081" } }
+    image: patchpilot/admin-api:unit
+    environment:
+      <<: *go-env
+      DATABASE_URL: ${ADMIN_DATABASE_URL:?}
+      PUBLIC_ORIGIN: https://admin.${DOMAIN:?}${ADMIN_PORT_SUFFIX:-}
+      OIDC_REDIRECT_URL: https://admin.${DOMAIN:?}${ADMIN_PORT_SUFFIX:-}/api/v1/auth/callback
+      OIDC_ISSUER_URL: ${STAFF_OIDC_ISSUER_URL:?}
+      OIDC_CLIENT_ID: ${STAFF_OIDC_CLIENT_ID:?}
+      OIDC_CLIENT_SECRET: ${STAFF_OIDC_CLIENT_SECRET:?}
+      OIDC_REQUIRED_ACR: ${STAFF_OIDC_REQUIRED_ACR:?}
+    networks: [backend, edge]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    <<: *hardened
+    mem_limit: 256m
+    cpus: 1
+
+  admin-web:
+    build: { <<: *web-build, args: { APP: admin, PORT: "3001", API_ENV: "ADMIN_API_ORIGIN=http://127.0.0.1:8081" } }
+    image: patchpilot/admin-web:unit
+    network_mode: service:admin-api
+    tmpfs: [/app/src/app/.next/cache]
+    depends_on: [admin-api]
+    <<: *hardened
+    mem_limit: 512m
+    cpus: 1
+
+  delivery-api:
+    build: { <<: *go-build, args: { BINARY: delivery-api, PORT: "8082" } }
+    image: patchpilot/delivery-api:unit
+    environment:
+      <<: *go-env
+      DATABASE_URL: ${DELIVERY_DATABASE_URL:?}
+    networks: [backend, edge]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    <<: *hardened
+    mem_limit: 256m
+    cpus: 1
+
+  worker:
+    build: { <<: *go-build, args: { BINARY: worker, PORT: "8083" } }
+    image: patchpilot/worker:unit
+    environment:
+      <<: *go-env
+      DATABASE_URL: ${WORKER_DATABASE_URL:?}
+    networks: [backend]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    <<: *hardened
+    mem_limit: 256m
+    cpus: 1
+
+  public-web:
+    build: { <<: *web-build, args: { APP: web, PORT: "3002" } }
+    image: patchpilot/public-web:unit
+    networks: [edge]
+    tmpfs: [/app/src/app/.next/cache]
+    <<: *hardened
+    mem_limit: 512m
+    cpus: 1
+
+  edge:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      HTTP_PORT: ${HTTP_PORT:?}
+      HTTPS_PORT: ${HTTPS_PORT:?}
+      ADMIN_PORT: ${ADMIN_PORT:?}
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+    ports:
+      - "${PUBLIC_BIND:-0.0.0.0}:${HTTP_PORT}:${HTTP_PORT}"
+      - "${PUBLIC_BIND:-0.0.0.0}:${HTTPS_PORT}:${HTTPS_PORT}"
+      # Staff listener: loopback or a VPN address only, never a public interface.
+      - "${ADMIN_PUBLISH:?}:${ADMIN_PORT}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    depends_on: [customer-web, admin-web, public-web, delivery-api]
+    <<: *hardened
+    # The caddy binary carries the cap_net_bind_service file capability, so exec
+    # fails unless that one capability stays in the bounding set.
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
+
+networks:
+  backend:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:?}
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  npm_token:
+    environment: NPM_TOKEN
