@@ -103,7 +103,7 @@ func TestAPITokensAreScopedHashedExpiringAndRevocable(t *testing.T) {
 		_, err := create(days, "org:read")
 		wantCode(t, name, err, connect.CodeInvalidArgument)
 	}
-	_, err = create(30, "releases:write")
+	_, err = create(30, "deployments:write")
 	wantCode(t, "unknown scope", err, connect.CodeInvalidArgument)
 	_, err = create(30)
 	wantCode(t, "no scope", err, connect.CodeInvalidArgument)

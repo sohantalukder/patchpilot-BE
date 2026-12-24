@@ -91,7 +91,7 @@ func TestOnlyTheAdminRoleReachesTheStaffSchema(t *testing.T) {
 func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
 	ctx := context.Background()
 	for _, env := range []string{deliveryURL, workerURL} {
-		for _, table := range []string{"memberships", "invitations"} {
+		for _, table := range []string{"memberships", "invitations", "apps", "app_platforms", "channels", "runtimes", "releases"} {
 			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
 				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
 			}
