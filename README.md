@@ -26,10 +26,11 @@ The web frontends (customer dashboard, staff admin dashboard, public site) live 
 Requirements: Go 1.27.5, Node 26 (for the OpenAPI linter only), a Docker-compatible runtime with Compose (the project uses Colima), and `staticcheck` and `govulncheck` installed with `go install` at the versions in `docs/adr/0002-modular-go-monolith-and-surfaces.md`.
 
 ```sh
-make dev          # Postgres 18 :55432, Valkey :56379, Keycloak :58080 (customer + staff realms)
+make dev          # Postgres 18 :55432, Valkey :56379, Keycloak :58080 (customer + staff realms), SeaweedFS S3 :58333 (buckets pp-staging, pp-verified)
 make migrate      # apply migrations to the local database
 make run-customer # customer-api on :8080 (own terminal)
 make run-admin    # admin-api on :8081 (own terminal)
+make run-worker   # worker on :8083: artifact verification and upload expiry (own terminal)
 make migrate      # apply migrations to the dev database as pp_owner
 make build        # bin/customer-api, admin-api, delivery-api, worker, migrate
 APP_ENV=development \
@@ -47,6 +48,12 @@ make help         # all targets
 customer-api also needs its sign-in settings (the `OIDC_*` and `PUBLIC_ORIGIN` lines in `.env.example`, matching the local Keycloak realm). Sign-in starts at `/v1/auth/login` (browsers use the customer app's `/api/v1/auth/login`); local user `dev-customer` / `dev-customer-local-dev-only`. Design and threat notes: `docs/security/p2-1-customer-signin.md`.
 
 admin-api needs the staff values listed at the end of `.env.example`, including `OIDC_REQUIRED_ACR=mfa`; it will not start without it. Local staff user: `dev-staff` / `dev-staff-local-dev-only`, plus a TOTP code. The TOTP secret is the raw string `patchpilot-staff-totp-local-dev-only` (HMAC-SHA256, 6 digits, 30 s). Design and threat notes: `docs/security/p2-2-staff-signin.md`. customer-api and admin-api also need `VALKEY_URL` (rate limits; see `.env.example`); without it they refuse to start, and when Valkey is unreachable they refuse sign-in and API calls instead of allowing them. CLI and CI calls use an organization API token created in the dashboard (`ApiTokenService`): `curl -H "Authorization: Bearer ppat_..." http://127.0.0.1:8080/v1/organizations/<orgId>`. The first staff admin is created offline: see `docs/ops/staff-bootstrap.md`. Design notes: `docs/security/p2-3-organizations.md`, `docs/security/p2-4-tokens-audit-limits.md`. After you change a realm file under `infra/docker/keycloak`, recreate Keycloak, because `make dev` keeps an existing realm: `docker compose -f infra/docker/compose.yaml up -d --force-recreate keycloak`.
+
+Deployments (P5, ADR-0015): `patchpilot deploy create --update <id> --channel staging --max-percent 25`, then `patchpilot deploy step <deployment id> --percent 5 --key <deployment key>` for each step (scope `deployments:write`). Protected channels (production) need an approval in the dashboard by another member who signed in within 10 minutes. Devices check with `POST /v1/check` on delivery-api (`make run-delivery`, :8082).
+
+Signing (P4, ADR-0014): keys are generated and kept by you (`patchpilot keys generate`); the API only ever receives public keys and signatures. Set up a trust root with `patchpilot root create`, `patchpilot sign --type root` and `patchpilot root push` (token scope `roots:write`), then publish with `patchpilot update create --platform android --bundle <file> --assets <dir> --key <content key>` (scopes `artifacts:write` and `updates:write`). Runbook: `docs/ops/key-rotation.md`. Protocol test vectors in Go, Kotlin and Swift: `make vectors` (needs `kotlinc` and macOS).
+
+Artifact uploads (P4.1, ADR-0013) need a token with `artifacts:write`. The CLI or CI declares each file (`POST /v1/apps/{appId}/artifacts` with kind, SHA-256 and size), PUTs the bytes to the presigned URL it gets back, then calls `.../complete`; the worker checks the bytes and stores them immutably. The worker must be running for anything to leave `verifying`. Design and threat notes: `docs/security/p4-1-artifact-uploads.md`.
 
 With a binary running, its API reference is at `http://127.0.0.1:<port>/docs` (customer 8080, admin 8081, delivery 8082).
 

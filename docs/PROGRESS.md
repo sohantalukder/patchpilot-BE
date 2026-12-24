@@ -7,11 +7,11 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS: every slice verified locally and GitHub Actions green in both repos (2026-12-24); awaiting founder gate review | P0 approved | FE CI never ran its checks before 2026-12-24 (`pnpm ci` bug, fixed) |
-| P2 Identity, organizations, RBAC | IN PROGRESS: P2.1–P2.5 verified locally, GitHub Actions green in both repos; awaiting founder gate review | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
-| P3 Apps, releases, compatibility, CLI | IN PROGRESS: all four plan items implemented and verified locally (2026-12-24); gate review pending | P2 (founder decision: started with P1/P2 gates open) | ADR-0012 |
-| P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
-| P5 Deployments and delivery API | NOT STARTED | P4 | |
+| P1 Repository and secure local platform | VERIFIED (founder approved gate 2026-12-25) | P0 approved | FE CI never ran its checks before 2026-12-24 (`pnpm ci` bug, fixed) |
+| P2 Identity, organizations, RBAC | VERIFIED (founder approved gate 2026-12-25) | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
+| P3 Apps, releases, compatibility, CLI | VERIFIED (founder approved gate 2026-12-25) | P2 (founder decision: started with P1/P2 gates open) | ADR-0012 |
+| P4 Artifact pipeline and signing | VERIFIED (founder approved gate 2026-12-25) | P3 | ADR-0005 external review still required before P6 activation |
+| P5 Deployments and delivery API | IN PROGRESS: all four plan items implemented and verified locally 2026-12-25; awaiting founder gate review | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
 | P6 Bare React Native SDK, first real OTA | NOT STARTED | P4, P5, devices | Needs physical Android device and an online iPhone with a developer account |
 | P7 Telemetry and release health | NOT STARTED | P5, P6 | |
 | P8 Billing and usage metering | NOT STARTED | P2, P7, provider approval | Seller eligibility unconfirmed |
@@ -75,7 +75,7 @@ Next proposed slice: P1 slice 1 (below), after review and prerequisites.
 ## P1
 
 Milestone: P1
-Status: IN PROGRESS. Slices 1 and 2 implemented and verified locally; stopped for review.
+Status: VERIFIED. All slices verified locally and in GitHub Actions; founder approved the gate on 2026-12-25.
 Owner: founder
 Approved slice: slice 1 from the P1 proposal (approved with the P0 gate)
 Dependencies: P0 (VERIFIED)
@@ -286,7 +286,7 @@ Next proposed steps:
 ## P2
 
 Milestone: P2
-Status: IN PROGRESS. P2.1–P2.5 implemented and verified locally (P2.5 on 2026-12-24); GitHub Actions green in both repos. Stopped for the P2 gate review.
+Status: VERIFIED. P2.1–P2.5 implemented and verified locally, GitHub Actions green in both repos; founder approved the gate on 2026-12-25.
 Owner: founder
 
 Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items are unchanged and still required:
@@ -553,7 +553,7 @@ P2 gate (plan) status:
 - [x] real onboarding UI (plan item 3): sign-in, create an organization, invite, join by link, members and roles, settings, API tokens; staff sign-in with roles (P2.5).
 - [x] GitHub Actions green for both repos (observed 2026-12-24 with `gh`): patchpilot-BE `ci` on `e42c5ec` success and `release-sdk` on `sdk-v0.3.0` success; patchpilot-FE `ci` on `a8b1904` success, 19/19 turbo tasks (lint, typecheck, test, build).
   - FE CI fixes on the way: `pnpm ci` ran a clean install instead of the checks; the `NPM_TOKEN` secret never existed (401). CI now installs `@sohantalukder/patchpilot-rpc` with the job's `GITHUB_TOKEN` (`packages: read`). The package stays private; its "Inherit access from source repository" setting is off, and Manage Actions access grants patchpilot-BE Write (release) and patchpilot-FE Read. While inheritance was on, the grant was ignored (`permission_denied: read_package`, seen with a temporary diagnostic PR, since closed).
-- [ ] Founder gate review.
+- [x] Founder gate review (approved 2026-12-25).
 
 Limitations:
 - Local staff MFA is TOTP (not phishing resistant); the production IdP must map a distinct ACR to passkeys or WebAuthn.
@@ -610,7 +610,7 @@ Next proposed step: P1 and P2 gate reviews with the founder, once GitHub Actions
 ## P3
 
 Milestone: P3
-Status: IN PROGRESS. Implemented and verified locally on 2026-12-24; stopped for the P3 gate review.
+Status: VERIFIED. Implemented and verified locally on 2026-12-24; founder approved the gate on 2026-12-25.
 Owner: founder
 
 Founder decisions, 2026-12-24: start P3 with the P1 and P2 gate reviews still open (both remain required); the CLI signs in with an organization API token (no device login in P3).
@@ -629,7 +629,7 @@ P3 gate (plan) status:
 - [x] wrong-runtime or wrong-tenant updates rejected: a release can't use another app's or platform's runtime (database foreign key, mutation-checked), runtime inputs for another platform are refused, another org's token gets 404 on every app route, another org's member gets NotFound on every RPC;
 - [x] CLI works against local Go REST (live, real binary);
 - [x] app/release UI shows real data (live, headless Chromium with a real session);
-- [ ] founder gate review.
+- [x] founder gate review (approved 2026-12-25).
 
 Evidence (2026-12-24, macOS arm64, Go 1.27.5, Node 26.13.1):
 - Backend `make ci` steps: lint, race (all packages), security (no vulnerabilities, no leaks), build, SBOM, api-lint, proto-lint, check-generated, sdk, images and image-check all pass; integration passes with migrations up/down/up. GitHub Actions `ci` green on `b7e906d` and `c445124`; `release-sdk` published `@sohantalukder/patchpilot-rpc` 0.4.0 (`AppService`).
@@ -648,6 +648,132 @@ Limitations:
 - The production customer API URL doesn't exist yet, so `login` needs `--api-url`.
 
 Next proposed step: the P1, P2 and P3 gate reviews. Then P4 (artifact pipeline and signing), which needs the external review of ADR-0005 first.
+
+## P4
+
+Milestone: P4
+Status: VERIFIED. All four plan items implemented and verified locally on 2026-12-25; founder approved the gate the same day. The ADR-0005 external review remains open and is required before P6.
+Owner: founder
+
+Founder decisions, 2026-12-25: P1 to P3 gates approved. Start P4 with the upload pipeline (P4.1). Later the same day: build all of P4, one slice after another, and review at the end; ADR-0005's independent review is not a precondition for P4 but stays required before any device activates updates (P4 gate, P6).
+
+Design: ADR-0013 (uploads), ADR-0014 (roots, signing, drafts). Security and test notes: `docs/security/p4-1-artifact-uploads.md`, `docs/security/p4-2-signing.md`. Spec: `docs/spec/update-protocol-v1.md`. Runbook: `docs/ops/key-rotation.md`.
+
+Plan items:
+- [x] 1. Storage, upload intent and finalize worker (P4.1): SeaweedFS 4.59 in the local stack with one credential per service; `artifacts` table (migration 00007) with forced RLS, a trigger that keeps verified rows final and lets only `pp_worker` decide verified or rejected, and column grants per role; River v0.51.3 in its own `river` schema; REST `POST /v1/apps/{appId}/artifacts`, `GET .../{artifactId}`, `POST .../{artifactId}/complete` with the new scope `artifacts:write`; presigned PUT bound to the exact length, 15-minute expiry; worker hashes through a byte limit, checks kind (Hermes magic, asset allowlist), writes the hashed bytes to `org/{orgId}/sha256/{digest}` with `If-None-Match: *`; expiry job per intent; per-org quota (5 GiB, 200 open uploads) under an advisory lock; IDs-only audit for intent, complete, verify, reject and expire. Dashboard token form offers the new scope.
+- [x] 2. Key registry, roles and CLI signing (P4.2): `internal/signing` (P-256, DSSE, root and content documents, standard library only, strict JSON through `encoding/json/v2`); app trust roots as an append-only, verified chain (migration 00008, scope `roots:write`, `POST /v1/apps/{appId}/roots`, `GET .../roots/latest`); CLI `keys generate|show`, `root create|push|pull`, `sign`; canonical manifest built and stored by the server; 32 test vectors (22 crypto, 10 parse) passing in Go, Kotlin (`java.security`) and Swift (CryptoKit) via `make vectors`; key rotation runbook.
+- [x] 3. Draft, validate and sign (P4.3): migration 00009 (`updates`, `update_artifacts`, signed rows final, composite keys to runtime and artifacts of the same app), scope `updates:write`, `POST /v1/apps/{appId}/updates/validate`, `POST|GET .../updates`, `GET .../updates/{id}`, `POST .../updates/{id}/signature`; unsupported format and runtime rejected (runtime inputs re-validated against the supported line); `AppService.ListUpdates`/`GetUpdate` RPCs and SDK 0.5.0 (built, not published); dashboard updates section and update page with each file's verification status; CLI `update create` (upload, wait for verification, draft, compare with local files, sign) and `update sign`. The worker still has its own credential and runs no customer code.
+- [x] 4. Threat tests and audit (P4.4): tampering, wrong role, cross-tenant keys and roots, other draft's manifest, expired root, payload type, signature count, size limits, path traversal and case collisions, private keys in bodies, unsupported runtime and format, other app's artifact or runtime (API and database), non-https upload URLs in the CLI; `root.upload`, `update.draft`, `update.sign` audited, refused roots and signatures audited as failures.
+
+Evidence (2026-12-25, macOS arm64, Go 1.27.5, Colima):
+- Probe of SeaweedFS before choosing the design: a presigned PUT with another length gets 403; the customer credential can't read or list staging or write verified; `If-None-Match: *` gives 412 on an existing key; the worker's write credential can also delete (recorded as a limitation).
+- `make lint` clean; `make race` all packages pass; `make security`: no vulnerabilities, osv-scanner no issues, gitleaks no leaks (history), `gitleaks dir` on the new infra and test files no leaks; `make build`; `make api-lint` valid; `make proto-lint`; regenerating code changes nothing; `make images`, `make image-check` (all five images hardened, worker starts River read-only with a `/tmp` tmpfs) and `make image-scan` no issues; `make deploy-config` valid.
+- Unit: artifact rules (limits, digest format, tenant-scoped keys), content check (10 accepted types, 17 rejected cases including plain JS as a bundle, delta bytecode, ZIP, ELF, Mach-O, PE, DEX, WebAssembly, scripts, invalid UTF-8 and control bytes), a 20-second fuzz run of the content check, storage config (10 cases, no secret in errors), archtest (API binaries can't link the worker or its store; the worker can't link tenancy, identity or other stores).
+- Integration (`make integration`, migrations up/down/up, whole suite passes; artifact tests also under `-race`): upload verified and immutable (verified object equals the bytes, a second write is refused and changes nothing, staging copy deleted, same content gets no new upload); rejections (one byte altered, plain JS as a bundle, APK as an asset, bytecode as an asset, nothing uploaded) and retry after rejection; limits (size per kind, kind, digest, empty, unknown field), storage refusal of longer and shorter PUTs, byte and open-upload quotas; expiry (complete after expiry refused, expiry job closes the intent and deletes the staged bytes, a new intent reuses the row); tenant isolation (another org's token gets 404 on all three routes, missing scope gets 403 and is audited, same bytes in another org are a separate artifact); database and storage guards (customer role can't decide verification, verified rows can't change, worker sees nothing without the tenant context and can't delete rows, customer credential can't read staging or write verified).
+- Mutation checks, each reverted: worker skips the digest comparison, so the tampered upload is verified and `TestArtifactRejections` fails; trigger without the worker-only rule, trigger dropped, and trigger without the verified-is-final rule each make `TestArtifactDatabaseAndStorageGuards` fail. The first version of that test passed against a dropped trigger because column grants and a CHECK constraint stopped the same updates; the test now uses updates only the trigger can stop.
+- Rollback with data: on the scratch database with 32 tokens, migrating down to 5 and back up to 7 removes the tokens holding P3 and P4.1 scopes and keeps forced RLS on `api_tokens`.
+- Live, real binaries against the local stack (seeded org, app and token in the dev database): both `/readyz` 200; intent returns a presigned upload; wrong-length PUT 403; exact PUT 200; complete gives `verifying`, then `verified` with Hermes bytecode 96; a second intent needs no upload; no token gives 401; SIGTERM exits 0 for both and River stops after the HTTP server; audit shows intent and complete by the token and verify by the system; no `local-dev-only` string in the logs.
+- Frontend `pnpm run ci`: 19/19 tasks; customer 63 tests.
+
+Fixed while building:
+- River's insert ends in `ON CONFLICT ... DO UPDATE SET kind`, so customer-api needs `UPDATE (kind)` on `river.river_job`; migration 00007 grants only that column. A dev database that applied 00007 before this fix needs the grant once: `GRANT UPDATE (kind) ON river.river_job TO pp_customer_api` as `pp_owner` (applied to the local dev database on 2026-12-25).
+- The down steps of 00006 and 00007 deleted tokens under forced RLS with no tenant context, so they deleted nothing and then failed on the tightened constraint whenever tokens existed. Both now lift FORCE RLS for that delete inside the migration transaction. `make integration` runs up/down/up on an empty database, so it can't catch this kind of bug.
+- Text assets made of ASCII control bytes (a ZIP or ELF header) passed as UTF-8; text now rejects control characters other than tab, newline, carriage return and form feed.
+
+Limitations (P4.1):
+- The worker credential can delete verified objects; immutability rests on the code until R2 bucket lock (P12). Staging cleanup relies on the expiry job until an R2 lifecycle rule exists.
+- Quotas and limits are fixed constants until plans exist (P8). The asset allowlist has no audio, video or Lottie archives.
+- The deployment unit has no object store: its env points at `storage.invalid`, so services start and uploads fail until storage is configured.
+- Generated stores also contain Go types for River's tables (sqlc reads every migration); unused.
+
+Changed files (backend): `db/migrations/00007_artifacts.sql`, `db/migrations/00006_apps_releases.sql` (down step only), `db/queries/{artifacts,worker}.sql`, `sqlc.yaml`, `internal/store/tenantstore/{artifacts.sql.go,tx.go,models.go}`, `internal/store/workerstore/`, `internal/store/{authstore,staffstore}/models.go`, `internal/domain/artifacts/`, `internal/domain/tenancy/{artifacts.go,service.go,tenancy.go,api_tokens.go}`, `internal/platform/{config/storage*.go,objstore/,jobs/,service/service.go}`, `internal/worker/`, `internal/transport/customer/{artifact_rest.go,api.gen.go}`, `internal/cli/apiclient/api.gen.go`, `internal/archtest/boundaries_test.go`, `api/customer.v1.yaml`, `cmd/{customer-api,worker}/main.go`, `tests/integration/{artifacts_setup_test.go,artifacts_flow_test.go,signin_setup_test.go}`, `infra/docker/{compose.yaml,seaweedfs/s3.json,image-check.sh}`, `infra/deploy/{compose.yaml,local.env,production.env.example}`, `Makefile`, `.env.example`, `README.md`, `go.mod`, `go.sum`, `docs/adr/0013-artifact-upload-pipeline.md`, `docs/security/p4-1-artifact-uploads.md`, this file. Frontend: `src/customer/app/orgs/[orgId]/create-api-token-form.tsx`.
+
+P4 gate (plan) status:
+- [x] known signed artifact is verified and immutable: verified objects can't be overwritten, verified rows and signed updates can't change (integration, mutation-checked);
+- [x] one-byte altered content fails: altered payloads, altered downloaded artifacts and altered rotations fail in the server and in the Go, Kotlin and Swift vector checks;
+- [x] invalid and cross-tenant keys fail: wrong-role keys, another tenant's content key and another tenant's root fail on the server and in all three vector checks;
+- [x] no customer private key reaches the server: keys are generated and used only in the CLI, the CLI test inspects every request body, the API refuses PEM private keys, live logs contain no key material;
+- [ ] security review prior to SDK activation: not done (ADR-0005 external review), required before P6;
+- [x] founder gate review (approved 2026-12-25).
+
+Evidence for P4.2 to P4.4 (2026-12-25):
+- `make vectors`: Go all 32 vectors; Kotlin 2.5.0 on JDK 17 and Swift 6.4 with CryptoKit 22 of 22 crypto vectors each. A wrong expectation in a copy of the file makes the Kotlin check fail and `make vectors` exit non-zero.
+- Fuzz: `FuzzParsers` (envelope, root, manifest) about two million runs in 30 seconds, no failures; `FuzzCheck` (artifact content) 20 seconds, no failures.
+- Unit: signing (PEM round trips, P-384 refused, 14 root rejections, own-signature replacement, oversize envelope, 15 path cases, canonical manifest bytes and case collisions); CLI (key file mode and no overwrite, readable key refused, invalid payload refused, root create and sign verifies, update sign sends only an envelope with the draft's exact bytes, foreign manifest refused before any request, four draft mismatches refused, non-https upload URLs refused).
+- Integration (whole suite passes, migrations up/down/up to 00009): `TestRootChain` (no root, first root, 7 refused uploads with their failure class, private key body, rotation, failures audited, scope and tenant checks); `TestUpdateDraftAndSign` (validate, draft manifest matches uploaded bytes, no root gives 409, sign, sign twice gives 409, stored envelope verifies as a device would, dashboard RPCs for a viewer, stranger gets NotFound, audit); `TestUpdateDraftRejections` (11 cases, nothing stored); `TestUpdateSignatureThreats` (9 refused signatures, failures audited, other org 404, missing scope 403, then the valid signature works, expired root refused); `TestSigningDatabaseGuards` (payload not updatable, signed update not changeable, roots not changeable, updates not deletable, other app's artifact refused by foreign key).
+- Mutation checks, each reverted: server skips content verification (5 threat cases fail); rotation not checked against the previous root (2 vectors and 4 integration cases fail); signed-update trigger dropped (guard test fails).
+- Live, real CLI, customer-api and worker against the local stack (seeded org, app with an Android platform, token): `init`; keys written 0600; `root create`, `sign`, `root push`; `release register` against a minimal bare RN 0.89 project; `update create --key` uploads 3 files, waits for verification, drafts, checks and signs; signing again 409; signing a second draft with the root key refused (threshold) and audited as a failure; `root pull`; the update shows signed with root v1 and 3 verified files; both binaries exit 0 on SIGTERM; no `PRIVATE KEY` or `local-dev-only` text in the logs.
+- Checks: `make lint` (after gofmt on two new files), `make race`, govulncheck no vulnerabilities, osv-scanner no issues, `gitleaks dir` on the new code, docs and vectors no leaks, regenerating changes nothing, `make api-lint`, `make proto-lint`, `make sdk`, `make images`, `make image-check` (5 of 5), `make image-scan` (5 of 5 clean), `make deploy-config`.
+- Frontend `pnpm run ci` against a locally packed SDK 0.5.0: 19/19 tasks; customer 70 tests (new: updates list, update detail, byte formatting).
+
+Fixed while building P4.2 to P4.4:
+- `VerifyRoot` parsed a new root before checking the trusted root's signatures; it now authenticates first. `SignUpdate` compared payloads before verifying signatures; it now verifies first. Kotlin and Swift follow the same order, and a vector covers it.
+- `time.Parse` accepts fractional seconds even when the layout has none; times are now also matched against an exact pattern.
+
+Limitations (P4.2 to P4.4):
+- The protocol is unreviewed (R2). Deployment metadata, freshness and replay protection are P5.
+- The first root is trust on first use on the server; devices trust only the embedded root (P6). There is no staff procedure yet to reset a root chain.
+- Kotlin and Swift check the crypto-layer vectors only, locally (`make vectors`), not in CI.
+- SDK 0.5.0 is built but not published. Publishing needs a pushed `sdk-v0.5.0` tag; then run `pnpm install` in patchpilot-FE, whose `package.json` already asks for 0.5.0 (its lockfile still pins 0.4.0, so its CI fails until then).
+- The CLI takes an already compiled Hermes bundle; generating it with Metro and Hermes is P6. Asset paths are relative to `--assets`; the device layout is fixed in P6.
+- No browser check of the new pages with a real session (the views are covered by component tests against the real Connect client).
+
+Changed files (P4.2 to P4.4, backend): `internal/signing/`, `docs/spec/vectors/update-protocol-v1.json`, `tests/crosslang/{kotlin/Verify.kt,swift/Verify.swift}`, `db/migrations/{00008_app_roots,00009_updates}.sql`, `db/queries/signing.sql`, `sqlc.yaml`, `internal/store/tenantstore/`, `internal/domain/tenancy/{roots,updates,api_tokens}.go`, `internal/transport/customer/{signing_rest,update_rpc}.go`, generated REST, RPC and SDK code, `api/customer.v1.yaml`, `proto/patchpilot/customer/v1/app.proto`, `sdk/ts/package.json`, `internal/cli/{cmd_keys,cmd_root,cmd_sign,cmd_update,run,api}.go`, `internal/cli/{signing_test,stub_test}.go`, `tests/integration/signing_{setup,roots,updates}_test.go`, `Makefile` (`vectors`), `docs/adr/0014-signing-roots-and-updates.md`, `docs/security/p4-2-signing.md`, `docs/spec/update-protocol-v1.md`, `docs/ops/key-rotation.md`, `README.md`, this file. Frontend: `src/api/{package.json,customer/index.ts}`, `src/customer/app/orgs/[orgId]/{queries.ts,create-api-token-form.tsx}`, `src/customer/app/orgs/[orgId]/apps/[appId]/{app-detail.tsx,app-detail.test.tsx,update-list.tsx,update-list.test.tsx,update-status.tsx}`, `src/customer/app/orgs/[orgId]/apps/[appId]/updates/[updateId]/`.
+
+Next proposed step: the P4 gate review (ADR-0013, ADR-0014 and the evidence above), approval to publish SDK 0.5.0, and arranging the ADR-0005 external review, which must finish before P6. Then P5 (deployments and delivery API).
+
+## P5
+
+Milestone: P5
+Status: IN PROGRESS. All four plan items implemented and verified locally on 2026-12-25; stopped for the P5 gate review.
+Owner: founder
+
+Founder decisions, 2026-12-25: P4 gate approved. Deployment documents are signed with the customer's own deployment key through the CLI (no key held by PatchPilot). On protected channels one approval covers a rollout envelope (exact content, target and maximum rollout).
+
+Design: ADR-0015. Security and test note: `docs/security/p5-deployments.md`. Spec: `docs/spec/update-protocol-v1.md` (deployment metadata, check, rollout bucket).
+
+Plan items:
+- [x] 1. State machine, approval digest, signed deployment metadata, distinct approver, generations in the database: migration 00010 (`deployment_targets` with one generation counter per app, platform, runtime and channel; `deployments` with the canonical approval request, its SHA-256 and a CHECK that the approver is not the requester; append-only `deployment_steps`, one published document per target and generation); triggers keep published steps final and let a generation advance only by one; `signing.Deployment` (build, strict parse, verify against the root's deployment role and channel scope, device checks for target, generation and content digest) and `signing.Bucket`; permissions `deployments.manage` (owner, admin, release manager) and `deployments.approve` (owner, admin, approver); token scope `deployments:write`; tokens record their creator so approvals compare people.
+- [x] 2. APIs and customer UI: REST for the CLI (`/v1/apps/{appId}/deployments`, steps, signature, pause, resume) and `DeploymentService` RPC for the dashboard (list, get, create, decide, prepare step, pause, resume); step-up for approvals (sign-in under 10 minutes, `reauth` on customer sign-in); rollback as a new deployment with a data-schema check; withdraw as a signed, higher generation; CLI `deploy create|list|step|sign|pause|resume`; dashboard deployments list, deploy form on signed updates, deployment page with approval (exact request shown, step-up sign-in link), rollout steps, pause, resume, withdraw and the signed step history. Staff have no publish path.
+- [x] 3. Public delivery check (`POST /v1/check` on delivery-api): eligibility in the ADR-0015 order, deterministic bucketing, signed deployment and content envelopes, newer roots, 15-minute download URLs, `withdrawn`, `no_update`, `temporarily_unavailable`; `pp_delivery_api` read-only grants inside the request's tenant context; delivery's storage credential presigns reads only; per-address and per-installation rate limits on Valkey with an in-process fallback; `no-store` on every answer.
+- [x] 4. Audit, rollback compatibility, high generations, expiry and withdrawal: every create, decision, step, publish, pause and resume audited (refused approvals as denied, refused signatures as failures); rollback refused when the older content can't read the newer data schema; generations stop at 2^63-1; expired steps and roots are never served and block resume; withdrawals reach every installation.
+
+P5 gate (plan) status:
+- [x] authorized artifact can be staged, approved and rolled out (integration and live run);
+- [x] unauthorized staff and customers blocked (staff API has no deployment routes; viewer, developer, release manager approving, requester approving, token without scope, other tenant all refused);
+- [x] 0–100% math consistent (100,000-installation unit test; server answers match `signing.Bucket` for 400 installations; 7 bucket vectors agree in Go, Kotlin and Swift; live 17 of 100 at 20%, 41 of 100 at 50%);
+- [x] wrong runtime and old signed generation rejected (device vectors; delivery gives no_update for another runtime and for a device already at the generation; replaced steps can't publish);
+- [x] cache isolation and concurrent requests tested (no shared cache, `no-store`, per-tenant answers; 4 concurrent publishes give exactly one winner);
+- [x] no claim that a client is usable before P6;
+- [ ] founder gate review.
+
+Evidence (2026-12-25, macOS arm64, Go 1.27.5, Kotlin 2.5.0, Swift 6.4, Colima):
+- `make vectors`: Go all vectors; Kotlin and Swift 37 of 37 crypto vectors and 7 of 7 bucket vectors each (15 new deployment vectors: valid, withdrawal, altered byte, content key, other tenant's key, channel not delegated, other app, expired, not yet valid, within clock skew, replayed and older generation, other runtime and channel, other content; 3 parse vectors).
+- Unit: bucket math over 100,000 installations; fallback limiter (halved local limit, per-key windows, reset); storage config for delivery; authz matrix for the new permissions; CLI percentage parsing and `deploy sign` (matching document signed and sent as an envelope only; another app, update or channel and a rollout above the maximum refused before any request).
+- Integration (whole suite passes, migrations up/down/up to 00010): `TestDeploymentApprovalRolloutAndWithdraw` (awaiting approval, step before approval refused, requester and developer refused, wrong digest refused, aged session needs step-up, approve, approve twice aborted, resume of a deployment that never ran refused, step above the envelope refused, 10% cohort matches the bucket function for 400 installations, device-side verification of envelopes and downloaded bytes, growth to 25% keeps the cohort, pause and resume, withdrawal reaches a device outside any cohort, audit); `TestUnprotectedChannelAndRollback` (staging needs no approval, newer deployment supersedes, incompatible rollback refused, compatible rollback served at generation 3); `TestDeploymentSignatureThreats` (6 refused publishes, failures audited, other tenant 404, replaced step can't publish, another step's document refused, 4 concurrent publishes give one winner); `TestDeploymentScopeAndGenerationLimits` (channel outside the root's deployment scope refused, generation 2^63-2 to 2^63-1 works, then refused); `TestDeploymentRolesScopesAndStaff` (viewer refused, release manager creates but can't approve, token without scope 403, unsigned update refused, 3 staff API paths 404); `TestDeliveryIsolationAndLimits` (tenants get their own content, org/app mix and other runtime get no_update, 5 malformed checks refused, 31st check from one installation limited, expired step not served); `TestDeploymentDatabaseGuards` (published step final, payload not writable, generation can't jump, self-approval refused by the database, envelope not widenable, delivery role can't write or read without tenant context).
+- Mutation checks, each reverted: step-up check removed, delivery ignoring the rollout bucket, and the envelope ceiling removed each make `TestDeploymentApprovalRolloutAndWithdraw` fail.
+- Live, real CLI, customer-api, worker and delivery-api (seeded org, app with channels, token): root, release and signed update as in P4; `deploy create` on staging (approved), step 20% signed and published; 17 of 100 simulated installations offered the update; a downloaded bundle's SHA-256 matches; `no-store`; step 50%: 41 of 100; 60% refused (above the approved 50%); signing with the content key refused (threshold) and audited; pause gives no_update, resume gives update_available again; withdrawal signed and served as `withdrawn`; production deployment waits for approval and refuses a step; all three binaries exit 0 on SIGTERM; no key material or local passwords in the logs.
+- Checks: `make lint` (after gofmt and one staticcheck fix), `make race`, govulncheck no vulnerabilities, osv-scanner no issues, `gitleaks dir` on code, tests, docs, infra and migrations no leaks, regenerating changes nothing, `make api-lint` (3 contracts), `make proto-lint`, `make sdk`, `make images`, `make image-check` (5 of 5), `make image-scan` (5 of 5 clean), `make deploy-config`.
+- Frontend `pnpm run ci` against a locally packed SDK 0.6.0: 19/19 tasks; customer 82 tests (new: deployments list, deploy form, deployment page with approval, step-up link, requester view, step preparation and pause; percentage rules).
+
+Fixed while building:
+- The live run found resume answering 500 for a deployment that never published a step (the step lookup ran before the state check); it now answers 409, with a regression test.
+- `patchpilot root create` let deployment keys sign only for production by default, so staging steps were refused; the default is now production and staging, the channels every app has.
+- A withdrawn deployment showed "100% of 50%"; the current rollout now comes from the latest activation.
+- Sign-in didn't stick in Safari on the local dashboards: the session cookie is `__Host-` and `Secure`, which Safari refuses over `http://127.0.0.1` (Chromium accepts it, so earlier browser checks missed it). With `APP_ENV=development` and an `http://` dashboard origin, the binaries now use the same cookie without the prefix and `Secure` (still HttpOnly, host-only, SameSite). Production and the integration tests keep `__Host-`; unit test `TestPlainHTTPCookieKeepsEverythingButSecure`. Verified in WebKit 27.2 (Playwright 1.66.1, Safari's engine) from `http://localhost:3000` and `http://localhost:3001`: before the fix the callback's cookie was dropped and `GetMe` stayed 401; after it both dashboards show the signed-in member (staff with password and one-time code). Staff sign-in flows expire after 5 minutes, so a slow one-time-code entry ends in "start again" by design.
+- delivery-api linked Connect RPC through the rate-limit package, which the import test forbids; the RPC interceptor moved to `rpcx`.
+
+Limitations:
+- Every rollout step and metadata refresh needs a CLI run with the deployment key; a delegated service key would be a separate decision.
+- Anyone with an app's org and app IDs can call the check and download signed content; content is integrity-protected, not secret.
+- `store_update_available` is not implemented.
+- SDK 0.6.0 is built but not published; patchpilot-FE asks for 0.6.0 and needs `pnpm install` after the `sdk-v0.6.0` tag.
+- No browser check of the new pages with a real session (component tests use the real Connect client).
+- Device behavior (persisting generations, activation, fallback) is P6; the integration tests only do what a device will do with the documents.
+
+Changed files (backend): `internal/signing/{deployment,signing}.go` and tests, `docs/spec/vectors/update-protocol-v1.json`, `tests/crosslang/{kotlin,swift}`, `db/migrations/00010_deployments.sql`, `db/queries/{deployments,delivery,tenancy}.sql`, `sqlc.yaml`, `internal/store/{tenantstore,deliverystore}/`, `internal/domain/authz/`, `internal/domain/tenancy/{deployments,deployment_steps,api_tokens}.go`, `internal/domain/delivery/`, `internal/platform/{config/storage*.go,objstore/objstore.go,ratelimit/{fallback*,http}.go,rpcx/ratelimit.go}`, `internal/transport/customer/{deployment_rest,deployment_rpc,auth_handlers,rpc_errors,mount}.go`, `internal/transport/delivery/`, `internal/transport/admin/mount.go`, `internal/cli/{cmd_deploy,cmd_root,run}.go` and tests, `internal/archtest/boundaries_test.go`, `cmd/{customer-api,worker,delivery-api}/main.go`, `api/{customer,delivery}.v1.yaml`, `proto/patchpilot/customer/v1/deployment.proto`, generated code, `sdk/ts/package.json`, `tests/integration/deployments_{setup,flow,threats}_test.go` and updates to `api_token_test.go`, `privileges_test.go`, `signing_setup_test.go`, `infra/deploy/{compose.yaml,local.env,production.env.example}`, `infra/docker/image-check.sh`, `Makefile`, `.env.example`, `README.md`, `docs/adr/0015-deployments-approvals-and-delivery.md`, `docs/security/p5-deployments.md`, `docs/spec/update-protocol-v1.md`, this file. Frontend: `src/api/{customer/index.ts,errors.ts,errors.test.ts,package.json}`, `src/customer/app/sign-in-card.tsx`, `src/customer/app/orgs/[orgId]/{queries.ts,create-api-token-form.tsx}`, `src/customer/app/orgs/[orgId]/apps/[appId]/{app-detail.tsx,app-detail.test.tsx,deployment-list.tsx,deployment-list.test.tsx,deployment-rules.ts,deployment-rules.test.ts,deployment-state.tsx}`, `.../updates/[updateId]/{update-detail.tsx,update-detail.test.tsx,deploy-form.tsx,deploy-form.test.tsx}`, `.../deployments/[deploymentId]/`.
+
+Next proposed step: the P5 gate review, approval to publish SDK 0.6.0, and the ADR-0005 external review (needed before P6). Then P6 (bare React Native SDK and the first real OTA), which needs a physical Android device and an online iPhone with a developer account (R4).
 
 ## Deployment as one unit (ADR-0011, 2026-12-24)
 
@@ -678,7 +804,7 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 | ID | Risk | Likelihood | Impact | Mitigation | Owner | Status |
 |---|---|---|---|---|---|---|
 | R1 | Stores reject apps using Hermes bytecode OTA, or policy changes | Medium | High | SP1–SP4 review before P6; attestation; no bypass claims | founder | Open |
-| R2 | Custom protocol (ADR-0005) has a design flaw | Medium | Critical | Test vectors, fuzzing, external review before P6; prefer real TUF if clients exist | founder + reviewer | Open |
+| R2 | Custom protocol (ADR-0005, ADR-0014) has a design flaw | Medium | Critical | Implemented in P4 with 32 cross-language vectors and fuzzing; external review before P6; prefer real TUF if clients exist | founder + reviewer | Open |
 | R3 | RN bundle hooks change between minors | Medium | Medium | Support one pinned line; integration test per RN upgrade | founder | Open |
 | R4 | No physical Android device; iPhones offline; Apple developer membership unconfirmed | High | High for P6 | Acquire devices before P6 | founder | Open |
 | R5 | Go and container runtime missing locally | n/a | n/a | Installed 2026-12-23 (Go 1.27.5, Colima) | founder | Closed |
@@ -698,7 +824,10 @@ Decided 2026-12-23: ADRs approved, Colima, Valkey, SeaweedFS.
 1. Production IdP (ADR-0003). Needed before P2.
 2. Payment provider path and seller eligibility (ADR-0007). Not needed until P8.
 3. Test devices and Apple Developer Program membership (ADR-0008). Not needed until P6.
-4. Whether an external reviewer looks at ADR-0005 before P4 starts.
+4. Who reviews ADR-0005 and ADR-0014 externally, and when. On 2026-12-25 the founder chose to build all of P4 before the review; it must finish before P6.
+7. Publishing the dashboard SDK (`sdk-v0.6.0` tag, which includes 0.5.0's update RPCs and P5's DeploymentService).
+5. ADR-0013 (P4.1): one file per artifact instead of an archive, which moves path rules from upload to the signed manifest and changes the archive wording in ADR-0001.
+6. R2 account and API tokens for real artifact storage (ADR-0006). Not needed until a hosted pilot.
 
 ## Local prerequisites
 
