@@ -15,15 +15,9 @@ import (
 // outside the supported line, JSC and the old architecture. The result is
 // validated, so Of(result) is the build's fingerprint.
 func Collect(dir, platform, buildVariant string) (Inputs, error) {
-	root, err := readPackage(filepath.Join(dir, "package.json"))
+	root, err := checkProject(dir)
 	if err != nil {
-		return Inputs{}, fmt.Errorf("%w: no readable package.json in %s: %v", ErrUnsupported, dir, err)
-	}
-	if err := rejectExpo(dir, root); err != nil {
 		return Inputs{}, err
-	}
-	if _, ok := root.Dependencies["react-native"]; !ok {
-		return Inputs{}, fmt.Errorf("%w: react-native is not a dependency in package.json", ErrUnsupported)
 	}
 	rnVersion, err := installedVersion(dir, "react-native")
 	if err != nil {

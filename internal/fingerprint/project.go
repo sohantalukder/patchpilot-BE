@@ -30,6 +30,28 @@ func readPackage(path string) (packageJSON, error) {
 	return p, nil
 }
 
+// CheckProject confirms dir is a bare React Native project: a package.json
+// that depends on react-native and nothing marks it as Expo. It doesn't need
+// node_modules, so it works before an install.
+func CheckProject(dir string) error {
+	_, err := checkProject(dir)
+	return err
+}
+
+func checkProject(dir string) (packageJSON, error) {
+	root, err := readPackage(filepath.Join(dir, "package.json"))
+	if err != nil {
+		return root, fmt.Errorf("%w: no readable package.json in %s: %v", ErrUnsupported, dir, err)
+	}
+	if err := rejectExpo(dir, root); err != nil {
+		return root, err
+	}
+	if _, ok := root.Dependencies["react-native"]; !ok {
+		return root, fmt.Errorf("%w: react-native is not a dependency in package.json", ErrUnsupported)
+	}
+	return root, nil
+}
+
 // expoPackages mark an Expo project; Expo's update protocol is out of scope (ADR-0001).
 var expoPackages = []string{"expo", "expo-updates"}
 
