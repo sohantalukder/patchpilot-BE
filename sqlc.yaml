@@ -34,11 +34,43 @@ sql:
               type: NullUUID
   - engine: postgresql
     schema: db/migrations
-    queries: [db/queries/tenancy.sql, db/queries/catalog.sql]
+    queries: [db/queries/tenancy.sql, db/queries/catalog.sql, db/queries/artifacts.sql, db/queries/signing.sql, db/queries/deployments.sql]
     gen:
       go:
         package: tenantstore
         out: internal/store/tenantstore
+        sql_package: pgx/v5
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/worker.sql
+    gen:
+      go:
+        package: workerstore
+        out: internal/store/workerstore
+        sql_package: pgx/v5
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/delivery.sql
+    gen:
+      go:
+        package: deliverystore
+        out: internal/store/deliverystore
         sql_package: pgx/v5
         overrides:
           - db_type: uuid

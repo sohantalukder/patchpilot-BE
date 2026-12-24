@@ -123,7 +123,7 @@ WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(token_id) AND revoked_at IS NU
 
 -- name: GetActiveAPIToken :one
 -- Visible only through the app.api_token_hash policy.
-SELECT id, org_id, scopes, (last_used_at IS NULL OR now() - last_used_at > interval '1 minute')::boolean AS needs_touch
+SELECT id, org_id, scopes, created_by, (last_used_at IS NULL OR now() - last_used_at > interval '1 minute')::boolean AS needs_touch
 FROM api_tokens
 WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL AND expires_at > now();
 

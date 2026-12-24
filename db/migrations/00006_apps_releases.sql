@@ -119,7 +119,11 @@ ALTER TABLE api_tokens ADD CONSTRAINT api_tokens_scopes_check
 
 -- +goose Down
 -- Rolling back removes P3 data, including tokens that hold P3 scopes.
+-- The owner is subject to forced RLS too; lift it for this cleanup only
+-- (the migration runs in one transaction).
+ALTER TABLE api_tokens NO FORCE ROW LEVEL SECURITY;
 DELETE FROM api_tokens WHERE NOT scopes <@ ARRAY['org:read']::text[];
+ALTER TABLE api_tokens FORCE ROW LEVEL SECURITY;
 ALTER TABLE api_tokens DROP CONSTRAINT api_tokens_scopes_check;
 ALTER TABLE api_tokens ADD CONSTRAINT api_tokens_scopes_check
     CHECK (cardinality(scopes) BETWEEN 1 AND 16 AND scopes <@ ARRAY['org:read']::text[]);

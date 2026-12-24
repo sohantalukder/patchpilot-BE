@@ -38,7 +38,7 @@ func (q *Queries) DeleteMember(ctx context.Context, arg DeleteMemberParams) erro
 }
 
 const getActiveAPIToken = `-- name: GetActiveAPIToken :one
-SELECT id, org_id, scopes, (last_used_at IS NULL OR now() - last_used_at > interval '1 minute')::boolean AS needs_touch
+SELECT id, org_id, scopes, created_by, (last_used_at IS NULL OR now() - last_used_at > interval '1 minute')::boolean AS needs_touch
 FROM api_tokens
 WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
 `
@@ -47,6 +47,7 @@ type GetActiveAPITokenRow struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID
 	Scopes     []string
+	CreatedBy  uuid.UUID
 	NeedsTouch bool
 }
 
@@ -58,6 +59,7 @@ func (q *Queries) GetActiveAPIToken(ctx context.Context, tokenHash []byte) (GetA
 		&i.ID,
 		&i.OrgID,
 		&i.Scopes,
+		&i.CreatedBy,
 		&i.NeedsTouch,
 	)
 	return i, err

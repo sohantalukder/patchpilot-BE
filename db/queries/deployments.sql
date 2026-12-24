@@ -1,0 +1,102 @@
+-- Deployments, approvals and steps for the customer API (ADR-0015). Runs
+-- inside the tenant context set by the authorization gate and still filters by org_id.
+
+-- name: GetChannelByName :one
+SELECT id, name, protected FROM channels
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND name = sqlc.arg(name);
+
+-- name: GetUpdateForDeployment :one
+SELECT id, platform, runtime_id, status, payload FROM updates
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);
+
+-- name: EnsureTarget :exec
+INSERT INTO deployment_targets (org_id, app_id, platform, runtime_id, channel_id)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(runtime_id), sqlc.arg(channel_id))
+ON CONFLICT DO NOTHING;
+
+-- name: LockTarget :one
+SELECT generation, active_deployment_id FROM deployment_targets
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform)
+  AND runtime_id = sqlc.arg(runtime_id) AND channel_id = sqlc.arg(channel_id)
+FOR UPDATE;
+
+-- name: AdvanceTarget :execrows
+UPDATE deployment_targets SET generation = sqlc.arg(generation), active_deployment_id = sqlc.narg(active_deployment_id)
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform)
+  AND runtime_id = sqlc.arg(runtime_id) AND channel_id = sqlc.arg(channel_id) AND generation = sqlc.arg(generation)::bigint - 1;
+
+-- name: ActiveUpdatePayload :one
+-- The manifest of the deployment currently active on a target.
+SELECT u.payload FROM deployments d JOIN updates u ON u.org_id = d.org_id AND u.app_id = d.app_id AND u.id = d.update_id
+WHERE d.org_id = sqlc.arg(org_id) AND d.id = sqlc.arg(id);
+
+-- name: InsertDeployment :one
+INSERT INTO deployments (org_id, app_id, platform, runtime_id, channel_id, update_id, state, max_basis_points, rollout_seed,
+                         policy_version, approval_request, approval_digest, approval_required, requested_by_type, requested_by, requested_by_identity)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(runtime_id), sqlc.arg(channel_id), sqlc.arg(update_id), sqlc.arg(state),
+        sqlc.arg(max_basis_points), sqlc.arg(rollout_seed), sqlc.arg(policy_version), sqlc.arg(approval_request), sqlc.arg(approval_digest),
+        sqlc.arg(approval_required), sqlc.arg(requested_by_type), sqlc.arg(requested_by), sqlc.arg(requested_by_identity))
+RETURNING id, created_at;
+
+-- name: GetDeployment :one
+SELECT d.*, c.name AS channel_name, c.protected AS channel_protected,
+       t.generation AS target_generation, t.active_deployment_id AS target_active
+FROM deployments d
+JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
+JOIN deployment_targets t ON t.org_id = d.org_id AND t.app_id = d.app_id AND t.platform = d.platform AND t.runtime_id = d.runtime_id AND t.channel_id = d.channel_id
+WHERE d.org_id = sqlc.arg(org_id) AND d.app_id = sqlc.arg(app_id) AND d.id = sqlc.arg(id);
+
+-- name: LockDeployment :one
+SELECT id FROM deployments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) FOR UPDATE;
+
+-- name: ListDeployments :many
+SELECT d.id, d.platform, d.runtime_id, d.update_id, d.state, d.max_basis_points, d.approval_required, d.requested_by_type, d.created_at,
+       c.name AS channel_name,
+       coalesce((SELECT s.basis_points FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'
+                 AND s.action = 'activate' ORDER BY s.generation DESC LIMIT 1), 0)::integer AS current_basis_points,
+       coalesce((SELECT max(s.generation) FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'), 0)::bigint AS latest_generation
+FROM deployments d JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
+WHERE d.org_id = sqlc.arg(org_id) AND d.app_id = sqlc.arg(app_id)
+ORDER BY d.created_at DESC, d.id DESC LIMIT 200;
+
+-- name: DecideDeployment :execrows
+UPDATE deployments
+SET state = sqlc.arg(state), decided_by = sqlc.arg(decided_by), decided_at = now(), approval_expires_at = sqlc.narg(approval_expires_at)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND state = 'awaiting_approval';
+
+-- name: MoveDeployment :execrows
+UPDATE deployments SET state = sqlc.arg(to_state)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND state = ANY(sqlc.arg(from_states)::text[]);
+
+-- name: DiscardPreparedSteps :exec
+UPDATE deployment_steps SET status = 'discarded'
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform)
+  AND runtime_id = sqlc.arg(runtime_id) AND channel_id = sqlc.arg(channel_id) AND status = 'prepared';
+
+-- name: InsertStep :one
+INSERT INTO deployment_steps (org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points,
+                              payload, payload_sha256, expires_at, created_by_type, created_by)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(deployment_id), sqlc.arg(platform), sqlc.arg(runtime_id), sqlc.arg(channel_id),
+        sqlc.arg(generation), sqlc.arg(action), sqlc.arg(basis_points), sqlc.arg(payload), sqlc.arg(payload_sha256), sqlc.arg(expires_at),
+        sqlc.arg(created_by_type), sqlc.arg(created_by))
+RETURNING *;
+
+-- name: LockStep :one
+SELECT * FROM deployment_steps
+WHERE org_id = sqlc.arg(org_id) AND deployment_id = sqlc.arg(deployment_id) AND id = sqlc.arg(id)
+FOR UPDATE;
+
+-- name: PublishStep :execrows
+UPDATE deployment_steps
+SET status = 'published', envelope = sqlc.arg(envelope), root_version = sqlc.arg(root_version), signer_keyids = sqlc.arg(signer_keyids), published_at = now()
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'prepared';
+
+-- name: ListSteps :many
+SELECT * FROM deployment_steps
+WHERE org_id = sqlc.arg(org_id) AND deployment_id = sqlc.arg(deployment_id) AND status <> 'discarded'
+ORDER BY created_at DESC, id DESC LIMIT 200;
+
+-- name: LatestPublishedStep :one
+SELECT * FROM deployment_steps
+WHERE org_id = sqlc.arg(org_id) AND deployment_id = sqlc.arg(deployment_id) AND status = 'published'
+ORDER BY generation DESC LIMIT 1;

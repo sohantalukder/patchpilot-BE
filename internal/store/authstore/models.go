@@ -5,9 +5,60 @@
 package authstore
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type RiverRiverJobState string
+
+const (
+	RiverRiverJobStateAvailable RiverRiverJobState = "available"
+	RiverRiverJobStateCancelled RiverRiverJobState = "cancelled"
+	RiverRiverJobStateCompleted RiverRiverJobState = "completed"
+	RiverRiverJobStateDiscarded RiverRiverJobState = "discarded"
+	RiverRiverJobStatePending   RiverRiverJobState = "pending"
+	RiverRiverJobStateRetryable RiverRiverJobState = "retryable"
+	RiverRiverJobStateRunning   RiverRiverJobState = "running"
+	RiverRiverJobStateScheduled RiverRiverJobState = "scheduled"
+)
+
+func (e *RiverRiverJobState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RiverRiverJobState(s)
+	case string:
+		*e = RiverRiverJobState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RiverRiverJobState: %T", src)
+	}
+	return nil
+}
+
+type NullRiverRiverJobState struct {
+	RiverRiverJobState RiverRiverJobState
+	Valid              bool // Valid is true if RiverRiverJobState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRiverRiverJobState) Scan(value interface{}) error {
+	if value == nil {
+		ns.RiverRiverJobState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RiverRiverJobState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRiverRiverJobState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RiverRiverJobState), nil
+}
 
 type ApiToken struct {
 	ID         uuid.UUID
@@ -39,6 +90,36 @@ type AppPlatform struct {
 	Platform  string
 	StoreID   string
 	CreatedAt pgtype.Timestamptz
+}
+
+type AppRoot struct {
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+	Version       int64
+	Envelope      []byte
+	PayloadSha256 string
+	ExpiresAt     pgtype.Timestamptz
+	CreatedByType string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
+type Artifact struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	AppID           uuid.UUID
+	Kind            string
+	Sha256          string
+	SizeBytes       int64
+	Status          string
+	RejectReason    pgtype.Text
+	MediaType       pgtype.Text
+	BytecodeVersion pgtype.Int4
+	UploadExpiresAt pgtype.Timestamptz
+	CreatedByType   string
+	CreatedBy       uuid.UUID
+	CreatedAt       pgtype.Timestamptz
+	VerifiedAt      pgtype.Timestamptz
 }
 
 type AuditEvent struct {
@@ -102,6 +183,64 @@ type Channel struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type Deployment struct {
+	ID                  uuid.UUID
+	OrgID               uuid.UUID
+	AppID               uuid.UUID
+	Platform            string
+	RuntimeID           uuid.UUID
+	ChannelID           uuid.UUID
+	UpdateID            uuid.UUID
+	State               string
+	MaxBasisPoints      int32
+	RolloutSeed         string
+	PolicyVersion       int32
+	ApprovalRequest     []byte
+	ApprovalDigest      string
+	ApprovalRequired    bool
+	RequestedByType     string
+	RequestedBy         uuid.UUID
+	RequestedByIdentity uuid.UUID
+	DecidedBy           uuid.NullUUID
+	DecidedAt           pgtype.Timestamptz
+	ApprovalExpiresAt   pgtype.Timestamptz
+	CreatedAt           pgtype.Timestamptz
+}
+
+type DeploymentStep struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+	DeploymentID  uuid.UUID
+	Platform      string
+	RuntimeID     uuid.UUID
+	ChannelID     uuid.UUID
+	Generation    int64
+	Action        string
+	BasisPoints   int32
+	Payload       []byte
+	PayloadSha256 string
+	ExpiresAt     pgtype.Timestamptz
+	Status        string
+	Envelope      []byte
+	RootVersion   pgtype.Int8
+	SignerKeyids  []string
+	PublishedAt   pgtype.Timestamptz
+	CreatedByType string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
+type DeploymentTarget struct {
+	OrgID              uuid.UUID
+	AppID              uuid.UUID
+	Platform           string
+	RuntimeID          uuid.UUID
+	ChannelID          uuid.UUID
+	Generation         int64
+	ActiveDeploymentID uuid.NullUUID
+}
+
 type Invitation struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID
@@ -141,6 +280,49 @@ type Release struct {
 	CreatedByType string
 	CreatedBy     uuid.UUID
 	CreatedAt     pgtype.Timestamptz
+}
+
+type RiverRiverJob struct {
+	ID           int64
+	State        RiverRiverJobState
+	Attempt      int16
+	MaxAttempts  int16
+	AttemptedAt  pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	FinalizedAt  pgtype.Timestamptz
+	ScheduledAt  pgtype.Timestamptz
+	Priority     int16
+	Args         []byte
+	AttemptedBy  []string
+	Errors       [][]byte
+	Kind         string
+	Metadata     []byte
+	Queue        string
+	Tags         []string
+	UniqueKey    []byte
+	UniqueStates pgtype.Bits
+}
+
+type RiverRiverLeader struct {
+	ElectedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	LeaderID  string
+	Name      string
+}
+
+type RiverRiverNotification struct {
+	ID        int64
+	CreatedAt pgtype.Timestamptz
+	Payload   string
+	Topic     string
+}
+
+type RiverRiverQueue struct {
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	Metadata  []byte
+	PausedAt  pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 type Runtime struct {
@@ -204,4 +386,32 @@ type StaffSession struct {
 	AbsoluteExpiresAt pgtype.Timestamptz
 	RevokedAt         pgtype.Timestamptz
 	AuthTime          pgtype.Timestamptz
+}
+
+type Update struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+	Platform      string
+	RuntimeID     uuid.UUID
+	Format        string
+	Status        string
+	Payload       []byte
+	PayloadSha256 string
+	ArtifactCount int32
+	Envelope      []byte
+	RootVersion   pgtype.Int8
+	SignerKeyids  []string
+	SignedAt      pgtype.Timestamptz
+	CreatedByType string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
+type UpdateArtifact struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	UpdateID   uuid.UUID
+	Path       string
+	ArtifactID uuid.UUID
 }
