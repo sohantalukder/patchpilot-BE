@@ -9,7 +9,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
 | P1 Repository and secure local platform | IN PROGRESS: every slice verified locally and GitHub Actions green in both repos (2026-12-24); awaiting founder gate review | P0 approved | FE CI never ran its checks before 2026-12-24 (`pnpm ci` bug, fixed) |
 | P2 Identity, organizations, RBAC | IN PROGRESS: P2.1–P2.5 verified locally, GitHub Actions green in both repos; awaiting founder gate review | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
-| P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
+| P3 Apps, releases, compatibility, CLI | IN PROGRESS: all four plan items implemented and verified locally (2026-12-24); gate review pending | P2 (founder decision: started with P1/P2 gates open) | ADR-0012 |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
 | P5 Deployments and delivery API | NOT STARTED | P4 | |
 | P6 Bare React Native SDK, first real OTA | NOT STARTED | P4, P5, devices | Needs physical Android device and an online iPhone with a developer account |
@@ -606,6 +606,48 @@ Evidence:
 Local data created by the checks: organizations named `E2E Org …`, `Invite Test …`, `Tokens …`, `Private …`, `Other …` in the local database; Keycloak users `e2e-second` (customer) and `e2e-staff` (staff), which disappear on the next Keycloak restart; `dev-staff` is `staff_admin` locally.
 
 Next proposed step: P1 and P2 gate reviews with the founder, once GitHub Actions is observed green for both repos. Then P3 (apps, releases, compatibility, CLI).
+
+## P3
+
+Milestone: P3
+Status: IN PROGRESS. Implemented and verified locally on 2026-12-24; stopped for the P3 gate review.
+Owner: founder
+
+Founder decisions, 2026-12-24: start P3 with the P1 and P2 gate reviews still open (both remain required); the CLI signs in with an organization API token (no device login in P3).
+
+Design: ADR-0012 (model, fingerprint inputs and canonical bytes, unsupported projects, scopes). Security and test note: `docs/security/p3-apps-releases.md`.
+
+Plan items:
+- [x] 1. Schema: `apps`, `app_platforms`, `channels`, `runtimes`, `releases` (migration 00006): tenant tables with forced RLS, composite tenant keys, a release bound to a runtime of its own app, platform and org by `(org_id, app_id, platform, runtime_id)`, runtimes and releases append-only. Exact fingerprint inputs and canonical bytes in `internal/fingerprint` (schema 1, `rn1-` + SHA-256), shared by server and CLI.
+- [x] 2. REST and screens: `GET /v1/token`, `GET /v1/apps`, `GET /v1/apps/{id}`, runtimes, and `GET`/`POST /v1/apps/{id}/releases` (API token; scopes `apps:read`, `releases:write`). `AppService` RPC for the dashboard. Customer screens: Apps on the organization page with a register-app wizard (ends with the CLI's next steps), the app page with platforms, channels (production protected), release history and runtimes; token scopes chosen in the token form.
+- [x] 3. Go CLI `patchpilot`: `login` (checks the token, saves it 0600), `logout`, `init --app <slug>` (writes `patchpilot.json`, no secrets), `doctor`, `release register`, `status`, `version`. Typed client generated from `api/customer.v1.yaml` (oapi-codegen). Token never printed (masked), `PATCHPILOT_TOKEN`/`PATCHPILOT_API_URL` for CI, plain http only to loopback. archtest keeps every server package out of the CLI binary. Release integration skeleton: `examples/bare-rn/README.md` (no OTA).
+- [x] 4. Native-change detection (`fingerprint.Collect`): Android `app/src`, Gradle build files, `gradle.properties`, version catalog and lockfiles, ABIs; iOS sources and `Podfile.lock`; native modules (direct dependencies shipping `android/` or a podspec); RN and Hermes versions; build variant. JS-only changes and generated directories (`build`, `Pods`, `xcuserdata`, ...) don't count. Expo (`expo`, `expo-updates`, `app.json` `expo` key), RN outside 0.89.x, JSC and the old architecture are refused by the CLI and by server validation.
+
+P3 gate (plan) status:
+- [x] register distinct Android/iOS release fingerprints (integration and live CLI);
+- [x] create two orgs (integration and live);
+- [x] wrong-runtime or wrong-tenant updates rejected: a release can't use another app's or platform's runtime (database foreign key, mutation-checked), runtime inputs for another platform are refused, another org's token gets 404 on every app route, another org's member gets NotFound on every RPC;
+- [x] CLI works against local Go REST (live, real binary);
+- [x] app/release UI shows real data (live, headless Chromium with a real session);
+- [ ] founder gate review.
+
+Evidence (2026-12-24, macOS arm64, Go 1.27.5, Node 26.13.1):
+- Backend `make ci` steps: lint, race (all packages), security (no vulnerabilities, no leaks), build, SBOM, api-lint, proto-lint, check-generated, sdk, images and image-check all pass; integration passes with migrations up/down/up. GitHub Actions `ci` green on `b7e906d` and `c445124`; `release-sdk` published `@sohantalukder/patchpilot-rpc` 0.4.0 (`AppService`).
+- Unit: fingerprint (golden canonical bytes and fingerprint, cross-checked with `shasum`; 10 native-change cases; generated-directory ignore; 8 unsupported-project cases; 19 validation rejections), authz matrix, CLI (URL safety, masking, 0600 config, env overrides, login refusal paths, init, Expo refusal before any request, release register sends inputs and never a fingerprint, API refusal messages, usage exit codes), archtest.
+- Integration (new): end-to-end app and release flow with runtime reuse, native change and audit counts; app registration rules (duplicate slug, bad slug or store ID, no or duplicate platforms, developer refused); rejected inputs (platform mismatch, Expo, older RN, JSC, old architecture, bad version, forged fingerprint field, app without the platform); scope checks with audited denials; cross-tenant RPC and REST; database refusal of a foreign runtime; append-only privileges.
+- Mutation check: weakening the release foreign key to `(org_id, runtime_id)` makes `TestReleasesCanOnlyUseTheirOwnRuntime` fail on both the other-app and other-platform cases; reverted.
+- Live, real CLI binary against the local customer API (18 checks): login validates and saves 0600; init; doctor shows both fingerprints; Android and iOS releases with distinct fingerprints; JS-only rebuild reuses the runtime; native change gives a new runtime; duplicate refused with the API's reason; status shows the protected channel and releases; org B's token can't register into org A's app; Expo refused; plain http to a non-loopback host refused; the dashboard RPCs show the CLI's 4 releases and 3 runtimes; org B sees none of org A's apps.
+- Live browser: headless Chromium with a real session renders the organization page (Apps, token scopes) and the app page (platforms, protected production channel, 4 releases marked CLI, 3 runtimes) with no console errors.
+- Frontend `pnpm run ci`: 19/19 tasks; customer 63 tests.
+
+Limitations:
+- Lists return at most 200 runtimes or releases (newest first); pagination comes when an app gets close.
+- Native code outside `android/app/src` and `ios/` is covered only through `nativeModules` (a local native module inside the JS tree changes the fingerprint only via its package version), as ADR-0012 records.
+- The CLI's login prompt shows the pasted token (no terminal masking without a new dependency); `--token-stdin` or `PATCHPILOT_TOKEN` avoid it.
+- Members can't register releases from the dashboard in P3; only the CLI with a token does.
+- The production customer API URL doesn't exist yet, so `login` needs `--api-url`.
+
+Next proposed step: the P1, P2 and P3 gate reviews. Then P4 (artifact pipeline and signing), which needs the external review of ADR-0005 first.
 
 ## Deployment as one unit (ADR-0011, 2026-12-24)
 

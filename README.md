@@ -52,6 +52,8 @@ With a binary running, its API reference is at `http://127.0.0.1:<port>/docs` (c
 
 To change a REST API: edit `api/<surface>.v1.yaml`, run `make generate api-lint test`, and commit the contract with the regenerated code.
 
+The CLI (`patchpilot`, P3): `go build -o bin/patchpilot ./cmd/patchpilot`, then `bin/patchpilot login --api-url http://127.0.0.1:8080`. Usage and CI setup: `examples/bare-rn/README.md`. Fingerprint rules: ADR-0012.
+
 To change a dashboard RPC: edit `proto/`, run `make generate proto-lint sdk test`, and commit. Then bump `sdk/ts/package.json` `version`, push a matching `sdk-vX.Y.Z` tag to publish, and bump the version in patchpilot-FE.
 
 Tooling also needs, via `go install`: `buf` v1.76.0, `gitleaks` v8.30.1, `osv-scanner` v2.8.1 and `cyclonedx-gomod` v1.12.0 (exact module paths in `.github/workflows/ci.yml`); `make node-deps` installs the pinned Node tools for `api/` and `sdk/ts/`.
