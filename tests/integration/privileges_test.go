@@ -91,11 +91,21 @@ func TestOnlyTheAdminRoleReachesTheStaffSchema(t *testing.T) {
 func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
 	ctx := context.Background()
 	for _, env := range []string{deliveryURL, workerURL} {
-		for _, table := range []string{"memberships", "invitations", "apps", "app_platforms", "channels", "runtimes", "releases"} {
+		for _, table := range []string{"memberships", "invitations", "apps", "app_platforms", "runtimes", "releases"} {
 			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
 				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
 			}
 		}
+	}
+	// Channels: the worker can't read them; delivery reads only the columns a check needs (ADR-0015).
+	if _, err := pool(t, workerURL).Exec(ctx, "SELECT 1 FROM channels LIMIT 1"); sqlState(err) != insufficientPrivilege {
+		t.Errorf("worker reading channels: err = %v, want permission denied", err)
+	}
+	if _, err := pool(t, deliveryURL).Exec(ctx, "SELECT protected, created_at FROM channels LIMIT 1"); sqlState(err) != insufficientPrivilege {
+		t.Errorf("delivery reading channel columns beyond id, org, app and name: err = %v, want permission denied", err)
+	}
+	if _, err := pool(t, deliveryURL).Exec(ctx, "SELECT id, org_id, app_id, name FROM channels LIMIT 1"); err != nil {
+		t.Errorf("delivery reading channel names: %v", err)
 	}
 	for _, stmt := range []string{
 		"SELECT 1 FROM staff.role_assignments", "SELECT 1 FROM staff.audit_events",
