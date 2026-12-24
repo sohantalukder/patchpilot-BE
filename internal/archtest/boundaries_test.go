@@ -18,6 +18,8 @@ var forbidden = map[string][]string{
 	"cmd/delivery-api": {"internal/transport/customer", "internal/transport/admin", "internal/transport/status", "internal/transport/websession", "internal/platform/rpcx", "internal/gen/", "connectrpc.com/", "internal/domain/identity", "internal/domain/tenancy", "internal/domain/authz", "internal/domain/staffroles", "internal/store/authstore", "internal/store/staffstore", "internal/store/tenantstore"},
 	"cmd/worker":       {"internal/transport/"},
 	"cmd/migrate":      {"internal/transport/"},
+	// The CLI runs on customer machines and CI: only the generated REST client and the fingerprint package.
+	"cmd/patchpilot": {"internal/transport/", "internal/store/", "internal/domain/", "internal/platform/", "internal/gen/", "connectrpc.com/", "github.com/jackc/"},
 }
 
 func TestBinariesDoNotLinkOtherSurfaces(t *testing.T) {
@@ -27,8 +29,14 @@ func TestBinariesDoNotLinkOtherSurfaces(t *testing.T) {
 			t.Fatalf("go list %s: %v\n%s", bin, err, out)
 		}
 		deps := strings.Split(strings.TrimSpace(string(out)), "\n")
-		if !contains(deps, mod+"internal/platform/config") {
-			t.Fatalf("%s: dependency listing looks wrong (no platform/config): %v", bin, deps)
+		// Guard against an empty or wrong listing: every service links its config;
+		// the CLI, which has none, links the fingerprint package instead.
+		sentinel := mod + "internal/platform/config"
+		if bin == "cmd/patchpilot" {
+			sentinel = mod + "internal/fingerprint"
+		}
+		if !contains(deps, sentinel) {
+			t.Fatalf("%s: dependency listing looks wrong (no %s): %v", bin, sentinel, deps)
 		}
 		for _, d := range deps {
 			for _, b := range bad {

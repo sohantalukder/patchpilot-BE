@@ -18,7 +18,7 @@ BINARIES  := customer-api admin-api delivery-api worker migrate
 IDP_URL   := http://127.0.0.1:58080
 IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
-GENERATED := internal/transport internal/gen internal/store sdk/ts/src/gen
+GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
 .PHONY: help dev down migrate run-customer run-admin dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
@@ -111,7 +111,7 @@ node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix sdk/ts --no-fund --no-audit
 
 generate: ## Regenerate REST servers (api/*.yaml), sqlc stores (db/queries) and RPC code (Go + TS SDK, proto/)
-	go generate ./internal/transport/...
+	go generate ./internal/transport/... ./internal/cli/apiclient/...
 	$(SQLC) generate
 	$(BUF) generate
 
