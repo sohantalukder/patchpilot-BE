@@ -90,7 +90,7 @@ Acceptance criteria (plan P1 gate and items):
 - [x] Migrations succeed on a clean database, including up/down/up.
 - [x] Makefile targets run real commands: `dev`, `down`, `migrate`, `test`, `race`, `lint`, `security`, `build`, `integration`, `ci`.
 - [x] CI workflow with pinned action SHAs, passes actionlint; GitHub Actions observed green in both repos on 2026-12-24 (see P2 gate status).
-- [~] No cross-surface routes: import-boundary test exists; it becomes meaningful when `internal/transport/*` packages arrive in P2.
+- [x] No cross-surface routes: `internal/archtest` `TestBinariesDoNotLinkOtherSurfaces` bars each binary from the other surfaces' transport, store and generated packages (passes 2026-12-24); live checks show a staff cookie is not a customer session and customer RPC paths are 404 on admin-api (P2.2).
 - [x] Slice 2: OpenAPI contracts, lint, generated Go servers, contract tests, TS clients (now in `patchpilot-FE`). Evidence below.
 - [x] Slice 3 (patchpilot-FE): pnpm + Turborepo workspace under `src/` with customer, admin and public Next.js apps and shared `api`, `ui`, `config` packages. Verified locally 2026-12-24 on branch `feat/p1-slice3-frontend` (not merged to `main` yet). Evidence below.
 - [x] Slice 4a: local Keycloak realms, secret scanning, dependency scanning, SBOM. Evidence below.
