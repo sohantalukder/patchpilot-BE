@@ -26,6 +26,8 @@ var (
 	ErrInvitationUnusable = errors.New("this invitation is invalid, expired, revoked or already used")
 	ErrEmailMismatch      = errors.New("this invitation was sent to a different email address")
 	ErrAlreadyExists      = errors.New("already exists")
+	ErrQuotaExceeded      = errors.New("quota exceeded")
+	ErrConflict           = errors.New("conflict")
 )
 
 // Organization is a tenant.

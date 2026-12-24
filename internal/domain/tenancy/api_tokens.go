@@ -19,12 +19,16 @@ import (
 
 // API token scopes. A token acts for exactly one organization and only within its scopes.
 const (
-	ScopeOrgRead       = "org:read"
-	ScopeAppsRead      = "apps:read"      // apps, runtimes and releases (ADR-0012)
-	ScopeReleasesWrite = "releases:write" // register store builds and their runtimes
+	ScopeOrgRead          = "org:read"
+	ScopeAppsRead         = "apps:read"         // apps, runtimes and releases (ADR-0012)
+	ScopeReleasesWrite    = "releases:write"    // register store builds and their runtimes
+	ScopeArtifactsWrite   = "artifacts:write"   // upload update files (ADR-0013)
+	ScopeRootsWrite       = "roots:write"       // upload signed trust roots (ADR-0014)
+	ScopeUpdatesWrite     = "updates:write"     // draft updates and submit their signatures (ADR-0014)
+	ScopeDeploymentsWrite = "deployments:write" // create deployments, prepare and publish signed steps (ADR-0015)
 )
 
-var knownScopes = []string{ScopeOrgRead, ScopeAppsRead, ScopeReleasesWrite}
+var knownScopes = []string{ScopeOrgRead, ScopeAppsRead, ScopeReleasesWrite, ScopeArtifactsWrite, ScopeRootsWrite, ScopeUpdatesWrite, ScopeDeploymentsWrite}
 
 // ErrUnauthenticated means the API token is missing, malformed, unknown,
 // expired or revoked. The cases are not told apart.
@@ -63,6 +67,8 @@ type TokenPrincipal struct {
 	TokenID uuid.UUID
 	OrgID   uuid.UUID
 	Scopes  []string
+	// CreatedBy is the member who created the token; approvals compare people, not tokens.
+	CreatedBy uuid.UUID
 }
 
 // CreateAPIToken issues an organization token with scopes and a lifetime.
@@ -147,7 +153,7 @@ func (s *Service) AuthenticateAPIToken(ctx context.Context, token string) (Token
 		if err != nil {
 			return fmt.Errorf("get api token: %w", err)
 		}
-		p = TokenPrincipal{TokenID: row.ID, OrgID: row.OrgID, Scopes: row.Scopes}
+		p = TokenPrincipal{TokenID: row.ID, OrgID: row.OrgID, Scopes: row.Scopes, CreatedBy: row.CreatedBy}
 		if !row.NeedsTouch {
 			return nil
 		}

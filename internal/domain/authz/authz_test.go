@@ -14,6 +14,13 @@ func TestMatrixDeniesByDefault(t *testing.T) {
 			}
 		}
 	}
+	for _, r := range Roles() {
+		manage := r == Owner || r == Admin || r == ReleaseManager
+		approve := r == Owner || r == Admin || r == Approver
+		if r.Can(DeploymentsManage) != manage || r.Can(DeploymentsApprove) != approve {
+			t.Errorf("%s: deployments manage %v approve %v, want %v %v", r, r.Can(DeploymentsManage), r.Can(DeploymentsApprove), manage, approve)
+		}
+	}
 	if Role("superuser").Can(OrgRead) || Owner.Can("everything") {
 		t.Fatal("unknown roles and permissions must be denied")
 	}

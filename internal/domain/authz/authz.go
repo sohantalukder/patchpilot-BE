@@ -32,14 +32,18 @@ const (
 	AuditRead         Permission = "audit.read"
 	AppsRead          Permission = "apps.read"
 	AppsManage        Permission = "apps.manage"
+	// DeploymentsManage creates deployments, prepares steps, pauses and resumes (P5).
+	DeploymentsManage Permission = "deployments.manage"
+	// DeploymentsApprove approves or rejects deployments on protected channels (P5).
+	DeploymentsApprove Permission = "deployments.approve"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove},
 	Developer:      {OrgRead, MembersRead, AppsRead},
-	ReleaseManager: {OrgRead, MembersRead, AppsRead},
-	Approver:       {OrgRead, MembersRead, AppsRead},
+	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage},
+	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove},
 	QA:             {OrgRead, MembersRead, AppsRead},
 	Viewer:         {OrgRead, MembersRead, AppsRead},
 	Billing:        {OrgRead, MembersRead, AppsRead},

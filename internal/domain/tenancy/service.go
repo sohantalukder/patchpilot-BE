@@ -8,20 +8,26 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
 // Service runs tenancy operations as the customer API role.
 type Service struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	staging *objstore.Store
+	jobs    *river.Client[pgx.Tx]
 }
 
-// NewService uses pool, which must connect as pp_customer_api.
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool}
+// NewService uses pool, which must connect as pp_customer_api; staging,
+// which holds customer-api's storage credential (write to staging only);
+// and jobs, an insert-only River client for the worker's jobs.
+func NewService(pool *pgxpool.Pool, staging *objstore.Store, jobs *river.Client[pgx.Tx]) *Service {
+	return &Service{pool: pool, staging: staging, jobs: jobs}
 }
 
 // member is the verified caller inside withMember.
