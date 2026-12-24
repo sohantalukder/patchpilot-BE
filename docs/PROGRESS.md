@@ -7,8 +7,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | Milestone | Status | Depends on | Notes |
 |---|---|---|---|
 | P0 Discovery, architecture, policy, threat model | VERIFIED (founder approved gate 2026-12-23) | none | ADRs 0001–0008 accepted |
-| P1 Repository and secure local platform | IN PROGRESS: every slice verified locally; awaiting a green GitHub Actions run (pushed 2026-12-24, not yet observed) and founder gate review | P0 approved | FE CI never ran its checks before 2026-12-24 (`pnpm ci` bug, fixed) |
-| P2 Identity, organizations, RBAC | IN PROGRESS: P2.1–P2.5 implemented and verified locally; every plan gate item has local evidence; awaiting GitHub Actions and founder gate review | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
+| P1 Repository and secure local platform | IN PROGRESS: every slice verified locally and GitHub Actions green in both repos (2026-12-24); awaiting founder gate review | P0 approved | FE CI never ran its checks before 2026-12-24 (`pnpm ci` bug, fixed) |
+| P2 Identity, organizations, RBAC | IN PROGRESS: P2.1–P2.5 verified locally, GitHub Actions green in both repos; awaiting founder gate review | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
 | P3 Apps, releases, compatibility, CLI | NOT STARTED | P2 | |
 | P4 Artifact pipeline and signing | NOT STARTED | P3 | External review of ADR-0005 before implementation |
 | P5 Deployments and delivery API | NOT STARTED | P4 | |
@@ -89,7 +89,7 @@ Acceptance criteria (plan P1 gate and items):
 - [x] Reproducible local startup for the Go side (`make dev`, `make migrate`, `make build`).
 - [x] Migrations succeed on a clean database, including up/down/up.
 - [x] Makefile targets run real commands: `dev`, `down`, `migrate`, `test`, `race`, `lint`, `security`, `build`, `integration`, `ci`.
-- [~] CI workflow written with pinned action SHAs and passes actionlint; first GitHub Actions run not yet observed.
+- [x] CI workflow with pinned action SHAs, passes actionlint; GitHub Actions observed green in both repos on 2026-12-24 (see P2 gate status).
 - [~] No cross-surface routes: import-boundary test exists; it becomes meaningful when `internal/transport/*` packages arrive in P2.
 - [x] Slice 2: OpenAPI contracts, lint, generated Go servers, contract tests, TS clients (now in `patchpilot-FE`). Evidence below.
 - [x] Slice 3 (patchpilot-FE): pnpm + Turborepo workspace under `src/` with customer, admin and public Next.js apps and shared `api`, `ui`, `config` packages. Verified locally 2026-12-24 on branch `feat/p1-slice3-frontend` (not merged to `main` yet). Evidence below.
@@ -286,7 +286,7 @@ Next proposed steps:
 ## P2
 
 Milestone: P2
-Status: IN PROGRESS. P2.1–P2.5 implemented and verified locally (P2.5 on 2026-12-24). Stopped for the P2 gate review; GitHub Actions not yet observed.
+Status: IN PROGRESS. P2.1–P2.5 implemented and verified locally (P2.5 on 2026-12-24); GitHub Actions green in both repos. Stopped for the P2 gate review.
 Owner: founder
 
 Founder decision, 2026-12-23: start P2 before the P1 gate is met. Open P1 items are unchanged and still required:
@@ -551,7 +551,8 @@ P2 gate (plan) status:
 - [x] support can't impersonate: no such API, and `pp_admin_api` can't read customer data;
 - [x] revoked sessions and CSRF tests pass (P2.1, P2.2);
 - [x] real onboarding UI (plan item 3): sign-in, create an organization, invite, join by link, members and roles, settings, API tokens; staff sign-in with roles (P2.5).
-- [ ] GitHub Actions green for both repos: pushed 2026-12-24, not observed here (no `gh` login; both repos are private).
+- [x] GitHub Actions green for both repos (observed 2026-12-24 with `gh`): patchpilot-BE `ci` on `e42c5ec` success and `release-sdk` on `sdk-v0.3.0` success; patchpilot-FE `ci` on `a8b1904` success, 19/19 turbo tasks (lint, typecheck, test, build).
+  - FE CI fixes on the way: `pnpm ci` ran a clean install instead of the checks; the `NPM_TOKEN` secret never existed (401). CI now installs `@sohantalukder/patchpilot-rpc` with the job's `GITHUB_TOKEN` (`packages: read`). The package stays private; its "Inherit access from source repository" setting is off, and Manage Actions access grants patchpilot-BE Write (release) and patchpilot-FE Read. While inheritance was on, the grant was ignored (`permission_denied: read_package`, seen with a temporary diagnostic PR, since closed).
 - [ ] Founder gate review.
 
 Limitations:
