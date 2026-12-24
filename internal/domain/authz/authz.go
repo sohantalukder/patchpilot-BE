@@ -30,17 +30,19 @@ const (
 	InvitationsManage Permission = "invitations.manage"
 	APITokensManage   Permission = "api_tokens.manage"
 	AuditRead         Permission = "audit.read"
+	AppsRead          Permission = "apps.read"
+	AppsManage        Permission = "apps.manage"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead},
-	Developer:      {OrgRead, MembersRead},
-	ReleaseManager: {OrgRead, MembersRead},
-	Approver:       {OrgRead, MembersRead},
-	QA:             {OrgRead, MembersRead},
-	Viewer:         {OrgRead, MembersRead},
-	Billing:        {OrgRead, MembersRead},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage},
+	Developer:      {OrgRead, MembersRead, AppsRead},
+	ReleaseManager: {OrgRead, MembersRead, AppsRead},
+	Approver:       {OrgRead, MembersRead, AppsRead},
+	QA:             {OrgRead, MembersRead, AppsRead},
+	Viewer:         {OrgRead, MembersRead, AppsRead},
+	Billing:        {OrgRead, MembersRead, AppsRead},
 }
 
 // Can reports whether role r grants p. Unknown roles and permissions are denied.

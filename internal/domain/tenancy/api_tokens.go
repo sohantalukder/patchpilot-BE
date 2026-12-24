@@ -17,11 +17,14 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
-// API token scopes. A token acts for exactly one organization and only within
-// its scopes; scopes for apps and releases arrive with P3.
-const ScopeOrgRead = "org:read"
+// API token scopes. A token acts for exactly one organization and only within its scopes.
+const (
+	ScopeOrgRead       = "org:read"
+	ScopeAppsRead      = "apps:read"      // apps, runtimes and releases (ADR-0012)
+	ScopeReleasesWrite = "releases:write" // register store builds and their runtimes
+)
 
-var knownScopes = []string{ScopeOrgRead}
+var knownScopes = []string{ScopeOrgRead, ScopeAppsRead, ScopeReleasesWrite}
 
 // ErrUnauthenticated means the API token is missing, malformed, unknown,
 // expired or revoked. The cases are not told apart.

@@ -25,6 +25,7 @@ var (
 	ErrAlreadyMember      = errors.New("already a member of this organization")
 	ErrInvitationUnusable = errors.New("this invitation is invalid, expired, revoked or already used")
 	ErrEmailMismatch      = errors.New("this invitation was sent to a different email address")
+	ErrAlreadyExists      = errors.New("already exists")
 )
 
 // Organization is a tenant.
