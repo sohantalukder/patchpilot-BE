@@ -1,0 +1,177 @@
+syntax = "proto3";
+
+package patchpilot.customer.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// AppService manages an organization's apps and shows their runtimes and
+// store releases (ADR-0012). Same access rules as OrganizationService: any
+// member reads; owners and admins register apps. Runtimes and releases are
+// registered by the CLI over REST with an API token, never here.
+service AppService {
+  // CreateApp registers an app with its platforms; production (protected) and staging channels are created with it.
+  rpc CreateApp(CreateAppRequest) returns (CreateAppResponse);
+  // ListApps lists the organization's apps with their platforms.
+  rpc ListApps(ListAppsRequest) returns (ListAppsResponse);
+  // GetApp returns one app with its platforms and channels.
+  rpc GetApp(GetAppRequest) returns (GetAppResponse);
+  // ListRuntimes lists an app's registered runtimes, newest first.
+  rpc ListRuntimes(ListRuntimesRequest) returns (ListRuntimesResponse);
+  // ListReleases lists an app's store releases, newest first.
+  rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse);
+}
+
+// Platform is a mobile platform.
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  PLATFORM_ANDROID = 1;
+  PLATFORM_IOS = 2;
+}
+
+// AppPlatform is the app on one platform.
+message AppPlatform {
+  // platform is android or ios.
+  Platform platform = 1;
+  // store_id is the Android application ID or the iOS bundle ID.
+  string store_id = 2;
+}
+
+// Channel is where updates for an app go.
+message Channel {
+  // id is the channel ID.
+  string id = 1;
+  // name, e.g. "production".
+  string name = 2;
+  // protected channels can't be deleted; deployments to them need approval (P5).
+  bool protected = 3;
+  // create_time is when it was created.
+  google.protobuf.Timestamp create_time = 4;
+}
+
+// App is one product.
+message App {
+  // id is the app ID.
+  string id = 1;
+  // name is the display name.
+  string name = 2;
+  // slug is unique in the organization; the CLI uses it.
+  string slug = 3;
+  // platforms the app is registered for.
+  repeated AppPlatform platforms = 4;
+  // channels, set by GetApp only.
+  repeated Channel channels = 5;
+  // create_time is when it was registered.
+  google.protobuf.Timestamp create_time = 6;
+}
+
+// Runtime is a registered native runtime. Immutable.
+message Runtime {
+  // id is the runtime ID.
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // fingerprint identifies the runtime (rn1-...).
+  string fingerprint = 3;
+  // framework_version is the React Native version.
+  string framework_version = 4;
+  // engine_version is the Hermes compiler version.
+  string engine_version = 5;
+  // build_variant, e.g. release or Release.
+  string build_variant = 6;
+  // release_count is how many releases use it.
+  int32 release_count = 7;
+  // create_time is when it was registered.
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// Release is a registered store build. Immutable.
+message Release {
+  // id is the release ID.
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // version is the store version, e.g. 1.4.0.
+  string version = 3;
+  // build is the store build number.
+  string build = 4;
+  // runtime_id is the runtime the build was made with.
+  string runtime_id = 5;
+  // fingerprint is that runtime's fingerprint.
+  string fingerprint = 6;
+  // registered_by_token is true when an API token (the CLI) registered it.
+  bool registered_by_token = 7;
+  // create_time is when it was registered.
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// CreateAppRequest describes the new app.
+message CreateAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // name is 1 to 100 characters.
+  string name = 2;
+  // slug is 3 to 40 lowercase letters, digits or '-'.
+  string slug = 3;
+  // platforms, at least one, each platform once.
+  repeated AppPlatform platforms = 4;
+}
+
+// CreateAppResponse returns the app.
+message CreateAppResponse {
+  // app is the registered app.
+  App app = 1;
+}
+
+// ListAppsRequest names an organization.
+message ListAppsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// ListAppsResponse lists apps.
+message ListAppsResponse {
+  // apps, by name.
+  repeated App apps = 1;
+}
+
+// GetAppRequest names an app.
+message GetAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// GetAppResponse returns the app.
+message GetAppResponse {
+  // app with platforms and channels.
+  App app = 1;
+}
+
+// ListRuntimesRequest names an app.
+message ListRuntimesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListRuntimesResponse lists runtimes.
+message ListRuntimesResponse {
+  // runtimes, newest first, at most 200.
+  repeated Runtime runtimes = 1;
+}
+
+// ListReleasesRequest names an app.
+message ListReleasesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListReleasesResponse lists releases.
+message ListReleasesResponse {
+  // releases, newest first, at most 200.
+  repeated Release releases = 1;
+}

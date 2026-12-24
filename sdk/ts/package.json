@@ -1,6 +1,6 @@
 {
   "name": "@sohantalukder/patchpilot-rpc",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Generated Connect RPC types for the PatchPilot dashboards. Built from proto/ in patchpilot-BE; never edit src/gen by hand.",
   "license": "UNLICENSED",
   "repository": {
@@ -36,6 +36,10 @@
     "./customer/v1/api_token": {
       "types": "./dist/gen/patchpilot/customer/v1/api_token_pb.d.ts",
       "import": "./dist/gen/patchpilot/customer/v1/api_token_pb.js"
+    },
+    "./customer/v1/app": {
+      "types": "./dist/gen/patchpilot/customer/v1/app_pb.d.ts",
+      "import": "./dist/gen/patchpilot/customer/v1/app_pb.js"
     },
     "./customer/v1/organization": {
       "types": "./dist/gen/patchpilot/customer/v1/organization_pb.d.ts",

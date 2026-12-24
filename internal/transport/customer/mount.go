@@ -49,7 +49,7 @@ func Mount(r chi.Router, d Deps) {
 	clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
 	r.Use(
 		ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, log),
-		ratelimit.HTTP(d.Limits, APITokenLimit, []string{"/v1/organizations/"}, clientIP, log),
+		ratelimit.HTTP(d.Limits, APITokenLimit, []string{"/v1/organizations/", "/v1/apps", "/v1/token"}, clientIP, log),
 	)
 
 	web := websession.Surface{Auth: d.Auth, Cookie: websession.CustomerCookie, Origin: d.PublicOrigin, Log: log}
@@ -72,5 +72,7 @@ func Mount(r chi.Router, d Deps) {
 	path, handler = customerv1connect.NewOrganizationServiceHandler(organizationRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewApiTokenServiceHandler(apiTokenRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewAppServiceHandler(appRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

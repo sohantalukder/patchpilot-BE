@@ -21,6 +21,21 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AppFramework.
+const (
+	ReactNativeBare AppFramework = "react_native_bare"
+)
+
+// Valid indicates whether the value is a known member of the AppFramework enum.
+func (e AppFramework) Valid() bool {
+	switch e {
+	case ReactNativeBare:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	Ok LivenessStatus = "ok"
@@ -30,6 +45,24 @@ const (
 func (e LivenessStatus) Valid() bool {
 	switch e {
 	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Platform.
+const (
+	Android Platform = "android"
+	Ios     Platform = "ios"
+)
+
+// Valid indicates whether the value is a known member of the Platform enum.
+func (e Platform) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Ios:
 		return true
 	default:
 		return false
@@ -51,6 +84,110 @@ func (e ReadinessStatus) Valid() bool {
 	}
 }
 
+// Defines values for ReleaseCreatedBy.
+const (
+	ApiToken ReleaseCreatedBy = "api_token"
+	Identity ReleaseCreatedBy = "identity"
+)
+
+// Valid indicates whether the value is a known member of the ReleaseCreatedBy enum.
+func (e ReleaseCreatedBy) Valid() bool {
+	switch e {
+	case ApiToken:
+		return true
+	case Identity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RuntimeInputsSchema.
+const (
+	RuntimeInputsSchemaN1 RuntimeInputsSchema = 1
+)
+
+// Valid indicates whether the value is a known member of the RuntimeInputsSchema enum.
+func (e RuntimeInputsSchema) Valid() bool {
+	switch e {
+	case RuntimeInputsSchemaN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RuntimeInputsSdkProtocol.
+const (
+	RuntimeInputsSdkProtocolN1 RuntimeInputsSdkProtocol = 1
+)
+
+// Valid indicates whether the value is a known member of the RuntimeInputsSdkProtocol enum.
+func (e RuntimeInputsSdkProtocol) Valid() bool {
+	switch e {
+	case RuntimeInputsSdkProtocolN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TokenInfoScopes.
+const (
+	AppsRead      TokenInfoScopes = "apps:read"
+	OrgRead       TokenInfoScopes = "org:read"
+	ReleasesWrite TokenInfoScopes = "releases:write"
+)
+
+// Valid indicates whether the value is a known member of the TokenInfoScopes enum.
+func (e TokenInfoScopes) Valid() bool {
+	switch e {
+	case AppsRead:
+		return true
+	case OrgRead:
+		return true
+	case ReleasesWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// App defines model for App.
+type App struct {
+	// Channels Set by getApp only.
+	Channels   *[]Channel         `json:"channels,omitempty"`
+	CreateTime time.Time          `json:"createTime"`
+	Framework  AppFramework       `json:"framework"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+
+	// Platforms Store IDs by platform (Android application ID, iOS bundle ID).
+	Platforms struct {
+		Android *string `json:"android,omitempty"`
+		Ios     *string `json:"ios,omitempty"`
+	} `json:"platforms"`
+	Slug string `json:"slug"`
+}
+
+// AppFramework defines model for App.Framework.
+type AppFramework string
+
+// AppList defines model for AppList.
+type AppList struct {
+	Apps []App `json:"apps"`
+}
+
+// Channel defines model for Channel.
+type Channel struct {
+	CreateTime time.Time          `json:"createTime"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+
+	// Protected Protected channels (production) can't be deleted, and deployments to them need approval (P5).
+	Protected bool `json:"protected"`
+}
+
 // Liveness defines model for Liveness.
 type Liveness struct {
 	Status LivenessStatus `json:"status"`
@@ -65,6 +202,9 @@ type Organization struct {
 	Id         openapi_types.UUID `json:"id"`
 	Name       string             `json:"name"`
 }
+
+// Platform defines model for Platform.
+type Platform string
 
 // Problem RFC 9457 problem details. Never contains internal error text.
 type Problem struct {
@@ -84,8 +224,104 @@ type Readiness struct {
 // ReadinessStatus defines model for Readiness.Status.
 type ReadinessStatus string
 
+// RegisterReleaseRequest defines model for RegisterReleaseRequest.
+type RegisterReleaseRequest struct {
+	// Build The store build number, e.g. 42.
+	Build    string   `json:"build"`
+	Platform Platform `json:"platform"`
+
+	// Runtime The build's runtime fingerprint inputs, schema 1 (ADR-0012). The CLI collects them; the server validates them and computes the fingerprint.
+	Runtime RuntimeInputs `json:"runtime"`
+
+	// Version The store version, e.g. 1.4.0.
+	Version string `json:"version"`
+}
+
+// RegisteredRelease defines model for RegisteredRelease.
+type RegisteredRelease struct {
+	// NewRuntime True when this call registered the runtime as well.
+	NewRuntime bool    `json:"newRuntime"`
+	Release    Release `json:"release"`
+}
+
+// Release defines model for Release.
+type Release struct {
+	Build       string             `json:"build"`
+	CreateTime  time.Time          `json:"createTime"`
+	CreatedBy   ReleaseCreatedBy   `json:"createdBy"`
+	Fingerprint string             `json:"fingerprint"`
+	Id          openapi_types.UUID `json:"id"`
+	Platform    Platform           `json:"platform"`
+	RuntimeId   openapi_types.UUID `json:"runtimeId"`
+	Version     string             `json:"version"`
+}
+
+// ReleaseCreatedBy defines model for Release.CreatedBy.
+type ReleaseCreatedBy string
+
+// ReleaseList defines model for ReleaseList.
+type ReleaseList struct {
+	Releases []Release `json:"releases"`
+}
+
+// Runtime defines model for Runtime.
+type Runtime struct {
+	BuildVariant     string             `json:"buildVariant"`
+	CreateTime       time.Time          `json:"createTime"`
+	EngineVersion    string             `json:"engineVersion"`
+	Fingerprint      string             `json:"fingerprint"`
+	FrameworkVersion string             `json:"frameworkVersion"`
+	Id               openapi_types.UUID `json:"id"`
+	Platform         Platform           `json:"platform"`
+	ReleaseCount     int                `json:"releaseCount"`
+}
+
+// RuntimeInputs The build's runtime fingerprint inputs, schema 1 (ADR-0012). The CLI collects them; the server validates them and computes the fingerprint.
+type RuntimeInputs struct {
+	Abis               []string                 `json:"abis"`
+	BuildVariant       string                   `json:"buildVariant"`
+	Engine             string                   `json:"engine"`
+	EngineVersion      string                   `json:"engineVersion"`
+	Framework          string                   `json:"framework"`
+	FrameworkVersion   string                   `json:"frameworkVersion"`
+	NativeLockDigest   string                   `json:"nativeLockDigest"`
+	NativeModules      []string                 `json:"nativeModules"`
+	NativeSourceDigest string                   `json:"nativeSourceDigest"`
+	NewArchitecture    bool                     `json:"newArchitecture"`
+	Platform           Platform                 `json:"platform"`
+	Schema             RuntimeInputsSchema      `json:"schema"`
+	SdkProtocol        RuntimeInputsSdkProtocol `json:"sdkProtocol"`
+}
+
+// RuntimeInputsSchema defines model for RuntimeInputs.Schema.
+type RuntimeInputsSchema int
+
+// RuntimeInputsSdkProtocol defines model for RuntimeInputs.SdkProtocol.
+type RuntimeInputsSdkProtocol int
+
+// RuntimeList defines model for RuntimeList.
+type RuntimeList struct {
+	Runtimes []Runtime `json:"runtimes"`
+}
+
+// TokenInfo defines model for TokenInfo.
+type TokenInfo struct {
+	OrganizationId openapi_types.UUID `json:"organizationId"`
+	Scopes         []TokenInfoScopes  `json:"scopes"`
+	TokenId        openapi_types.UUID `json:"tokenId"`
+}
+
+// TokenInfoScopes defines model for TokenInfo.Scopes.
+type TokenInfoScopes string
+
+// Conflict RFC 9457 problem details. Never contains internal error text.
+type Conflict = Problem
+
 // Forbidden RFC 9457 problem details. Never contains internal error text.
 type Forbidden = Problem
+
+// InvalidBody RFC 9457 problem details. Never contains internal error text.
+type InvalidBody = Problem
 
 // InvalidLogin RFC 9457 problem details. Never contains internal error text.
 type InvalidLogin = Problem
@@ -126,6 +362,9 @@ type StartLoginParams struct {
 	ReturnTo *string `form:"returnTo,omitempty" json:"returnTo,omitempty"`
 }
 
+// RegisterReleaseJSONRequestBody defines body for RegisterRelease for application/json ContentType.
+type RegisterReleaseJSONRequestBody = RegisterReleaseRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetApiDocs Swagger UI for this API
@@ -140,6 +379,21 @@ type ServerInterface interface {
 	// GetReadyz Readiness probe
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// ListApps List the token organization's apps
+	// (GET /v1/apps)
+	ListApps(w http.ResponseWriter, r *http.Request)
+	// GetApp Get one app with its platforms and channels
+	// (GET /v1/apps/{appId})
+	GetApp(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// ListReleases List an app's store releases
+	// (GET /v1/apps/{appId}/releases)
+	ListReleases(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// RegisterRelease Register a store build and its runtime
+	// (POST /v1/apps/{appId}/releases)
+	RegisterRelease(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// ListRuntimes List an app's registered runtimes
+	// (GET /v1/apps/{appId}/runtimes)
+	ListRuntimes(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
 	// CompleteLogin Finish customer sign-in
 	// (GET /v1/auth/callback)
 	CompleteLogin(w http.ResponseWriter, r *http.Request, params CompleteLoginParams)
@@ -149,6 +403,9 @@ type ServerInterface interface {
 	// GetOrganization Get the token's organization
 	// (GET /v1/organizations/{orgId})
 	GetOrganization(w http.ResponseWriter, r *http.Request, orgId openapi_types.UUID)
+	// GetToken Describe the presented API token
+	// (GET /v1/token)
+	GetToken(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -178,6 +435,36 @@ func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListApps List the token organization's apps
+// (GET /v1/apps)
+func (_ Unimplemented) ListApps(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetApp Get one app with its platforms and channels
+// (GET /v1/apps/{appId})
+func (_ Unimplemented) GetApp(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListReleases List an app's store releases
+// (GET /v1/apps/{appId}/releases)
+func (_ Unimplemented) ListReleases(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RegisterRelease Register a store build and its runtime
+// (POST /v1/apps/{appId}/releases)
+func (_ Unimplemented) RegisterRelease(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListRuntimes List an app's registered runtimes
+// (GET /v1/apps/{appId}/runtimes)
+func (_ Unimplemented) ListRuntimes(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CompleteLogin Finish customer sign-in
 // (GET /v1/auth/callback)
 func (_ Unimplemented) CompleteLogin(w http.ResponseWriter, r *http.Request, params CompleteLoginParams) {
@@ -193,6 +480,12 @@ func (_ Unimplemented) StartLogin(w http.ResponseWriter, r *http.Request, params
 // GetOrganization Get the token's organization
 // (GET /v1/organizations/{orgId})
 func (_ Unimplemented) GetOrganization(w http.ResponseWriter, r *http.Request, orgId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetToken Describe the presented API token
+// (GET /v1/token)
+func (_ Unimplemented) GetToken(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -252,6 +545,124 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadyz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListApps operation middleware
+func (siw *ServerInterfaceWrapper) ListApps(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApps(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApp operation middleware
+func (siw *ServerInterfaceWrapper) GetApp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApp(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListReleases operation middleware
+func (siw *ServerInterfaceWrapper) ListReleases(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListReleases(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RegisterRelease operation middleware
+func (siw *ServerInterfaceWrapper) RegisterRelease(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RegisterRelease(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRuntimes operation middleware
+func (siw *ServerInterfaceWrapper) ListRuntimes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRuntimes(w, r, appId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -370,6 +781,20 @@ func (siw *ServerInterfaceWrapper) GetOrganization(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetOrganization(w, r, orgId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetToken operation middleware
+func (siw *ServerInterfaceWrapper) GetToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetToken(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -514,6 +939,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/organizations/{orgId}", wrapper.GetOrganization)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/token", wrapper.GetToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps", wrapper.ListApps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}", wrapper.GetApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/runtimes", wrapper.ListRuntimes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/releases", wrapper.ListReleases)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/releases", wrapper.RegisterRelease)
+	})
 
 	return r
 }
@@ -523,45 +966,71 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"ZI3hPHp2etQSiA+Us8vZvwcA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

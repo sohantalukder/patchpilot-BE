@@ -19,6 +19,8 @@ tags:
     description: The API's own contract and an interactive reference for it.
   - name: organizations
     description: Organization data for the CLI and CI, authenticated with a scoped API token (Authorization Bearer ppat_...). Tokens are created in the dashboard and act for one organization only.
+  - name: apps
+    description: Apps, runtimes and store releases for the CLI and CI (ADR-0012), authenticated with a scoped API token. Reads need apps:read; registering a release needs releases:write.
   - name: auth
     description: Browser sign-in redirects (OIDC authorization code with PKCE). Everything after sign-in is Connect RPC.
 paths:
@@ -182,6 +184,202 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/token:
+    get:
+      operationId: getToken
+      summary: Describe the presented API token
+      description: Returns the token's organization and scopes, so a client can check its credentials. Needs no particular scope.
+      tags: [apps]
+      security:
+        - apiToken: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenInfo"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps:
+    get:
+      operationId: listApps
+      summary: List the token organization's apps
+      description: Needs apps:read. Sorted by name.
+      tags: [apps]
+      security:
+        - apiToken: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}:
+    get:
+      operationId: getApp
+      summary: Get one app with its platforms and channels
+      description: Needs apps:read. An app of another organization answers 404.
+      tags: [apps]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/App"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/runtimes:
+    get:
+      operationId: listRuntimes
+      summary: List an app's registered runtimes
+      description: Needs apps:read. Newest first, at most 200.
+      tags: [apps]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuntimeList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/releases:
+    get:
+      operationId: listReleases
+      summary: List an app's store releases
+      description: Needs apps:read. Newest first, at most 200.
+      tags: [apps]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: registerRelease
+      summary: Register a store build and its runtime
+      description: |
+        Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
+        and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
+        outside the supported line, JSC and the old architecture are rejected.
+      tags: [apps]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterReleaseRequest"
+      responses:
+        "201":
+          description: The release was registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredRelease"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
   securitySchemes:
     apiToken:
@@ -189,6 +387,242 @@ components:
       scheme: bearer
       description: Organization API token (ppat_...), created in the dashboard, shown once, stored only as a hash. Scoped, expiring and revocable.
   schemas:
+    TokenInfo:
+      type: object
+      additionalProperties: false
+      required: [tokenId, organizationId, scopes]
+      properties:
+        tokenId:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        scopes:
+          type: array
+          maxItems: 16
+          items:
+            type: string
+            enum: [org:read, apps:read, releases:write]
+    Platform:
+      type: string
+      enum: [android, ios]
+    App:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug, framework, createTime, platforms]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$"
+        framework:
+          type: string
+          enum: [react_native_bare]
+        createTime:
+          type: string
+          format: date-time
+        platforms:
+          description: Store IDs by platform (Android application ID, iOS bundle ID).
+          type: object
+          additionalProperties: false
+          properties:
+            android:
+              type: string
+              maxLength: 155
+            ios:
+              type: string
+              maxLength: 155
+        channels:
+          description: Set by getApp only.
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Channel"
+    AppList:
+      type: object
+      additionalProperties: false
+      required: [apps]
+      properties:
+        apps:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/App"
+    Channel:
+      type: object
+      additionalProperties: false
+      required: [id, name, protected, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 40
+        protected:
+          description: Protected channels (production) can't be deleted, and deployments to them need approval (P5).
+          type: boolean
+        createTime:
+          type: string
+          format: date-time
+    Runtime:
+      type: object
+      additionalProperties: false
+      required: [id, platform, fingerprint, frameworkVersion, engineVersion, buildVariant, createTime, releaseCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        fingerprint:
+          type: string
+          pattern: "^rn1-[0-9a-f]{64}$"
+        frameworkVersion:
+          type: string
+          maxLength: 64
+        engineVersion:
+          type: string
+          maxLength: 64
+        buildVariant:
+          type: string
+          maxLength: 64
+        createTime:
+          type: string
+          format: date-time
+        releaseCount:
+          type: integer
+          minimum: 0
+    RuntimeList:
+      type: object
+      additionalProperties: false
+      required: [runtimes]
+      properties:
+        runtimes:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Runtime"
+    Release:
+      type: object
+      additionalProperties: false
+      required: [id, platform, version, build, runtimeId, fingerprint, createdBy, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        version:
+          type: string
+          maxLength: 32
+        build:
+          type: string
+          maxLength: 32
+        runtimeId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: "^rn1-[0-9a-f]{64}$"
+        createdBy:
+          type: string
+          enum: [identity, api_token]
+        createTime:
+          type: string
+          format: date-time
+    ReleaseList:
+      type: object
+      additionalProperties: false
+      required: [releases]
+      properties:
+        releases:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Release"
+    RuntimeInputs:
+      description: The build's runtime fingerprint inputs, schema 1 (ADR-0012). The CLI collects them; the server validates them and computes the fingerprint.
+      type: object
+      additionalProperties: false
+      required: [schema, platform, framework, frameworkVersion, engine, engineVersion, newArchitecture, nativeModules, nativeLockDigest, nativeSourceDigest, buildVariant, abis, sdkProtocol]
+      properties:
+        schema:
+          type: integer
+          enum: [1]
+        platform:
+          $ref: "#/components/schemas/Platform"
+        framework:
+          type: string
+          maxLength: 32
+        frameworkVersion:
+          type: string
+          maxLength: 64
+        engine:
+          type: string
+          maxLength: 32
+        engineVersion:
+          type: string
+          maxLength: 64
+        newArchitecture:
+          type: boolean
+        nativeModules:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            maxLength: 280
+        nativeLockDigest:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        nativeSourceDigest:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        buildVariant:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+        abis:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            maxLength: 16
+        sdkProtocol:
+          type: integer
+          enum: [1]
+    RegisterReleaseRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, version, build, runtime]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        version:
+          description: The store version, e.g. 1.4.0.
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$"
+        build:
+          description: The store build number, e.g. 42.
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$"
+        runtime:
+          $ref: "#/components/schemas/RuntimeInputs"
+    RegisteredRelease:
+      type: object
+      additionalProperties: false
+      required: [release, newRuntime]
+      properties:
+        release:
+          $ref: "#/components/schemas/Release"
+        newRuntime:
+          description: True when this call registered the runtime as well.
+          type: boolean
     Organization:
       type: object
       additionalProperties: false
@@ -245,6 +679,18 @@ components:
           type: string
           pattern: "^[0-9a-f]{32}$"
   responses:
+    InvalidBody:
+      description: The request body is malformed or fails validation. The detail names the problem.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: The resource already exists.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     InvalidLogin:
       description: Unknown, used or expired state, or the identity provider rejected the sign-in. Start again.
       content:

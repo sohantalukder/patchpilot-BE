@@ -10,6 +10,7 @@ Entry points, one per contract package, so each app imports only what its role n
 | `@sohantalukder/patchpilot-rpc/customer/v1` | `SessionService` (customer app only) |
 | `@sohantalukder/patchpilot-rpc/customer/v1/organization` | `OrganizationService`, `Role` (customer app only) |
 | `@sohantalukder/patchpilot-rpc/customer/v1/api_token` | `ApiTokenService` (customer app only) |
+| `@sohantalukder/patchpilot-rpc/customer/v1/app` | `AppService`, `Platform` (customer app only) |
 | `@sohantalukder/patchpilot-rpc/admin/v1` | staff `SessionService` (admin app only) |
 | `@sohantalukder/patchpilot-rpc/admin/v1/staff` | `StaffService`, `StaffRole` (admin app only) |
 

@@ -22,7 +22,7 @@ func rpcError(ctx context.Context, log *slog.Logger, err error) error {
 		code = connect.CodePermissionDenied
 	case errors.Is(err, tenancy.ErrInvalidArgument):
 		code = connect.CodeInvalidArgument
-	case errors.Is(err, tenancy.ErrAlreadyMember):
+	case errors.Is(err, tenancy.ErrAlreadyMember), errors.Is(err, tenancy.ErrAlreadyExists):
 		code = connect.CodeAlreadyExists
 	case errors.Is(err, tenancy.ErrFinalOwner), errors.Is(err, tenancy.ErrInvitationUnusable), errors.Is(err, tenancy.ErrEmailMismatch):
 		code = connect.CodeFailedPrecondition
