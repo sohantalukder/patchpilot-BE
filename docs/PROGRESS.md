@@ -627,6 +627,8 @@ Evidence (local, Colima):
 
 Fixed while building: Valkey's entrypoint needs chown when started as root (now starts as its own user); Caddy's binary has a file capability, so exec failed with all capabilities dropped; Caddy answered unknown hosts (including `admin.` on the public port) with an empty 200 (now the connection is dropped).
 
+Follow-up the same day: after the localhost redirect, the dev consoles rendered but never hydrated, because Next 16 blocks its dev scripts and HMR for hosts other than localhost (`Blocked cross-origin request ... /_next/hmr from "127.0.0.1"` in the dev log). Fixed with `allowedDevOrigins: ["127.0.0.1"]` in `@patchpilot/config`. jsdom tests and the HTTP-level live checks could not see this; it was found with headless Chromium over the DevTools protocol, which now confirms both consoles hydrate, call the API (status 200, GetMe 401) and show sign-in.
+
 Not done: production start. Needs host, domain, production IdP, Postgres TLS and role passwords, the staff access path, backups, and an image build location. Postgres runs with a writable root filesystem and default capabilities.
 
 ## Risk register
