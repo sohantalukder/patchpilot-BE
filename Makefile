@@ -20,7 +20,7 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -50,6 +50,9 @@ run-admin: ## Run admin-api on :8081 against the local stack (needs make dev mig
 	OIDC_CLIENT_SECRET=patchpilot-admin-api-local-dev-only OIDC_REQUIRED_ACR=mfa \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3001/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3001 \
 	VALKEY_URL='$(LOCAL_VALKEY)' go run ./cmd/admin-api
+
+dev-staff-otp: ## Print the current one-time code for the local dev-staff user (seeded secret, local Keycloak only)
+	@python3 -I -c 'import hmac,hashlib,struct,time; s=b"patchpilot-staff-totp-local-dev-only"; t=int(time.time()); m=hmac.new(s,struct.pack(">Q",t//30),hashlib.sha256).digest(); o=m[-1]&15; print("%06d (valid %ds more)" % ((struct.unpack(">I",m[o:o+4])[0]&0x7fffffff)%1000000, 30-t%30))'
 
 # -count=1: archtest shells out to `go list`, which the test cache cannot see,
 # so a cached pass could hide a new forbidden import (CI restores the cache).
