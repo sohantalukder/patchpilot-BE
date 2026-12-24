@@ -2,6 +2,7 @@ package websession
 
 import (
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -10,6 +11,16 @@ import (
 type Cookie struct {
 	Name     string
 	SameSite http.SameSite
+	plain    bool
+}
+
+// PlainHTTP is the same cookie for a dashboard served over plain http in
+// local development: no __Host- prefix and no Secure flag, because Safari
+// refuses Secure cookies on http://127.0.0.1. It stays HttpOnly, host-only
+// and SameSite. Binaries use it only when APP_ENV is development and the
+// dashboard origin is http:// (config refuses http origins elsewhere).
+func (c Cookie) PlainHTTP() Cookie {
+	return Cookie{Name: strings.TrimPrefix(c.Name, "__Host-"), SameSite: c.SameSite, plain: true}
 }
 
 // Issue is the Set-Cookie value for a new session token.
@@ -25,7 +36,7 @@ func (c Cookie) Clear() string {
 func (c Cookie) cookie(value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name: c.Name, Value: value, Path: "/", MaxAge: maxAge,
-		Secure: true, HttpOnly: true, SameSite: c.SameSite,
+		Secure: !c.plain, HttpOnly: true, SameSite: c.SameSite,
 	}
 }
 
