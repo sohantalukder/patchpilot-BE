@@ -1,0 +1,19 @@
+{
+  "identities": [
+    {
+      "name": "customer-api",
+      "credentials": [{ "accessKey": "pp-customer-api", "secretKey": "pp-customer-api-local-dev-only" }],
+      "actions": ["Write:pp-staging"]
+    },
+    {
+      "name": "worker",
+      "credentials": [{ "accessKey": "pp-worker", "secretKey": "pp-worker-local-dev-only" }],
+      "actions": ["Read:pp-staging", "Write:pp-staging", "Write:pp-verified"]
+    },
+    {
+      "name": "delivery-api",
+      "credentials": [{ "accessKey": "pp-delivery-api", "secretKey": "pp-delivery-api-local-dev-only" }],
+      "actions": ["Read:pp-verified"]
+    }
+  ]
+}

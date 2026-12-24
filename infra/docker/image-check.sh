@@ -40,7 +40,12 @@ for spec in customer-api:pp_customer_api:8080:18080 admin-api:pp_admin_api:8081:
   case "$bin" in
     customer-api) extra=(-e OIDC_ISSUER_URL=http://127.0.0.1:58080/realms/patchpilot-customer -e OIDC_CLIENT_ID=patchpilot-customer-api
       -e OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only -e OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback
-      -e PUBLIC_ORIGIN=http://127.0.0.1:3000 -e "VALKEY_URL=$valkey") ;;
+      -e PUBLIC_ORIGIN=http://127.0.0.1:3000 -e "VALKEY_URL=$valkey" -e S3_ENDPOINT=http://storage.invalid
+      -e S3_ACCESS_KEY_ID=pp-customer-api -e S3_SECRET_ACCESS_KEY=pp-customer-api-local-dev-only -e S3_STAGING_BUCKET=pp-staging) ;;
+    delivery-api) extra=(-e "VALKEY_URL=$valkey" -e S3_ENDPOINT=http://storage.invalid -e S3_ACCESS_KEY_ID=pp-delivery-api
+      -e S3_SECRET_ACCESS_KEY=pp-delivery-api-local-dev-only -e S3_VERIFIED_BUCKET=pp-verified) ;;
+    worker) extra=(-e S3_ENDPOINT=http://storage.invalid -e S3_ACCESS_KEY_ID=pp-worker -e S3_SECRET_ACCESS_KEY=pp-worker-local-dev-only
+      -e S3_STAGING_BUCKET=pp-staging -e S3_VERIFIED_BUCKET=pp-verified --tmpfs /tmp:size=160m,uid=65532,gid=65532,mode=0700) ;;
     admin-api) extra=(-e OIDC_ISSUER_URL=http://127.0.0.1:58080/realms/patchpilot-staff -e OIDC_CLIENT_ID=patchpilot-admin-api
       -e OIDC_CLIENT_SECRET=patchpilot-admin-api-local-dev-only -e OIDC_REDIRECT_URL=http://127.0.0.1:3001/api/v1/auth/callback
       -e PUBLIC_ORIGIN=http://127.0.0.1:3001 -e OIDC_REQUIRED_ACR=mfa -e "VALKEY_URL=$valkey") ;;

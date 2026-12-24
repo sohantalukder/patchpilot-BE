@@ -20,13 +20,15 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
 
-dev: ## Start local Postgres, Valkey and Keycloak and wait until healthy
+dev: ## Start local Postgres, Valkey, Keycloak and SeaweedFS, wait until healthy, create the buckets
 	$(COMPOSE) up -d --wait
+	$(COMPOSE) exec -T seaweedfs sh -c 'printf "s3.bucket.create -name pp-staging\ns3.bucket.create -name pp-verified\n" | weed shell >/dev/null 2>&1; echo s3.bucket.list | weed shell 2>/dev/null' \
+	  | grep -c 'pp-staging\|pp-verified' | grep -qx 2 || { echo "SeaweedFS buckets missing"; exit 1; }
 
 down: ## Stop local services (keeps data volume)
 	$(COMPOSE) down
@@ -36,13 +38,23 @@ migrate: ## Apply migrations to the local dev database
 
 # Local-only settings matching infra/docker (every secret is a local-dev-only placeholder).
 LOCAL_VALKEY := redis://:valkey-local-dev-only@127.0.0.1:56379/0
+# One SeaweedFS identity per service (infra/docker/seaweedfs/s3.json).
+local_s3 = S3_ENDPOINT=http://127.0.0.1:58333 S3_ACCESS_KEY_ID=$(1) S3_SECRET_ACCESS_KEY=$(1)-local-dev-only \
+	S3_STAGING_BUCKET=pp-staging S3_VERIFIED_BUCKET=pp-verified
 
 run-customer: ## Run customer-api on :8080 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_customer_api,patchpilot)' \
 	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-customer OIDC_CLIENT_ID=patchpilot-customer-api \
 	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
-	VALKEY_URL='$(LOCAL_VALKEY)' go run ./cmd/customer-api
+	VALKEY_URL='$(LOCAL_VALKEY)' $(call local_s3,pp-customer-api) go run ./cmd/customer-api
+
+run-delivery: ## Run delivery-api on :8082 against the local stack (needs make dev migrate)
+	APP_ENV=development DATABASE_URL='$(call role_url,pp_delivery_api,patchpilot)' VALKEY_URL='$(LOCAL_VALKEY)' \
+	$(call local_s3,pp-delivery-api) go run ./cmd/delivery-api
+
+run-worker: ## Run the worker on :8083 against the local stack (needs make dev migrate)
+	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' $(call local_s3,pp-worker) go run ./cmd/worker
 
 run-admin: ## Run admin-api on :8081 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_admin_api,patchpilot)' \
@@ -104,7 +116,17 @@ integration: dev ## Fresh scratch DB, migrations up/down/up, then integration te
 	PP_TEST_WORKER_URL='$(call role_url,pp_worker,$(TEST_DB))' \
 	PP_TEST_IDP_URL='$(IDP_URL)' \
 PP_TEST_VALKEY_URL='redis://:valkey-local-dev-only@127.0.0.1:56379/0' \
+	PP_TEST_S3_URL='http://127.0.0.1:58333' \
 	go test -race -count=1 -tags integration ./tests/integration/...
+
+VECTORS := docs/spec/vectors/update-protocol-v1.json
+vectors: ## Check the protocol test vectors in Go, Kotlin (JVM java.security) and Swift (CryptoKit); needs kotlinc and macOS
+	go test -count=1 -run 'TestVectors' ./internal/signing
+	mkdir -p bin/crosslang
+	kotlinc -nowarn tests/crosslang/kotlin/Verify.kt -include-runtime -d bin/crosslang/verify.jar 2>/dev/null
+	set -o pipefail; java -jar bin/crosslang/verify.jar $(VECTORS) | tail -1
+	swiftc -O tests/crosslang/swift/Verify.swift -o bin/crosslang/verify-swift
+	set -o pipefail; bin/crosslang/verify-swift $(VECTORS) | tail -1
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit
