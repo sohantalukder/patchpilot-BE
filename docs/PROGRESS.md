@@ -607,6 +607,28 @@ Local data created by the checks: organizations named `E2E Org …`, `Invite Tes
 
 Next proposed step: P1 and P2 gate reviews with the founder, once GitHub Actions is observed green for both repos. Then P3 (apps, releases, compatibility, CLI).
 
+## Deployment as one unit (ADR-0011, 2026-12-24)
+
+Founder decision: keep the three apps and the separate staff identity, and ship everything as one unit. Not a milestone of its own; production use belongs to P12 and needs the decisions listed in `docs/ops/deploy.md`.
+
+What exists:
+- `infra/deploy/compose.yaml` (project `patchpilot-unit`): Postgres, Valkey, migrate, customer-api, admin-api, delivery-api, worker, the three Next.js apps and a Caddy edge implementing `docs/ops/ingress-map.md`. `make deploy-up`, `make deploy-down`, `make deploy-config`.
+- patchpilot-FE `Dockerfile`: one distroless, non-root image per app (`APP=customer|admin|web`); the private RPC package is fetched through a BuildKit secret.
+- Each dashboard runs in its API's network namespace and proxies to loopback. The staff app is served only on the private listener (`ADMIN_PUBLISH`, loopback by default).
+- `infra/deploy/local.env` (local check, development mode) and `production.env.example` (template with the open decisions marked).
+- Docs: ADR-0011, `docs/security/deploy-single-unit.md`, `docs/ops/deploy.md`.
+
+Evidence (local, Colima):
+- `make deploy-config`: compose and Caddyfile valid. `NPM_TOKEN=$(gh auth token) make deploy-up`: all 11 services built and started; migrate exited 0 (migrations at version 5).
+- Routing and isolation, 25/25 checks over verified TLS (Caddy local CA): app page and status RPC 200; GetMe 401, 403 from a foreign Origin; sign-in 503 without an IdP; `/healthz` and `/readyz` 404 on every public host; `api.` forwards REST (401 without token), OpenAPI and customer RPC but not admin RPC (404) or unknown paths; `updates.` drops RPC and health (404); public site has no `/api`; `admin.` on the public port gets its connection dropped; the private listener serves the staff app, its status RPC and GetMe 401, and not customer RPC; http redirects to https (308); no `Server` header; security headers present.
+- Hardening: every container except Postgres has a read-only root filesystem and drops all capabilities (edge keeps `NET_BIND_SERVICE`); Go and web containers run as 65532, Valkey as 999; memory limits on all; only the edge publishes ports (loopback in local mode); the backend network is internal.
+- No npm token in the web images: 0 hits in `docker history` and in a full `docker save` export; no `/root/.npmrc`.
+- gitleaks on `infra/deploy`: no leaks.
+
+Fixed while building: Valkey's entrypoint needs chown when started as root (now starts as its own user); Caddy's binary has a file capability, so exec failed with all capabilities dropped; Caddy answered unknown hosts (including `admin.` on the public port) with an empty 200 (now the connection is dropped).
+
+Not done: production start. Needs host, domain, production IdP, Postgres TLS and role passwords, the staff access path, backups, and an image build location. Postgres runs with a writable root filesystem and default capabilities.
+
 ## Risk register
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner | Status |
