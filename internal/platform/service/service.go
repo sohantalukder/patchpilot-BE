@@ -4,11 +4,13 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,6 +28,10 @@ type Runtime struct {
 	Pool   *pgxpool.Pool
 	Health httpx.Health
 	Getenv func(string) string
+	// Background registers work that runs beside the HTTP server: start is
+	// called once the database answers, stop after the server has shut down
+	// and before the pool closes.
+	Background func(start, stop func(context.Context) error)
 }
 
 // Mount registers a binary's routes on the baseline router. An error (for
@@ -58,13 +64,31 @@ func run(name string, spec config.Spec, mount Mount) error {
 	defer pool.Close()
 
 	router := httpx.NewRouter(log)
-	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Getenv: os.Getenv}
+	var starts, stops []func(context.Context) error
+	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Getenv: os.Getenv,
+		Background: func(start, stop func(context.Context) error) {
+			starts, stops = append(starts, start), append(stops, stop)
+		}}
 	if err := mount(router, rt); err != nil {
 		return err
 	}
 	if err := db.Ping(ctx, pool); err != nil {
 		return err
 	}
+	for _, start := range starts {
+		if err := start(ctx); err != nil {
+			return err
+		}
+	}
 	log.Info("starting", "env", string(cfg.Env))
-	return httpx.Serve(ctx, httpx.NewServer(cfg.HTTPAddr, router, log), log)
+	err = httpx.Serve(ctx, httpx.NewServer(cfg.HTTPAddr, router, log), log)
+	stopCtx, cancel := context.WithTimeout(context.Background(), stopTimeout)
+	defer cancel()
+	for _, stop := range stops {
+		err = errors.Join(err, stop(stopCtx))
+	}
+	return err
 }
+
+// stopTimeout bounds how long background work may take to finish on shutdown.
+const stopTimeout = 20 * time.Second
