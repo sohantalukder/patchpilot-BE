@@ -20,7 +20,7 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -127,6 +127,15 @@ vectors: ## Check the protocol test vectors in Go, Kotlin (JVM java.security) an
 	set -o pipefail; java -jar bin/crosslang/verify.jar $(VECTORS) | tail -1
 	swiftc -O tests/crosslang/swift/Verify.swift -o bin/crosslang/verify-swift
 	set -o pipefail; bin/crosslang/verify-swift $(VECTORS) | tail -1
+
+RN_CORE := sdk/react-native/android/src/main/java/dev/patchpilot/rn/core
+RN_TEST := sdk/react-native/android/src/test/java/dev/patchpilot/rn/core
+sdk-test: ## React Native SDK cores: every protocol vector and the engine scenarios, in Kotlin (JVM) and Swift; needs kotlinc and macOS
+	mkdir -p bin/sdk
+	kotlinc -nowarn $(RN_CORE)/*.kt $(RN_TEST)/VectorCheck.kt $(RN_TEST)/EngineCheck.kt -include-runtime -d bin/sdk/android-core.jar 2>/dev/null
+	set -o pipefail; java -cp bin/sdk/android-core.jar dev.patchpilot.rn.core.VectorCheckKt $(VECTORS) | tail -1
+	set -o pipefail; java -cp bin/sdk/android-core.jar dev.patchpilot.rn.core.EngineCheckKt | tail -1
+	cd sdk/react-native/ios && swift test 2>&1 | grep -E "Executed .* tests|error" | tail -2
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit
