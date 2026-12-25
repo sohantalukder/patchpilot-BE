@@ -201,7 +201,7 @@ func loadSupportView(ctx context.Context, q *staffstore.Queries, orgID uuid.UUID
 func (s *Service) asStaff(ctx context.Context, actor uuid.UUID, fn func(*staffstore.Queries) error) error {
 	return pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		q := staffstore.New(tx)
-		if err := q.SupportSetStaff(ctx, actor.String()); err != nil {
+		if err := q.SupportSetStaff(ctx, staffstore.SupportSetStaffParams{StaffID: actor.String(), RequestID: requestID(ctx)}); err != nil {
 			return fmt.Errorf("set staff: %w", err)
 		}
 		return fn(q)

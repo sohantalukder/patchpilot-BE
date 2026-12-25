@@ -169,7 +169,7 @@ func TestSupportGrantsNeedConsentAndEnd(t *testing.T) {
 			t.Errorf("staff audit %s = %d %v, want %d", action, n, err, want)
 		}
 	}
-	for action, want := range map[string]int{"support.approve": 2, "support.revoke": 1, "support.view": 1} {
+	for action, want := range map[string]int{"support.request": 2, "support.approve": 2, "support.revoke": 1, "support.view": 1} {
 		if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = '"+action+"' AND outcome = 'success'"); n != want {
 			t.Errorf("organization audit %s = %d, want %d", action, n, want)
 		}

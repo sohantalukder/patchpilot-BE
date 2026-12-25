@@ -1,9 +1,10 @@
 -- Support access grants, staff side (ADR-0020). Every query runs in a
--- transaction where admin-api has set app.staff_id; the database admits
--- organization rows only under that staff member's active grant.
+-- transaction where admin-api has set app.staff_id (and app.request_id, for
+-- the request audit trigger); the database admits organization rows only
+-- under that staff member's active grant.
 
 -- name: SupportSetStaff :exec
-SELECT set_config('app.staff_id', sqlc.arg(staff_id)::text, true);
+SELECT set_config('app.staff_id', sqlc.arg(staff_id)::text, true), set_config('app.request_id', sqlc.arg(request_id)::text, true);
 
 -- name: SupportRequestGrant :one
 INSERT INTO support_grants (org_id, staff_id, staff_name, purpose)

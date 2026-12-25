@@ -111,14 +111,20 @@ func (q *Queries) SupportRequestGrant(ctx context.Context, arg SupportRequestGra
 
 const supportSetStaff = `-- name: SupportSetStaff :exec
 
-SELECT set_config('app.staff_id', $1::text, true)
+SELECT set_config('app.staff_id', $1::text, true), set_config('app.request_id', $2::text, true)
 `
 
+type SupportSetStaffParams struct {
+	StaffID   string
+	RequestID string
+}
+
 // Support access grants, staff side (ADR-0020). Every query runs in a
-// transaction where admin-api has set app.staff_id; the database admits
-// organization rows only under that staff member's active grant.
-func (q *Queries) SupportSetStaff(ctx context.Context, staffID string) error {
-	_, err := q.db.Exec(ctx, supportSetStaff, staffID)
+// transaction where admin-api has set app.staff_id (and app.request_id, for
+// the request audit trigger); the database admits organization rows only
+// under that staff member's active grant.
+func (q *Queries) SupportSetStaff(ctx context.Context, arg SupportSetStaffParams) error {
+	_, err := q.db.Exec(ctx, supportSetStaff, arg.StaffID, arg.RequestID)
 	return err
 }
 
