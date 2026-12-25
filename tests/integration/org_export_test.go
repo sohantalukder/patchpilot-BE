@@ -25,8 +25,9 @@ func exportClient(srv *httptest.Server, p person) customerv1connect.ExportsClien
 
 // TestOrganizationExport checks ADR-0025: owners and admins with a recent
 // sign-in get a zip of their organization's data and nothing of another
-// organization's; no token hash or signed envelope is in it; one export
-// runs at a time and one per cooldown; it is audited, and its body never
+// organization's; data schemas and revisions (with the exact manifest
+// text) are in it, no token hash or signed envelope is; one export runs at
+// a time and one per cooldown; it is audited, and its body never
 // reaches the request log.
 func TestOrganizationExport(t *testing.T) {
 	ctx := context.Background()
@@ -40,6 +41,12 @@ func TestOrganizationExport(t *testing.T) {
 	token := mintToken(t, srv, owner, org, "apps:read", "releases:write", "roots:write")
 	pushFirstRoot(t, srv, token, app, newTrust(t))
 	registerRuntime(t, srv, token, app)
+	// Data: schema home@1, one signed revision and one draft.
+	ds := dataApp(t, srv, owner, org, newTrust(t))
+	_, signedPayload := signedData(t, srv, ds, `{"theme":"dark"}`, nil)
+	if code, d := draftData(t, srv, ds, `{"banner.text":"Draft only"}`, nil); code != 201 {
+		t.Fatalf("draft = %d %v", code, d)
+	}
 	other := newOrgFor(t, orgClient(srv, outsider), "Not mine").GetId()
 	otherApp := newApp(t, srv, outsider, other, slugFor("hidden"))
 
@@ -92,7 +99,7 @@ func TestOrganizationExport(t *testing.T) {
 		}
 		files[f.Name] = string(b)
 	}
-	for _, name := range []string{"manifest.json", "organization.json", "members.json", "apps.json", "releases.json", "updates.json", "deployments.json", "audit-events.json", "api-tokens.json", "billing.json"} {
+	for _, name := range []string{"manifest.json", "organization.json", "members.json", "apps.json", "releases.json", "updates.json", "data-schemas.json", "data-revisions.json", "deployments.json", "audit-events.json", "api-tokens.json", "billing.json"} {
 		if _, ok := files[name]; !ok {
 			t.Fatalf("missing %s; have %v", name, len(files))
 		}
@@ -104,6 +111,9 @@ func TestOrganizationExport(t *testing.T) {
 		"releases.json":     {`"version": "1.0.0"`, `"runtimeFingerprint": "rn1-`},
 		"audit-events.json": {`"organization.create"`, "root.upload"},
 		"api-tokens.json":   {`"prefix": "ppat_`},
+		"data-schemas.json": {ds.app, `"name": "home"`, `"maxLength": 40`},
+		"data-revisions.json": {`"status": "signed"`, `"status": "draft"`, `"signerKeyIds": [`, `"rootVersion": 1`,
+			`"payloadSha256": "` + sha256Hex(signedPayload) + `"`, "Draft only"},
 	}
 	for name, parts := range checks {
 		if !containsAll(files[name], parts...) {
@@ -117,6 +127,13 @@ func TestOrganizationExport(t *testing.T) {
 		}
 		return out
 	}(), "\n")
+	var revisions []struct{ Status, Payload string }
+	if err := json.Unmarshal([]byte(files["data-revisions.json"]), &revisions); err != nil || len(revisions) != 2 {
+		t.Fatalf("data revisions = %v %v", revisions, err)
+	}
+	if revisions[0].Status != "signed" || revisions[0].Payload != string(signedPayload) {
+		t.Fatalf("the signed revision's payload is not the exact signed bytes:\n%s", revisions[0].Payload)
+	}
 	for _, leak := range []string{otherApp.GetId(), "Not mine", outsider.Email, "token_hash", "tokenHash", "envelope", "rolloutSeed", "approvalRequest", token} {
 		if strings.Contains(all, leak) {
 			t.Fatalf("the export contains %q", leak)

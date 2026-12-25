@@ -27,6 +27,6 @@ Scope: data schemas, revisions, resources and data deployments in the customer A
 - Data is integrity-protected, not secret: anyone with an app's organization and app IDs can read its signed config. The docs must say not to put secrets in config.
 - Schemas are immutable, so adding a key means a new major (ADR-0028 Consequences).
 - The same bytes can't be both an update file and a data resource of one app (409).
-- Resources can't be removed yet, and schemas and revisions are not in the organization export yet; data deployments are (with `revisionId`).
+- Resources can't be removed yet. The organization export has schemas, revisions (metadata and exact manifest text, no envelope) and data deployments (with `revisionId`) since P10 slice 8; `TestOrganizationExport` checks the signed revision's text byte for byte.
 - The console's browser upload of resources goes to the presigned staging URL; staging storage needs CORS for the console origin before slice 3 can use it from a browser.
 - `/v1/data/check` and `/v1/check` share the per-installation limit (30 a minute), so an SDK that checks code and data each minute uses two.

@@ -1,8 +1,9 @@
 -- Organization data export (ADR-0025). Each query returns one JSON array
 -- for one file of the archive. They run inside the tenant context set by the
 -- authorization gate and still filter by org_id. Never selected: token
--- hashes, signed payloads and envelopes, approval requests, rollout seeds,
--- payment provider IDs.
+-- hashes, signed update manifests, envelopes, approval requests, rollout
+-- seeds, payment provider IDs. Data revisions are the exception for payloads:
+-- the manifest bytes are the customer's own config, flags and resource list.
 
 -- name: LockOrgExport :one
 -- One export per organization at a time; released when the transaction ends.
@@ -50,6 +51,25 @@ SELECT coalesce(jsonb_agg(jsonb_build_object(
     'signedAt', signed_at, 'createdByType', created_by_type, 'createdBy', created_by, 'createdAt', created_at)
     ORDER BY created_at, id), '[]')::jsonb
 FROM updates WHERE org_id = sqlc.arg(org_id);
+
+-- name: ExportDataSchemas :one
+SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', id, 'appId', app_id, 'name', name, 'major', major, 'keys', keys,
+    'createdByType', created_by_type, 'createdBy', created_by, 'createdAt', created_at)
+    ORDER BY created_at, id), '[]')::jsonb
+FROM data_schemas WHERE org_id = sqlc.arg(org_id);
+
+-- name: ExportDataRevisions :one
+-- payload is the exact manifest text as stored (and as signed, once signed).
+SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id', r.id, 'appId', r.app_id, 'platform', r.platform, 'number', r.number, 'schemaId', r.schema_id,
+    'schema', jsonb_build_object('name', s.name, 'major', s.major), 'status', r.status,
+    'payloadSha256', r.payload_sha256, 'payload', convert_from(r.payload, 'UTF8'),
+    'rootVersion', r.root_version, 'signerKeyIds', r.signer_keyids, 'signedAt', r.signed_at,
+    'createdByType', r.created_by_type, 'createdBy', r.created_by, 'createdAt', r.created_at)
+    ORDER BY r.created_at, r.id), '[]')::jsonb
+FROM data_revisions r JOIN data_schemas s ON s.org_id = r.org_id AND s.id = r.schema_id
+WHERE r.org_id = sqlc.arg(org_id);
 
 -- name: ExportDeployments :one
 -- steps is the state history: each prepared activation or withdrawal, and

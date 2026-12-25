@@ -66,7 +66,7 @@ func exportZip(ctx context.Context, q *tenantstore.Queries, orgID, by uuid.UUID,
 	manifest, err := json.Marshal(map[string]any{
 		"format": 1, "exportedAt": now, "exportedBy": by, "organizationId": orgID,
 		"auditEvents": fmt.Sprintf("the newest %d events at most", MaxExportAuditEvents),
-		"notIncluded": "signed manifests and signatures, artifact files, API token secrets, support tickets, device telemetry",
+		"notIncluded": "signed update manifests and signatures, artifact and resource files, API token secrets, support tickets, device telemetry",
 	})
 	if err != nil {
 		return nil, err
@@ -81,6 +81,8 @@ func exportZip(ctx context.Context, q *tenantstore.Queries, orgID, by uuid.UUID,
 		{"apps.json", func() ([]byte, error) { return q.ExportApps(ctx, orgID) }},
 		{"releases.json", func() ([]byte, error) { return q.ExportReleases(ctx, orgID) }},
 		{"updates.json", func() ([]byte, error) { return q.ExportUpdates(ctx, orgID) }},
+		{"data-schemas.json", func() ([]byte, error) { return q.ExportDataSchemas(ctx, orgID) }},
+		{"data-revisions.json", func() ([]byte, error) { return q.ExportDataRevisions(ctx, orgID) }},
 		{"deployments.json", func() ([]byte, error) { return q.ExportDeployments(ctx, orgID) }},
 		{"audit-events.json", func() ([]byte, error) {
 			return q.ExportAuditEvents(ctx, tenantstore.ExportAuditEventsParams{OrgID: orgID, MaxRows: MaxExportAuditEvents})
