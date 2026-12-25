@@ -21,6 +21,9 @@ Usage:
   patchpilot doctor [--dir <path>]                   check credentials and the project
   patchpilot release register --platform <android|ios> --version <v> --build <n>
                               [--variant <name>] [--dir <path>]
+  patchpilot embed --platform <android|ios> --delivery-url <url> [--channel <name>]
+                                                     register this build's runtime, write the SDK's embedded config
+  patchpilot bundle --platform <android|ios>         build Hermes bytecode and assets for an update
   patchpilot status [--dir <path>]                   show the app and recent releases
   patchpilot keys generate --out <file>              make a P-256 signing key (kept on this machine)
   patchpilot keys show --key <file>                  print a key's ID
@@ -48,7 +51,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
-		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "embed": embed, "bundle": bundle,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil
