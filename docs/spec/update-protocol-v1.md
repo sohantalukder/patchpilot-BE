@@ -2,6 +2,8 @@
 
 Status: Roots and content implemented in P4 (ADR-0014); deployment metadata, the check and rollout buckets in P5 (ADR-0015); device verification in the React Native SDK in P6 (ADR-0016). Test vectors: `vectors/update-protocol-v1.json`. Not reviewed: ADR-0005's independent security review must happen before any device activates updates (P6), and anything here may change after it.
 
+Remote config, feature flags and resources use the same envelope, keys and roots with two more payload types: `data-protocol-v1.md`.
+
 ## Envelope
 
 Every signed document is a DSSE envelope:
