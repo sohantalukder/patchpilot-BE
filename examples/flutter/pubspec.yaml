@@ -1,0 +1,21 @@
+name: patchpilot_data_demo
+description: "PatchPilot data demo: signed config, a flag and resources through patchpilot_data."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  patchpilot_data:
+    path: ../../sdk/flutter/patchpilot_data
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
