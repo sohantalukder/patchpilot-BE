@@ -1,0 +1,132 @@
+# PatchPilotData for Swift
+
+PatchPilotData delivers remote config, feature flags and resource files to a native iOS app. Every revision is signed with your PatchPilot content key and every rollout step with your deployment key. The SDK checks both signatures, the target and the generation before it uses anything. It follows data protocol v1 (`docs/spec/data-protocol-v1.md`) and passes the shared test vectors.
+
+It runs no downloaded code. Resources are JSON, plain text, PNG, JPEG, WebP or SVG files.
+
+Status: unreleased, and the protocol has not had its independent security review yet (ADR-0005). Don't ship it in a production app.
+
+## Requirements
+
+- iOS 16 or later (macOS 13 or later, so the tests run on a Mac)
+- Swift 5.9 tools or later; built and tested with Xcode 27 and Swift 6.4
+- No dependencies. Signatures and hashes use CryptoKit.
+
+## Install
+
+The package isn't published, so add it from a local checkout.
+
+In Xcode: File > Add Package Dependencies > Add Local, pick `sdk/swift`, and add the `PatchPilotData` library to your app target.
+
+In a `Package.swift`:
+
+```swift
+dependencies: [.package(path: "../patchpilot-BE/sdk/swift")],
+targets: [.target(name: "MyApp", dependencies: [.product(name: "PatchPilotData", package: "swift")])]
+```
+
+## The embedded file
+
+Add `PatchPilotData.embedded.json` to your app target's resources. It tells the SDK where to ask, which app and data schema it is, which root to trust, and which values to use until signed data arrives:
+
+```json
+{
+  "format": 1,
+  "deliveryUrl": "https://delivery.example.com",
+  "organizationId": "<organization uuid>",
+  "appId": "<app uuid>",
+  "platform": "ios",
+  "channel": "production",
+  "schema": { "name": "main", "major": 2 },
+  "defaults": {
+    "home.title": { "type": "string", "value": "Welcome" },
+    "maxItems": { "type": "int", "value": 20 }
+  },
+  "root": { "payloadType": "application/vnd.patchpilot.root.v1+json", "payload": "...", "signatures": [ ... ] }
+}
+```
+
+- `root` is your app's signed root envelope, the same one the React Native SDK embeds. The SDK refuses a file whose root isn't signed by its own root keys or names another app.
+- `schema` picks the data this build understands. Only revisions with the same schema name and major reach it, so bump the major when a change would break older builds.
+- `defaults` use the typed values of the protocol: `bool`, `int` (64-bit), `double`, `string` (up to 4 KiB) and `json` (up to 64 KiB, nested at most 32 deep). There can be up to 500 of them.
+- `deliveryUrl` must be https. Plain http works only for `localhost`, `127.0.0.1` and `::1`, for testing on a simulator.
+
+When the file changes (a new root, schema or defaults), the SDK starts again from the defaults and downloads the current revision on the next refresh.
+
+## Use it
+
+```swift
+import PatchPilotData
+
+// At launch
+try PatchPilotData.shared.configure()
+Task { await PatchPilotData.shared.refresh() }
+
+// Anywhere
+let title = PatchPilotData.shared.string("home.title") ?? "Welcome"
+let max = PatchPilotData.shared.int("maxItems") ?? 20
+let ratio = PatchPilotData.shared.double("ratio")
+let enabled = PatchPilotData.shared.bool("enabled")
+let theme = PatchPilotData.shared.json("theme").flatMap { try? JSONDecoder().decode(Theme.self, from: $0) }
+
+// Feature flags are evaluated on the device; attributes never leave it.
+let checkout = PatchPilotData.shared.flag("checkout.v2", context: FlagContext(attributes: ["tier": "gold"]))
+if checkout?.variant == "new" { ... }
+
+// Resource files of the active revision
+if let url = PatchPilotData.shared.resource("strings/en.json") { ... }
+
+// Changes: the active revision ID each time the values switch (nil means back to the defaults)
+for await revision in PatchPilotData.shared.changes { reload() }
+```
+
+Getters return the value from the active signed revision. If the revision doesn't have the key, or has it with another type, they fall back to the embedded default, and then to nil. `flag` returns nil while no revision is active or when the revision has no such flag. `FlagContext.appVersion` defaults to the app's `CFBundleShortVersionString`; version conditions compare `MAJOR[.MINOR[.PATCH]]` as numbers, and any other version format never matches them.
+
+`refresh()` returns a `RefreshResult` with a `status` (`data_available`, `withdrawn`, `no_update`, `temporarily_unavailable` or `error`), the active `revisionId`, and for errors the failure class (for example `signature`, `generation`, `digest`, `expired`, `target` or `network`). Calling it while another refresh is running waits for that one.
+
+### SwiftUI
+
+On iOS 17 and later, `PatchPilotDataModel` is an `@Observable` wrapper. Views that read through it redraw when new data arrives:
+
+```swift
+struct Home: View {
+    @State private var data = PatchPilotDataModel()
+    var body: some View {
+        Text(data.string("home.title") ?? "Welcome")
+            .task { await data.refresh() }
+    }
+}
+```
+
+## What a refresh does
+
+1. Posts the app, platform, channel, schema, installation ID, stored generation and root version to `POST /v1/data/check`. No flag attributes are sent.
+2. Verifies any newer roots against the trusted one, then the signed data deployment step: deployment key threshold, channel delegated by the root, validity window, this device's target, a generation above the stored one, and the SHA-256 of the data manifest it names.
+3. Verifies the data manifest with the content keys and checks its target and revision.
+4. Checks that the installation is inside the step's rollout.
+5. Downloads each resource over https, stops past its signed size and checks its SHA-256.
+6. Moves the whole revision into place, then writes the new active revision and generation in one atomic file write.
+
+A withdrawal step returns the app to its embedded defaults. Any failure, from a bad signature to a dropped connection, keeps the values the app already has.
+
+State lives in Application Support under `PatchPilotData/<appId>/` and is excluded from backups.
+
+## Limits
+
+- Data is signed, not secret. Anyone who knows your organization and app IDs can read it, so never put secrets in config.
+- A revision holds at most 500 config keys, 200 flags and 200 resources. A resource is at most 10 MiB, all resources together at most 50 MiB, and the data envelope at most 1 MiB.
+- SVG resources come as files. Don't load them into a web view as HTML.
+- Resource files are hashed when they are downloaded. At launch the SDK only checks that each file is there with its signed size.
+- If a revision on disk is damaged, the SDK goes back to the defaults and keeps its stored generation, so the data returns with the next deployment step, not the current one.
+- The SDK checks for data only when you call `refresh()`. It doesn't poll or run in the background.
+- The URLSession client has not been run against the real `/v1/data/check` endpoint yet; the tests use a fake network.
+
+## Tests
+
+```sh
+cd sdk/swift
+swift test
+xcodebuild -scheme PatchPilotData -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
+```
+
+The tests run all 95 data vectors and 34 flag cases from `docs/spec/vectors/data-protocol-v1.json`, the root and bucket vectors from `update-protocol-v1.json`, and engine scenarios with signed documents, a fake network and a temporary directory.
