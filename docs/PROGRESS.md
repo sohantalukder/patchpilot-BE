@@ -11,8 +11,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P2 Identity, organizations, RBAC | VERIFIED (founder approved gate 2026-12-25) | P1 (founder decision) | Production IdP decision still open; local work uses Keycloak |
 | P3 Apps, releases, compatibility, CLI | VERIFIED (founder approved gate 2026-12-25) | P2 (founder decision: started with P1/P2 gates open) | ADR-0012 |
 | P4 Artifact pipeline and signing | VERIFIED (founder approved gate 2026-12-25) | P3 | ADR-0005 external review still required before P6 activation |
-| P5 Deployments and delivery API | IN PROGRESS: all four plan items implemented and verified locally 2026-12-25; awaiting founder gate review | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
-| P6 Bare React Native SDK, first real OTA | NOT STARTED | P4, P5, devices | Needs physical Android device and an online iPhone with a developer account |
+| P5 Deployments and delivery API | VERIFIED (founder approved gate 2026-12-25) | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
+| P6 Bare React Native SDK, first real OTA | IN PROGRESS: built and run 2026-12-25 (physical Android, iOS simulator); awaiting founder gate review | P4, P5, devices | Physical iOS open: needs a personal Apple team |
 | P7 Telemetry and release health | NOT STARTED | P5, P6 | |
 | P8 Billing and usage metering | NOT STARTED | P2, P7, provider approval | Seller eligibility unconfirmed |
 | P9 Staff app, customer workflows, integrations | NOT STARTED | P2–P8 | |
@@ -725,7 +725,7 @@ Next proposed step: the P4 gate review (ADR-0013, ADR-0014 and the evidence abov
 ## P5
 
 Milestone: P5
-Status: IN PROGRESS. All four plan items implemented and verified locally on 2026-12-25; stopped for the P5 gate review.
+Status: VERIFIED. All four plan items implemented and verified locally on 2026-12-25; founder approved the gate on 2026-12-25.
 Owner: founder
 
 Founder decisions, 2026-12-25: P4 gate approved. Deployment documents are signed with the customer's own deployment key through the CLI (no key held by PatchPilot). On protected channels one approval covers a rollout envelope (exact content, target and maximum rollout).
@@ -745,7 +745,7 @@ P5 gate (plan) status:
 - [x] wrong runtime and old signed generation rejected (device vectors; delivery gives no_update for another runtime and for a device already at the generation; replaced steps can't publish);
 - [x] cache isolation and concurrent requests tested (no shared cache, `no-store`, per-tenant answers; 4 concurrent publishes give exactly one winner);
 - [x] no claim that a client is usable before P6;
-- [ ] founder gate review.
+- [x] founder gate review (approved 2026-12-25).
 
 Evidence (2026-12-25, macOS arm64, Go 1.27.5, Kotlin 2.5.0, Swift 6.4, Colima):
 - `make vectors`: Go all vectors; Kotlin and Swift 37 of 37 crypto vectors and 7 of 7 bucket vectors each (15 new deployment vectors: valid, withdrawal, altered byte, content key, other tenant's key, channel not delegated, other app, expired, not yet valid, within clock skew, replayed and older generation, other runtime and channel, other content; 3 parse vectors).
@@ -774,6 +774,59 @@ Limitations:
 Changed files (backend): `internal/signing/{deployment,signing}.go` and tests, `docs/spec/vectors/update-protocol-v1.json`, `tests/crosslang/{kotlin,swift}`, `db/migrations/00010_deployments.sql`, `db/queries/{deployments,delivery,tenancy}.sql`, `sqlc.yaml`, `internal/store/{tenantstore,deliverystore}/`, `internal/domain/authz/`, `internal/domain/tenancy/{deployments,deployment_steps,api_tokens}.go`, `internal/domain/delivery/`, `internal/platform/{config/storage*.go,objstore/objstore.go,ratelimit/{fallback*,http}.go,rpcx/ratelimit.go}`, `internal/transport/customer/{deployment_rest,deployment_rpc,auth_handlers,rpc_errors,mount}.go`, `internal/transport/delivery/`, `internal/transport/admin/mount.go`, `internal/cli/{cmd_deploy,cmd_root,run}.go` and tests, `internal/archtest/boundaries_test.go`, `cmd/{customer-api,worker,delivery-api}/main.go`, `api/{customer,delivery}.v1.yaml`, `proto/patchpilot/customer/v1/deployment.proto`, generated code, `sdk/ts/package.json`, `tests/integration/deployments_{setup,flow,threats}_test.go` and updates to `api_token_test.go`, `privileges_test.go`, `signing_setup_test.go`, `infra/deploy/{compose.yaml,local.env,production.env.example}`, `infra/docker/image-check.sh`, `Makefile`, `.env.example`, `README.md`, `docs/adr/0015-deployments-approvals-and-delivery.md`, `docs/security/p5-deployments.md`, `docs/spec/update-protocol-v1.md`, this file. Frontend: `src/api/{customer/index.ts,errors.ts,errors.test.ts,package.json}`, `src/customer/app/sign-in-card.tsx`, `src/customer/app/orgs/[orgId]/{queries.ts,create-api-token-form.tsx}`, `src/customer/app/orgs/[orgId]/apps/[appId]/{app-detail.tsx,app-detail.test.tsx,deployment-list.tsx,deployment-list.test.tsx,deployment-rules.ts,deployment-rules.test.ts,deployment-state.tsx}`, `.../updates/[updateId]/{update-detail.tsx,update-detail.test.tsx,deploy-form.tsx,deploy-form.test.tsx}`, `.../deployments/[deploymentId]/`.
 
 Next proposed step: the P5 gate review, approval to publish SDK 0.6.0, and the ADR-0005 external review (needed before P6). Then P6 (bare React Native SDK and the first real OTA), which needs a physical Android device and an online iPhone with a developer account (R4).
+
+## P6
+
+Milestone: P6
+Status: IN PROGRESS. All five plan items built and run on 2026-12-25: physical Android release build end to end, iOS on the simulator. Stopped for the P6 gate review. Physical iOS is open (see below).
+Owner: founder
+
+Founder decisions, 2026-12-25: P5 gate approved. Build all of P6 on the founder's test devices with local test keys before the ADR-0005 external review; no customer app turns updates on until that review is done. iOS on the simulator for now: the only Apple teams on the build machine belong to companies (Secure Link Services Limited, Prime Bank PLC), and the paired iPhone 13 isn't the founder's. After the P6 gate, P7 telemetry comes next so the dashboard gets real usage charts.
+
+Design: ADR-0016. Security and test note: `docs/security/p6-react-native-sdk.md`. SDK docs and support matrix: `sdk/react-native/README.md`. Sample walkthrough: `examples/bare-rn/README.md`. Explainer page: https://claude.ai/artifact/Utsc4tGY8kWLYYoDN9nZPb (private until shared).
+
+Plan items:
+- [x] 1. Bare RN sample with embedded bundle and trust root: React Native 0.89.1, Hermes compiler 260318099.0.9, New Architecture, no Expo, created with the community CLI (`examples/bare-rn`). Android and iOS release builds pass. The host hooks from ADR-0008 work unpatched: Android passes `PatchPilot.bundleFile()` as `jsBundleFilePath`, iOS returns `PatchPilot.shared.bundleURL()` from the factory delegate. `patchpilot embed` registers the runtime at build time (new `POST /v1/apps/{appId}/runtimes`, idempotent, `releases:write`) and writes the embedded target, delivery URL and root outside `android/` and `ios/`, so the fingerprint doesn't change.
+- [x] 2. TS API and native Kotlin/Swift updaters: TurboModule (`check`, `getStatus`, `markHealthy`); strict JSON readers, verification on `java.security` and CryptoKit, atomic state under a file lock, staged files renamed into place, active pointer, embedded fallback that never changes.
+- [x] 3. Artifact generator and CLI path: `patchpilot bundle` runs React Native's `bundle` and the project's `hermesc` (`-O -emit-binary`), writing assets laid out for a file-loaded bundle; `update create`, `deploy create` and `deploy step` publish it. Android vertical slice first on the physical device, then iOS.
+- [x] 4. Check, download, apply, health and recovery: check at launch and on demand, download over https (loopback http for local tests) with streamed size and SHA-256 checks, apply on the next cold start, `markHealthy` plus a 5-second window promotes, two unconfirmed starts quarantine; offline and failed downloads change nothing. Diagnostics through `getStatus()` (events are P7).
+- [x] 5. Tests: native dependency change refused, compatible JS and asset change, tamper and replay, crash before health, network and download interruption, store binary upgrade, startup cost on a mid-range phone. Interrupting a download half way and tampering files on the phone itself were covered in the engine scenarios only (a release build's storage can't be changed without root).
+
+P6 gate (plan) status:
+- [x] reproducible compatible signed update changes an already installed bare RN sample on a physical Android release build;
+- [ ] the same on a physical iOS release build (simulator release build passes; physical iPhone blocked on a personal Apple team and https the phone trusts);
+- [x] failed patch safely falls back (Android device and iOS simulator);
+- [x] manifests and signatures independently verified (Go, Kotlin and Swift run all 50 vectors and 7 bucket vectors);
+- [x] no native-code replacement (Hermes bytecode and allowlisted assets only; updates bound to the native runtime);
+- [x] support and policy constraints documented (SDK README support matrix, ADR-0016, store policy items SP1 to SP4 still open in `docs/security/policy-and-licensing-review.md`);
+- [ ] founder gate review.
+
+Evidence (2026-12-25, macOS arm64, Go 1.27.5, Xcode 27.0, JDK 17, NDK 28.2, Node 26.13.1):
+- Physical Android: Samsung Galaxy A34 (SM-A346E), Android 16, arm64-v8a, release APK, local delivery API and object store over `adb reverse`, channel staging. Store build ran the embedded bundle; update 1 downloaded, verified and ran after a cold start, then was promoted (status shows nothing waiting); update 2 with a new image (`drawable-mdpi/assets_badge.png`) ran with the image from the downloaded folder; update 3 threw while loading, crashed on starts 1 and 2, and start 3 ran update 2 with "wasn't confirmed healthy after 2 starts"; a redeploy of update 2 at generation 4 changed nothing on the device (no download), and its withdrawal at generation 5 sent the app back to the store bundle; an update for a runtime with a native change (`strings.xml`) was never offered (no_update); with no route to the delivery API the check failed with a network error and nothing changed; with the object store unreachable nothing was staged, and the next check staged update 4; reinstalling the APK dropped downloaded updates and reset the generation to 0.
+- Startup on the A34, 5 cold starts each: choosing and re-verifying the bundle takes 10 to 11 ms with the embedded bundle and 6 to 11 ms with an update (1.17 MB Hermes bundle plus assets); first frame 308 to 393 ms embedded and 246 to 292 ms on an update (`am start -W`).
+- iOS simulator (iPhone 18 Pro, iOS 27, Release configuration): store build ran embedded; update 1 with the image ran after the launch-time check and a restart; a crashing update ran twice and then the app went back to update 1; a redeploy and its withdrawal sent it back to the store bundle at generation 4.
+- `make sdk-test`: Kotlin core 50 of 50 vectors and 7 of 7 buckets, engine 27 scenarios 0 failures; Swift core `swift test` 2 tests (all vectors and buckets; the same engine scenarios) 0 failures.
+- `make integration`: whole suite passes, including `TestRuntimeRegisteredAtBuildTimeIsReusedByTheRelease` (201 then 200 with the same runtime, release reuses it, 403 without scope, 400 for JSC, 404 for another tenant, one audit event).
+- `make lint`, `go test ./...`, `make api-lint`, `make generate` (no changes), govulncheck (no vulnerabilities), gitleaks on the SDK, sample, CLI and ADRs (the only findings are the git-ignored local test keys in `examples/bare-rn/.keys`).
+- Frontend (same day, not P6 scope): staff console fixes; staff roles on `/staff`, rows that stack on phones, roles as chips with an inline revoke confirmation, the Next dev badge moved off the sidebar footer. `pnpm run ci` 19 of 19. Local Keycloak showed its default theme because its theme mount went stale; recreating the container fixed it.
+
+Fixed while building:
+- Swift's empty array casts to any element type, so the state writer saved an empty root list as `{}` and the next load reset the engine; objects are now only non-empty pair lists.
+- `java.util.Base64`, `java.time` and `Long.remainderUnsigned` need Android 8; the core uses its own strict Base64, hand-parsed RFC 3339 times and Kotlin unsigned math so it runs on Android 7.
+- The iOS module's public header pulled React's C++ codegen headers into the Swift module; the TurboModule interface now lives in the `.mm`.
+- A symlinked `file:` SDK made Metro and TypeScript resolve `react-native` from the SDK folder; the sample installs it as a packed copy (`install-links`).
+- The sample said "Update downloaded" for a rollout step of the update already running, and "up to date" while an update waited; both corrected.
+
+Limitations:
+- Physical iOS untested (gate item open).
+- Health detection is imperfect: breakage after the 5-second window isn't caught, and a swipe-away counts as a start.
+- No device telemetry until P7; the dashboard shows deployments, not adoption.
+- SDK 0.1.0 and dashboard SDK 0.6.0 are unpublished.
+- The ADR-0005 external review must finish before any customer app turns updates on.
+
+Changed files: `api/customer.v1.yaml`, `internal/domain/tenancy/releases.go`, `internal/transport/customer/app_rest.go`, generated code, `internal/signing/root.go` and `selfsigned_test.go`, `internal/cli/{cmd_embed,cmd_bundle,embed_test,run}.go`, `tests/integration/runtime_register_test.go`, `sdk/react-native/` (Kotlin, Swift, TypeScript, podspec, README, tests), `examples/bare-rn/`, `Makefile` (`sdk-test`), `docs/adr/0016-react-native-sdk.md`, `docs/security/p6-react-native-sdk.md`, `docs/spec/update-protocol-v1.md`, this file. Frontend: `src/admin/app/{admin-nav,admin-shell,staff-home,staff-list,staff-row,staff-roles-page,role-chip}.tsx`, `src/admin/app/staff/page.tsx`, `src/admin/app/staff-home.test.tsx`, `src/config/next.js`.
+
+Next proposed step: the P6 gate review. Then P7 (device events, release health and usage charts in the dashboard). Physical iOS needs a personal Apple Developer team, and https the phone trusts for the delivery API (a hosted pilot, or a local CA installed on the phone).
 
 ## Frontend redesign and local sign-in theme (2026-12-25)
 
@@ -815,7 +868,7 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 | R1 | Stores reject apps using Hermes bytecode OTA, or policy changes | Medium | High | SP1–SP4 review before P6; attestation; no bypass claims | founder | Open |
 | R2 | Custom protocol (ADR-0005, ADR-0014) has a design flaw | Medium | Critical | Implemented in P4 with 32 cross-language vectors and fuzzing; external review before P6; prefer real TUF if clients exist | founder + reviewer | Open |
 | R3 | RN bundle hooks change between minors | Medium | Medium | Support one pinned line; integration test per RN upgrade | founder | Open |
-| R4 | No physical Android device; iPhones offline; Apple developer membership unconfirmed | High | High for P6 | Acquire devices before P6 | founder | Open |
+| R4 | No personal Apple Developer team (only company teams on the build machine); physical iPhone untested | High | High for the P6 gate | Android device acquired and used 2026-12-25; iOS proven on the simulator; get a personal team | founder | Open |
 | R5 | Go and container runtime missing locally | n/a | n/a | Installed 2026-12-23 (Go 1.27.5, Colima) | founder | Closed |
 | R6 | Payment provider won't onboard a Bangladesh-based seller | Unknown | High for P8 | Confirm with Paddle early; alternatives in ADR-0007 | founder | Open |
 | R7 | Solo founder bandwidth vs scope (plan estimates 4–8 months for RN MVP with a small team) | High | High | Strict milestone gates, narrow slices | founder | Open |

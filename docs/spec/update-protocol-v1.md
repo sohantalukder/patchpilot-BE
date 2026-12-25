@@ -1,6 +1,6 @@
 # Update protocol v1
 
-Status: Roots and content implemented in P4 (ADR-0014); deployment metadata, the check and rollout buckets in P5 (ADR-0015). Test vectors: `vectors/update-protocol-v1.json`. Not reviewed: ADR-0005's independent security review must happen before any device activates updates (P6), and anything here may change after it.
+Status: Roots and content implemented in P4 (ADR-0014); deployment metadata, the check and rollout buckets in P5 (ADR-0015); device verification in the React Native SDK in P6 (ADR-0016). Test vectors: `vectors/update-protocol-v1.json`. Not reviewed: ADR-0005's independent security review must happen before any device activates updates (P6), and anything here may change after it.
 
 ## Envelope
 
@@ -113,4 +113,4 @@ Verifying a deployment envelope against the current root, in order: payload type
 
 ## Test vectors
 
-`vectors/update-protocol-v1.json` (test keys only). Each vector names a trusted root, a document, the time, and optionally a target and downloaded artifact bytes, with the expected outcome: `ok` or a failure class (`payload_type`, `signature`, `threshold`, `version`, `app`, `expired`, `target`, `digest`, `parse`, `path`, `scope`, `generation`), plus bucket vectors (inputs and the expected bucket). Vectors in the `crypto` layer must pass in every implementation now. Go (`internal/signing`), Kotlin on `java.security` and Swift on CryptoKit (`tests/crosslang`) all pass them and the bucket vectors, via `make vectors`. Vectors in the `parse` layer (duplicate keys, unknown fields, trailing data, path traversal, signature count) pass in Go and are required of the Kotlin and Swift SDKs from P6.
+`vectors/update-protocol-v1.json` (test keys only). Each vector names a trusted root, a document, the time, and optionally a target and downloaded artifact bytes, with the expected outcome: `ok` or a failure class (`payload_type`, `signature`, `threshold`, `version`, `app`, `expired`, `target`, `digest`, `parse`, `path`, `scope`, `generation`), plus bucket vectors (inputs and the expected bucket). Vectors in the `crypto` layer must pass in every implementation now. Go (`internal/signing`), Kotlin on `java.security` and Swift on CryptoKit (`tests/crosslang`) all pass them and the bucket vectors, via `make vectors`. Vectors in the `parse` layer (duplicate keys, unknown fields, trailing data, path traversal, signature count) pass in Go and in the Kotlin and Swift SDK cores (`make sdk-test`), which also run every crypto and bucket vector.
