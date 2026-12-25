@@ -1,0 +1,22 @@
+{
+  "name": "@sohantalukder/patchpilot-react-native",
+  "version": "0.1.0",
+  "description": "Signed over-the-air updates for bare React Native 0.89 apps (New Architecture, Hermes). No Expo.",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "files": ["src", "android/build.gradle", "android/src/main", "ios", "PatchPilotReactNative.podspec", "README.md"],
+  "peerDependencies": {
+    "react-native": "0.89.x"
+  },
+  "codegenConfig": {
+    "name": "RNPatchPilotSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "dev.patchpilot.rn"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+// The PatchPilot React Native library. Built as a subproject of the host app (autolinking), so the Android Gradle
+// and Kotlin plugins come from the app's root build; versions follow the app's ext block.
+def ext(name, fallback) { rootProject.ext.has(name) ? rootProject.ext.get(name) : fallback }
+
+apply plugin: "com.android.library"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+android {
+    namespace "dev.patchpilot.rn"
+    compileSdkVersion ext("compileSdkVersion", 37)
+
+    defaultConfig {
+        minSdkVersion ext("minSdkVersion", 24)
+        targetSdkVersion ext("targetSdkVersion", 37)
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += ["build/generated/source/codegen/java"]
+        }
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    implementation "com.facebook.react:react-android"
+}
+
+react {
+    jsRootDir = file("../src/")
+    libraryName = "PatchPilot"
+    codegenJavaPackageName = "dev.patchpilot.rn"
+}
