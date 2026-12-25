@@ -21,6 +21,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
 	"github.com/sohantalukder/patchpilot/internal/transport/customer"
@@ -54,8 +55,10 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server
 	p := pool(t, customerURL)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := identity.NewService(authstore.NewIdentityStore(p), identity.NewOIDCProvider(cfg), identity.CustomerTimeouts)
-	r := httpx.NewRouter(log)
-	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p, testStore(t, "pp-customer-api"), inserter(t, p), testPaddle(t)), Paddle: testPaddle(t), PublicOrigin: customerOrigin, Limits: limits})
+	sink := testSink(t, customerURL, "customer-api")
+	log = slog.New(opslog.Tee(log.Handler(), sink, httpx.RequestID))
+	r := httpx.NewRouter(log, sink)
+	customer.Mount(r, customer.Deps{Ops: sink, Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p, testStore(t, "pp-customer-api"), inserter(t, p), testPaddle(t)), Paddle: testPaddle(t), PublicOrigin: customerOrigin, Limits: limits})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv

@@ -1,6 +1,9 @@
 package admin
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+	"github.com/sohantalukder/patchpilot/internal/transport/clienterrors"
+
 	"context"
 	"net/http"
 	"net/netip"
@@ -38,6 +41,8 @@ type Deps struct {
 	PublicOrigin string
 	// Limits counts requests; when it cannot answer, requests are refused.
 	Limits ratelimit.Checker
+	// Ops keeps the web apps' error reports (ADR-0022); nil drops them.
+	Ops *opslog.Sink
 	// TrustedProxies may set X-Forwarded-For for the client address.
 	TrustedProxies []netip.Prefix
 	// PlainHTTPCookies drops the __Host- prefix and Secure flag from the
@@ -49,7 +54,8 @@ type Deps struct {
 // The binary and the contract test both call it, so they serve the same routes.
 func Mount(r chi.Router, d Deps) {
 	clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
-	r.Use(ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, d.Health.Log))
+	r.Use(ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, d.Health.Log),
+		ratelimit.HTTP(d.Limits, clienterrors.Limit, []string{"/v1/client-errors"}, clientIP, d.Health.Log))
 
 	cookie := websession.StaffCookie
 	if d.PlainHTTPCookies {
@@ -59,6 +65,7 @@ func Mount(r chi.Router, d Deps) {
 	rest := server{
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Staff Admin API", Spec: api.Admin}},
 		web:      web,
+		ops:      d.Ops,
 	}
 	HandlerWithOptions(rest, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 
@@ -84,5 +91,7 @@ func Mount(r chi.Router, d Deps) {
 	path, handler = adminv1connect.NewAuditHandler(auditRPC{roles: d.Roles, log: d.Health.Log}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = adminv1connect.NewJobsHandler(jobsRPC{roles: d.Roles, log: d.Health.Log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = adminv1connect.NewDebugHandler(debugRPC{roles: d.Roles, log: d.Health.Log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

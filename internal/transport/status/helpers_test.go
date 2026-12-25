@@ -21,7 +21,7 @@ func (p stubPinger) Ping(context.Context) error { return p.err }
 func newServer(t *testing.T, ready httpx.Pinger) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	r := httpx.NewRouter(log)
+	r := httpx.NewRouter(log, nil)
 	Mount(r, httpx.Health{Log: log, Ready: ready})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)

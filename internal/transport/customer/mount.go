@@ -1,6 +1,9 @@
 package customer
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+	"github.com/sohantalukder/patchpilot/internal/transport/clienterrors"
+
 	"context"
 	"net/http"
 	"net/netip"
@@ -41,6 +44,8 @@ type Deps struct {
 	PublicOrigin string
 	// Limits counts requests; when it cannot answer, requests are refused.
 	Limits ratelimit.Checker
+	// Ops keeps the web apps' error reports (ADR-0022); nil drops them.
+	Ops *opslog.Sink
 	// TrustedProxies may set X-Forwarded-For for the client address.
 	TrustedProxies []netip.Prefix
 	// PlainHTTPCookies drops the __Host- prefix and Secure flag from the
@@ -58,6 +63,7 @@ func Mount(r chi.Router, d Deps) {
 		ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, log),
 		ratelimit.HTTP(d.Limits, APITokenLimit, []string{"/v1/organizations/", "/v1/apps", "/v1/token"}, clientIP, log),
 		ratelimit.HTTP(d.Limits, WebhookLimit, []string{"/v1/billing/"}, clientIP, log),
+		ratelimit.HTTP(d.Limits, clienterrors.Limit, []string{"/v1/client-errors"}, clientIP, log),
 	)
 
 	cookie := websession.CustomerCookie
@@ -68,6 +74,7 @@ func Mount(r chi.Router, d Deps) {
 	rest := server{
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Customer API", Spec: api.Customer}},
 		web:      web,
+		ops:      d.Ops,
 		orgs:     d.Orgs,
 		pay:      d.Paddle,
 	}

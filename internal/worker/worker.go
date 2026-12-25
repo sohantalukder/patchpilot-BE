@@ -6,6 +6,8 @@
 package worker
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+
 	"context"
 	"fmt"
 	"log/slog"
@@ -27,8 +29,9 @@ import (
 
 // New returns a River client that runs every PatchPilot job. pool must
 // connect as pp_worker; store holds the worker's storage credential; pay is
-// the Paddle adapter for reconciliation (nil: reconciliation is skipped).
-func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, log *slog.Logger) (*river.Client[pgx.Tx], error) {
+// the Paddle adapter for reconciliation (nil: reconciliation is skipped);
+// ops keeps job panics (nil: not kept).
+func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
@@ -40,13 +43,15 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, log *sl
 	river.AddWorker(workers, &eventWorker{billingJobs: bj})
 	river.AddWorker(workers, &sweepWorker{billingJobs: bj})
 	river.AddWorker(workers, &reconcileWorker{billingJobs: bj})
+	river.AddWorker(workers, &opsRetentionWorker{pool: pool, log: log})
 	c, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
-		Schema: jobs.Schema, Logger: log, MaxAttempts: jobs.MaxAttempts, Workers: workers,
+		Schema: jobs.Schema, Logger: log, MaxAttempts: jobs.MaxAttempts, Workers: workers, ErrorHandler: panicRecorder{ops: ops},
 		PeriodicJobs: []*river.PeriodicJob{
 			periodic(time.Minute, RollupArgs{}),
 			periodic(24*time.Hour, RetentionArgs{}),
 			periodic(time.Minute, BillingSweepArgs{}),
 			periodic(24*time.Hour, BillingReconcileArgs{}),
+			periodic(24*time.Hour, OpsRetentionArgs{}),
 		},
 		// Each running verification spools up to artifacts.MaxBundleBytes to a
 		// temp file; deployments size /tmp for MaxWorkers of them (160 MiB).

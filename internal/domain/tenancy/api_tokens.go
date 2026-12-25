@@ -1,6 +1,8 @@
 package tenancy
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+
 	"context"
 	"encoding/hex"
 	"errors"
@@ -162,6 +164,10 @@ func (s *Service) AuthenticateAPIToken(ctx context.Context, token string) (Token
 		}
 		return q.TouchAPIToken(ctx, tenantstore.TouchAPITokenParams{OrgID: row.OrgID, TokenID: row.ID})
 	})
+	if err == nil {
+		opslog.SetActor(ctx, "api_token", p.TokenID)
+		opslog.SetOrg(ctx, p.OrgID)
+	}
 	return p, err
 }
 

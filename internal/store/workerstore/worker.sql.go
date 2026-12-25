@@ -78,6 +78,30 @@ func (q *Queries) DeleteDirtyDay(ctx context.Context, arg DeleteDirtyDayParams) 
 	return err
 }
 
+const deleteExpiredAppLogs = `-- name: DeleteExpiredAppLogs :execrows
+DELETE FROM ops.app_logs WHERE id = ANY (ARRAY(SELECT id FROM ops.app_logs WHERE occurred_at < now() - interval '14 days' LIMIT 5000))
+`
+
+func (q *Queries) DeleteExpiredAppLogs(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredAppLogs)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteExpiredCrashes = `-- name: DeleteExpiredCrashes :execrows
+DELETE FROM ops.crashes WHERE id = ANY (ARRAY(SELECT id FROM ops.crashes WHERE occurred_at < now() - interval '90 days' LIMIT 5000))
+`
+
+func (q *Queries) DeleteExpiredCrashes(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredCrashes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteExpiredEvents = `-- name: DeleteExpiredEvents :execrows
 DELETE FROM device_events
 WHERE ctid = ANY (ARRAY(SELECT ctid FROM device_events WHERE received_at < now() - interval '90 days' LIMIT 5000))
@@ -86,6 +110,18 @@ WHERE ctid = ANY (ARRAY(SELECT ctid FROM device_events WHERE received_at < now()
 // Retention (ADR-0017 §9): the worker's delete policy only reaches events received over 90 days ago.
 func (q *Queries) DeleteExpiredEvents(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteExpiredEvents)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteExpiredRequestLogs = `-- name: DeleteExpiredRequestLogs :execrows
+DELETE FROM ops.request_logs WHERE id = ANY (ARRAY(SELECT id FROM ops.request_logs WHERE occurred_at < now() - interval '14 days' LIMIT 5000))
+`
+
+func (q *Queries) DeleteExpiredRequestLogs(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredRequestLogs)
 	if err != nil {
 		return 0, err
 	}

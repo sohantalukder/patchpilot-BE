@@ -13,6 +13,8 @@ servers:
   - url: http://127.0.0.1:8080
     description: Local development
 tags:
+  - name: ops
+    description: Error reports from the PatchPilot web apps (ADR-0022).
   - name: health
     description: Liveness and readiness probes. They reveal no internal details.
   - name: docs
@@ -217,6 +219,39 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /v1/client-errors:
+    post:
+      operationId: reportClientError
+      summary: Report a web app error
+      description: |
+        The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+        Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+        request must come from this app's origin; at most 32 KiB; rate limited per client address.
+      tags: [ops]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientErrorReport"
+      responses:
+        "202":
+          description: Kept.
+        "400":
+          description: The report is malformed or too large.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: The request came from another origin.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /v1/organizations/{orgId}:
     get:
       operationId: getOrganization
@@ -1235,6 +1270,36 @@ components:
       scheme: bearer
       description: Organization API token (ppat_...), created in the dashboard, shown once, stored only as a hash. Scoped, expiring and revocable.
   schemas:
+    ClientErrorReport:
+      description: An error from a PatchPilot web app. Never put secrets or form contents in it.
+      type: object
+      additionalProperties: false
+      required: [app, source, message]
+      properties:
+        app:
+          type: string
+          enum: [customer, admin, web]
+        source:
+          type: string
+          enum: [browser, next-server]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        stack:
+          type: string
+          maxLength: 32768
+        url:
+          description: The page path, without its query string.
+          type: string
+          maxLength: 2048
+        release:
+          type: string
+          maxLength: 64
+        requestId:
+          description: The last API request ID the page saw, to join the error to the request log.
+          type: string
+          maxLength: 64
     Meta:
       description: Describes a response (ADR-0018).
       type: object

@@ -1,6 +1,8 @@
 package httpx
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+
 	"log/slog"
 	"net/http"
 
@@ -9,9 +11,9 @@ import (
 
 // NewRouter returns a chi router with the baseline middleware. Surface routes
 // are mounted from the generated OpenAPI server for that surface.
-func NewRouter(log *slog.Logger) chi.Router {
+func NewRouter(log *slog.Logger, sink *opslog.Sink) chi.Router {
 	r := chi.NewRouter()
-	r.Use(requestID, accessLog(log), recoverer(log), securityHeaders, BodyLimit(DefaultBodyLimit))
+	r.Use(requestID, capture(sink), accessLog(log), recoverer(log, sink), securityHeaders, BodyLimit(DefaultBodyLimit))
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		WriteProblem(w, r, http.StatusNotFound, "not_found", "")
 	})

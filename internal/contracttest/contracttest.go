@@ -65,7 +65,7 @@ func Check(t *testing.T, spec *openapi3.T, mount Mount, fixtures map[string]Fixt
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	for _, dep := range []pinger{{}, {err: errors.New("down")}} {
-		r := httpx.NewRouter(log)
+		r := httpx.NewRouter(log, nil)
 		mount(r, httpx.Health{Log: log, Ready: dep})
 
 		served := map[string]bool{}

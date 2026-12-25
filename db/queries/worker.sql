@@ -191,3 +191,12 @@ VALUES (sqlc.arg(org_id), sqlc.arg(action), 'success', sqlc.arg(request_id), 'sy
 
 -- name: LiveSubscriptions :many
 SELECT provider_subscription_id FROM subscriptions WHERE status <> 'canceled' ORDER BY provider_updated_at LIMIT 1000;
+
+-- name: DeleteExpiredRequestLogs :execrows
+DELETE FROM ops.request_logs WHERE id = ANY (ARRAY(SELECT id FROM ops.request_logs WHERE occurred_at < now() - interval '14 days' LIMIT 5000));
+
+-- name: DeleteExpiredAppLogs :execrows
+DELETE FROM ops.app_logs WHERE id = ANY (ARRAY(SELECT id FROM ops.app_logs WHERE occurred_at < now() - interval '14 days' LIMIT 5000));
+
+-- name: DeleteExpiredCrashes :execrows
+DELETE FROM ops.crashes WHERE id = ANY (ARRAY(SELECT id FROM ops.crashes WHERE occurred_at < now() - interval '90 days' LIMIT 5000));

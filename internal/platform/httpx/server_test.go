@@ -26,7 +26,7 @@ func TestServeShutsDownOnCancel(t *testing.T) {
 	ln.Close()
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	r := NewRouter(log)
+	r := NewRouter(log, nil)
 	r.Get("/healthz", Health{Log: log, Ready: stubPinger{}}.GetHealthz)
 	srv := NewServer(addr, r, log)
 

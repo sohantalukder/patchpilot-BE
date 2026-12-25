@@ -19,6 +19,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/logging"
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
 )
 
 // Runtime is what Main hands to a binary's mount function.
@@ -27,6 +28,8 @@ type Runtime struct {
 	Log    *slog.Logger
 	Pool   *pgxpool.Pool
 	Health httpx.Health
+	// Ops keeps request logs, app logs and crashes (ADR-0022); nil when DEBUG_CAPTURE=off.
+	Ops    *opslog.Sink
 	Getenv func(string) string
 	// Background registers work that runs beside the HTTP server: start is
 	// called once the database answers, stop after the server has shut down
@@ -63,9 +66,16 @@ func run(name string, spec config.Spec, mount Mount) error {
 	}
 	defer pool.Close()
 
-	router := httpx.NewRouter(log)
-	var starts, stops []func(context.Context) error
-	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Getenv: os.Getenv,
+	sink, err := opsSink(pool, name, cfg.Env, os.Getenv("DEBUG_CAPTURE"))
+	if err != nil {
+		return err
+	}
+	if sink != nil {
+		log = slog.New(opslog.Tee(log.Handler(), sink, httpx.RequestID))
+	}
+	router := httpx.NewRouter(log, sink)
+	starts, stops := []func(context.Context) error{sink.Start}, []func(context.Context) error{}
+	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Ops: sink, Getenv: os.Getenv,
 		Background: func(start, stop func(context.Context) error) {
 			starts, stops = append(starts, start), append(stops, stop)
 		}}
@@ -87,7 +97,26 @@ func run(name string, spec config.Spec, mount Mount) error {
 	for _, stop := range stops {
 		err = errors.Join(err, stop(stopCtx))
 	}
-	return err
+	// Last, so the shutdown's own log lines are kept too.
+	return errors.Join(err, sink.Stop(stopCtx))
+}
+
+// opsSink reads DEBUG_CAPTURE: "full" keeps bodies, "metadata" doesn't, "off"
+// keeps nothing. Unset means full, except delivery-api in production, whose
+// device checks are the busiest path (ADR-0022 §5).
+func opsSink(pool *pgxpool.Pool, name string, env config.Env, mode string) (*opslog.Sink, error) {
+	switch mode {
+	case "full":
+		return opslog.New(pool, name, true, os.Stderr), nil
+	case "metadata":
+		return opslog.New(pool, name, false, os.Stderr), nil
+	case "off":
+		return nil, nil
+	case "":
+		return opslog.New(pool, name, !(env == config.Production && name == "delivery-api"), os.Stderr), nil
+	default:
+		return nil, fmt.Errorf("invalid configuration: DEBUG_CAPTURE must be full, metadata or off")
+	}
 }
 
 // stopTimeout bounds how long background work may take to finish on shutdown.

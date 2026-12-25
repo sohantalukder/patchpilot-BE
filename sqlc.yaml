@@ -18,7 +18,7 @@ sql:
               type: NullUUID
   - engine: postgresql
     schema: db/migrations
-    queries: [db/queries/staff.sql, db/queries/support_staff.sql, db/queries/incidents_staff.sql, db/queries/audit_staff.sql, db/queries/jobs_staff.sql]
+    queries: [db/queries/staff.sql, db/queries/support_staff.sql, db/queries/incidents_staff.sql, db/queries/audit_staff.sql, db/queries/jobs_staff.sql, db/queries/debug_staff.sql]
     gen:
       go:
         package: staffstore

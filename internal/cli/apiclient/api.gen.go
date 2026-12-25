@@ -78,6 +78,45 @@ func (e ArtifactKind) Valid() bool {
 	}
 }
 
+// Defines values for ClientErrorReportApp.
+const (
+	Admin    ClientErrorReportApp = "admin"
+	Customer ClientErrorReportApp = "customer"
+	Web      ClientErrorReportApp = "web"
+)
+
+// Valid indicates whether the value is a known member of the ClientErrorReportApp enum.
+func (e ClientErrorReportApp) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	case Customer:
+		return true
+	case Web:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClientErrorReportSource.
+const (
+	Browser    ClientErrorReportSource = "browser"
+	NextServer ClientErrorReportSource = "next-server"
+)
+
+// Valid indicates whether the value is a known member of the ClientErrorReportSource enum.
+func (e ClientErrorReportSource) Valid() bool {
+	switch e {
+	case Browser:
+		return true
+	case NextServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeploymentRequestedBy.
 const (
 	DeploymentRequestedByApiToken DeploymentRequestedBy = "api_token"
@@ -517,6 +556,27 @@ type Channel struct {
 	// Protected Protected channels (production) can't be deleted, and deployments to them need approval (P5).
 	Protected bool `json:"protected"`
 }
+
+// ClientErrorReport An error from a PatchPilot web app. Never put secrets or form contents in it.
+type ClientErrorReport struct {
+	App     ClientErrorReportApp `json:"app"`
+	Message string               `json:"message"`
+	Release *string              `json:"release,omitempty"`
+
+	// RequestId The last API request ID the page saw, to join the error to the request log.
+	RequestId *string                 `json:"requestId,omitempty"`
+	Source    ClientErrorReportSource `json:"source"`
+	Stack     *string                 `json:"stack,omitempty"`
+
+	// Url The page path, without its query string.
+	Url *string `json:"url,omitempty"`
+}
+
+// ClientErrorReportApp defines model for ClientErrorReport.App.
+type ClientErrorReportApp string
+
+// ClientErrorReportSource defines model for ClientErrorReport.Source.
+type ClientErrorReportSource string
 
 // CreateArtifactUploadRequest defines model for CreateArtifactUploadRequest.
 type CreateArtifactUploadRequest struct {
@@ -1073,6 +1133,9 @@ type SignUpdateJSONRequestBody = Envelope
 // ReceivePaddleWebhookJSONRequestBody defines body for ReceivePaddleWebhook for application/json ContentType.
 type ReceivePaddleWebhookJSONRequestBody = PaddleEvent
 
+// ReportClientErrorJSONRequestBody defines body for ReportClientError for application/json ContentType.
+type ReportClientErrorJSONRequestBody = ClientErrorReport
+
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
@@ -1517,6 +1580,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
 	ReceivePaddleWebhook(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReportClientErrorWithBody Report a web app error
+	//
+	// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+	// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+	// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+	ReportClientErrorWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReportClientError Report a web app error
+	//
+	// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+	// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+	// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+	ReportClientError(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOrganization Get the token's organization
 	//
@@ -2304,6 +2389,48 @@ func (c *Client) ReceivePaddleWebhookWithBody(ctx context.Context, params *Recei
 // Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
 func (c *Client) ReceivePaddleWebhook(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReceivePaddleWebhookRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReportClientErrorWithBody Report a web app error
+//
+// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+func (c *Client) ReportClientErrorWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReportClientErrorRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReportClientError Report a web app error
+//
+// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+func (c *Client) ReportClientError(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReportClientErrorRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3630,6 +3757,46 @@ func NewReceivePaddleWebhookRequestWithBody(server string, params *ReceivePaddle
 	return req, nil
 }
 
+// NewReportClientErrorRequest calls the generic ReportClientError builder with application/json body
+func NewReportClientErrorRequest(server string, body ReportClientErrorJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReportClientErrorRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewReportClientErrorRequestWithBody constructs an http.Request for the ReportClientError method, with any body, and a specified content type
+func NewReportClientErrorRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/client-errors"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetOrganizationRequest constructs an http.Request for the GetOrganization method
 func NewGetOrganizationRequest(server string, orgId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -4143,6 +4310,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
 	ReceivePaddleWebhookWithResponse(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceivePaddleWebhookResponse, error)
+
+	// ReportClientErrorWithBodyWithResponse Report a web app error
+	//
+	// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+	// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+	// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+	ReportClientErrorWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReportClientErrorResponse, error)
+
+	// ReportClientErrorWithResponse Report a web app error
+	//
+	// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+	// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+	// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+	ReportClientErrorWithResponse(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportClientErrorResponse, error)
 
 	// GetOrganizationWithResponse Get the token's organization
 	//
@@ -6843,6 +7032,68 @@ func (r ReceivePaddleWebhookResponse) ContentType() string {
 	return ""
 }
 
+// ReportClientErrorResponse429Headers the declared response headers of an HTTP 429 response for ReportClientError
+type ReportClientErrorResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ReportClientErrorResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ReportClientErrorResponse429Headers
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ReportClientErrorResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ReportClientErrorResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ReportClientErrorResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r ReportClientErrorResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReportClientErrorResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReportClientErrorResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReportClientErrorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetOrganizationResponse401Headers the declared response headers of an HTTP 401 response for GetOrganization
 type GetOrganizationResponse401Headers struct {
 	WWWAuthenticate *string
@@ -7683,6 +7934,40 @@ func (c *ClientWithResponses) ReceivePaddleWebhookWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseReceivePaddleWebhookResponse(rsp)
+}
+
+// ReportClientErrorWithBodyWithResponse Report a web app error
+//
+// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+func (c *ClientWithResponses) ReportClientErrorWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReportClientErrorResponse, error) {
+	rsp, err := c.ReportClientErrorWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReportClientErrorResponse(rsp)
+}
+
+// ReportClientErrorWithResponse Report a web app error
+//
+// The PatchPilot web apps report window errors, unhandled promise rejections, error-boundary catches and
+// Next.js server render errors here, kept with stacks for developers (ADR-0022). No sign-in; a browser
+// request must come from this app's origin; at most 32 KiB; rate limited per client address.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
+func (c *ClientWithResponses) ReportClientErrorWithResponse(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportClientErrorResponse, error) {
+	rsp, err := c.ReportClientError(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReportClientErrorResponse(rsp)
 }
 
 // GetOrganizationWithResponse Get the token's organization
@@ -10172,6 +10457,62 @@ func ParseReceivePaddleWebhookResponse(rsp *http.Response) (*ReceivePaddleWebhoo
 	switch {
 	case rsp.StatusCode == 429:
 		var headers ReceivePaddleWebhookResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReportClientErrorResponse parses an HTTP response from a ReportClientErrorWithResponse call
+func ParseReportClientErrorResponse(rsp *http.Response) (*ReportClientErrorResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReportClientErrorResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ReportClientErrorResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

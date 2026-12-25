@@ -22,6 +22,7 @@ import (
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	transport "github.com/sohantalukder/patchpilot/internal/transport/delivery"
@@ -33,7 +34,9 @@ func deliveryServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	p := pool(t, deliveryURL)
-	r := httpx.NewRouter(log)
+	sink := testSink(t, deliveryURL, "delivery-api")
+	log = slog.New(opslog.Tee(log.Handler(), sink, httpx.RequestID))
+	r := httpx.NewRouter(log, sink)
 	transport.Mount(r, transport.Deps{Health: httpx.Health{Log: log, Ready: p}, Checks: delivery.NewService(p, testStore(t, "pp-delivery-api"), log),
 		Limits: ratelimit.Fallback{Primary: testLimits(t), Local: ratelimit.NewLocal()}})
 	srv := httptest.NewServer(r)

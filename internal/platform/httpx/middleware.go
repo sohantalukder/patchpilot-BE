@@ -1,11 +1,15 @@
 package httpx
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
+
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
 )
 
 // DefaultBodyLimit caps request bodies unless a route sets a lower limit.
@@ -27,8 +31,8 @@ func accessLog(log *slog.Logger) func(http.Handler) http.Handler {
 }
 
 // recoverer turns a handler panic into a generic 500 problem; the panic value
-// is logged, never sent to the client.
-func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
+// and stack are logged and kept in ops.crashes, never sent to the client.
+func recoverer(log *slog.Logger, sink *opslog.Sink) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
@@ -39,7 +43,10 @@ func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 				if rec == http.ErrAbortHandler {
 					panic(rec)
 				}
+				stack := string(debug.Stack())
 				log.ErrorContext(r.Context(), "panic in handler", "panic", rec, "request_id", RequestID(r.Context()))
+				sink.Crash(opslog.Crash{At: time.Now(), Source: opslog.SourceServer, Message: fmt.Sprint(rec), Stack: stack,
+					RequestID: RequestID(r.Context()), URL: r.URL.Path, UserAgent: r.UserAgent()})
 				WriteProblem(w, r, http.StatusInternalServerError, "internal", "")
 			}()
 			next.ServeHTTP(w, r)

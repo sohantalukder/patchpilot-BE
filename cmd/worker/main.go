@@ -30,7 +30,7 @@ func main() {
 			if err != nil {
 				return err
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, rt.Log)
+			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, rt.Log, rt.Ops)
 			if err != nil {
 				return err
 			}

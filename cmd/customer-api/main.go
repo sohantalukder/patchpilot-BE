@@ -50,7 +50,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return err
 	}
-	customer.Mount(r, customer.Deps{
+	customer.Mount(r, customer.Deps{Ops: rt.Ops,
 		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool, objstore.Open(storage), inserter, pay), Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.

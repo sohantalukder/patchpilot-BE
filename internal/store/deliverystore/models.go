@@ -328,6 +328,52 @@ type Membership struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type OpsAppLog struct {
+	ID         int64
+	OccurredAt pgtype.Timestamptz
+	Service    string
+	Level      string
+	Message    string
+	Attrs      []byte
+	RequestID  string
+}
+
+type OpsCrash struct {
+	ID          int64
+	OccurredAt  pgtype.Timestamptz
+	Source      string
+	Service     string
+	Message     string
+	Stack       string
+	Fingerprint string
+	RequestID   string
+	Url         string
+	UserAgent   string
+	Release     string
+}
+
+type OpsRequestLog struct {
+	ID             int64
+	OccurredAt     pgtype.Timestamptz
+	Service        string
+	RequestID      string
+	Method         string
+	Path           string
+	Query          string
+	Status         int32
+	DurationMs     int32
+	ActorType      string
+	ActorID        uuid.NullUUID
+	OrgID          uuid.NullUUID
+	UserAgent      string
+	RequestHeaders []byte
+	RequestBody    string
+	ResponseBody   string
+	RequestBytes   int64
+	ResponseBytes  int64
+	Truncated      bool
+}
+
 type Organization struct {
 	ID        uuid.UUID
 	Name      string

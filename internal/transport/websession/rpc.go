@@ -1,6 +1,8 @@
 package websession
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+
 	"context"
 	"errors"
 	"net/http"
@@ -36,6 +38,7 @@ func (s Surface) Interceptor() connect.UnaryInterceptorFunc {
 				s.Log.ErrorContext(ctx, "session check failed", "error", err)
 				return nil, internalError()
 			}
+			opslog.SetActor(ctx, "identity", id.ID)
 			return next(context.WithValue(ctx, callerKey{}, Caller{Identity: id, token: token}), req)
 		}
 	}

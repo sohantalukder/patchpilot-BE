@@ -1,0 +1,222 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Debug lets security and operations staff read PatchPilot's own request
+// logs, app logs and crashes (ADR-0022). Secrets were masked when kept. Every
+// read is audited; others get PERMISSION_DENIED, also audited.
+service Debug {
+  // SearchRequests finds request logs, newest first.
+  rpc SearchRequests(SearchRequestsRequest) returns (SearchRequestsResponse);
+  // GetRequest returns one request with its bodies, app log lines and crashes.
+  rpc GetRequest(GetRequestRequest) returns (GetRequestResponse);
+  // ListCrashGroups returns crashes grouped by fingerprint.
+  rpc ListCrashGroups(ListCrashGroupsRequest) returns (ListCrashGroupsResponse);
+  // ListCrashes returns the latest crashes of one group.
+  rpc ListCrashes(ListCrashesRequest) returns (ListCrashesResponse);
+}
+
+// RequestSummary is one request log.
+message RequestSummary {
+  // id is the log row ID.
+  int64 id = 1;
+  // occur_time is when the request started.
+  google.protobuf.Timestamp occur_time = 2;
+  // service, e.g. "customer-api".
+  string service = 3;
+  // request_id is the X-Request-Id the client saw.
+  string request_id = 4;
+  // method is the HTTP method.
+  string method = 5;
+  // path is the URL path.
+  string path = 6;
+  // status is the HTTP status.
+  int32 status = 7;
+  // duration_ms is how long it took.
+  int32 duration_ms = 8;
+  // actor_type is identity, api_token or empty.
+  string actor_type = 9;
+  // organization_id is set when the request named one.
+  string organization_id = 10;
+}
+
+// AppLog is one log line.
+message AppLog {
+  // occur_time is when it was logged.
+  google.protobuf.Timestamp occur_time = 1;
+  // service that logged it.
+  string service = 2;
+  // level is DEBUG, INFO, WARN or ERROR.
+  string level = 3;
+  // message is the log message.
+  string message = 4;
+  // attrs is the line's attributes as JSON.
+  string attrs = 5;
+}
+
+// Crash is one crash.
+message Crash {
+  // id is the crash row ID.
+  int64 id = 1;
+  // occur_time is when it happened.
+  google.protobuf.Timestamp occur_time = 2;
+  // source is server, worker, browser or next-server.
+  string source = 3;
+  // service, e.g. "customer-api" or "customer-web".
+  string service = 4;
+  // message is the panic value or error message.
+  string message = 5;
+  // stack is the stack trace.
+  string stack = 6;
+  // fingerprint groups the same crash.
+  string fingerprint = 7;
+  // request_id joins it to a request log; empty when none.
+  string request_id = 8;
+  // url is the page path for web errors.
+  string url = 9;
+  // user_agent is the browser for web errors.
+  string user_agent = 10;
+  // release is the web app's build.
+  string release = 11;
+}
+
+// SearchRequestsRequest filters; empty fields don't filter.
+message SearchRequestsRequest {
+  // request_id matches exactly.
+  string request_id = 1;
+  // service matches exactly.
+  string service = 2;
+  // min_status and max_status bound the status, e.g. 500 and 599.
+  int32 min_status = 3;
+  // max_status bounds the status.
+  int32 max_status = 4;
+  // path_contains matches part of the path.
+  string path_contains = 5;
+  // organization_id matches the organization.
+  string organization_id = 6;
+  // since defaults to 7 days before until.
+  google.protobuf.Timestamp since = 7;
+  // until defaults to now.
+  google.protobuf.Timestamp until = 8;
+  // before_id pages back from the last result's id.
+  int64 before_id = 9;
+  // page_size is 1 to 200 (default 100).
+  int32 page_size = 10;
+}
+
+// SearchRequestsData is the hits.
+message SearchRequestsData {
+  // requests, newest first.
+  repeated RequestSummary requests = 1;
+}
+
+// SearchRequestsResponse is SearchRequests's data and the response meta (ADR-0018).
+message SearchRequestsResponse {
+  // data is the result.
+  SearchRequestsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetRequestRequest names a request log.
+message GetRequestRequest {
+  // id is the log row ID.
+  int64 id = 1;
+}
+
+// GetRequestData is the request in full.
+message GetRequestData {
+  // request is the summary.
+  RequestSummary request = 1;
+  // query is the redacted query string.
+  string query = 2;
+  // user_agent is the client.
+  string user_agent = 3;
+  // request_headers is the allowlisted headers as JSON.
+  string request_headers = 4;
+  // actor_id identifies the caller.
+  string actor_id = 5;
+  // request_body is the redacted body.
+  string request_body = 6;
+  // response_body is the redacted body.
+  string response_body = 7;
+  // request_bytes is the body's full size.
+  int64 request_bytes = 8;
+  // response_bytes is the body's full size.
+  int64 response_bytes = 9;
+  // truncated is true when a body was cut at 64 KiB.
+  bool truncated = 10;
+  // logs written during the request.
+  repeated AppLog logs = 11;
+  // crashes during the request.
+  repeated Crash crashes = 12;
+}
+
+// GetRequestResponse is GetRequest's data and the response meta (ADR-0018).
+message GetRequestResponse {
+  // data is the result.
+  GetRequestData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CrashGroup is crashes with one fingerprint.
+message CrashGroup {
+  // fingerprint names the group.
+  string fingerprint = 1;
+  // occurrences is how many in the period.
+  int64 occurrences = 2;
+  // first_seen is the earliest in the period.
+  google.protobuf.Timestamp first_seen = 3;
+  // last_seen is the latest.
+  google.protobuf.Timestamp last_seen = 4;
+  // source of the latest.
+  string source = 5;
+  // service of the latest.
+  string service = 6;
+  // message of the latest.
+  string message = 7;
+}
+
+// ListCrashGroupsRequest names a period.
+message ListCrashGroupsRequest {
+  // days back, 1 to 90 (default 7).
+  int32 days = 1;
+}
+
+// ListCrashGroupsData is the groups.
+message ListCrashGroupsData {
+  // groups, most recently seen first.
+  repeated CrashGroup groups = 1;
+}
+
+// ListCrashGroupsResponse is ListCrashGroups's data and the response meta (ADR-0018).
+message ListCrashGroupsResponse {
+  // data is the result.
+  ListCrashGroupsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListCrashesRequest names a group.
+message ListCrashesRequest {
+  // fingerprint names the group.
+  string fingerprint = 1;
+}
+
+// ListCrashesData is the crashes.
+message ListCrashesData {
+  // crashes, newest first, at most 20.
+  repeated Crash crashes = 1;
+}
+
+// ListCrashesResponse is ListCrashes's data and the response meta (ADR-0018).
+message ListCrashesResponse {
+  // data is the result.
+  ListCrashesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

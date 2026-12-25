@@ -21,7 +21,7 @@ func (p stubPinger) Ping(context.Context) error { return p.err }
 func newTestRouter(t *testing.T, ready Pinger, logs *bytes.Buffer) http.Handler {
 	t.Helper()
 	log := slog.New(slog.NewJSONHandler(logs, nil))
-	r := NewRouter(log)
+	r := NewRouter(log, nil)
 	h := Health{Log: log, Ready: ready}
 	r.Get("/healthz", h.GetHealthz)
 	r.Get("/readyz", h.GetReadyz)

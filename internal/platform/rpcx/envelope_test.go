@@ -30,7 +30,7 @@ func (s statusStub) GetStatus(context.Context, *connect.Request[commonv1.GetStat
 
 func serve(t *testing.T, s statusStub) (*httptest.Server, commonv1connect.StatusClient) {
 	t.Helper()
-	r := httpx.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r := httpx.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	path, h := commonv1connect.NewStatusHandler(s, HandlerOptions()...)
 	Mount(r, path, h)
 	srv := httptest.NewServer(r)
