@@ -6,6 +6,7 @@ package apiclient
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -63,6 +64,7 @@ func (e ArtifactStatus) Valid() bool {
 // Defines values for ArtifactKind.
 const (
 	Asset        ArtifactKind = "asset"
+	DataResource ArtifactKind = "data_resource"
 	HermesBundle ArtifactKind = "hermes_bundle"
 )
 
@@ -70,6 +72,8 @@ const (
 func (e ArtifactKind) Valid() bool {
 	switch e {
 	case Asset:
+		return true
+	case DataResource:
 		return true
 	case HermesBundle:
 		return true
@@ -111,6 +115,99 @@ func (e ClientErrorReportSource) Valid() bool {
 	case Browser:
 		return true
 	case NextServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataKeyType.
+const (
+	Bool   DataKeyType = "bool"
+	Double DataKeyType = "double"
+	Int    DataKeyType = "int"
+	Json   DataKeyType = "json"
+	String DataKeyType = "string"
+)
+
+// Valid indicates whether the value is a known member of the DataKeyType enum.
+func (e DataKeyType) Valid() bool {
+	switch e {
+	case Bool:
+		return true
+	case Double:
+		return true
+	case Int:
+		return true
+	case Json:
+		return true
+	case String:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataResourceContentType.
+const (
+	Applicationjson DataResourceContentType = "application/json"
+	Imagejpeg       DataResourceContentType = "image/jpeg"
+	Imagepng        DataResourceContentType = "image/png"
+	ImagesvgXml     DataResourceContentType = "image/svg+xml"
+	Imagewebp       DataResourceContentType = "image/webp"
+	Textplain       DataResourceContentType = "text/plain"
+)
+
+// Valid indicates whether the value is a known member of the DataResourceContentType enum.
+func (e DataResourceContentType) Valid() bool {
+	switch e {
+	case Applicationjson:
+		return true
+	case Imagejpeg:
+		return true
+	case Imagepng:
+		return true
+	case ImagesvgXml:
+		return true
+	case Imagewebp:
+		return true
+	case Textplain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataRevisionCreatedBy.
+const (
+	DataRevisionCreatedByApiToken DataRevisionCreatedBy = "api_token"
+	DataRevisionCreatedByIdentity DataRevisionCreatedBy = "identity"
+)
+
+// Valid indicates whether the value is a known member of the DataRevisionCreatedBy enum.
+func (e DataRevisionCreatedBy) Valid() bool {
+	switch e {
+	case DataRevisionCreatedByApiToken:
+		return true
+	case DataRevisionCreatedByIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataRevisionStatus.
+const (
+	DataRevisionStatusDraft  DataRevisionStatus = "draft"
+	DataRevisionStatusSigned DataRevisionStatus = "signed"
+)
+
+// Valid indicates whether the value is a known member of the DataRevisionStatus enum.
+func (e DataRevisionStatus) Valid() bool {
+	switch e {
+	case DataRevisionStatusDraft:
+		return true
+	case DataRevisionStatusSigned:
 		return true
 	default:
 		return false
@@ -162,6 +259,24 @@ func (e DeploymentState) Valid() bool {
 	case DeploymentStateSuperseded:
 		return true
 	case DeploymentStateWithdrawn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentTrack.
+const (
+	Code DeploymentTrack = "code"
+	Data DeploymentTrack = "data"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentTrack enum.
+func (e DeploymentTrack) Valid() bool {
+	switch e {
+	case Code:
+		return true
+	case Data:
 		return true
 	default:
 		return false
@@ -352,6 +467,8 @@ func (e RuntimeInputsSdkProtocol) Valid() bool {
 const (
 	AppsRead         TokenInfoScopes = "apps:read"
 	ArtifactsWrite   TokenInfoScopes = "artifacts:write"
+	DataRead         TokenInfoScopes = "data:read"
+	DataWrite        TokenInfoScopes = "data:write"
 	DeploymentsWrite TokenInfoScopes = "deployments:write"
 	OrgRead          TokenInfoScopes = "org:read"
 	ReleasesWrite    TokenInfoScopes = "releases:write"
@@ -365,6 +482,10 @@ func (e TokenInfoScopes) Valid() bool {
 	case AppsRead:
 		return true
 	case ArtifactsWrite:
+		return true
+	case DataRead:
+		return true
+	case DataWrite:
 		return true
 	case DeploymentsWrite:
 		return true
@@ -416,16 +537,16 @@ func (e UpdateFormat) Valid() bool {
 
 // Defines values for UpdateStatus.
 const (
-	Draft  UpdateStatus = "draft"
-	Signed UpdateStatus = "signed"
+	UpdateStatusDraft  UpdateStatus = "draft"
+	UpdateStatusSigned UpdateStatus = "signed"
 )
 
 // Valid indicates whether the value is a known member of the UpdateStatus enum.
 func (e UpdateStatus) Valid() bool {
 	switch e {
-	case Draft:
+	case UpdateStatusDraft:
 		return true
-	case Signed:
+	case UpdateStatusSigned:
 		return true
 	default:
 		return false
@@ -503,10 +624,11 @@ type AppListEnvelope struct {
 // Artifact defines model for Artifact.
 type Artifact struct {
 	// BytecodeVersion Hermes bytecode version of a verified bundle.
-	BytecodeVersion *int32             `json:"bytecodeVersion,omitempty"`
-	CreateTime      time.Time          `json:"createTime"`
-	Id              openapi_types.UUID `json:"id"`
-	Kind            ArtifactKind       `json:"kind"`
+	BytecodeVersion *int32                   `json:"bytecodeVersion,omitempty"`
+	ContentType     *DataResourceContentType `json:"contentType,omitempty"`
+	CreateTime      time.Time                `json:"createTime"`
+	Id              openapi_types.UUID       `json:"id"`
+	Kind            ArtifactKind             `json:"kind"`
 
 	// MediaType What the worker found the bytes to be. Set when verified.
 	MediaType    *string        `json:"mediaType,omitempty"`
@@ -585,13 +707,152 @@ type CreateArtifactUploadRequest struct {
 	SizeBytes int64        `json:"sizeBytes"`
 }
 
-// CreateDeploymentRequest defines model for CreateDeploymentRequest.
+// CreateDataResourceUploadRequest defines model for CreateDataResourceUploadRequest.
+type CreateDataResourceUploadRequest struct {
+	ContentType DataResourceContentType `json:"contentType"`
+	FileName    string                  `json:"fileName"`
+	Sha256      string                  `json:"sha256"`
+	SizeBytes   int64                   `json:"sizeBytes"`
+}
+
+// CreateDataSchemaRequest defines model for CreateDataSchemaRequest.
+type CreateDataSchemaRequest struct {
+	Keys  json.RawMessage `json:"keys"`
+	Major int             `json:"major"`
+	Name  string          `json:"name"`
+}
+
+// CreateDeploymentRequest Exactly one of updateId (a signed update) and revisionNumber (a signed data revision, ADR-0028).
 type CreateDeploymentRequest struct {
 	Channel string `json:"channel"`
 
 	// MaxBasisPoints The largest rollout this deployment may reach, in basis points (10000 = 100%).
-	MaxBasisPoints int                `json:"maxBasisPoints"`
-	UpdateId       openapi_types.UUID `json:"updateId"`
+	MaxBasisPoints int                 `json:"maxBasisPoints"`
+	RevisionNumber *int                `json:"revisionNumber,omitempty"`
+	UpdateId       *openapi_types.UUID `json:"updateId,omitempty"`
+}
+
+// DataKey One config key of a schema. min and max are for int and double keys, enum for int and string keys, maxLength (UTF-8 bytes) for string keys.
+type DataKey struct {
+	// Default A value of the key's type.
+	Default     any         `json:"default"`
+	Description *string     `json:"description,omitempty"`
+	Enum        *[]any      `json:"enum,omitempty"`
+	Key         string      `json:"key"`
+	Max         *float32    `json:"max,omitempty"`
+	MaxLength   *int        `json:"maxLength,omitempty"`
+	Min         *float32    `json:"min,omitempty"`
+	Type        DataKeyType `json:"type"`
+}
+
+// DataKeyType defines model for DataKey.Type.
+type DataKeyType string
+
+// DataResourceContentType defines model for DataResourceContentType.
+type DataResourceContentType string
+
+// DataResourceList defines model for DataResourceList.
+type DataResourceList struct {
+	Resources []Artifact `json:"resources"`
+}
+
+// DataResourceListEnvelope DataResourceList in the response model: data and meta (ADR-0018).
+type DataResourceListEnvelope struct {
+	Data DataResourceList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataResourceRef defines model for DataResourceRef.
+type DataResourceRef struct {
+	ArtifactId openapi_types.UUID `json:"artifactId"`
+	Path       string             `json:"path"`
+}
+
+// DataRevision defines model for DataRevision.
+type DataRevision struct {
+	CreateTime time.Time             `json:"createTime"`
+	CreatedBy  DataRevisionCreatedBy `json:"createdBy"`
+
+	// Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+	Envelope *Envelope          `json:"envelope,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Number The revision number within the app, which people see as Revision 3.
+	Number int `json:"number"`
+
+	// Payload Base64 of the exact manifest bytes to sign. Not in lists.
+	Payload       *string            `json:"payload,omitempty"`
+	PayloadSha256 string             `json:"payloadSha256"`
+	Platform      Platform           `json:"platform"`
+	RootVersion   *int64             `json:"rootVersion,omitempty"`
+	Schema        DataSchemaRef      `json:"schema"`
+	SignTime      *time.Time         `json:"signTime,omitempty"`
+	SignerKeyIds  *[]string          `json:"signerKeyIds,omitempty"`
+	Status        DataRevisionStatus `json:"status"`
+}
+
+// DataRevisionCreatedBy defines model for DataRevision.CreatedBy.
+type DataRevisionCreatedBy string
+
+// DataRevisionStatus defines model for DataRevision.Status.
+type DataRevisionStatus string
+
+// DataRevisionEnvelope DataRevision in the response model: data and meta (ADR-0018).
+type DataRevisionEnvelope struct {
+	Data DataRevision `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataRevisionList defines model for DataRevisionList.
+type DataRevisionList struct {
+	Revisions []DataRevision `json:"revisions"`
+}
+
+// DataRevisionListEnvelope DataRevisionList in the response model: data and meta (ADR-0018).
+type DataRevisionListEnvelope struct {
+	Data DataRevisionList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataSchema defines model for DataSchema.
+type DataSchema struct {
+	CreateTime time.Time       `json:"createTime"`
+	Keys       json.RawMessage `json:"keys"`
+	Major      int             `json:"major"`
+	Name       string          `json:"name"`
+}
+
+// DataSchemaEnvelope DataSchema in the response model: data and meta (ADR-0018).
+type DataSchemaEnvelope struct {
+	Data DataSchema `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataSchemaList defines model for DataSchemaList.
+type DataSchemaList struct {
+	Schemas []DataSchema `json:"schemas"`
+}
+
+// DataSchemaListEnvelope DataSchemaList in the response model: data and meta (ADR-0018).
+type DataSchemaListEnvelope struct {
+	Data DataSchemaList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataSchemaRef defines model for DataSchemaRef.
+type DataSchemaRef struct {
+	Major int    `json:"major"`
+	Name  string `json:"name"`
 }
 
 // Deployment defines model for Deployment.
@@ -609,12 +870,17 @@ type Deployment struct {
 	MaxBasisPoints     int                   `json:"maxBasisPoints"`
 	Platform           Platform              `json:"platform"`
 	RequestedBy        DeploymentRequestedBy `json:"requestedBy"`
-	RuntimeId          openapi_types.UUID    `json:"runtimeId"`
+	RevisionNumber     *int                  `json:"revisionNumber,omitempty"`
+	RuntimeId          *openapi_types.UUID   `json:"runtimeId,omitempty"`
+	Schema             *DataSchemaRef        `json:"schema,omitempty"`
 	State              DeploymentState       `json:"state"`
 
 	// Steps Not in lists.
-	Steps    *[]DeploymentStep  `json:"steps,omitempty"`
-	UpdateId openapi_types.UUID `json:"updateId"`
+	Steps *[]DeploymentStep `json:"steps,omitempty"`
+
+	// Track code deploys an update (runtimeId, updateId); data deploys a data revision (revisionNumber, schema).
+	Track    DeploymentTrack     `json:"track"`
+	UpdateId *openapi_types.UUID `json:"updateId,omitempty"`
 }
 
 // DeploymentRequestedBy defines model for Deployment.RequestedBy.
@@ -622,6 +888,9 @@ type DeploymentRequestedBy string
 
 // DeploymentState defines model for Deployment.State.
 type DeploymentState string
+
+// DeploymentTrack code deploys an update (runtimeId, updateId); data deploys a data revision (revisionNumber, schema).
+type DeploymentTrack string
 
 // DeploymentEnvelope Deployment in the response model: data and meta (ADR-0018).
 type DeploymentEnvelope struct {
@@ -677,6 +946,18 @@ type DeploymentStepEnvelope struct {
 
 	// Meta Describes a response (ADR-0018).
 	Meta Meta `json:"meta"`
+}
+
+// DraftDataRevisionRequest defines model for DraftDataRevisionRequest.
+type DraftDataRevisionRequest struct {
+	// Flags Feature flags in the data protocol v1 form (docs/spec/data-protocol-v1.md).
+	Flags     *json.RawMessage   `json:"flags,omitempty"`
+	Platform  Platform           `json:"platform"`
+	Resources *[]DataResourceRef `json:"resources,omitempty"`
+	Schema    DataSchemaRef      `json:"schema"`
+
+	// Values Config key to plain JSON value. Keys left out take the schema's default.
+	Values *json.RawMessage `json:"values,omitempty"`
 }
 
 // DraftUpdateRequest defines model for DraftUpdateRequest.
@@ -1103,6 +1384,18 @@ type ReceivePaddleWebhookParams struct {
 // CreateArtifactUploadJSONRequestBody defines body for CreateArtifactUpload for application/json ContentType.
 type CreateArtifactUploadJSONRequestBody = CreateArtifactUploadRequest
 
+// CreateDataResourceUploadJSONRequestBody defines body for CreateDataResourceUpload for application/json ContentType.
+type CreateDataResourceUploadJSONRequestBody = CreateDataResourceUploadRequest
+
+// DraftDataRevisionJSONRequestBody defines body for DraftDataRevision for application/json ContentType.
+type DraftDataRevisionJSONRequestBody = DraftDataRevisionRequest
+
+// SignDataRevisionJSONRequestBody defines body for SignDataRevision for application/json ContentType.
+type SignDataRevisionJSONRequestBody = Envelope
+
+// CreateDataSchemaJSONRequestBody defines body for CreateDataSchema for application/json ContentType.
+type CreateDataSchemaJSONRequestBody = CreateDataSchemaRequest
+
 // CreateDeploymentJSONRequestBody defines body for CreateDeployment for application/json ContentType.
 type CreateDeploymentJSONRequestBody = CreateDeploymentRequest
 
@@ -1283,6 +1576,140 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/artifacts/{artifactId}/complete (the `CompleteArtifactUpload` operationId).
 	CompleteArtifactUpload(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListDataResources List an app's data resources
+	//
+	// Needs data:read. Newest first, at most 500.
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/resources (the `ListDataResources` operationId).
+	ListDataResources(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDataResourceUploadWithBody Start uploading one data resource
+	//
+	// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+	// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+	// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+	// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+	CreateDataResourceUploadWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDataResourceUpload Start uploading one data resource
+	//
+	// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+	// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+	// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+	// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+	CreateDataResourceUpload(ctx context.Context, appId openapi_types.UUID, body CreateDataResourceUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteDataResourceUpload Hand an uploaded data resource to verification
+	//
+	// Needs data:write. Poll the resource (listDataResources) until it is verified or rejected. Calling this again is harmless.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/resources/{artifactId}/complete (the `CompleteDataResourceUpload` operationId).
+	CompleteDataResourceUpload(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListDataRevisions List an app's data revisions
+	//
+	// Needs data:read. Newest first, at most 200, without payloads.
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/revisions (the `ListDataRevisions` operationId).
+	ListDataRevisions(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DraftDataRevisionWithBody Draft a data revision
+	//
+	// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+	// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+	// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+	// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+	DraftDataRevisionWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DraftDataRevision Draft a data revision
+	//
+	// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+	// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+	// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+	// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+	DraftDataRevision(ctx context.Context, appId openapi_types.UUID, body DraftDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDataRevision Get a data revision with its payload
+	//
+	// Needs data:read. Revisions are addressed by their number within the app.
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/revisions/{number} (the `GetDataRevision` operationId).
+	GetDataRevision(ctx context.Context, appId openapi_types.UUID, number int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SignDataRevisionWithBody Submit the signature of a data revision
+	//
+	// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+	// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+	// signed or the app has no root. Refused signatures are audited.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+	SignDataRevisionWithBody(ctx context.Context, appId openapi_types.UUID, number int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SignDataRevision Submit the signature of a data revision
+	//
+	// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+	// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+	// signed or the app has no root. Refused signatures are audited.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+	SignDataRevision(ctx context.Context, appId openapi_types.UUID, number int, body SignDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListDataSchemas List an app's data schemas
+	//
+	// Needs data:read (ADR-0028). By name, newest major first, at most 200.
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/schemas (the `ListDataSchemas` operationId).
+	ListDataSchemas(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDataSchemaWithBody Create a data schema major
+	//
+	// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+	// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+	// in UTF-8 bytes). 409 if the name and major exist.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+	CreateDataSchemaWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDataSchema Create a data schema major
+	//
+	// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+	// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+	// in UTF-8 bytes). 409 if the name and major exist.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+	CreateDataSchema(ctx context.Context, appId openapi_types.UUID, body CreateDataSchemaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDataSchema Get one data schema major
+	//
+	// Needs data:read.
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/schemas/{schemaName}/{major} (the `GetDataSchema` operationId).
+	GetDataSchema(ctx context.Context, appId openapi_types.UUID, schemaName string, major int, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListDeployments List an app's deployments
 	//
@@ -1782,6 +2209,280 @@ func (c *Client) GetArtifact(ctx context.Context, appId openapi_types.UUID, arti
 // Corresponds with POST /v1/apps/{appId}/artifacts/{artifactId}/complete (the `CompleteArtifactUpload` operationId).
 func (c *Client) CompleteArtifactUpload(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCompleteArtifactUploadRequest(c.Server, appId, artifactId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListDataResources List an app's data resources
+//
+// Needs data:read. Newest first, at most 500.
+//
+// Corresponds with GET /v1/apps/{appId}/data/resources (the `ListDataResources` operationId).
+func (c *Client) ListDataResources(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDataResourcesRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDataResourceUploadWithBody Start uploading one data resource
+//
+// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+func (c *Client) CreateDataResourceUploadWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDataResourceUploadRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDataResourceUpload Start uploading one data resource
+//
+// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+func (c *Client) CreateDataResourceUpload(ctx context.Context, appId openapi_types.UUID, body CreateDataResourceUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDataResourceUploadRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteDataResourceUpload Hand an uploaded data resource to verification
+//
+// Needs data:write. Poll the resource (listDataResources) until it is verified or rejected. Calling this again is harmless.
+//
+// Corresponds with POST /v1/apps/{appId}/data/resources/{artifactId}/complete (the `CompleteDataResourceUpload` operationId).
+func (c *Client) CompleteDataResourceUpload(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteDataResourceUploadRequest(c.Server, appId, artifactId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListDataRevisions List an app's data revisions
+//
+// Needs data:read. Newest first, at most 200, without payloads.
+//
+// Corresponds with GET /v1/apps/{appId}/data/revisions (the `ListDataRevisions` operationId).
+func (c *Client) ListDataRevisions(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDataRevisionsRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DraftDataRevisionWithBody Draft a data revision
+//
+// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+func (c *Client) DraftDataRevisionWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDraftDataRevisionRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DraftDataRevision Draft a data revision
+//
+// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+func (c *Client) DraftDataRevision(ctx context.Context, appId openapi_types.UUID, body DraftDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDraftDataRevisionRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetDataRevision Get a data revision with its payload
+//
+// Needs data:read. Revisions are addressed by their number within the app.
+//
+// Corresponds with GET /v1/apps/{appId}/data/revisions/{number} (the `GetDataRevision` operationId).
+func (c *Client) GetDataRevision(ctx context.Context, appId openapi_types.UUID, number int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDataRevisionRequest(c.Server, appId, number)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SignDataRevisionWithBody Submit the signature of a data revision
+//
+// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+// signed or the app has no root. Refused signatures are audited.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+func (c *Client) SignDataRevisionWithBody(ctx context.Context, appId openapi_types.UUID, number int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSignDataRevisionRequestWithBody(c.Server, appId, number, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SignDataRevision Submit the signature of a data revision
+//
+// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+// signed or the app has no root. Refused signatures are audited.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+func (c *Client) SignDataRevision(ctx context.Context, appId openapi_types.UUID, number int, body SignDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSignDataRevisionRequest(c.Server, appId, number, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListDataSchemas List an app's data schemas
+//
+// Needs data:read (ADR-0028). By name, newest major first, at most 200.
+//
+// Corresponds with GET /v1/apps/{appId}/data/schemas (the `ListDataSchemas` operationId).
+func (c *Client) ListDataSchemas(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDataSchemasRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDataSchemaWithBody Create a data schema major
+//
+// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+// in UTF-8 bytes). 409 if the name and major exist.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+func (c *Client) CreateDataSchemaWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDataSchemaRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateDataSchema Create a data schema major
+//
+// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+// in UTF-8 bytes). 409 if the name and major exist.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+func (c *Client) CreateDataSchema(ctx context.Context, appId openapi_types.UUID, body CreateDataSchemaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDataSchemaRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetDataSchema Get one data schema major
+//
+// Needs data:read.
+//
+// Corresponds with GET /v1/apps/{appId}/data/schemas/{schemaName}/{major} (the `GetDataSchema` operationId).
+func (c *Client) GetDataSchema(ctx context.Context, appId openapi_types.UUID, schemaName string, major int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDataSchemaRequest(c.Server, appId, schemaName, major)
 	if err != nil {
 		return nil, err
 	}
@@ -2766,6 +3467,433 @@ func NewCompleteArtifactUploadRequest(server string, appId openapi_types.UUID, a
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListDataResourcesRequest constructs an http.Request for the ListDataResources method
+func NewListDataResourcesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/resources"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateDataResourceUploadRequest calls the generic CreateDataResourceUpload builder with application/json body
+func NewCreateDataResourceUploadRequest(server string, appId openapi_types.UUID, body CreateDataResourceUploadJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateDataResourceUploadRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewCreateDataResourceUploadRequestWithBody constructs an http.Request for the CreateDataResourceUpload method, with any body, and a specified content type
+func NewCreateDataResourceUploadRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/resources"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCompleteDataResourceUploadRequest constructs an http.Request for the CompleteDataResourceUpload method
+func NewCompleteDataResourceUploadRequest(server string, appId openapi_types.UUID, artifactId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "artifactId", artifactId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/resources/" + pathParam1 + "/complete"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListDataRevisionsRequest constructs an http.Request for the ListDataRevisions method
+func NewListDataRevisionsRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/revisions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDraftDataRevisionRequest calls the generic DraftDataRevision builder with application/json body
+func NewDraftDataRevisionRequest(server string, appId openapi_types.UUID, body DraftDataRevisionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDraftDataRevisionRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewDraftDataRevisionRequestWithBody constructs an http.Request for the DraftDataRevision method, with any body, and a specified content type
+func NewDraftDataRevisionRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/revisions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetDataRevisionRequest constructs an http.Request for the GetDataRevision method
+func NewGetDataRevisionRequest(server string, appId openapi_types.UUID, number int) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "number", number, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/revisions/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSignDataRevisionRequest calls the generic SignDataRevision builder with application/json body
+func NewSignDataRevisionRequest(server string, appId openapi_types.UUID, number int, body SignDataRevisionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSignDataRevisionRequestWithBody(server, appId, number, "application/json", bodyReader)
+}
+
+// NewSignDataRevisionRequestWithBody constructs an http.Request for the SignDataRevision method, with any body, and a specified content type
+func NewSignDataRevisionRequestWithBody(server string, appId openapi_types.UUID, number int, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "number", number, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/revisions/" + pathParam1 + "/signature"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListDataSchemasRequest constructs an http.Request for the ListDataSchemas method
+func NewListDataSchemasRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/schemas"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateDataSchemaRequest calls the generic CreateDataSchema builder with application/json body
+func NewCreateDataSchemaRequest(server string, appId openapi_types.UUID, body CreateDataSchemaJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateDataSchemaRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewCreateDataSchemaRequestWithBody constructs an http.Request for the CreateDataSchema method, with any body, and a specified content type
+func NewCreateDataSchemaRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/schemas"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetDataSchemaRequest constructs an http.Request for the GetDataSchema method
+func NewGetDataSchemaRequest(server string, appId openapi_types.UUID, schemaName string, major int) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "schemaName", schemaName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "major", major, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/data/schemas/" + pathParam1 + "/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -3992,6 +5120,152 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/apps/{appId}/artifacts/{artifactId}/complete (the `CompleteArtifactUpload` operationId).
 	CompleteArtifactUploadWithResponse(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CompleteArtifactUploadResponse, error)
 
+	// ListDataResourcesWithResponse List an app's data resources
+	//
+	// Needs data:read. Newest first, at most 500.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/resources (the `ListDataResources` operationId).
+	ListDataResourcesWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListDataResourcesResponse, error)
+
+	// CreateDataResourceUploadWithBodyWithResponse Start uploading one data resource
+	//
+	// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+	// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+	// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+	// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+	CreateDataResourceUploadWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDataResourceUploadResponse, error)
+
+	// CreateDataResourceUploadWithResponse Start uploading one data resource
+	//
+	// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+	// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+	// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+	// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+	CreateDataResourceUploadWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateDataResourceUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDataResourceUploadResponse, error)
+
+	// CompleteDataResourceUploadWithResponse Hand an uploaded data resource to verification
+	//
+	// Needs data:write. Poll the resource (listDataResources) until it is verified or rejected. Calling this again is harmless.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/resources/{artifactId}/complete (the `CompleteDataResourceUpload` operationId).
+	CompleteDataResourceUploadWithResponse(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CompleteDataResourceUploadResponse, error)
+
+	// ListDataRevisionsWithResponse List an app's data revisions
+	//
+	// Needs data:read. Newest first, at most 200, without payloads.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/revisions (the `ListDataRevisions` operationId).
+	ListDataRevisionsWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListDataRevisionsResponse, error)
+
+	// DraftDataRevisionWithBodyWithResponse Draft a data revision
+	//
+	// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+	// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+	// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+	// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+	DraftDataRevisionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DraftDataRevisionResponse, error)
+
+	// DraftDataRevisionWithResponse Draft a data revision
+	//
+	// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+	// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+	// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+	// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+	DraftDataRevisionWithResponse(ctx context.Context, appId openapi_types.UUID, body DraftDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*DraftDataRevisionResponse, error)
+
+	// GetDataRevisionWithResponse Get a data revision with its payload
+	//
+	// Needs data:read. Revisions are addressed by their number within the app.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/revisions/{number} (the `GetDataRevision` operationId).
+	GetDataRevisionWithResponse(ctx context.Context, appId openapi_types.UUID, number int, reqEditors ...RequestEditorFn) (*GetDataRevisionResponse, error)
+
+	// SignDataRevisionWithBodyWithResponse Submit the signature of a data revision
+	//
+	// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+	// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+	// signed or the app has no root. Refused signatures are audited.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+	SignDataRevisionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, number int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SignDataRevisionResponse, error)
+
+	// SignDataRevisionWithResponse Submit the signature of a data revision
+	//
+	// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+	// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+	// signed or the app has no root. Refused signatures are audited.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+	SignDataRevisionWithResponse(ctx context.Context, appId openapi_types.UUID, number int, body SignDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*SignDataRevisionResponse, error)
+
+	// ListDataSchemasWithResponse List an app's data schemas
+	//
+	// Needs data:read (ADR-0028). By name, newest major first, at most 200.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/schemas (the `ListDataSchemas` operationId).
+	ListDataSchemasWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListDataSchemasResponse, error)
+
+	// CreateDataSchemaWithBodyWithResponse Create a data schema major
+	//
+	// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+	// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+	// in UTF-8 bytes). 409 if the name and major exist.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+	CreateDataSchemaWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDataSchemaResponse, error)
+
+	// CreateDataSchemaWithResponse Create a data schema major
+	//
+	// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+	// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+	// in UTF-8 bytes). 409 if the name and major exist.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+	CreateDataSchemaWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateDataSchemaJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDataSchemaResponse, error)
+
+	// GetDataSchemaWithResponse Get one data schema major
+	//
+	// Needs data:read.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/data/schemas/{schemaName}/{major} (the `GetDataSchema` operationId).
+	GetDataSchemaWithResponse(ctx context.Context, appId openapi_types.UUID, schemaName string, major int, reqEditors ...RequestEditorFn) (*GetDataSchemaResponse, error)
+
 	// ListDeploymentsWithResponse List an app's deployments
 	//
 	// Needs apps:read. Newest first, at most 200, without steps.
@@ -5002,6 +6276,1004 @@ func (r CompleteArtifactUploadResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CompleteArtifactUploadResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListDataResourcesResponse401Headers the declared response headers of an HTTP 401 response for ListDataResources
+type ListDataResourcesResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// ListDataResourcesResponse429Headers the declared response headers of an HTTP 429 response for ListDataResources
+type ListDataResourcesResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ListDataResourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataResourceListEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListDataResourcesResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListDataResourcesResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDataResourcesResponse) GetJSON200() *DataResourceListEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListDataResourcesResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListDataResourcesResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListDataResourcesResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListDataResourcesResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ListDataResourcesResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ListDataResourcesResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDataResourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDataResourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDataResourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDataResourcesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateDataResourceUploadResponse401Headers the declared response headers of an HTTP 401 response for CreateDataResourceUpload
+type CreateDataResourceUploadResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// CreateDataResourceUploadResponse429Headers the declared response headers of an HTTP 429 response for CreateDataResourceUpload
+type CreateDataResourceUploadResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CreateDataResourceUploadResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ArtifactUploadEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CreateDataResourceUploadResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateDataResourceUploadResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateDataResourceUploadResponse) GetJSON200() *ArtifactUploadEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CreateDataResourceUploadResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateDataResourceUploadResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateDataResourceUploadResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateDataResourceUploadResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateDataResourceUploadResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CompleteDataResourceUploadResponse401Headers the declared response headers of an HTTP 401 response for CompleteDataResourceUpload
+type CompleteDataResourceUploadResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// CompleteDataResourceUploadResponse429Headers the declared response headers of an HTTP 429 response for CompleteDataResourceUpload
+type CompleteDataResourceUploadResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CompleteDataResourceUploadResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ArtifactEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CompleteDataResourceUploadResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CompleteDataResourceUploadResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CompleteDataResourceUploadResponse) GetJSON200() *ArtifactEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CompleteDataResourceUploadResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CompleteDataResourceUploadResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteDataResourceUploadResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteDataResourceUploadResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteDataResourceUploadResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListDataRevisionsResponse401Headers the declared response headers of an HTTP 401 response for ListDataRevisions
+type ListDataRevisionsResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// ListDataRevisionsResponse429Headers the declared response headers of an HTTP 429 response for ListDataRevisions
+type ListDataRevisionsResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ListDataRevisionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataRevisionListEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListDataRevisionsResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListDataRevisionsResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDataRevisionsResponse) GetJSON200() *DataRevisionListEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListDataRevisionsResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListDataRevisionsResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListDataRevisionsResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListDataRevisionsResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ListDataRevisionsResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ListDataRevisionsResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDataRevisionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDataRevisionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDataRevisionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDataRevisionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DraftDataRevisionResponse401Headers the declared response headers of an HTTP 401 response for DraftDataRevision
+type DraftDataRevisionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// DraftDataRevisionResponse429Headers the declared response headers of an HTTP 429 response for DraftDataRevision
+type DraftDataRevisionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type DraftDataRevisionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *DataRevisionEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *DraftDataRevisionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DraftDataRevisionResponse429Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r DraftDataRevisionResponse) GetJSON201() *DataRevisionEnvelope {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r DraftDataRevisionResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r DraftDataRevisionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r DraftDataRevisionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DraftDataRevisionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r DraftDataRevisionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r DraftDataRevisionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r DraftDataRevisionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DraftDataRevisionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DraftDataRevisionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DraftDataRevisionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetDataRevisionResponse401Headers the declared response headers of an HTTP 401 response for GetDataRevision
+type GetDataRevisionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// GetDataRevisionResponse429Headers the declared response headers of an HTTP 429 response for GetDataRevision
+type GetDataRevisionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetDataRevisionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataRevisionEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetDataRevisionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetDataRevisionResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetDataRevisionResponse) GetJSON200() *DataRevisionEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetDataRevisionResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetDataRevisionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetDataRevisionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetDataRevisionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetDataRevisionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetDataRevisionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetDataRevisionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDataRevisionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDataRevisionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDataRevisionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SignDataRevisionResponse401Headers the declared response headers of an HTTP 401 response for SignDataRevision
+type SignDataRevisionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// SignDataRevisionResponse429Headers the declared response headers of an HTTP 429 response for SignDataRevision
+type SignDataRevisionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type SignDataRevisionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataRevisionEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *SignDataRevisionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *SignDataRevisionResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SignDataRevisionResponse) GetJSON200() *DataRevisionEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r SignDataRevisionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SignDataRevisionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SignDataRevisionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SignDataRevisionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SignDataRevisionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListDataSchemasResponse401Headers the declared response headers of an HTTP 401 response for ListDataSchemas
+type ListDataSchemasResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// ListDataSchemasResponse429Headers the declared response headers of an HTTP 429 response for ListDataSchemas
+type ListDataSchemasResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ListDataSchemasResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataSchemaListEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListDataSchemasResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListDataSchemasResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDataSchemasResponse) GetJSON200() *DataSchemaListEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListDataSchemasResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListDataSchemasResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListDataSchemasResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListDataSchemasResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ListDataSchemasResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ListDataSchemasResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDataSchemasResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDataSchemasResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDataSchemasResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDataSchemasResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateDataSchemaResponse401Headers the declared response headers of an HTTP 401 response for CreateDataSchema
+type CreateDataSchemaResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// CreateDataSchemaResponse429Headers the declared response headers of an HTTP 429 response for CreateDataSchema
+type CreateDataSchemaResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CreateDataSchemaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *DataSchemaEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CreateDataSchemaResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateDataSchemaResponse429Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateDataSchemaResponse) GetJSON201() *DataSchemaEnvelope {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CreateDataSchemaResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateDataSchemaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateDataSchemaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateDataSchemaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateDataSchemaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetDataSchemaResponse401Headers the declared response headers of an HTTP 401 response for GetDataSchema
+type GetDataSchemaResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// GetDataSchemaResponse429Headers the declared response headers of an HTTP 429 response for GetDataSchema
+type GetDataSchemaResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetDataSchemaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataSchemaEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetDataSchemaResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetDataSchemaResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetDataSchemaResponse) GetJSON200() *DataSchemaEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetDataSchemaResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetDataSchemaResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetDataSchemaResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetDataSchemaResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetDataSchemaResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetDataSchemaResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetDataSchemaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDataSchemaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDataSchemaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDataSchemaResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -7431,6 +9703,236 @@ func (c *ClientWithResponses) CompleteArtifactUploadWithResponse(ctx context.Con
 	return ParseCompleteArtifactUploadResponse(rsp)
 }
 
+// ListDataResourcesWithResponse List an app's data resources
+//
+// Needs data:read. Newest first, at most 500.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/data/resources (the `ListDataResources` operationId).
+func (c *ClientWithResponses) ListDataResourcesWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListDataResourcesResponse, error) {
+	rsp, err := c.ListDataResources(ctx, appId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDataResourcesResponse(rsp)
+}
+
+// CreateDataResourceUploadWithBodyWithResponse Start uploading one data resource
+//
+// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+func (c *ClientWithResponses) CreateDataResourceUploadWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDataResourceUploadResponse, error) {
+	rsp, err := c.CreateDataResourceUploadWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDataResourceUploadResponse(rsp)
+}
+
+// CreateDataResourceUploadWithResponse Start uploading one data resource
+//
+// Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+// checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+// upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+// 409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/resources (the `CreateDataResourceUpload` operationId).
+func (c *ClientWithResponses) CreateDataResourceUploadWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateDataResourceUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDataResourceUploadResponse, error) {
+	rsp, err := c.CreateDataResourceUpload(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDataResourceUploadResponse(rsp)
+}
+
+// CompleteDataResourceUploadWithResponse Hand an uploaded data resource to verification
+//
+// Needs data:write. Poll the resource (listDataResources) until it is verified or rejected. Calling this again is harmless.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/resources/{artifactId}/complete (the `CompleteDataResourceUpload` operationId).
+func (c *ClientWithResponses) CompleteDataResourceUploadWithResponse(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CompleteDataResourceUploadResponse, error) {
+	rsp, err := c.CompleteDataResourceUpload(ctx, appId, artifactId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteDataResourceUploadResponse(rsp)
+}
+
+// ListDataRevisionsWithResponse List an app's data revisions
+//
+// Needs data:read. Newest first, at most 200, without payloads.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/data/revisions (the `ListDataRevisions` operationId).
+func (c *ClientWithResponses) ListDataRevisionsWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListDataRevisionsResponse, error) {
+	rsp, err := c.ListDataRevisions(ctx, appId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDataRevisionsResponse(rsp)
+}
+
+// DraftDataRevisionWithBodyWithResponse Draft a data revision
+//
+// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+func (c *ClientWithResponses) DraftDataRevisionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DraftDataRevisionResponse, error) {
+	rsp, err := c.DraftDataRevisionWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDraftDataRevisionResponse(rsp)
+}
+
+// DraftDataRevisionWithResponse Draft a data revision
+//
+// Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+// Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+// verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+// exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions (the `DraftDataRevision` operationId).
+func (c *ClientWithResponses) DraftDataRevisionWithResponse(ctx context.Context, appId openapi_types.UUID, body DraftDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*DraftDataRevisionResponse, error) {
+	rsp, err := c.DraftDataRevision(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDraftDataRevisionResponse(rsp)
+}
+
+// GetDataRevisionWithResponse Get a data revision with its payload
+//
+// Needs data:read. Revisions are addressed by their number within the app.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/data/revisions/{number} (the `GetDataRevision` operationId).
+func (c *ClientWithResponses) GetDataRevisionWithResponse(ctx context.Context, appId openapi_types.UUID, number int, reqEditors ...RequestEditorFn) (*GetDataRevisionResponse, error) {
+	rsp, err := c.GetDataRevision(ctx, appId, number, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDataRevisionResponse(rsp)
+}
+
+// SignDataRevisionWithBodyWithResponse Submit the signature of a data revision
+//
+// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+// signed or the app has no root. Refused signatures are audited.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+func (c *ClientWithResponses) SignDataRevisionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, number int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SignDataRevisionResponse, error) {
+	rsp, err := c.SignDataRevisionWithBody(ctx, appId, number, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSignDataRevisionResponse(rsp)
+}
+
+// SignDataRevisionWithResponse Submit the signature of a data revision
+//
+// Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+// threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+// signed or the app has no root. Refused signatures are audited.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/revisions/{number}/signature (the `SignDataRevision` operationId).
+func (c *ClientWithResponses) SignDataRevisionWithResponse(ctx context.Context, appId openapi_types.UUID, number int, body SignDataRevisionJSONRequestBody, reqEditors ...RequestEditorFn) (*SignDataRevisionResponse, error) {
+	rsp, err := c.SignDataRevision(ctx, appId, number, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSignDataRevisionResponse(rsp)
+}
+
+// ListDataSchemasWithResponse List an app's data schemas
+//
+// Needs data:read (ADR-0028). By name, newest major first, at most 200.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/data/schemas (the `ListDataSchemas` operationId).
+func (c *ClientWithResponses) ListDataSchemasWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListDataSchemasResponse, error) {
+	rsp, err := c.ListDataSchemas(ctx, appId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDataSchemasResponse(rsp)
+}
+
+// CreateDataSchemaWithBodyWithResponse Create a data schema major
+//
+// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+// in UTF-8 bytes). 409 if the name and major exist.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+func (c *ClientWithResponses) CreateDataSchemaWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDataSchemaResponse, error) {
+	rsp, err := c.CreateDataSchemaWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDataSchemaResponse(rsp)
+}
+
+// CreateDataSchemaWithResponse Create a data schema major
+//
+// Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+// Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+// in UTF-8 bytes). 409 if the name and major exist.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/data/schemas (the `CreateDataSchema` operationId).
+func (c *ClientWithResponses) CreateDataSchemaWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateDataSchemaJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDataSchemaResponse, error) {
+	rsp, err := c.CreateDataSchema(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDataSchemaResponse(rsp)
+}
+
+// GetDataSchemaWithResponse Get one data schema major
+//
+// Needs data:read.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/data/schemas/{schemaName}/{major} (the `GetDataSchema` operationId).
+func (c *ClientWithResponses) GetDataSchemaWithResponse(ctx context.Context, appId openapi_types.UUID, schemaName string, major int, reqEditors ...RequestEditorFn) (*GetDataSchemaResponse, error) {
+	rsp, err := c.GetDataSchema(ctx, appId, schemaName, major, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDataSchemaResponse(rsp)
+}
+
 // ListDeploymentsWithResponse List an app's deployments
 //
 // Needs apps:read. Newest first, at most 200, without steps.
@@ -8550,6 +11052,944 @@ func ParseCompleteArtifactUploadResponse(rsp *http.Response) (*CompleteArtifactU
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers CompleteArtifactUploadResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListDataResourcesResponse parses an HTTP response from a ListDataResourcesWithResponse call
+func ParseListDataResourcesResponse(rsp *http.Response) (*ListDataResourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDataResourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataResourceListEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers ListDataResourcesResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListDataResourcesResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateDataResourceUploadResponse parses an HTTP response from a CreateDataResourceUploadWithResponse call
+func ParseCreateDataResourceUploadResponse(rsp *http.Response) (*CreateDataResourceUploadResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateDataResourceUploadResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ArtifactUploadEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers CreateDataResourceUploadResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers CreateDataResourceUploadResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCompleteDataResourceUploadResponse parses an HTTP response from a CompleteDataResourceUploadWithResponse call
+func ParseCompleteDataResourceUploadResponse(rsp *http.Response) (*CompleteDataResourceUploadResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteDataResourceUploadResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ArtifactEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers CompleteDataResourceUploadResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers CompleteDataResourceUploadResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListDataRevisionsResponse parses an HTTP response from a ListDataRevisionsWithResponse call
+func ParseListDataRevisionsResponse(rsp *http.Response) (*ListDataRevisionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDataRevisionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataRevisionListEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers ListDataRevisionsResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListDataRevisionsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDraftDataRevisionResponse parses an HTTP response from a DraftDataRevisionWithResponse call
+func ParseDraftDataRevisionResponse(rsp *http.Response) (*DraftDataRevisionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DraftDataRevisionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest DataRevisionEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers DraftDataRevisionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers DraftDataRevisionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetDataRevisionResponse parses an HTTP response from a GetDataRevisionWithResponse call
+func ParseGetDataRevisionResponse(rsp *http.Response) (*GetDataRevisionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDataRevisionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataRevisionEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers GetDataRevisionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetDataRevisionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSignDataRevisionResponse parses an HTTP response from a SignDataRevisionWithResponse call
+func ParseSignDataRevisionResponse(rsp *http.Response) (*SignDataRevisionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SignDataRevisionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataRevisionEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers SignDataRevisionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers SignDataRevisionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListDataSchemasResponse parses an HTTP response from a ListDataSchemasWithResponse call
+func ParseListDataSchemasResponse(rsp *http.Response) (*ListDataSchemasResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDataSchemasResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataSchemaListEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers ListDataSchemasResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListDataSchemasResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateDataSchemaResponse parses an HTTP response from a CreateDataSchemaWithResponse call
+func ParseCreateDataSchemaResponse(rsp *http.Response) (*CreateDataSchemaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateDataSchemaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest DataSchemaEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers CreateDataSchemaResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers CreateDataSchemaResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetDataSchemaResponse parses an HTTP response from a GetDataSchemaWithResponse call
+func ParseGetDataSchemaResponse(rsp *http.Response) (*GetDataSchemaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDataSchemaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataSchemaEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers GetDataSchemaResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetDataSchemaResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

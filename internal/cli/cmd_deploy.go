@@ -19,6 +19,8 @@ import (
 
 const deployUsage = `usage:
   patchpilot deploy create --update <id> --channel <name> --max-percent <p>   request a deployment (approval on protected channels)
+  patchpilot deploy create --track data --revision <n> [--schema <name@major>] --channel <name> --max-percent <p>
+                                                                            request a deployment of a signed data revision
   patchpilot deploy list                                                    list deployments
   patchpilot deploy step <deployment id> (--percent <p> | --withdraw) [--key <deployment key>]
                                                                             prepare the next signed step (and sign it)
@@ -46,6 +48,9 @@ func deploy(ctx context.Context, args []string, env Env) error {
 	fs := flags("deploy "+cmd, env)
 	dir := fs.String("dir", env.WorkDir, "the React Native project root")
 	update := fs.String("update", "", "the signed update to deploy")
+	track := fs.String("track", "code", "code (an update) or data (a data revision)")
+	revision := fs.Int("revision", 0, "the signed data revision number to deploy (--track data)")
+	schema := fs.String("schema", "", "the revision's schema as name@major, checked against the deployment (--track data)")
 	channel := fs.String("channel", "", "the channel, e.g. production")
 	maxPercent := fs.String("max-percent", "", "the largest rollout this deployment may reach, e.g. 25")
 	percent := fs.String("percent", "", "the rollout of this step, e.g. 5")
@@ -66,7 +71,8 @@ func deploy(ctx context.Context, args []string, env Env) error {
 	}
 	switch cmd {
 	case "create":
-		return deployCreate(ctx, env, c, project, *update, *channel, *maxPercent)
+		return deployCreate(ctx, env, c, project, deployRequest{track: *track, update: *update, revision: *revision, schema: *schema,
+			channel: *channel, maxPercent: *maxPercent})
 	case "list":
 		return deployList(ctx, env, c, project)
 	case "step":
@@ -83,16 +89,50 @@ func deploy(ctx context.Context, args []string, env Env) error {
 	return errUsage
 }
 
-func deployCreate(ctx context.Context, env Env, c *apiClient, project projectConfig, update, channel, maxPercent string) error {
-	updateID, err := uuid.Parse(update)
-	if err != nil || channel == "" {
-		return errors.New("--update <update id> and --channel <name> are required")
-	}
-	bp, err := basisPoints(maxPercent)
+// deployRequest is what `deploy create` asks for.
+type deployRequest struct {
+	track, update, schema, channel, maxPercent string
+	revision                                   int
+}
+
+func deployCreate(ctx context.Context, env Env, c *apiClient, project projectConfig, in deployRequest) error {
+	bp, err := basisPoints(in.maxPercent)
 	if err != nil {
 		return fmt.Errorf("--max-percent: %w", err)
 	}
-	res, err := c.CreateDeploymentWithResponse(ctx, project.AppID, apiclient.CreateDeploymentRequest{UpdateId: updateID, Channel: channel, MaxBasisPoints: bp})
+	req := apiclient.CreateDeploymentRequest{Channel: in.channel, MaxBasisPoints: bp}
+	switch in.track {
+	case "code":
+		updateID, err := uuid.Parse(in.update)
+		if err != nil || in.channel == "" || in.revision != 0 || in.schema != "" {
+			return errors.New("--update <update id> and --channel <name> are required (--revision and --schema are for --track data)")
+		}
+		req.UpdateId = &updateID
+	case "data":
+		if in.revision < 1 || in.channel == "" || in.update != "" {
+			return errors.New("--track data needs --revision <n> and --channel <name>, and no --update")
+		}
+		if in.schema != "" {
+			want, err := parseSchemaRef(in.schema)
+			if err != nil {
+				return err
+			}
+			rev, err := c.GetDataRevisionWithResponse(ctx, project.AppID, in.revision)
+			if err != nil {
+				return fmt.Errorf("could not reach the API: %w", err)
+			}
+			if rev.JSON200 == nil {
+				return apiError(rev.StatusCode(), rev.Body)
+			}
+			if got := rev.JSON200.Data.Schema; got.Name != want.Name || got.Major != want.Major {
+				return fmt.Errorf("revision #%d is for %s@%d, not %s@%d", in.revision, got.Name, got.Major, want.Name, want.Major)
+			}
+		}
+		req.RevisionNumber = &in.revision
+	default:
+		return errors.New("--track is code or data")
+	}
+	res, err := c.CreateDeploymentWithResponse(ctx, project.AppID, req)
 	if err != nil {
 		return fmt.Errorf("could not reach the API: %w", err)
 	}
@@ -100,13 +140,21 @@ func deployCreate(ctx context.Context, env Env, c *apiClient, project projectCon
 		return apiError(res.StatusCode(), res.Body)
 	}
 	d := res.JSON201
-	fmt.Fprintf(env.Stdout, "Deployment %s: update %s on %s up to %s, %s\n", d.Data.Id, d.Data.UpdateId, d.Data.Channel, percentOf(d.Data.MaxBasisPoints), d.Data.State)
+	fmt.Fprintf(env.Stdout, "Deployment %s: %s on %s up to %s, %s\n", d.Data.Id, contentOf(d.Data), d.Data.Channel, percentOf(d.Data.MaxBasisPoints), d.Data.State)
 	if d.Data.State == apiclient.DeploymentStateAwaitingApproval {
 		fmt.Fprintf(env.Stdout, "Waiting for approval in the dashboard by another member (approval digest %s).\n", deref(d.Data.ApprovalDigest))
 	} else {
 		fmt.Fprintf(env.Stdout, "Next: patchpilot deploy step %s --percent <p> --key <deployment key>\n", d.Data.Id)
 	}
 	return nil
+}
+
+// contentOf names what a deployment deploys: an update or a data revision.
+func contentOf(d apiclient.Deployment) string {
+	if d.Track == "data" && d.Schema != nil {
+		return fmt.Sprintf("revision #%d (%s@%d)", deref(d.RevisionNumber), d.Schema.Name, d.Schema.Major)
+	}
+	return fmt.Sprintf("update %s", deref(d.UpdateId))
 }
 
 func deployList(ctx context.Context, env Env, c *apiClient, project projectConfig) error {
@@ -121,8 +169,8 @@ func deployList(ctx context.Context, env Env, c *apiClient, project projectConfi
 		fmt.Fprintf(env.Stdout, "No deployments for %s yet.\n", project.AppSlug)
 	}
 	for _, d := range res.JSON200.Data.Deployments {
-		fmt.Fprintf(env.Stdout, "%s  %-8s %-11s %-17s %s of %s  generation %d\n", d.Id, d.Platform, d.Channel, d.State,
-			percentOf(d.CurrentBasisPoints), percentOf(d.MaxBasisPoints), d.LatestGeneration)
+		fmt.Fprintf(env.Stdout, "%s  %-4s %-8s %-11s %-17s %s of %s  generation %d  %s\n", d.Id, d.Track, d.Platform, d.Channel, d.State,
+			percentOf(d.CurrentBasisPoints), percentOf(d.MaxBasisPoints), d.LatestGeneration, contentOf(d))
 	}
 	return nil
 }
@@ -181,23 +229,33 @@ func deploySign(ctx context.Context, env Env, c *apiClient, project projectConfi
 	if err != nil {
 		return errors.New("the API returned a step without a payload")
 	}
-	doc, err := signing.ParseDeployment(payload)
-	if err != nil {
-		return fmt.Errorf("refusing to sign: %w", err)
-	}
-	switch {
-	case doc.DeploymentID != depID.String() || doc.AppID != project.AppID.String() || doc.UpdateID != d.Data.UpdateId.String() || doc.Channel != d.Data.Channel:
-		return errors.New("refusing to sign: the document is for another deployment, app, update or channel")
-	case doc.Generation != step.Generation || doc.RolloutBasisPoints != step.BasisPoints:
-		return errors.New("refusing to sign: the document doesn't match the step the API describes")
-	case doc.Action == signing.ActionActivate && doc.RolloutBasisPoints > d.Data.MaxBasisPoints:
-		return errors.New("refusing to sign: the rollout is above the deployment's approved maximum")
+	payloadType, action, rollout, expires := signing.DeploymentType, "", 0, ""
+	if d.Data.Track == "data" {
+		doc, err := checkDataStep(ctx, c, project, depID, d.Data, *step, payload)
+		if err != nil {
+			return err
+		}
+		payloadType, action, rollout, expires = signing.DataDeployType, doc.Action, doc.RolloutBasisPoints, doc.ExpiresAt
+	} else {
+		doc, err := signing.ParseDeployment(payload)
+		if err != nil {
+			return fmt.Errorf("refusing to sign: %w", err)
+		}
+		switch {
+		case doc.DeploymentID != depID.String() || doc.AppID != project.AppID.String() || doc.UpdateID != deref(d.Data.UpdateId).String() || doc.Channel != d.Data.Channel:
+			return errors.New("refusing to sign: the document is for another deployment, app, update or channel")
+		case doc.Generation != step.Generation || doc.RolloutBasisPoints != step.BasisPoints:
+			return errors.New("refusing to sign: the document doesn't match the step the API describes")
+		case doc.Action == signing.ActionActivate && doc.RolloutBasisPoints > d.Data.MaxBasisPoints:
+			return errors.New("refusing to sign: the rollout is above the deployment's approved maximum")
+		}
+		action, rollout, expires = doc.Action, doc.RolloutBasisPoints, doc.ExpiresAt
 	}
 	key, err := readPrivateKey(keyFile)
 	if err != nil {
 		return err
 	}
-	e := signing.NewEnvelope(signing.DeploymentType, payload)
+	e := signing.NewEnvelope(payloadType, payload)
 	if err := e.Sign(key); err != nil {
 		return err
 	}
@@ -212,8 +270,8 @@ func deploySign(ctx context.Context, env Env, c *apiClient, project projectConfi
 	if pub.JSON200 == nil {
 		return apiError(pub.StatusCode(), pub.Body)
 	}
-	fmt.Fprintf(env.Stdout, "Published generation %d on %s: %s %s (expires %s)\n", pub.JSON200.Data.Generation, d.Data.Channel, doc.Action,
-		percentOf(doc.RolloutBasisPoints), doc.ExpiresAt)
+	fmt.Fprintf(env.Stdout, "Published generation %d on %s: %s %s (expires %s)\n", pub.JSON200.Data.Generation, d.Data.Channel, action,
+		percentOf(rollout), expires)
 	return nil
 }
 

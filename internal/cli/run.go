@@ -34,7 +34,8 @@ Usage:
                                                      upload files, draft an update, optionally sign it
   patchpilot update sign <update id> --key <file>    sign a draft
   patchpilot deploy create|list|step|sign|pause|resume ...
-                                                     deploy a signed update and sign each rollout step
+                                                     deploy a signed update or data revision and sign each rollout step
+  patchpilot data schema|pull|push|sign|resource ...  remote config, feature flags and resources (signed with the content key)
   patchpilot version
 
 In CI, set PATCHPILOT_API_URL and PATCHPILOT_TOKEN instead of running login.
@@ -51,7 +52,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
-		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "embed": embed, "bundle": bundle,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "embed": embed, "bundle": bundle,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil
