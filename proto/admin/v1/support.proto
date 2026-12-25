@@ -1,0 +1,159 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Support lets a staff member with the support role ask an organization for
+// read-only access and, once an owner consents, read that organization's
+// setup (ADR-0020). Without an active grant there is nothing to read: the
+// database admits the rows only under the caller's own grant. Every request
+// and view is audited for staff and for the organization.
+service Support {
+  // RequestAccess asks an organization for read access with a purpose.
+  rpc RequestAccess(RequestAccessRequest) returns (RequestAccessResponse);
+  // ListMyGrants lists the caller's requests and grants, newest first.
+  rpc ListMyGrants(ListMyGrantsRequest) returns (ListMyGrantsResponse);
+  // GetSupportView returns the organization's setup under an active grant.
+  rpc GetSupportView(GetSupportViewRequest) returns (GetSupportViewResponse);
+}
+
+// SupportGrant is one of the caller's requests.
+message SupportGrant {
+  // id is the grant ID.
+  string id = 1;
+  // organization_id is the organization asked.
+  string organization_id = 2;
+  // organization_name is shown only while the grant is active.
+  string organization_name = 3;
+  // purpose is what the customer was told.
+  string purpose = 4;
+  // status is requested, active, expired, declined or revoked.
+  string status = 5;
+  // request_time is when it was asked.
+  google.protobuf.Timestamp request_time = 6;
+  // expire_time is when access ends; unset until approved.
+  google.protobuf.Timestamp expire_time = 7;
+}
+
+// RequestAccessRequest names the organization and why.
+message RequestAccessRequest {
+  // organization_id is the organization, as the customer shared it.
+  string organization_id = 1;
+  // purpose, 10 to 500 characters, is shown to the customer's owners.
+  string purpose = 2;
+}
+
+// RequestAccessData is the new request.
+message RequestAccessData {
+  // grant is the request, status requested.
+  SupportGrant grant = 1;
+}
+
+// RequestAccessResponse is RequestAccess's data and the response meta (ADR-0018).
+message RequestAccessResponse {
+  // data is the result.
+  RequestAccessData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListMyGrantsRequest is empty.
+message ListMyGrantsRequest {}
+
+// ListMyGrantsData is the caller's grants.
+message ListMyGrantsData {
+  // grants, newest first, at most 50.
+  repeated SupportGrant grants = 1;
+}
+
+// ListMyGrantsResponse is ListMyGrants's data and the response meta (ADR-0018).
+message ListMyGrantsResponse {
+  // data is the result.
+  ListMyGrantsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetSupportViewRequest names the organization.
+message GetSupportViewRequest {
+  // organization_id is the organization with an active grant.
+  string organization_id = 1;
+}
+
+// SupportApp is an app with its channels.
+message SupportApp {
+  // id is the app ID.
+  string id = 1;
+  // name is the app's name.
+  string name = 2;
+  // framework is the app's framework.
+  string framework = 3;
+  // channels are the app's channels.
+  repeated SupportChannel channels = 4;
+}
+
+// SupportChannel is a channel and whether it needs two-person approval.
+message SupportChannel {
+  // id is the channel ID.
+  string id = 1;
+  // name is the channel's name.
+  string name = 2;
+  // approval_required is the channel's two-person approval setting.
+  bool approval_required = 3;
+}
+
+// SupportDeployment is a deployment's state.
+message SupportDeployment {
+  // id is the deployment ID.
+  string id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // channel_id is the channel.
+  string channel_id = 3;
+  // platform is android or ios.
+  string platform = 4;
+  // update_number is the update's number for the app and platform.
+  int32 update_number = 5;
+  // state is the deployment's state.
+  string state = 6;
+  // max_basis_points is the approved rollout ceiling.
+  int32 max_basis_points = 7;
+  // create_time is when it was created.
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// SupportAuditEvent is an audit event without who did it.
+message SupportAuditEvent {
+  // occur_time is when it happened.
+  google.protobuf.Timestamp occur_time = 1;
+  // action is what happened.
+  string action = 2;
+  // outcome is success, denied or failure.
+  string outcome = 3;
+  // actor_type is identity, api_token or system.
+  string actor_type = 4;
+}
+
+// GetSupportViewData is the organization's setup.
+message GetSupportViewData {
+  // organization_name is the organization's name.
+  string organization_name = 1;
+  // expire_time is when the grant ends.
+  google.protobuf.Timestamp expire_time = 2;
+  // apps and their channels.
+  repeated SupportApp apps = 3;
+  // deployments, newest first, at most 50.
+  repeated SupportDeployment deployments = 4;
+  // audit_events, newest first, at most 100.
+  repeated SupportAuditEvent audit_events = 5;
+}
+
+// GetSupportViewResponse is GetSupportView's data and the response meta (ADR-0018).
+message GetSupportViewResponse {
+  // data is the result.
+  GetSupportViewData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

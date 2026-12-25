@@ -68,6 +68,14 @@
     "./common/v1/meta": {
       "types": "./dist/gen/common/v1/meta_pb.d.ts",
       "import": "./dist/gen/common/v1/meta_pb.js"
+    },
+    "./admin/v1/support": {
+      "types": "./dist/gen/admin/v1/support_pb.d.ts",
+      "import": "./dist/gen/admin/v1/support_pb.js"
+    },
+    "./customer/v1/support": {
+      "types": "./dist/gen/customer/v1/support_pb.d.ts",
+      "import": "./dist/gen/customer/v1/support_pb.js"
     }
   },
   "scripts": {

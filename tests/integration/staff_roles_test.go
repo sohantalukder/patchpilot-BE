@@ -115,7 +115,8 @@ func TestStaffRolesAreDistinctAndOnlyStaffAdminsGrantThem(t *testing.T) {
 func TestStaffCannotReachCustomerData(t *testing.T) {
 	ctx := context.Background()
 	for _, table := range []string{"memberships", "invitations", "organizations", "audit_events", "auth.sessions", "auth.identities"} {
-		if _, err := pool(t, adminURL).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
+		// SELECT *: the support-grant columns (ADR-0020) are never whole rows, and need a grant.
+		if _, err := pool(t, adminURL).Exec(ctx, "SELECT * FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
 			t.Errorf("pp_admin_api reading %s: err = %v, want permission denied", table, err)
 		}
 	}

@@ -40,11 +40,13 @@ const (
 	BillingRead Permission = "billing.read"
 	// BillingManage starts checkouts, changes plans and opens the provider portal (P8).
 	BillingManage Permission = "billing.manage"
+	// SupportGrants lists and revokes support access grants; approving is for owners only (P9, ADR-0020).
+	SupportGrants Permission = "support.grants"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants},
 	Developer:      {OrgRead, MembersRead, AppsRead},
 	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage},
 	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove},

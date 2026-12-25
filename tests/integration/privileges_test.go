@@ -28,7 +28,8 @@ func TestOtherRolesHaveNoTenantTableAccess(t *testing.T) {
 	for _, env := range []string{adminURL, deliveryURL, workerURL} {
 		p := pool(t, env)
 		for _, table := range []string{"organizations", "audit_events"} {
-			if _, err := p.Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
+			// SELECT *: admin-api holds a few columns for support grants (ADR-0020), never whole rows.
+			if _, err := p.Exec(ctx, "SELECT * FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
 				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
 			}
 		}

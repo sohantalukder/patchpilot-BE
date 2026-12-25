@@ -472,6 +472,22 @@ type Subscription struct {
 	UpdatedAt              pgtype.Timestamptz
 }
 
+type SupportGrant struct {
+	ID          uuid.UUID
+	OrgID       uuid.UUID
+	StaffID     uuid.UUID
+	StaffName   string
+	Purpose     string
+	Scope       string
+	Status      string
+	RequestedAt pgtype.Timestamptz
+	DecidedBy   uuid.NullUUID
+	DecidedAt   pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
+	RevokedBy   uuid.NullUUID
+	RevokedAt   pgtype.Timestamptz
+}
+
 type TelemetryAppStatus struct {
 	OrgID      uuid.UUID
 	AppID      uuid.UUID

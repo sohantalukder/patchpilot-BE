@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Support shows an organization's support access requests (ADR-0020). Owners
+// approve for 1 to 72 hours (after a sign-in within 10 minutes) or decline;
+// owners and admins list them and revoke an active grant at once. A grant
+// gives one PatchPilot staff member read-only access to the organization's
+// apps, channels, deployments and audit events; never members, tokens,
+// signing material or invoices. Each step and each staff view is audited.
+service Support {
+  // ListGrants lists requests and grants, newest first.
+  rpc ListGrants(ListGrantsRequest) returns (ListGrantsResponse);
+  // ApproveGrant gives the requester access for hours (1 to 72); owners only.
+  rpc ApproveGrant(ApproveGrantRequest) returns (ApproveGrantResponse);
+  // DeclineGrant refuses a request; owners only.
+  rpc DeclineGrant(DeclineGrantRequest) returns (DeclineGrantResponse);
+  // RevokeGrant ends an active grant now.
+  rpc RevokeGrant(RevokeGrantRequest) returns (RevokeGrantResponse);
+}
+
+// SupportGrant is a request or grant.
+message SupportGrant {
+  // id is the grant ID.
+  string id = 1;
+  // staff_name is who asked.
+  string staff_name = 2;
+  // purpose is why they asked.
+  string purpose = 3;
+  // status is requested, active, expired, declined or revoked.
+  string status = 4;
+  // request_time is when they asked.
+  google.protobuf.Timestamp request_time = 5;
+  // expire_time is when access ends; unset until approved.
+  google.protobuf.Timestamp expire_time = 6;
+}
+
+// ListGrantsRequest names the organization.
+message ListGrantsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+
+// ListGrantsData is the grants.
+message ListGrantsData {
+  // grants, newest first, at most 50.
+  repeated SupportGrant grants = 1;
+}
+
+// ListGrantsResponse is ListGrants's data and the response meta (ADR-0018).
+message ListGrantsResponse {
+  // data is the result.
+  ListGrantsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ApproveGrantRequest names the request and how long.
+message ApproveGrantRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // grant_id is the request.
+  string grant_id = 2;
+  // hours of access, 1 to 72.
+  int32 hours = 3;
+}
+
+// ApproveGrantData is empty.
+message ApproveGrantData {}
+
+// ApproveGrantResponse is ApproveGrant's data and the response meta (ADR-0018).
+message ApproveGrantResponse {
+  // data is the result.
+  ApproveGrantData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DeclineGrantRequest names the request.
+message DeclineGrantRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // grant_id is the request.
+  string grant_id = 2;
+}
+
+// DeclineGrantData is empty.
+message DeclineGrantData {}
+
+// DeclineGrantResponse is DeclineGrant's data and the response meta (ADR-0018).
+message DeclineGrantResponse {
+  // data is the result.
+  DeclineGrantData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RevokeGrantRequest names the grant.
+message RevokeGrantRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // grant_id is the active grant.
+  string grant_id = 2;
+}
+
+// RevokeGrantData is empty.
+message RevokeGrantData {}
+
+// RevokeGrantResponse is RevokeGrant's data and the response meta (ADR-0018).
+message RevokeGrantResponse {
+  // data is the result.
+  RevokeGrantData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

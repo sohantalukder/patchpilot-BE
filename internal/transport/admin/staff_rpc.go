@@ -122,6 +122,8 @@ func (h staffRPC) rpcError(ctx context.Context, err error) error {
 		code = connect.CodeInvalidArgument
 	case errors.Is(err, staffroles.ErrSelfChange), errors.Is(err, staffroles.ErrReauthRequired), errors.Is(err, staffroles.ErrSelfApproval):
 		code = connect.CodeFailedPrecondition
+	case errors.Is(err, staffroles.ErrAlreadyRequested):
+		code = connect.CodeAlreadyExists
 	}
 	if code == connect.CodeInternal {
 		h.log.ErrorContext(ctx, "staff rpc failed", "error", err)
