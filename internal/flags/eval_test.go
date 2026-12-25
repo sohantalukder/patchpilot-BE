@@ -55,7 +55,10 @@ func TestEvaluateRules(t *testing.T) {
 		"version at upper bound":              {with(func(c *Context) { c.AppVersion = "3.0.0" }), "off"},
 		"version below lower bound":           {with(func(c *Context) { c.AppVersion = "1.99.99" }), "off"},
 		"prerelease version never matches":    {with(func(c *Context) { c.AppVersion = "2.1.0-beta" }), "off"},
-		"two-part version never matches":      {with(func(c *Context) { c.AppVersion = "2.1" }), "off"},
+		"two-part version matches":            {with(func(c *Context) { c.AppVersion = "2.1" }), "new"},
+		"one-part version equals x.0.0":       {with(func(c *Context) { c.AppVersion = "2" }), "new"},
+		"one-part version at upper bound":     {with(func(c *Context) { c.AppVersion = "3" }), "off"},
+		"four-part version never matches":     {with(func(c *Context) { c.AppVersion = "2.1.0.4" }), "off"},
 		"numeric not string version ordering": {with(func(c *Context) { c.AppVersion = "2.10.0" }), "new"},
 	} {
 		if got := Evaluate(f, c.ctx); got != c.want {

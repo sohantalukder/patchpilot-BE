@@ -46,7 +46,7 @@ func Bucket(appID, key, seed, installationID string) int {
 }
 
 // matches reports whether ctx satisfies c. A missing attribute or an app
-// version outside the MAJOR.MINOR.PATCH subset never matches.
+// version outside the MAJOR[.MINOR[.PATCH]] subset never matches.
 func matches(c signing.Condition, ctx Context) bool {
 	var got string
 	switch c.Field {

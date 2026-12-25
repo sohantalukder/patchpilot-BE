@@ -67,6 +67,11 @@ func vectorFlags() []signing.Flag {
 				{Conditions: []signing.Condition{cond("channel", "in", "staging", "beta")}, Variant: ptr("high")},
 				{Conditions: []signing.Condition{}, Split: []signing.Split{{Variant: "low", BasisPoints: 5000}, {Variant: "mid", BasisPoints: 5000}}},
 			}},
+		{Key: "min_version", Variants: strVariants("old", "mid", "v7"), Default: "mid", Seed: "seed-min-version-1",
+			Rules: []signing.Rule{
+				{Conditions: []signing.Condition{cond("appVersion", "gte", "7.0.1")}, Variant: ptr("v7")},
+				{Conditions: []signing.Condition{cond("appVersion", "lt", "1.2")}, Variant: ptr("old")},
+			}},
 	}
 }
 
@@ -264,7 +269,7 @@ func writeDataVectors(t *testing.T) {
 					m.Flags[1].Rules[0].Conditions = append(m.Flags[1].Rules[0].Conditions, cond("platform", "eq", "ios"))
 				}
 			}), "contentA")),
-			dv("data appVersion with two parts", "parse", "parse", data(edit(`"2.0.0"`, `"2.0"`), "contentA")),
+			dv("data appVersion with four parts", "parse", "parse", data(edit(`"2.0.0"`, `"1.2.3.4"`), "contentA")),
 			dv("data appVersion with prerelease", "parse", "parse", data(edit(`"2.0.0"`, `"2.0.0-beta.1"`), "contentA")),
 			dv("data appVersion with leading zero", "parse", "parse", data(edit(`"2.0.0"`, `"02.0.0"`), "contentA")),
 			dv("data appVersion with eq", "parse", "parse", data(raw(func(m *signing.DataManifest) { m.Flags[1].Rules[2].Conditions[0].Op = "eq" }), "contentA")),
@@ -386,7 +391,15 @@ func writeDataVectors(t *testing.T) {
 		{Name: "version at lt bound", Flag: "checkout.v2", Context: ctx("android", "production", "3.0.0", "i-1", nil), Expect: "off"},
 		{Name: "versions compare as numbers", Flag: "checkout.v2", Context: ctx("android", "production", "2.10.0", "i-1", nil), Expect: "new"},
 		{Name: "prerelease app version never matches", Flag: "checkout.v2", Context: ctx("android", "production", "2.1.0-beta", "i-1", nil), Expect: "off"},
-		{Name: "two-part app version never matches", Flag: "checkout.v2", Context: ctx("android", "production", "2.1", "i-1", nil), Expect: "off"},
+		{Name: "two-part app version matches", Flag: "checkout.v2", Context: ctx("android", "production", "2.1", "i-1", nil), Expect: "new"},
+		{Name: "one-part app version equals x.0.0", Flag: "checkout.v2", Context: ctx("android", "production", "2", "i-1", nil), Expect: "new"},
+		{Name: "app version 1.2.0 equals manifest 1.2", Flag: "min_version", Context: ctx("android", "production", "1.2.0", "i-1", nil), Expect: "mid"},
+		{Name: "app version 1.2 equals manifest 1.2", Flag: "min_version", Context: ctx("android", "production", "1.2", "i-1", nil), Expect: "mid"},
+		{Name: "app version 1.1.9 below manifest 1.2", Flag: "min_version", Context: ctx("android", "production", "1.1.9", "i-1", nil), Expect: "old"},
+		{Name: "app version 1 below manifest 1.2", Flag: "min_version", Context: ctx("android", "production", "1", "i-1", nil), Expect: "old"},
+		{Name: "app version 7 below gte 7.0.1", Flag: "min_version", Context: ctx("android", "production", "7", "i-1", nil), Expect: "mid"},
+		{Name: "app version 7.0.1 at gte 7.0.1", Flag: "min_version", Context: ctx("android", "production", "7.0.1", "i-1", nil), Expect: "v7"},
+		{Name: "four-part app version matches no version condition", Flag: "min_version", Context: ctx("android", "production", "1.2.3.4", "i-1", nil), Expect: "mid"},
 		{Name: "empty app version never matches", Flag: "checkout.v2", Context: ctx("android", "production", "", "i-1", nil), Expect: "off"},
 		{Name: "split rule skipped when its condition fails", Flag: "banner", Context: ctx("ios", "production", "1.0.0", "i-1", nil), Expect: "off"},
 		{Name: "in condition matches", Flag: "list_limit", Context: ctx("android", "staging", "1.0.0", "i-1", nil), Expect: "high"},

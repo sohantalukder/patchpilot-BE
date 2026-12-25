@@ -55,8 +55,8 @@ var (
 	variantPattern = regexp.MustCompile(`^[a-z][a-zA-Z0-9_-]{0,31}$`)
 	attrPattern    = regexp.MustCompile(`^[a-z][a-zA-Z0-9_]{0,31}$`)
 	// AppVersionPattern is the app version subset conditions compare:
-	// MAJOR.MINOR.PATCH, each 0 to 999999999 without leading zeros.
-	AppVersionPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$`)
+	// MAJOR[.MINOR[.PATCH]], each 0 to 999999999 without leading zeros.
+	AppVersionPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){0,2}$`)
 )
 
 func (f *Flag) check() error {

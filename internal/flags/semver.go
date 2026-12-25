@@ -8,11 +8,12 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/signing"
 )
 
-// version is an app version in the subset conditions compare: MAJOR.MINOR.PATCH.
+// version is an app version in the subset conditions compare:
+// MAJOR[.MINOR[.PATCH]], missing parts 0, so "1.2" equals "1.2.0".
 type version [3]int
 
 // parseVersion reads s, or reports false when s is outside the subset
-// (prerelease tags, build metadata, two parts, leading zeros).
+// (prerelease tags, build metadata, four or more parts, leading zeros).
 func parseVersion(s string) (version, bool) {
 	var v version
 	if !signing.AppVersionPattern.MatchString(s) {

@@ -70,7 +70,7 @@ A rule is `{"conditions": [...], "variant": name}` or `{"conditions": [...], "sp
 
 - `eq`, `gte` and `lt` take `value` (a string) and no `values`. `in` takes `values` (1 to 50 distinct strings) and no `value`.
 - `attribute` conditions also carry `name`, matching `^[a-z][a-zA-Z0-9_]{0,31}$`. Other fields must not carry `name`.
-- App version: `MAJOR.MINOR.PATCH`, three decimal integers from 0 to 999,999,999 without leading zeros (`^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$`). No prerelease tag, no build metadata, no `v` prefix. Versions compare part by part as integers, so `2.10.0` is above `2.9.0`.
+- App version: `MAJOR[.MINOR[.PATCH]]`, one to three decimal integers from 0 to 999,999,999 without leading zeros (`^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){0,2}$`). No prerelease tag, no build metadata, no `v` prefix, no fourth part. Missing parts count as 0, so `1.2` equals `1.2.0` and `7` is below `7.0.1`. Versions compare part by part as integers, so `2.10.0` is above `2.9.0`.
 
 ### Resources
 
@@ -135,7 +135,7 @@ A condition matches when:
 
 - `eq`: the context value equals `value` byte for byte; `in`: it equals one of `values`.
 - `attribute`: the context has an attribute named `name`, and its value matches as above. A missing attribute never matches; an empty string is a value.
-- `appVersion`: the context's `appVersion` is in the app version subset, and it is `>=` (`gte`) or `<` (`lt`) `value`. A context version outside the subset (`2.1`, `2.1.0-beta`, empty) never matches, so it fails `gte` and `lt` alike.
+- `appVersion`: the context's `appVersion` is in the app version subset, and it is `>=` (`gte`) or `<` (`lt`) `value`. A context version outside the subset (`1.2.3.4`, `2.1.0-beta`, empty) never matches, so it fails `gte` and `lt` alike.
 
 Evaluation never fails: every input reaches a variant. The installation ID is the random app-scoped ID the update protocol uses.
 

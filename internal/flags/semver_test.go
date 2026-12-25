@@ -5,7 +5,7 @@ import "testing"
 func TestParseVersion(t *testing.T) {
 	for s, ok := range map[string]bool{
 		"0.0.0": true, "1.2.3": true, "999999999.0.1": true,
-		"1.2": false, "1.2.3.4": false, "01.2.3": false, "1.2.3-beta": false, "1.2.3+7": false,
+		"1.2": true, "7": true, "1.2.3.4": false, "1.": false, ".1": false, "1..2": false, "01.2.3": false, "1.2.3-beta": false, "1.2.3+7": false,
 		"v1.2.3": false, "1000000000.0.0": false, "": false, " 1.2.3": false,
 	} {
 		if _, got := parseVersion(s); got != ok {
@@ -19,7 +19,7 @@ func TestVersionCompareIsNumeric(t *testing.T) {
 		a, b string
 		want int
 	}{
-		{"1.10.0", "1.9.0", 1}, {"2.0.0", "10.0.0", -1}, {"1.2.3", "1.2.3", 0}, {"1.2.10", "1.2.9", 1},
+		{"1.10.0", "1.9.0", 1}, {"2.0.0", "10.0.0", -1}, {"1.2.3", "1.2.3", 0}, {"1.2.10", "1.2.9", 1}, {"1.2", "1.2.0", 0}, {"7", "7.0.0", 0}, {"7", "7.0.1", -1},
 	} {
 		a, _ := parseVersion(c.a)
 		b, _ := parseVersion(c.b)

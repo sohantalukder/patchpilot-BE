@@ -18,14 +18,14 @@ Scope: the data manifest and data deployment payloads, their Go verifier (`inter
 | Path tricks in resource names | Update artifact path rules: no traversal, no absolute paths, NFC, unique ignoring case | Vectors "path traversal", "absolute path", "paths equal ignoring case" |
 | Parser confusion between implementations | Strict JSON: duplicate keys (also inside `json` values), unknown fields, trailing data, `null` for required fields, integers outside int64, doubles that overflow, non-integer ints all fail; optional fields are absent or valid | 48 parse-layer data vectors and 6 datadeploy parse vectors |
 | Resource exhaustion on the device | 1 MiB manifest envelope, 16 KiB step envelope, 500 keys, 200 flags, 20 rules, 10 conditions, 20 variants, 4 KiB strings, 64 KiB and depth 32 for `json`, 10 MiB per resource, 50 MiB per revision | Vectors "21 rules", "11 conditions", "string over 4096 bytes", "json value over 64 KiB", "nested 33 deep", "resource over 10 MiB", "over 50 MiB in total", "five signatures"; `TestTypedValueLimits` |
-| Flags give different answers on different platforms | One written evaluation order; splits reuse the cross-language rollout bucket; vectors pin the result at bucket edges and semver bounds | 26 flag cases (first match, all conditions, missing attribute, semver edges, prerelease, split edges 0/2499/2500/9998/9999 and 4999/5000); `TestEvaluateRules`, `TestEvaluateSplitEdges` |
+| Flags give different answers on different platforms | One written evaluation order; splits reuse the cross-language rollout bucket; vectors pin the result at bucket edges and semver bounds | 34 flag cases (first match, all conditions, missing attribute, semver edges, short versions such as `1.2` = `1.2.0` and `7` < `7.0.1`, four-part and prerelease versions, split edges 0/2499/2500/9998/9999 and 4999/5000); `TestEvaluateRules`, `TestEvaluateSplitEdges` |
 | Targeting attributes leak | Flags evaluate on the device; attributes are never part of a request in this protocol | Design (ADR-0027 §5); the slice 2 check request must not carry attributes |
 
 ## Known limits
 
 - SVG is allowed. SDKs must hand it to the app as a file, never render it in a web view as HTML. The SDK slices must test this.
 - Magic-byte checks of resource files happen in the worker (slice 2). A device trusts the signed type and digest, not the file's contents.
-- An app version outside `MAJOR.MINOR.PATCH` never matches `appVersion` conditions. Builds with two-part versions can't be targeted by version.
+- An app version outside `MAJOR[.MINOR[.PATCH]]` (a prerelease tag, a fourth part) never matches `appVersion` conditions, so such builds can't be targeted by version.
 - Data is integrity-protected, not secret. Anyone with an app's org and app IDs can read its config once slice 2 serves it.
 - The vector file is regenerated with new random test keys each time, so a regeneration rewrites the whole file. Only regenerate on purpose.
 - Only Go runs the vectors in this slice. Kotlin and Swift come in slices 4 and 5.
