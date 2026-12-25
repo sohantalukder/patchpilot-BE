@@ -174,22 +174,16 @@ internal class Engine(
     }
 
     /**
-     * Loads the state. Missing, unreadable or for another embedded file: a fresh one, keeping the installation ID
-     * when it can be read. A stored root chain that no longer verifies is dropped,
-     * and so is an active revision for another target (a new store build's schema or channel) or whose files changed.
-     * Leftover downloads and revision folders nothing refers to are deleted.
+     * Loads the state. Missing or unreadable: a fresh one. A new embedded file (a new store build) changes nothing
+     * stored, since data targets aren't tied to the binary and dropping generations would reopen replays: the
+     * installation ID and every target's generation stay. Only the stored roots that still verify from the embedded
+     * root are kept (the longest such prefix), and the active revision only while its target is the embedded one and
+     * its files are intact. Leftover downloads and revision folders nothing refers to are deleted.
      */
     private fun load(): State {
-        val old = try { Fs.read(stateFile)?.let { State.parse(it) } } catch (e: Exception) { null }
-        var st = if (old != null && old.embedded == embedded.digest) old else State.fresh(
-            embedded.digest,
-            old?.installationId ?: Codec.base64Encode(randomBytes(24)).replace('+', '-').replace('/', '_'),
-        )
-        try {
-            trustedRoot(st)
-        } catch (e: Exception) {
-            st = st.copy(roots = emptyList())
-        }
+        var st = try { Fs.read(stateFile)?.let { State.parse(it) } } catch (e: Exception) { null }
+            ?: State.fresh(Codec.base64Encode(randomBytes(24)).replace('+', '-').replace('/', '_'))
+        st = st.copy(roots = verifiedRoots(st.roots))
         val a = st.active
         if (a != null && (a.target != embedded.target || !intact(a))) st = st.copy(active = null)
         Fs.delete(tmp)
@@ -202,6 +196,17 @@ internal class Engine(
         } catch (e: Exception) {
             st
         }
+    }
+
+    /** The longest prefix of roots that verifies, in order, from the embedded root. */
+    private fun verifiedRoots(roots: List<Protocol.Envelope>): List<Protocol.Envelope> {
+        var root = try { Protocol.embeddedRoot(embedded.root, embedded.appId) } catch (e: Exception) { return emptyList() }
+        val kept = ArrayList<Protocol.Envelope>()
+        for (env in roots) {
+            root = try { Protocol.verifyRoot(root, env, now()) } catch (e: Exception) { break }
+            kept += env
+        }
+        return kept
     }
 
     private fun intact(a: Active): Boolean = a.manifest.resources.all { res ->

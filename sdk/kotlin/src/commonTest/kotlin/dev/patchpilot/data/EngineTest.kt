@@ -30,7 +30,7 @@ class EngineTest {
     private val seed = "seed-0190a000-0501"
     private val juneFirst = Codec.time("2027-06-01T00:00:00Z")
 
-    private fun embedded(major: Long = 2) = JsonOut.write(
+    private fun embedded(major: Long = 2, title: String = "Embedded") = JsonOut.write(
         linkedMapOf(
             "format" to 1L,
             "deliveryUrl" to "https://delivery.test/",
@@ -39,7 +39,7 @@ class EngineTest {
             "platform" to "android",
             "channel" to "production",
             "schema" to linkedMapOf("name" to "main", "major" to major),
-            "defaults" to Json.parse("""{"home.title":{"type":"string","value":"Embedded"},"maxItems":{"type":"int","value":5}}"""),
+            "defaults" to Json.parse("""{"home.title":{"type":"string","value":"$title"},"maxItems":{"type":"int","value":5}}"""),
             "root" to root,
         ),
     ).encodeToByteArray()
@@ -83,10 +83,16 @@ class EngineTest {
     private fun newDir(): String = "$SCRATCH_DIR/${Codec.hex(randomBytes(6))}".also { Fs.mkdirs(it) }
 
     /** Seeds the state an installation would have: an ID, the data target's generation and optionally an active revision. */
-    private fun seed(dir: String, installationId: String, generation: Long, active: Boolean = false, major: Long = 2) {
+    private fun seed(
+        dir: String,
+        installationId: String,
+        generation: Long,
+        active: Boolean = false,
+        major: Long = 2,
+        others: Map<String, Long> = emptyMap(),
+    ) {
         val st = State(
-            Codec.sha256Hex(embedded(major)),
-            installationId, emptyList(), mapOf(target(major) to generation),
+            installationId, emptyList(), others + (target(major) to generation),
             if (active) Active(target(), generation, Codec.sha256Hex(payload), payload) else null, null, null,
         )
         Fs.write("$dir/state.json", st.toJson())
@@ -97,8 +103,10 @@ class EngineTest {
         }
     }
 
-    private fun sdk(dir: String, http: DataHttp, now: Long = juneFirst, major: Long = 2) =
-        PatchPilotData(embedded(major), dir, "2.5.0", http, { now })
+    private fun sdk(dir: String, http: DataHttp, now: Long = juneFirst, major: Long = 2, title: String = "Embedded") =
+        PatchPilotData(embedded(major, title), dir, "2.5.0", http, { now })
+
+    private fun generations(dir: String) = State.parse(Fs.read("$dir/state.json")!!).generations
 
     private fun assertEmbedded(p: PatchPilotData) {
         assertNull(p.changes.value.revisionId)
@@ -140,7 +148,7 @@ class EngineTest {
         val again = sdk(dir, FakeHttp(503, ByteArray(0), mutableMapOf()))
         assertEquals(revision, again.changes.value.revisionId)
         assertEquals("Welcome", again.string("home.title", "x"))
-        assertEquals(5L, State.parse(Fs.read("$dir/state.json")!!).generations[target()])
+        assertEquals(5L, generations(dir)[target()])
     }
 
     @Test
@@ -206,7 +214,7 @@ class EngineTest {
         assertEquals(RefreshResult("error", error = "network"), p.refresh())
         assertEmbedded(p)
         assertNoDownloads(dir)
-        assertEquals(4L, State.parse(Fs.read("$dir/state.json")!!).generations[target()])
+        assertEquals(4L, generations(dir)[target()])
 
         http.failOn = null
         assertEquals("updated", p.refresh().status)
@@ -223,7 +231,7 @@ class EngineTest {
         assertEquals(RefreshResult("withdrawn", revision), p.refresh())
         assertEmbedded(p)
         assertNoDownloads(dir)
-        assertEquals(5L, State.parse(Fs.read("$dir/state.json")!!).generations[target()])
+        assertEquals(5L, generations(dir)[target()])
     }
 
     @Test
@@ -263,14 +271,41 @@ class EngineTest {
     }
 
     @Test
-    fun newEmbeddedFileResetsStateButKeepsInstallation() = runTest {
+    fun newEmbeddedFileKeepsGenerationsAndRefusesReplay() = runTest {
+        val dir = newDir()
+        val id = installation(eligible = true)
+        seed(dir, id, 4)
+        assertEquals("updated", sdk(dir, http()).refresh().status)
+
+        // A store update ships a different embedded file for the same data target.
+        val p = sdk(dir, http(), title = "Embedded v2")
+        assertEquals(id, p.installationId)
+        assertEquals(5L, generations(dir)[target()])
+        assertEquals(revision, p.changes.value.revisionId)
+        assertEquals(RefreshResult("error", error = "generation"), p.refresh())
+        assertEquals("Welcome", p.string("home.title", "x"))
+    }
+
+    @Test
+    fun schemaMajorChangeDropsActiveRevision() = runTest {
         val dir = newDir()
         val id = installation(eligible = true)
         seed(dir, id, 4, active = true)
         val p = sdk(dir, http(), major = 3)
         assertEmbedded(p)
+        assertNoDownloads(dir)
         assertEquals(id, p.installationId)
-        assertEquals(emptyMap(), State.parse(Fs.read("$dir/state.json")!!).generations)
+        assertEquals(4L, generations(dir)[target(2)])
+    }
+
+    @Test
+    fun stepForTheNewSchemaMajorStillWorks() = runTest {
+        // The previous build used main@1 and took generation 9 there; main@2 has its own counter.
+        val dir = newDir()
+        seed(dir, installation(eligible = true), 0, others = mapOf(target(1) to 9L))
+        val p = sdk(dir, http())
+        assertEquals(RefreshResult("updated", revision), p.refresh())
+        assertEquals(mapOf(target(1) to 9L, target(2) to 5L), generations(dir))
     }
 
     @Test

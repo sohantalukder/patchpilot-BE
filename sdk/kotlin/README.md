@@ -34,7 +34,7 @@ Ship `PatchPilotData.embedded.json` with the app: in `src/main/assets/` on Andro
 }
 ```
 
-`defaults` follows the rules of a data manifest's `config` (types `bool`, `int`, `double`, `string`, `json`, with the same limits). `root` is your app's current root envelope; the store build vouches for it. A `patchpilot data embed` CLI command will write this file later. Until it exists, write it by hand. When the file changes in a new store build, the SDK starts over with fresh state and keeps only the installation ID.
+`defaults` follows the rules of a data manifest's `config` (types `bool`, `int`, `double`, `string`, `json`, with the same limits). `root` is your app's current root envelope; the store build vouches for it. A `patchpilot data embed` CLI command will write this file later. Until it exists, write it by hand. A new store build with a changed file keeps the installation ID and every data target's generation, so it never accepts a step older than one an earlier build took. It keeps the active revision only if the target (app, platform, channel, schema name and major) is unchanged, and keeps the stored roots that still verify from the new embedded root.
 
 `deliveryUrl` must be `https`. Plain `http` is allowed only for loopback (`127.0.0.1`, `localhost`, `[::1]`) so you can test against a local server.
 
@@ -94,8 +94,8 @@ State lives in `filesDir/patchpilot-data/<appId>` on Android and in `Application
 
 ```sh
 ./gradlew jvmTest                  # every data vector, flag case, update root and bucket vector, engine scenarios
-./gradlew iosSimulatorArm64Test    # the same tests on the iOS simulator
+./gradlew iosSimulatorArm64Test    # the same tests on a booted iOS simulator
 ./gradlew assemble                 # Android AAR, JVM jar, iOS klibs
 ```
 
-Set `ANDROID_HOME` (or `sdk.dir` in `local.properties`) to your Android SDK. The tests read `docs/spec/vectors/` from this repository.
+Set `ANDROID_HOME` (or `sdk.dir` in `local.properties`) to your Android SDK. The tests read `docs/spec/vectors/` from this repository. The iOS tests use the booted `iPhone 18 Pro` simulator; pass `-PiosSimulator=<name or UDID>` for another one.

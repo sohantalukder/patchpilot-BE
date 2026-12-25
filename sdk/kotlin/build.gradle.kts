@@ -55,3 +55,10 @@ kotlin {
         }
     }
 }
+
+// iOS tests run on an already booted simulator (iPhone 18 Pro, iOS 27 here); pass -PiosSimulator=<name or UDID>
+// for another. standalone=false means Gradle neither boots nor shuts it down.
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    device.set(providers.gradleProperty("iosSimulator").orElse("iPhone 18 Pro"))
+    standalone.set(false)
+}

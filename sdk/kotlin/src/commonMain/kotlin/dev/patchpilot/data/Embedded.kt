@@ -27,8 +27,6 @@ internal class Embedded(
     val schema: SchemaRef,
     val config: Map<String, ConfigValue>,
     val root: Protocol.Envelope,
-    /** SHA-256 of the file: a new file (a new store build) resets the stored state. */
-    val digest: String,
 ) {
     /** The data target's key for the generation counter: (app, platform, channel, schema name, schema major). */
     val target = "$appId/$platform/$channel/${schema.name}@${schema.major}"
@@ -53,7 +51,7 @@ internal class Embedded(
             Urls.check(url)
             return Embedded(
                 url, org, app, platform, channel, schema,
-                Data.config(o["defaults"]), Protocol.envelope(o["root"]), Codec.sha256Hex(bytes),
+                Data.config(o["defaults"]), Protocol.envelope(o["root"]),
             )
         }
     }
