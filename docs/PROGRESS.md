@@ -1072,9 +1072,9 @@ Slices:
 - [ ] 5. Swift SDK (`sdk/swift`).
 - [ ] 6. Flutter plugin (`sdk/flutter`) on the Kotlin and Swift SDKs.
 - [ ] 7. Demo apps (Kotlin, Swift, KMP, Flutter).
-- [ ] 8. Gate suite, device run (physical Android needed), compatibility matrix.
+- [ ] 8. Gate suite, device run on the Android emulator and iOS simulator (founder 2026-12-26: emulator instead of a physical phone), compatibility matrix.
 
-Open: physical Android phone for slice 8; Maven Central and pub.dev publishing accounts; billing for data deliveries.
+Open: Maven Central and pub.dev publishing accounts; billing for data deliveries.
 
 ## Decisions needing founder approval
 
