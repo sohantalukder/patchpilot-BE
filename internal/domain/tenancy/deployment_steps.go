@@ -215,6 +215,13 @@ func (s *Service) setRunning(ctx context.Context, a Actor, orgID, appID, deploym
 			return fmt.Errorf("%w: this deployment is %s, not %s", ErrConflict, cur.State, from)
 		}
 		if to == "active" {
+			hold, err := openHold(ctx, q, orgID, deploymentID)
+			if err != nil {
+				return err
+			}
+			if hold != nil {
+				return fmt.Errorf("%w: PatchPilot (%s) is holding this deployment paused: %s. Contact support to release it; you can still withdraw it", ErrConflict, hold.StaffName, hold.Reason)
+			}
 			st, err := q.LatestPublishedStep(ctx, tenantstore.LatestPublishedStepParams{OrgID: orgID, DeploymentID: deploymentID})
 			if err != nil {
 				return fmt.Errorf("latest step: %w", err)

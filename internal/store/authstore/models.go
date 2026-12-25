@@ -244,6 +244,19 @@ type Deployment struct {
 	GuardrailMinStarts     int32
 }
 
+type DeploymentHold struct {
+	ID           uuid.UUID
+	OrgID        uuid.UUID
+	DeploymentID uuid.UUID
+	StaffID      uuid.UUID
+	StaffName    string
+	Reason       string
+	HeldAt       pgtype.Timestamptz
+	ReleasedBy   uuid.NullUUID
+	ReleasedAt   pgtype.Timestamptz
+	ReleaseNote  pgtype.Text
+}
+
 type DeploymentStep struct {
 	ID            uuid.UUID
 	OrgID         uuid.UUID

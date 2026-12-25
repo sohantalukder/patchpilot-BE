@@ -191,6 +191,9 @@ func deploymentProto(d tenancy.Deployment, me uuid.UUID) *customerv1.Deployment 
 	if d.Guardrail.MinStarts > 0 {
 		out.Guardrail = &customerv1.Guardrail{MaxRollbackBasisPoints: int32(d.Guardrail.MaxRollbackBP), MinStarts: int32(d.Guardrail.MinStarts)}
 	}
+	if d.Hold != nil {
+		out.Hold = &customerv1.DeploymentHold{StaffName: d.Hold.StaffName, Reason: d.Hold.Reason, HoldTime: timestamppb.New(d.Hold.HeldAt)}
+	}
 	return out
 }
 

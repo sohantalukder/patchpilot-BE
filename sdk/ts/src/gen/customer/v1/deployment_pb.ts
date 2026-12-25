@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/deployment.proto.
  */
 export const file_customer_v1_deployment: GenFile = /*@__PURE__*/
-  fileDesc("ChxjdXN0b21lci92MS9kZXBsb3ltZW50LnByb3RvEgtjdXN0b21lci52MSLABAoKRGVwbG95bWVudBIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDwoHY2hhbm5lbBgEIAEoCRIRCgl1cGRhdGVfaWQYBSABKAkSKwoFc3RhdGUYBiABKA4yHC5jdXN0b21lci52MS5EZXBsb3ltZW50U3RhdGUSGAoQbWF4X2Jhc2lzX3BvaW50cxgHIAEoBRIcChRjdXJyZW50X2Jhc2lzX3BvaW50cxgIIAEoBRIZChFsYXRlc3RfZ2VuZXJhdGlvbhgJIAEoAxIZChFhcHByb3ZhbF9yZXF1aXJlZBgKIAEoCBIXCg9hcHByb3ZhbF9kaWdlc3QYCyABKAkSGgoScmVxdWVzdGVkX2J5X3Rva2VuGAwgASgIEhcKD3JlcXVlc3RlZF9ieV9tZRgNIAEoCBIvCgtjcmVhdGVfdGltZRgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLZGVjaWRlX3RpbWUYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjgKFGFwcHJvdmFsX2V4cGlyZV90aW1lGBAgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCglndWFyZHJhaWwYESABKAsyFi5jdXN0b21lci52MS5HdWFyZHJhaWwSFQoNdXBkYXRlX251bWJlchgSIAEoBSJCCglHdWFyZHJhaWwSIQoZbWF4X3JvbGxiYWNrX2Jhc2lzX3BvaW50cxgBIAEoBRISCgptaW5fc3RhcnRzGAIgASgFIuQBCg5EZXBsb3ltZW50U3RlcBIKCgJpZBgBIAEoCRISCgpnZW5lcmF0aW9uGAIgASgDEg4KBmFjdGlvbhgDIAEoCRIUCgxiYXNpc19wb2ludHMYBCABKAUSEQoJcHVibGlzaGVkGAUgASgIEi8KC2V4cGlyZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxwdWJsaXNoX3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhYKDnNpZ25lcl9rZXlfaWRzGAggAygJIkEKFkxpc3REZXBsb3ltZW50c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSJDChNMaXN0RGVwbG95bWVudHNEYXRhEiwKC2RlcGxveW1lbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuRGVwbG95bWVudCJoChdMaXN0RGVwbG95bWVudHNSZXNwb25zZRIuCgRkYXRhGAEgASgLMiAuY3VzdG9tZXIudjEuTGlzdERlcGxveW1lbnRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiVgoUR2V0RGVwbG95bWVudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIVCg1kZXBsb3ltZW50X2lkGAMgASgJIoYBChFHZXREZXBsb3ltZW50RGF0YRIrCgpkZXBsb3ltZW50GAEgASgLMhcuY3VzdG9tZXIudjEuRGVwbG95bWVudBIqCgVzdGVwcxgCIAMoCzIbLmN1c3RvbWVyLnYxLkRlcGxveW1lbnRTdGVwEhgKEGFwcHJvdmFsX3JlcXVlc3QYAyABKAkiZAoVR2V0RGVwbG95bWVudFJlc3BvbnNlEiwKBGRhdGEYASABKAsyHi5jdXN0b21lci52MS5HZXREZXBsb3ltZW50RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEigAEKF0NyZWF0ZURlcGxveW1lbnRSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJEg8KB2NoYW5uZWwYBCABKAkSGAoQbWF4X2Jhc2lzX3BvaW50cxgFIAEoBSJDChRDcmVhdGVEZXBsb3ltZW50RGF0YRIrCgpkZXBsb3ltZW50GAEgASgLMhcuY3VzdG9tZXIudjEuRGVwbG95bWVudCJqChhDcmVhdGVEZXBsb3ltZW50UmVzcG9uc2USLwoEZGF0YRgBIAEoCzIhLmN1c3RvbWVyLnYxLkNyZWF0ZURlcGxveW1lbnREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKDAQoXRGVjaWRlRGVwbG95bWVudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIVCg1kZXBsb3ltZW50X2lkGAMgASgJEhcKD2FwcHJvdmFsX2RpZ2VzdBgEIAEoCRIPCgdhcHByb3ZlGAUgASgIIkMKFERlY2lkZURlcGxveW1lbnREYXRhEisKCmRlcGxveW1lbnQYASABKAsyFy5jdXN0b21lci52MS5EZXBsb3ltZW50ImoKGERlY2lkZURlcGxveW1lbnRSZXNwb25zZRIvCgRkYXRhGAEgASgLMiEuY3VzdG9tZXIudjEuRGVjaWRlRGVwbG95bWVudERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhInwKElByZXBhcmVTdGVwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhUKDWRlcGxveW1lbnRfaWQYAyABKAkSEAoId2l0aGRyYXcYBCABKAgSFAoMYmFzaXNfcG9pbnRzGAUgASgFIjwKD1ByZXBhcmVTdGVwRGF0YRIpCgRzdGVwGAEgASgLMhsuY3VzdG9tZXIudjEuRGVwbG95bWVudFN0ZXAiYAoTUHJlcGFyZVN0ZXBSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuUHJlcGFyZVN0ZXBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJYChZQYXVzZURlcGxveW1lbnRSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFQoNZGVwbG95bWVudF9pZBgDIAEoCSJCChNQYXVzZURlcGxveW1lbnREYXRhEisKCmRlcGxveW1lbnQYASABKAsyFy5jdXN0b21lci52MS5EZXBsb3ltZW50ImgKF1BhdXNlRGVwbG95bWVudFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5QYXVzZURlcGxveW1lbnREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJZChdSZXN1bWVEZXBsb3ltZW50UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhUKDWRlcGxveW1lbnRfaWQYAyABKAkiQwoUUmVzdW1lRGVwbG95bWVudERhdGESKwoKZGVwbG95bWVudBgBIAEoCzIXLmN1c3RvbWVyLnYxLkRlcGxveW1lbnQiagoYUmVzdW1lRGVwbG95bWVudFJlc3BvbnNlEi8KBGRhdGEYASABKAsyIS5jdXN0b21lci52MS5SZXN1bWVEZXBsb3ltZW50RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiigEKHVNldERlcGxveW1lbnRHdWFyZHJhaWxSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFQoNZGVwbG95bWVudF9pZBgDIAEoCRIpCglndWFyZHJhaWwYBCABKAsyFi5jdXN0b21lci52MS5HdWFyZHJhaWwiSQoaU2V0RGVwbG95bWVudEd1YXJkcmFpbERhdGESKwoKZGVwbG95bWVudBgBIAEoCzIXLmN1c3RvbWVyLnYxLkRlcGxveW1lbnQidgoeU2V0RGVwbG95bWVudEd1YXJkcmFpbFJlc3BvbnNlEjUKBGRhdGEYASABKAsyJy5jdXN0b21lci52MS5TZXREZXBsb3ltZW50R3VhcmRyYWlsRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEqlAIKD0RlcGxveW1lbnRTdGF0ZRIgChxERVBMT1lNRU5UX1NUQVRFX1VOU1BFQ0lGSUVEEAASJgoiREVQTE9ZTUVOVF9TVEFURV9BV0FJVElOR19BUFBST1ZBTBABEh0KGURFUExPWU1FTlRfU1RBVEVfQVBQUk9WRUQQAhIdChlERVBMT1lNRU5UX1NUQVRFX1JFSkVDVEVEEAMSGwoXREVQTE9ZTUVOVF9TVEFURV9BQ1RJVkUQBBIbChdERVBMT1lNRU5UX1NUQVRFX1BBVVNFRBAFEh8KG0RFUExPWU1FTlRfU1RBVEVfU1VQRVJTRURFRBAGEh4KGkRFUExPWU1FTlRfU1RBVEVfV0lUSERSQVdOEAcyiQYKC0RlcGxveW1lbnRzElwKD0xpc3REZXBsb3ltZW50cxIjLmN1c3RvbWVyLnYxLkxpc3REZXBsb3ltZW50c1JlcXVlc3QaJC5jdXN0b21lci52MS5MaXN0RGVwbG95bWVudHNSZXNwb25zZRJWCg1HZXREZXBsb3ltZW50EiEuY3VzdG9tZXIudjEuR2V0RGVwbG95bWVudFJlcXVlc3QaIi5jdXN0b21lci52MS5HZXREZXBsb3ltZW50UmVzcG9uc2USXwoQQ3JlYXRlRGVwbG95bWVudBIkLmN1c3RvbWVyLnYxLkNyZWF0ZURlcGxveW1lbnRSZXF1ZXN0GiUuY3VzdG9tZXIudjEuQ3JlYXRlRGVwbG95bWVudFJlc3BvbnNlEl8KEERlY2lkZURlcGxveW1lbnQSJC5jdXN0b21lci52MS5EZWNpZGVEZXBsb3ltZW50UmVxdWVzdBolLmN1c3RvbWVyLnYxLkRlY2lkZURlcGxveW1lbnRSZXNwb25zZRJQCgtQcmVwYXJlU3RlcBIfLmN1c3RvbWVyLnYxLlByZXBhcmVTdGVwUmVxdWVzdBogLmN1c3RvbWVyLnYxLlByZXBhcmVTdGVwUmVzcG9uc2USXAoPUGF1c2VEZXBsb3ltZW50EiMuY3VzdG9tZXIudjEuUGF1c2VEZXBsb3ltZW50UmVxdWVzdBokLmN1c3RvbWVyLnYxLlBhdXNlRGVwbG95bWVudFJlc3BvbnNlEl8KEFJlc3VtZURlcGxveW1lbnQSJC5jdXN0b21lci52MS5SZXN1bWVEZXBsb3ltZW50UmVxdWVzdBolLmN1c3RvbWVyLnYxLlJlc3VtZURlcGxveW1lbnRSZXNwb25zZRJxChZTZXREZXBsb3ltZW50R3VhcmRyYWlsEiouY3VzdG9tZXIudjEuU2V0RGVwbG95bWVudEd1YXJkcmFpbFJlcXVlc3QaKy5jdXN0b21lci52MS5TZXREZXBsb3ltZW50R3VhcmRyYWlsUmVzcG9uc2VCuAEKD2NvbS5jdXN0b21lci52MUIPRGVwbG95bWVudFByb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
+  fileDesc("ChxjdXN0b21lci92MS9kZXBsb3ltZW50LnByb3RvEgtjdXN0b21lci52MSLrBAoKRGVwbG95bWVudBIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDwoHY2hhbm5lbBgEIAEoCRIRCgl1cGRhdGVfaWQYBSABKAkSKwoFc3RhdGUYBiABKA4yHC5jdXN0b21lci52MS5EZXBsb3ltZW50U3RhdGUSGAoQbWF4X2Jhc2lzX3BvaW50cxgHIAEoBRIcChRjdXJyZW50X2Jhc2lzX3BvaW50cxgIIAEoBRIZChFsYXRlc3RfZ2VuZXJhdGlvbhgJIAEoAxIZChFhcHByb3ZhbF9yZXF1aXJlZBgKIAEoCBIXCg9hcHByb3ZhbF9kaWdlc3QYCyABKAkSGgoScmVxdWVzdGVkX2J5X3Rva2VuGAwgASgIEhcKD3JlcXVlc3RlZF9ieV9tZRgNIAEoCBIvCgtjcmVhdGVfdGltZRgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLZGVjaWRlX3RpbWUYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjgKFGFwcHJvdmFsX2V4cGlyZV90aW1lGBAgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCglndWFyZHJhaWwYESABKAsyFi5jdXN0b21lci52MS5HdWFyZHJhaWwSFQoNdXBkYXRlX251bWJlchgSIAEoBRIpCgRob2xkGBMgASgLMhsuY3VzdG9tZXIudjEuRGVwbG95bWVudEhvbGQiYwoORGVwbG95bWVudEhvbGQSEgoKc3RhZmZfbmFtZRgBIAEoCRIOCgZyZWFzb24YAiABKAkSLQoJaG9sZF90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJCCglHdWFyZHJhaWwSIQoZbWF4X3JvbGxiYWNrX2Jhc2lzX3BvaW50cxgBIAEoBRISCgptaW5fc3RhcnRzGAIgASgFIuQBCg5EZXBsb3ltZW50U3RlcBIKCgJpZBgBIAEoCRISCgpnZW5lcmF0aW9uGAIgASgDEg4KBmFjdGlvbhgDIAEoCRIUCgxiYXNpc19wb2ludHMYBCABKAUSEQoJcHVibGlzaGVkGAUgASgIEi8KC2V4cGlyZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxwdWJsaXNoX3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhYKDnNpZ25lcl9rZXlfaWRzGAggAygJIkEKFkxpc3REZXBsb3ltZW50c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSJDChNMaXN0RGVwbG95bWVudHNEYXRhEiwKC2RlcGxveW1lbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuRGVwbG95bWVudCJoChdMaXN0RGVwbG95bWVudHNSZXNwb25zZRIuCgRkYXRhGAEgASgLMiAuY3VzdG9tZXIudjEuTGlzdERlcGxveW1lbnRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiVgoUR2V0RGVwbG95bWVudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIVCg1kZXBsb3ltZW50X2lkGAMgASgJIoYBChFHZXREZXBsb3ltZW50RGF0YRIrCgpkZXBsb3ltZW50GAEgASgLMhcuY3VzdG9tZXIudjEuRGVwbG95bWVudBIqCgVzdGVwcxgCIAMoCzIbLmN1c3RvbWVyLnYxLkRlcGxveW1lbnRTdGVwEhgKEGFwcHJvdmFsX3JlcXVlc3QYAyABKAkiZAoVR2V0RGVwbG95bWVudFJlc3BvbnNlEiwKBGRhdGEYASABKAsyHi5jdXN0b21lci52MS5HZXREZXBsb3ltZW50RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEigAEKF0NyZWF0ZURlcGxveW1lbnRSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJEg8KB2NoYW5uZWwYBCABKAkSGAoQbWF4X2Jhc2lzX3BvaW50cxgFIAEoBSJDChRDcmVhdGVEZXBsb3ltZW50RGF0YRIrCgpkZXBsb3ltZW50GAEgASgLMhcuY3VzdG9tZXIudjEuRGVwbG95bWVudCJqChhDcmVhdGVEZXBsb3ltZW50UmVzcG9uc2USLwoEZGF0YRgBIAEoCzIhLmN1c3RvbWVyLnYxLkNyZWF0ZURlcGxveW1lbnREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKDAQoXRGVjaWRlRGVwbG95bWVudFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIVCg1kZXBsb3ltZW50X2lkGAMgASgJEhcKD2FwcHJvdmFsX2RpZ2VzdBgEIAEoCRIPCgdhcHByb3ZlGAUgASgIIkMKFERlY2lkZURlcGxveW1lbnREYXRhEisKCmRlcGxveW1lbnQYASABKAsyFy5jdXN0b21lci52MS5EZXBsb3ltZW50ImoKGERlY2lkZURlcGxveW1lbnRSZXNwb25zZRIvCgRkYXRhGAEgASgLMiEuY3VzdG9tZXIudjEuRGVjaWRlRGVwbG95bWVudERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhInwKElByZXBhcmVTdGVwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhUKDWRlcGxveW1lbnRfaWQYAyABKAkSEAoId2l0aGRyYXcYBCABKAgSFAoMYmFzaXNfcG9pbnRzGAUgASgFIjwKD1ByZXBhcmVTdGVwRGF0YRIpCgRzdGVwGAEgASgLMhsuY3VzdG9tZXIudjEuRGVwbG95bWVudFN0ZXAiYAoTUHJlcGFyZVN0ZXBSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuUHJlcGFyZVN0ZXBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJYChZQYXVzZURlcGxveW1lbnRSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFQoNZGVwbG95bWVudF9pZBgDIAEoCSJCChNQYXVzZURlcGxveW1lbnREYXRhEisKCmRlcGxveW1lbnQYASABKAsyFy5jdXN0b21lci52MS5EZXBsb3ltZW50ImgKF1BhdXNlRGVwbG95bWVudFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5QYXVzZURlcGxveW1lbnREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJZChdSZXN1bWVEZXBsb3ltZW50UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhUKDWRlcGxveW1lbnRfaWQYAyABKAkiQwoUUmVzdW1lRGVwbG95bWVudERhdGESKwoKZGVwbG95bWVudBgBIAEoCzIXLmN1c3RvbWVyLnYxLkRlcGxveW1lbnQiagoYUmVzdW1lRGVwbG95bWVudFJlc3BvbnNlEi8KBGRhdGEYASABKAsyIS5jdXN0b21lci52MS5SZXN1bWVEZXBsb3ltZW50RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiigEKHVNldERlcGxveW1lbnRHdWFyZHJhaWxSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFQoNZGVwbG95bWVudF9pZBgDIAEoCRIpCglndWFyZHJhaWwYBCABKAsyFi5jdXN0b21lci52MS5HdWFyZHJhaWwiSQoaU2V0RGVwbG95bWVudEd1YXJkcmFpbERhdGESKwoKZGVwbG95bWVudBgBIAEoCzIXLmN1c3RvbWVyLnYxLkRlcGxveW1lbnQidgoeU2V0RGVwbG95bWVudEd1YXJkcmFpbFJlc3BvbnNlEjUKBGRhdGEYASABKAsyJy5jdXN0b21lci52MS5TZXREZXBsb3ltZW50R3VhcmRyYWlsRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEqlAIKD0RlcGxveW1lbnRTdGF0ZRIgChxERVBMT1lNRU5UX1NUQVRFX1VOU1BFQ0lGSUVEEAASJgoiREVQTE9ZTUVOVF9TVEFURV9BV0FJVElOR19BUFBST1ZBTBABEh0KGURFUExPWU1FTlRfU1RBVEVfQVBQUk9WRUQQAhIdChlERVBMT1lNRU5UX1NUQVRFX1JFSkVDVEVEEAMSGwoXREVQTE9ZTUVOVF9TVEFURV9BQ1RJVkUQBBIbChdERVBMT1lNRU5UX1NUQVRFX1BBVVNFRBAFEh8KG0RFUExPWU1FTlRfU1RBVEVfU1VQRVJTRURFRBAGEh4KGkRFUExPWU1FTlRfU1RBVEVfV0lUSERSQVdOEAcyiQYKC0RlcGxveW1lbnRzElwKD0xpc3REZXBsb3ltZW50cxIjLmN1c3RvbWVyLnYxLkxpc3REZXBsb3ltZW50c1JlcXVlc3QaJC5jdXN0b21lci52MS5MaXN0RGVwbG95bWVudHNSZXNwb25zZRJWCg1HZXREZXBsb3ltZW50EiEuY3VzdG9tZXIudjEuR2V0RGVwbG95bWVudFJlcXVlc3QaIi5jdXN0b21lci52MS5HZXREZXBsb3ltZW50UmVzcG9uc2USXwoQQ3JlYXRlRGVwbG95bWVudBIkLmN1c3RvbWVyLnYxLkNyZWF0ZURlcGxveW1lbnRSZXF1ZXN0GiUuY3VzdG9tZXIudjEuQ3JlYXRlRGVwbG95bWVudFJlc3BvbnNlEl8KEERlY2lkZURlcGxveW1lbnQSJC5jdXN0b21lci52MS5EZWNpZGVEZXBsb3ltZW50UmVxdWVzdBolLmN1c3RvbWVyLnYxLkRlY2lkZURlcGxveW1lbnRSZXNwb25zZRJQCgtQcmVwYXJlU3RlcBIfLmN1c3RvbWVyLnYxLlByZXBhcmVTdGVwUmVxdWVzdBogLmN1c3RvbWVyLnYxLlByZXBhcmVTdGVwUmVzcG9uc2USXAoPUGF1c2VEZXBsb3ltZW50EiMuY3VzdG9tZXIudjEuUGF1c2VEZXBsb3ltZW50UmVxdWVzdBokLmN1c3RvbWVyLnYxLlBhdXNlRGVwbG95bWVudFJlc3BvbnNlEl8KEFJlc3VtZURlcGxveW1lbnQSJC5jdXN0b21lci52MS5SZXN1bWVEZXBsb3ltZW50UmVxdWVzdBolLmN1c3RvbWVyLnYxLlJlc3VtZURlcGxveW1lbnRSZXNwb25zZRJxChZTZXREZXBsb3ltZW50R3VhcmRyYWlsEiouY3VzdG9tZXIudjEuU2V0RGVwbG95bWVudEd1YXJkcmFpbFJlcXVlc3QaKy5jdXN0b21lci52MS5TZXREZXBsb3ltZW50R3VhcmRyYWlsUmVzcG9uc2VCuAEKD2NvbS5jdXN0b21lci52MUIPRGVwbG95bWVudFByb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
 
 /**
  * Deployment puts one signed update on one channel of its runtime.
@@ -149,6 +149,13 @@ export type Deployment = Message<"customer.v1.Deployment"> & {
    * @generated from field: int32 update_number = 18;
    */
   updateNumber: number;
+
+  /**
+   * hold is set while PatchPilot staff hold the deployment paused (ADR-0021); it can't be resumed until released.
+   *
+   * @generated from field: customer.v1.DeploymentHold hold = 19;
+   */
+  hold?: DeploymentHold | undefined;
 };
 
 /**
@@ -157,6 +164,41 @@ export type Deployment = Message<"customer.v1.Deployment"> & {
  */
 export const DeploymentSchema: GenMessage<Deployment> = /*@__PURE__*/
   messageDesc(file_customer_v1_deployment, 0);
+
+/**
+ * DeploymentHold is an open staff incident hold.
+ *
+ * @generated from message customer.v1.DeploymentHold
+ */
+export type DeploymentHold = Message<"customer.v1.DeploymentHold"> & {
+  /**
+   * staff_name is who placed it.
+   *
+   * @generated from field: string staff_name = 1;
+   */
+  staffName: string;
+
+  /**
+   * reason is why.
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * hold_time is when.
+   *
+   * @generated from field: google.protobuf.Timestamp hold_time = 3;
+   */
+  holdTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message customer.v1.DeploymentHold.
+ * Use `create(DeploymentHoldSchema)` to create a new message.
+ */
+export const DeploymentHoldSchema: GenMessage<DeploymentHold> = /*@__PURE__*/
+  messageDesc(file_customer_v1_deployment, 1);
 
 /**
  * Guardrail pauses a deployment once min_starts installations started its update and more than
@@ -185,7 +227,7 @@ export type Guardrail = Message<"customer.v1.Guardrail"> & {
  * Use `create(GuardrailSchema)` to create a new message.
  */
 export const GuardrailSchema: GenMessage<Guardrail> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 1);
+  messageDesc(file_customer_v1_deployment, 2);
 
 /**
  * DeploymentStep is one signed (or to-be-signed) deployment document.
@@ -255,7 +297,7 @@ export type DeploymentStep = Message<"customer.v1.DeploymentStep"> & {
  * Use `create(DeploymentStepSchema)` to create a new message.
  */
 export const DeploymentStepSchema: GenMessage<DeploymentStep> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 2);
+  messageDesc(file_customer_v1_deployment, 3);
 
 /**
  * ListDeploymentsRequest names an app.
@@ -283,7 +325,7 @@ export type ListDeploymentsRequest = Message<"customer.v1.ListDeploymentsRequest
  * Use `create(ListDeploymentsRequestSchema)` to create a new message.
  */
 export const ListDeploymentsRequestSchema: GenMessage<ListDeploymentsRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 3);
+  messageDesc(file_customer_v1_deployment, 4);
 
 /**
  * ListDeploymentsData lists deployments.
@@ -304,7 +346,7 @@ export type ListDeploymentsData = Message<"customer.v1.ListDeploymentsData"> & {
  * Use `create(ListDeploymentsDataSchema)` to create a new message.
  */
 export const ListDeploymentsDataSchema: GenMessage<ListDeploymentsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 4);
+  messageDesc(file_customer_v1_deployment, 5);
 
 /**
  * ListDeploymentsResponse is ListDeployments's data and the response meta (ADR-0018).
@@ -332,7 +374,7 @@ export type ListDeploymentsResponse = Message<"customer.v1.ListDeploymentsRespon
  * Use `create(ListDeploymentsResponseSchema)` to create a new message.
  */
 export const ListDeploymentsResponseSchema: GenMessage<ListDeploymentsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 5);
+  messageDesc(file_customer_v1_deployment, 6);
 
 /**
  * GetDeploymentRequest names a deployment.
@@ -367,7 +409,7 @@ export type GetDeploymentRequest = Message<"customer.v1.GetDeploymentRequest"> &
  * Use `create(GetDeploymentRequestSchema)` to create a new message.
  */
 export const GetDeploymentRequestSchema: GenMessage<GetDeploymentRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 6);
+  messageDesc(file_customer_v1_deployment, 7);
 
 /**
  * GetDeploymentData is a deployment with its steps.
@@ -402,7 +444,7 @@ export type GetDeploymentData = Message<"customer.v1.GetDeploymentData"> & {
  * Use `create(GetDeploymentDataSchema)` to create a new message.
  */
 export const GetDeploymentDataSchema: GenMessage<GetDeploymentData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 7);
+  messageDesc(file_customer_v1_deployment, 8);
 
 /**
  * GetDeploymentResponse is GetDeployment's data and the response meta (ADR-0018).
@@ -430,7 +472,7 @@ export type GetDeploymentResponse = Message<"customer.v1.GetDeploymentResponse">
  * Use `create(GetDeploymentResponseSchema)` to create a new message.
  */
 export const GetDeploymentResponseSchema: GenMessage<GetDeploymentResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 8);
+  messageDesc(file_customer_v1_deployment, 9);
 
 /**
  * CreateDeploymentRequest asks for a deployment.
@@ -479,7 +521,7 @@ export type CreateDeploymentRequest = Message<"customer.v1.CreateDeploymentReque
  * Use `create(CreateDeploymentRequestSchema)` to create a new message.
  */
 export const CreateDeploymentRequestSchema: GenMessage<CreateDeploymentRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 9);
+  messageDesc(file_customer_v1_deployment, 10);
 
 /**
  * CreateDeploymentData is the new deployment.
@@ -500,7 +542,7 @@ export type CreateDeploymentData = Message<"customer.v1.CreateDeploymentData"> &
  * Use `create(CreateDeploymentDataSchema)` to create a new message.
  */
 export const CreateDeploymentDataSchema: GenMessage<CreateDeploymentData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 10);
+  messageDesc(file_customer_v1_deployment, 11);
 
 /**
  * CreateDeploymentResponse is CreateDeployment's data and the response meta (ADR-0018).
@@ -528,7 +570,7 @@ export type CreateDeploymentResponse = Message<"customer.v1.CreateDeploymentResp
  * Use `create(CreateDeploymentResponseSchema)` to create a new message.
  */
 export const CreateDeploymentResponseSchema: GenMessage<CreateDeploymentResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 11);
+  messageDesc(file_customer_v1_deployment, 12);
 
 /**
  * DecideDeploymentRequest approves or rejects exactly one approval request.
@@ -577,7 +619,7 @@ export type DecideDeploymentRequest = Message<"customer.v1.DecideDeploymentReque
  * Use `create(DecideDeploymentRequestSchema)` to create a new message.
  */
 export const DecideDeploymentRequestSchema: GenMessage<DecideDeploymentRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 12);
+  messageDesc(file_customer_v1_deployment, 13);
 
 /**
  * DecideDeploymentData is the decided deployment.
@@ -598,7 +640,7 @@ export type DecideDeploymentData = Message<"customer.v1.DecideDeploymentData"> &
  * Use `create(DecideDeploymentDataSchema)` to create a new message.
  */
 export const DecideDeploymentDataSchema: GenMessage<DecideDeploymentData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 13);
+  messageDesc(file_customer_v1_deployment, 14);
 
 /**
  * DecideDeploymentResponse is DecideDeployment's data and the response meta (ADR-0018).
@@ -626,7 +668,7 @@ export type DecideDeploymentResponse = Message<"customer.v1.DecideDeploymentResp
  * Use `create(DecideDeploymentResponseSchema)` to create a new message.
  */
 export const DecideDeploymentResponseSchema: GenMessage<DecideDeploymentResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 14);
+  messageDesc(file_customer_v1_deployment, 15);
 
 /**
  * PrepareStepRequest asks for the next document to sign.
@@ -675,7 +717,7 @@ export type PrepareStepRequest = Message<"customer.v1.PrepareStepRequest"> & {
  * Use `create(PrepareStepRequestSchema)` to create a new message.
  */
 export const PrepareStepRequestSchema: GenMessage<PrepareStepRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 15);
+  messageDesc(file_customer_v1_deployment, 16);
 
 /**
  * PrepareStepData is the prepared step.
@@ -696,7 +738,7 @@ export type PrepareStepData = Message<"customer.v1.PrepareStepData"> & {
  * Use `create(PrepareStepDataSchema)` to create a new message.
  */
 export const PrepareStepDataSchema: GenMessage<PrepareStepData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 16);
+  messageDesc(file_customer_v1_deployment, 17);
 
 /**
  * PrepareStepResponse is PrepareStep's data and the response meta (ADR-0018).
@@ -724,7 +766,7 @@ export type PrepareStepResponse = Message<"customer.v1.PrepareStepResponse"> & {
  * Use `create(PrepareStepResponseSchema)` to create a new message.
  */
 export const PrepareStepResponseSchema: GenMessage<PrepareStepResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 17);
+  messageDesc(file_customer_v1_deployment, 18);
 
 /**
  * PauseDeploymentRequest names a deployment.
@@ -759,7 +801,7 @@ export type PauseDeploymentRequest = Message<"customer.v1.PauseDeploymentRequest
  * Use `create(PauseDeploymentRequestSchema)` to create a new message.
  */
 export const PauseDeploymentRequestSchema: GenMessage<PauseDeploymentRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 18);
+  messageDesc(file_customer_v1_deployment, 19);
 
 /**
  * PauseDeploymentData is the paused deployment.
@@ -780,7 +822,7 @@ export type PauseDeploymentData = Message<"customer.v1.PauseDeploymentData"> & {
  * Use `create(PauseDeploymentDataSchema)` to create a new message.
  */
 export const PauseDeploymentDataSchema: GenMessage<PauseDeploymentData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 19);
+  messageDesc(file_customer_v1_deployment, 20);
 
 /**
  * PauseDeploymentResponse is PauseDeployment's data and the response meta (ADR-0018).
@@ -808,7 +850,7 @@ export type PauseDeploymentResponse = Message<"customer.v1.PauseDeploymentRespon
  * Use `create(PauseDeploymentResponseSchema)` to create a new message.
  */
 export const PauseDeploymentResponseSchema: GenMessage<PauseDeploymentResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 20);
+  messageDesc(file_customer_v1_deployment, 21);
 
 /**
  * ResumeDeploymentRequest names a deployment.
@@ -843,7 +885,7 @@ export type ResumeDeploymentRequest = Message<"customer.v1.ResumeDeploymentReque
  * Use `create(ResumeDeploymentRequestSchema)` to create a new message.
  */
 export const ResumeDeploymentRequestSchema: GenMessage<ResumeDeploymentRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 21);
+  messageDesc(file_customer_v1_deployment, 22);
 
 /**
  * ResumeDeploymentData is the resumed deployment.
@@ -864,7 +906,7 @@ export type ResumeDeploymentData = Message<"customer.v1.ResumeDeploymentData"> &
  * Use `create(ResumeDeploymentDataSchema)` to create a new message.
  */
 export const ResumeDeploymentDataSchema: GenMessage<ResumeDeploymentData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 22);
+  messageDesc(file_customer_v1_deployment, 23);
 
 /**
  * ResumeDeploymentResponse is ResumeDeployment's data and the response meta (ADR-0018).
@@ -892,7 +934,7 @@ export type ResumeDeploymentResponse = Message<"customer.v1.ResumeDeploymentResp
  * Use `create(ResumeDeploymentResponseSchema)` to create a new message.
  */
 export const ResumeDeploymentResponseSchema: GenMessage<ResumeDeploymentResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 23);
+  messageDesc(file_customer_v1_deployment, 24);
 
 /**
  * SetDeploymentGuardrailRequest sets a deployment's guardrail.
@@ -934,7 +976,7 @@ export type SetDeploymentGuardrailRequest = Message<"customer.v1.SetDeploymentGu
  * Use `create(SetDeploymentGuardrailRequestSchema)` to create a new message.
  */
 export const SetDeploymentGuardrailRequestSchema: GenMessage<SetDeploymentGuardrailRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 24);
+  messageDesc(file_customer_v1_deployment, 25);
 
 /**
  * SetDeploymentGuardrailData is the deployment with its guardrail.
@@ -955,7 +997,7 @@ export type SetDeploymentGuardrailData = Message<"customer.v1.SetDeploymentGuard
  * Use `create(SetDeploymentGuardrailDataSchema)` to create a new message.
  */
 export const SetDeploymentGuardrailDataSchema: GenMessage<SetDeploymentGuardrailData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 25);
+  messageDesc(file_customer_v1_deployment, 26);
 
 /**
  * SetDeploymentGuardrailResponse is SetDeploymentGuardrail's data and the response meta (ADR-0018).
@@ -983,7 +1025,7 @@ export type SetDeploymentGuardrailResponse = Message<"customer.v1.SetDeploymentG
  * Use `create(SetDeploymentGuardrailResponseSchema)` to create a new message.
  */
 export const SetDeploymentGuardrailResponseSchema: GenMessage<SetDeploymentGuardrailResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_deployment, 26);
+  messageDesc(file_customer_v1_deployment, 27);
 
 /**
  * DeploymentState is where a deployment is in its life.

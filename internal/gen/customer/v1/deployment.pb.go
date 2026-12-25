@@ -133,7 +133,9 @@ type Deployment struct {
 	// guardrail is the rollback-rate guardrail (GetDeployment and the mutating calls only).
 	Guardrail *Guardrail `protobuf:"bytes,17,opt,name=guardrail,proto3" json:"guardrail,omitempty"`
 	// update_number is the update's number within its app and platform ("Update #12").
-	UpdateNumber  int32 `protobuf:"varint,18,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
+	UpdateNumber int32 `protobuf:"varint,18,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
+	// hold is set while PatchPilot staff hold the deployment paused (ADR-0021); it can't be resumed until released.
+	Hold          *DeploymentHold `protobuf:"bytes,19,opt,name=hold,proto3" json:"hold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -294,6 +296,77 @@ func (x *Deployment) GetUpdateNumber() int32 {
 	return 0
 }
 
+func (x *Deployment) GetHold() *DeploymentHold {
+	if x != nil {
+		return x.Hold
+	}
+	return nil
+}
+
+// DeploymentHold is an open staff incident hold.
+type DeploymentHold struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// staff_name is who placed it.
+	StaffName string `protobuf:"bytes,1,opt,name=staff_name,json=staffName,proto3" json:"staff_name,omitempty"`
+	// reason is why.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// hold_time is when.
+	HoldTime      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=hold_time,json=holdTime,proto3" json:"hold_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeploymentHold) Reset() {
+	*x = DeploymentHold{}
+	mi := &file_customer_v1_deployment_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeploymentHold) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeploymentHold) ProtoMessage() {}
+
+func (x *DeploymentHold) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_deployment_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeploymentHold.ProtoReflect.Descriptor instead.
+func (*DeploymentHold) Descriptor() ([]byte, []int) {
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *DeploymentHold) GetStaffName() string {
+	if x != nil {
+		return x.StaffName
+	}
+	return ""
+}
+
+func (x *DeploymentHold) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *DeploymentHold) GetHoldTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.HoldTime
+	}
+	return nil
+}
+
 // Guardrail pauses a deployment once min_starts installations started its update and more than
 // max_rollback_basis_points of them rolled it back.
 type Guardrail struct {
@@ -308,7 +381,7 @@ type Guardrail struct {
 
 func (x *Guardrail) Reset() {
 	*x = Guardrail{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[1]
+	mi := &file_customer_v1_deployment_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -320,7 +393,7 @@ func (x *Guardrail) String() string {
 func (*Guardrail) ProtoMessage() {}
 
 func (x *Guardrail) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[1]
+	mi := &file_customer_v1_deployment_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -333,7 +406,7 @@ func (x *Guardrail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Guardrail.ProtoReflect.Descriptor instead.
 func (*Guardrail) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{1}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Guardrail) GetMaxRollbackBasisPoints() int32 {
@@ -375,7 +448,7 @@ type DeploymentStep struct {
 
 func (x *DeploymentStep) Reset() {
 	*x = DeploymentStep{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[2]
+	mi := &file_customer_v1_deployment_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -387,7 +460,7 @@ func (x *DeploymentStep) String() string {
 func (*DeploymentStep) ProtoMessage() {}
 
 func (x *DeploymentStep) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[2]
+	mi := &file_customer_v1_deployment_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -400,7 +473,7 @@ func (x *DeploymentStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeploymentStep.ProtoReflect.Descriptor instead.
 func (*DeploymentStep) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{2}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *DeploymentStep) GetId() string {
@@ -472,7 +545,7 @@ type ListDeploymentsRequest struct {
 
 func (x *ListDeploymentsRequest) Reset() {
 	*x = ListDeploymentsRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[3]
+	mi := &file_customer_v1_deployment_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -484,7 +557,7 @@ func (x *ListDeploymentsRequest) String() string {
 func (*ListDeploymentsRequest) ProtoMessage() {}
 
 func (x *ListDeploymentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[3]
+	mi := &file_customer_v1_deployment_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -497,7 +570,7 @@ func (x *ListDeploymentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDeploymentsRequest.ProtoReflect.Descriptor instead.
 func (*ListDeploymentsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{3}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListDeploymentsRequest) GetOrganizationId() string {
@@ -525,7 +598,7 @@ type ListDeploymentsData struct {
 
 func (x *ListDeploymentsData) Reset() {
 	*x = ListDeploymentsData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[4]
+	mi := &file_customer_v1_deployment_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -537,7 +610,7 @@ func (x *ListDeploymentsData) String() string {
 func (*ListDeploymentsData) ProtoMessage() {}
 
 func (x *ListDeploymentsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[4]
+	mi := &file_customer_v1_deployment_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -550,7 +623,7 @@ func (x *ListDeploymentsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDeploymentsData.ProtoReflect.Descriptor instead.
 func (*ListDeploymentsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{4}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListDeploymentsData) GetDeployments() []*Deployment {
@@ -573,7 +646,7 @@ type ListDeploymentsResponse struct {
 
 func (x *ListDeploymentsResponse) Reset() {
 	*x = ListDeploymentsResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[5]
+	mi := &file_customer_v1_deployment_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -585,7 +658,7 @@ func (x *ListDeploymentsResponse) String() string {
 func (*ListDeploymentsResponse) ProtoMessage() {}
 
 func (x *ListDeploymentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[5]
+	mi := &file_customer_v1_deployment_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -598,7 +671,7 @@ func (x *ListDeploymentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDeploymentsResponse.ProtoReflect.Descriptor instead.
 func (*ListDeploymentsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{5}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListDeploymentsResponse) GetData() *ListDeploymentsData {
@@ -630,7 +703,7 @@ type GetDeploymentRequest struct {
 
 func (x *GetDeploymentRequest) Reset() {
 	*x = GetDeploymentRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[6]
+	mi := &file_customer_v1_deployment_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -642,7 +715,7 @@ func (x *GetDeploymentRequest) String() string {
 func (*GetDeploymentRequest) ProtoMessage() {}
 
 func (x *GetDeploymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[6]
+	mi := &file_customer_v1_deployment_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -655,7 +728,7 @@ func (x *GetDeploymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeploymentRequest.ProtoReflect.Descriptor instead.
 func (*GetDeploymentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{6}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetDeploymentRequest) GetOrganizationId() string {
@@ -694,7 +767,7 @@ type GetDeploymentData struct {
 
 func (x *GetDeploymentData) Reset() {
 	*x = GetDeploymentData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[7]
+	mi := &file_customer_v1_deployment_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -706,7 +779,7 @@ func (x *GetDeploymentData) String() string {
 func (*GetDeploymentData) ProtoMessage() {}
 
 func (x *GetDeploymentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[7]
+	mi := &file_customer_v1_deployment_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -719,7 +792,7 @@ func (x *GetDeploymentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeploymentData.ProtoReflect.Descriptor instead.
 func (*GetDeploymentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{7}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetDeploymentData) GetDeployment() *Deployment {
@@ -756,7 +829,7 @@ type GetDeploymentResponse struct {
 
 func (x *GetDeploymentResponse) Reset() {
 	*x = GetDeploymentResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[8]
+	mi := &file_customer_v1_deployment_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +841,7 @@ func (x *GetDeploymentResponse) String() string {
 func (*GetDeploymentResponse) ProtoMessage() {}
 
 func (x *GetDeploymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[8]
+	mi := &file_customer_v1_deployment_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +854,7 @@ func (x *GetDeploymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeploymentResponse.ProtoReflect.Descriptor instead.
 func (*GetDeploymentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{8}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetDeploymentResponse) GetData() *GetDeploymentData {
@@ -817,7 +890,7 @@ type CreateDeploymentRequest struct {
 
 func (x *CreateDeploymentRequest) Reset() {
 	*x = CreateDeploymentRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[9]
+	mi := &file_customer_v1_deployment_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -829,7 +902,7 @@ func (x *CreateDeploymentRequest) String() string {
 func (*CreateDeploymentRequest) ProtoMessage() {}
 
 func (x *CreateDeploymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[9]
+	mi := &file_customer_v1_deployment_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -842,7 +915,7 @@ func (x *CreateDeploymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeploymentRequest.ProtoReflect.Descriptor instead.
 func (*CreateDeploymentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{9}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateDeploymentRequest) GetOrganizationId() string {
@@ -891,7 +964,7 @@ type CreateDeploymentData struct {
 
 func (x *CreateDeploymentData) Reset() {
 	*x = CreateDeploymentData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[10]
+	mi := &file_customer_v1_deployment_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -903,7 +976,7 @@ func (x *CreateDeploymentData) String() string {
 func (*CreateDeploymentData) ProtoMessage() {}
 
 func (x *CreateDeploymentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[10]
+	mi := &file_customer_v1_deployment_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -916,7 +989,7 @@ func (x *CreateDeploymentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeploymentData.ProtoReflect.Descriptor instead.
 func (*CreateDeploymentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{10}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateDeploymentData) GetDeployment() *Deployment {
@@ -939,7 +1012,7 @@ type CreateDeploymentResponse struct {
 
 func (x *CreateDeploymentResponse) Reset() {
 	*x = CreateDeploymentResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[11]
+	mi := &file_customer_v1_deployment_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1024,7 @@ func (x *CreateDeploymentResponse) String() string {
 func (*CreateDeploymentResponse) ProtoMessage() {}
 
 func (x *CreateDeploymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[11]
+	mi := &file_customer_v1_deployment_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1037,7 @@ func (x *CreateDeploymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeploymentResponse.ProtoReflect.Descriptor instead.
 func (*CreateDeploymentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{11}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateDeploymentResponse) GetData() *CreateDeploymentData {
@@ -1000,7 +1073,7 @@ type DecideDeploymentRequest struct {
 
 func (x *DecideDeploymentRequest) Reset() {
 	*x = DecideDeploymentRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[12]
+	mi := &file_customer_v1_deployment_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1012,7 +1085,7 @@ func (x *DecideDeploymentRequest) String() string {
 func (*DecideDeploymentRequest) ProtoMessage() {}
 
 func (x *DecideDeploymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[12]
+	mi := &file_customer_v1_deployment_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1025,7 +1098,7 @@ func (x *DecideDeploymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideDeploymentRequest.ProtoReflect.Descriptor instead.
 func (*DecideDeploymentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{12}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DecideDeploymentRequest) GetOrganizationId() string {
@@ -1074,7 +1147,7 @@ type DecideDeploymentData struct {
 
 func (x *DecideDeploymentData) Reset() {
 	*x = DecideDeploymentData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[13]
+	mi := &file_customer_v1_deployment_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +1159,7 @@ func (x *DecideDeploymentData) String() string {
 func (*DecideDeploymentData) ProtoMessage() {}
 
 func (x *DecideDeploymentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[13]
+	mi := &file_customer_v1_deployment_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +1172,7 @@ func (x *DecideDeploymentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideDeploymentData.ProtoReflect.Descriptor instead.
 func (*DecideDeploymentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{13}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DecideDeploymentData) GetDeployment() *Deployment {
@@ -1122,7 +1195,7 @@ type DecideDeploymentResponse struct {
 
 func (x *DecideDeploymentResponse) Reset() {
 	*x = DecideDeploymentResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[14]
+	mi := &file_customer_v1_deployment_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1134,7 +1207,7 @@ func (x *DecideDeploymentResponse) String() string {
 func (*DecideDeploymentResponse) ProtoMessage() {}
 
 func (x *DecideDeploymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[14]
+	mi := &file_customer_v1_deployment_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1147,7 +1220,7 @@ func (x *DecideDeploymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideDeploymentResponse.ProtoReflect.Descriptor instead.
 func (*DecideDeploymentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{14}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DecideDeploymentResponse) GetData() *DecideDeploymentData {
@@ -1183,7 +1256,7 @@ type PrepareStepRequest struct {
 
 func (x *PrepareStepRequest) Reset() {
 	*x = PrepareStepRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[15]
+	mi := &file_customer_v1_deployment_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1195,7 +1268,7 @@ func (x *PrepareStepRequest) String() string {
 func (*PrepareStepRequest) ProtoMessage() {}
 
 func (x *PrepareStepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[15]
+	mi := &file_customer_v1_deployment_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1208,7 +1281,7 @@ func (x *PrepareStepRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareStepRequest.ProtoReflect.Descriptor instead.
 func (*PrepareStepRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{15}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PrepareStepRequest) GetOrganizationId() string {
@@ -1257,7 +1330,7 @@ type PrepareStepData struct {
 
 func (x *PrepareStepData) Reset() {
 	*x = PrepareStepData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[16]
+	mi := &file_customer_v1_deployment_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1269,7 +1342,7 @@ func (x *PrepareStepData) String() string {
 func (*PrepareStepData) ProtoMessage() {}
 
 func (x *PrepareStepData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[16]
+	mi := &file_customer_v1_deployment_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1282,7 +1355,7 @@ func (x *PrepareStepData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareStepData.ProtoReflect.Descriptor instead.
 func (*PrepareStepData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{16}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PrepareStepData) GetStep() *DeploymentStep {
@@ -1305,7 +1378,7 @@ type PrepareStepResponse struct {
 
 func (x *PrepareStepResponse) Reset() {
 	*x = PrepareStepResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[17]
+	mi := &file_customer_v1_deployment_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1317,7 +1390,7 @@ func (x *PrepareStepResponse) String() string {
 func (*PrepareStepResponse) ProtoMessage() {}
 
 func (x *PrepareStepResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[17]
+	mi := &file_customer_v1_deployment_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1330,7 +1403,7 @@ func (x *PrepareStepResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareStepResponse.ProtoReflect.Descriptor instead.
 func (*PrepareStepResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{17}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PrepareStepResponse) GetData() *PrepareStepData {
@@ -1362,7 +1435,7 @@ type PauseDeploymentRequest struct {
 
 func (x *PauseDeploymentRequest) Reset() {
 	*x = PauseDeploymentRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[18]
+	mi := &file_customer_v1_deployment_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1374,7 +1447,7 @@ func (x *PauseDeploymentRequest) String() string {
 func (*PauseDeploymentRequest) ProtoMessage() {}
 
 func (x *PauseDeploymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[18]
+	mi := &file_customer_v1_deployment_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1387,7 +1460,7 @@ func (x *PauseDeploymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseDeploymentRequest.ProtoReflect.Descriptor instead.
 func (*PauseDeploymentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{18}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PauseDeploymentRequest) GetOrganizationId() string {
@@ -1422,7 +1495,7 @@ type PauseDeploymentData struct {
 
 func (x *PauseDeploymentData) Reset() {
 	*x = PauseDeploymentData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[19]
+	mi := &file_customer_v1_deployment_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1434,7 +1507,7 @@ func (x *PauseDeploymentData) String() string {
 func (*PauseDeploymentData) ProtoMessage() {}
 
 func (x *PauseDeploymentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[19]
+	mi := &file_customer_v1_deployment_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1447,7 +1520,7 @@ func (x *PauseDeploymentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseDeploymentData.ProtoReflect.Descriptor instead.
 func (*PauseDeploymentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{19}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PauseDeploymentData) GetDeployment() *Deployment {
@@ -1470,7 +1543,7 @@ type PauseDeploymentResponse struct {
 
 func (x *PauseDeploymentResponse) Reset() {
 	*x = PauseDeploymentResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[20]
+	mi := &file_customer_v1_deployment_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +1555,7 @@ func (x *PauseDeploymentResponse) String() string {
 func (*PauseDeploymentResponse) ProtoMessage() {}
 
 func (x *PauseDeploymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[20]
+	mi := &file_customer_v1_deployment_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +1568,7 @@ func (x *PauseDeploymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseDeploymentResponse.ProtoReflect.Descriptor instead.
 func (*PauseDeploymentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{20}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PauseDeploymentResponse) GetData() *PauseDeploymentData {
@@ -1527,7 +1600,7 @@ type ResumeDeploymentRequest struct {
 
 func (x *ResumeDeploymentRequest) Reset() {
 	*x = ResumeDeploymentRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[21]
+	mi := &file_customer_v1_deployment_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1539,7 +1612,7 @@ func (x *ResumeDeploymentRequest) String() string {
 func (*ResumeDeploymentRequest) ProtoMessage() {}
 
 func (x *ResumeDeploymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[21]
+	mi := &file_customer_v1_deployment_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1552,7 +1625,7 @@ func (x *ResumeDeploymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeDeploymentRequest.ProtoReflect.Descriptor instead.
 func (*ResumeDeploymentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{21}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ResumeDeploymentRequest) GetOrganizationId() string {
@@ -1587,7 +1660,7 @@ type ResumeDeploymentData struct {
 
 func (x *ResumeDeploymentData) Reset() {
 	*x = ResumeDeploymentData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[22]
+	mi := &file_customer_v1_deployment_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1599,7 +1672,7 @@ func (x *ResumeDeploymentData) String() string {
 func (*ResumeDeploymentData) ProtoMessage() {}
 
 func (x *ResumeDeploymentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[22]
+	mi := &file_customer_v1_deployment_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1612,7 +1685,7 @@ func (x *ResumeDeploymentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeDeploymentData.ProtoReflect.Descriptor instead.
 func (*ResumeDeploymentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{22}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ResumeDeploymentData) GetDeployment() *Deployment {
@@ -1635,7 +1708,7 @@ type ResumeDeploymentResponse struct {
 
 func (x *ResumeDeploymentResponse) Reset() {
 	*x = ResumeDeploymentResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[23]
+	mi := &file_customer_v1_deployment_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1647,7 +1720,7 @@ func (x *ResumeDeploymentResponse) String() string {
 func (*ResumeDeploymentResponse) ProtoMessage() {}
 
 func (x *ResumeDeploymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[23]
+	mi := &file_customer_v1_deployment_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1660,7 +1733,7 @@ func (x *ResumeDeploymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeDeploymentResponse.ProtoReflect.Descriptor instead.
 func (*ResumeDeploymentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{23}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ResumeDeploymentResponse) GetData() *ResumeDeploymentData {
@@ -1694,7 +1767,7 @@ type SetDeploymentGuardrailRequest struct {
 
 func (x *SetDeploymentGuardrailRequest) Reset() {
 	*x = SetDeploymentGuardrailRequest{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[24]
+	mi := &file_customer_v1_deployment_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1706,7 +1779,7 @@ func (x *SetDeploymentGuardrailRequest) String() string {
 func (*SetDeploymentGuardrailRequest) ProtoMessage() {}
 
 func (x *SetDeploymentGuardrailRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[24]
+	mi := &file_customer_v1_deployment_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1719,7 +1792,7 @@ func (x *SetDeploymentGuardrailRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDeploymentGuardrailRequest.ProtoReflect.Descriptor instead.
 func (*SetDeploymentGuardrailRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{24}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SetDeploymentGuardrailRequest) GetOrganizationId() string {
@@ -1761,7 +1834,7 @@ type SetDeploymentGuardrailData struct {
 
 func (x *SetDeploymentGuardrailData) Reset() {
 	*x = SetDeploymentGuardrailData{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[25]
+	mi := &file_customer_v1_deployment_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1773,7 +1846,7 @@ func (x *SetDeploymentGuardrailData) String() string {
 func (*SetDeploymentGuardrailData) ProtoMessage() {}
 
 func (x *SetDeploymentGuardrailData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[25]
+	mi := &file_customer_v1_deployment_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1786,7 +1859,7 @@ func (x *SetDeploymentGuardrailData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDeploymentGuardrailData.ProtoReflect.Descriptor instead.
 func (*SetDeploymentGuardrailData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{25}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SetDeploymentGuardrailData) GetDeployment() *Deployment {
@@ -1809,7 +1882,7 @@ type SetDeploymentGuardrailResponse struct {
 
 func (x *SetDeploymentGuardrailResponse) Reset() {
 	*x = SetDeploymentGuardrailResponse{}
-	mi := &file_customer_v1_deployment_proto_msgTypes[26]
+	mi := &file_customer_v1_deployment_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1821,7 +1894,7 @@ func (x *SetDeploymentGuardrailResponse) String() string {
 func (*SetDeploymentGuardrailResponse) ProtoMessage() {}
 
 func (x *SetDeploymentGuardrailResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_deployment_proto_msgTypes[26]
+	mi := &file_customer_v1_deployment_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1834,7 +1907,7 @@ func (x *SetDeploymentGuardrailResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDeploymentGuardrailResponse.ProtoReflect.Descriptor instead.
 func (*SetDeploymentGuardrailResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{26}
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SetDeploymentGuardrailResponse) GetData() *SetDeploymentGuardrailData {
@@ -1855,7 +1928,7 @@ var File_customer_v1_deployment_proto protoreflect.FileDescriptor
 
 const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\n" +
-	"\x1ccustomer/v1/deployment.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15customer/v1/app.proto\"\xb1\x06\n" +
+	"\x1ccustomer/v1/deployment.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15customer/v1/app.proto\"\xe2\x06\n" +
 	"\n" +
 	"Deployment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
@@ -1879,7 +1952,13 @@ const file_customer_v1_deployment_proto_rawDesc = "" +
 	"decideTime\x12L\n" +
 	"\x14approval_expire_time\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x12approvalExpireTime\x124\n" +
 	"\tguardrail\x18\x11 \x01(\v2\x16.customer.v1.GuardrailR\tguardrail\x12#\n" +
-	"\rupdate_number\x18\x12 \x01(\x05R\fupdateNumber\"e\n" +
+	"\rupdate_number\x18\x12 \x01(\x05R\fupdateNumber\x12/\n" +
+	"\x04hold\x18\x13 \x01(\v2\x1b.customer.v1.DeploymentHoldR\x04hold\"\x80\x01\n" +
+	"\x0eDeploymentHold\x12\x1d\n" +
+	"\n" +
+	"staff_name\x18\x01 \x01(\tR\tstaffName\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x127\n" +
+	"\thold_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bholdTime\"e\n" +
 	"\tGuardrail\x129\n" +
 	"\x19max_rollback_basis_points\x18\x01 \x01(\x05R\x16maxRollbackBasisPoints\x12\x1d\n" +
 	"\n" +
@@ -2021,96 +2100,99 @@ func file_customer_v1_deployment_proto_rawDescGZIP() []byte {
 }
 
 var file_customer_v1_deployment_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_customer_v1_deployment_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_customer_v1_deployment_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_customer_v1_deployment_proto_goTypes = []any{
 	(DeploymentState)(0),                   // 0: customer.v1.DeploymentState
 	(*Deployment)(nil),                     // 1: customer.v1.Deployment
-	(*Guardrail)(nil),                      // 2: customer.v1.Guardrail
-	(*DeploymentStep)(nil),                 // 3: customer.v1.DeploymentStep
-	(*ListDeploymentsRequest)(nil),         // 4: customer.v1.ListDeploymentsRequest
-	(*ListDeploymentsData)(nil),            // 5: customer.v1.ListDeploymentsData
-	(*ListDeploymentsResponse)(nil),        // 6: customer.v1.ListDeploymentsResponse
-	(*GetDeploymentRequest)(nil),           // 7: customer.v1.GetDeploymentRequest
-	(*GetDeploymentData)(nil),              // 8: customer.v1.GetDeploymentData
-	(*GetDeploymentResponse)(nil),          // 9: customer.v1.GetDeploymentResponse
-	(*CreateDeploymentRequest)(nil),        // 10: customer.v1.CreateDeploymentRequest
-	(*CreateDeploymentData)(nil),           // 11: customer.v1.CreateDeploymentData
-	(*CreateDeploymentResponse)(nil),       // 12: customer.v1.CreateDeploymentResponse
-	(*DecideDeploymentRequest)(nil),        // 13: customer.v1.DecideDeploymentRequest
-	(*DecideDeploymentData)(nil),           // 14: customer.v1.DecideDeploymentData
-	(*DecideDeploymentResponse)(nil),       // 15: customer.v1.DecideDeploymentResponse
-	(*PrepareStepRequest)(nil),             // 16: customer.v1.PrepareStepRequest
-	(*PrepareStepData)(nil),                // 17: customer.v1.PrepareStepData
-	(*PrepareStepResponse)(nil),            // 18: customer.v1.PrepareStepResponse
-	(*PauseDeploymentRequest)(nil),         // 19: customer.v1.PauseDeploymentRequest
-	(*PauseDeploymentData)(nil),            // 20: customer.v1.PauseDeploymentData
-	(*PauseDeploymentResponse)(nil),        // 21: customer.v1.PauseDeploymentResponse
-	(*ResumeDeploymentRequest)(nil),        // 22: customer.v1.ResumeDeploymentRequest
-	(*ResumeDeploymentData)(nil),           // 23: customer.v1.ResumeDeploymentData
-	(*ResumeDeploymentResponse)(nil),       // 24: customer.v1.ResumeDeploymentResponse
-	(*SetDeploymentGuardrailRequest)(nil),  // 25: customer.v1.SetDeploymentGuardrailRequest
-	(*SetDeploymentGuardrailData)(nil),     // 26: customer.v1.SetDeploymentGuardrailData
-	(*SetDeploymentGuardrailResponse)(nil), // 27: customer.v1.SetDeploymentGuardrailResponse
-	(Platform)(0),                          // 28: customer.v1.Platform
-	(*timestamppb.Timestamp)(nil),          // 29: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                        // 30: common.v1.Meta
+	(*DeploymentHold)(nil),                 // 2: customer.v1.DeploymentHold
+	(*Guardrail)(nil),                      // 3: customer.v1.Guardrail
+	(*DeploymentStep)(nil),                 // 4: customer.v1.DeploymentStep
+	(*ListDeploymentsRequest)(nil),         // 5: customer.v1.ListDeploymentsRequest
+	(*ListDeploymentsData)(nil),            // 6: customer.v1.ListDeploymentsData
+	(*ListDeploymentsResponse)(nil),        // 7: customer.v1.ListDeploymentsResponse
+	(*GetDeploymentRequest)(nil),           // 8: customer.v1.GetDeploymentRequest
+	(*GetDeploymentData)(nil),              // 9: customer.v1.GetDeploymentData
+	(*GetDeploymentResponse)(nil),          // 10: customer.v1.GetDeploymentResponse
+	(*CreateDeploymentRequest)(nil),        // 11: customer.v1.CreateDeploymentRequest
+	(*CreateDeploymentData)(nil),           // 12: customer.v1.CreateDeploymentData
+	(*CreateDeploymentResponse)(nil),       // 13: customer.v1.CreateDeploymentResponse
+	(*DecideDeploymentRequest)(nil),        // 14: customer.v1.DecideDeploymentRequest
+	(*DecideDeploymentData)(nil),           // 15: customer.v1.DecideDeploymentData
+	(*DecideDeploymentResponse)(nil),       // 16: customer.v1.DecideDeploymentResponse
+	(*PrepareStepRequest)(nil),             // 17: customer.v1.PrepareStepRequest
+	(*PrepareStepData)(nil),                // 18: customer.v1.PrepareStepData
+	(*PrepareStepResponse)(nil),            // 19: customer.v1.PrepareStepResponse
+	(*PauseDeploymentRequest)(nil),         // 20: customer.v1.PauseDeploymentRequest
+	(*PauseDeploymentData)(nil),            // 21: customer.v1.PauseDeploymentData
+	(*PauseDeploymentResponse)(nil),        // 22: customer.v1.PauseDeploymentResponse
+	(*ResumeDeploymentRequest)(nil),        // 23: customer.v1.ResumeDeploymentRequest
+	(*ResumeDeploymentData)(nil),           // 24: customer.v1.ResumeDeploymentData
+	(*ResumeDeploymentResponse)(nil),       // 25: customer.v1.ResumeDeploymentResponse
+	(*SetDeploymentGuardrailRequest)(nil),  // 26: customer.v1.SetDeploymentGuardrailRequest
+	(*SetDeploymentGuardrailData)(nil),     // 27: customer.v1.SetDeploymentGuardrailData
+	(*SetDeploymentGuardrailResponse)(nil), // 28: customer.v1.SetDeploymentGuardrailResponse
+	(Platform)(0),                          // 29: customer.v1.Platform
+	(*timestamppb.Timestamp)(nil),          // 30: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                        // 31: common.v1.Meta
 }
 var file_customer_v1_deployment_proto_depIdxs = []int32{
-	28, // 0: customer.v1.Deployment.platform:type_name -> customer.v1.Platform
+	29, // 0: customer.v1.Deployment.platform:type_name -> customer.v1.Platform
 	0,  // 1: customer.v1.Deployment.state:type_name -> customer.v1.DeploymentState
-	29, // 2: customer.v1.Deployment.create_time:type_name -> google.protobuf.Timestamp
-	29, // 3: customer.v1.Deployment.decide_time:type_name -> google.protobuf.Timestamp
-	29, // 4: customer.v1.Deployment.approval_expire_time:type_name -> google.protobuf.Timestamp
-	2,  // 5: customer.v1.Deployment.guardrail:type_name -> customer.v1.Guardrail
-	29, // 6: customer.v1.DeploymentStep.expire_time:type_name -> google.protobuf.Timestamp
-	29, // 7: customer.v1.DeploymentStep.publish_time:type_name -> google.protobuf.Timestamp
-	1,  // 8: customer.v1.ListDeploymentsData.deployments:type_name -> customer.v1.Deployment
-	5,  // 9: customer.v1.ListDeploymentsResponse.data:type_name -> customer.v1.ListDeploymentsData
-	30, // 10: customer.v1.ListDeploymentsResponse.meta:type_name -> common.v1.Meta
-	1,  // 11: customer.v1.GetDeploymentData.deployment:type_name -> customer.v1.Deployment
-	3,  // 12: customer.v1.GetDeploymentData.steps:type_name -> customer.v1.DeploymentStep
-	8,  // 13: customer.v1.GetDeploymentResponse.data:type_name -> customer.v1.GetDeploymentData
-	30, // 14: customer.v1.GetDeploymentResponse.meta:type_name -> common.v1.Meta
-	1,  // 15: customer.v1.CreateDeploymentData.deployment:type_name -> customer.v1.Deployment
-	11, // 16: customer.v1.CreateDeploymentResponse.data:type_name -> customer.v1.CreateDeploymentData
-	30, // 17: customer.v1.CreateDeploymentResponse.meta:type_name -> common.v1.Meta
-	1,  // 18: customer.v1.DecideDeploymentData.deployment:type_name -> customer.v1.Deployment
-	14, // 19: customer.v1.DecideDeploymentResponse.data:type_name -> customer.v1.DecideDeploymentData
-	30, // 20: customer.v1.DecideDeploymentResponse.meta:type_name -> common.v1.Meta
-	3,  // 21: customer.v1.PrepareStepData.step:type_name -> customer.v1.DeploymentStep
-	17, // 22: customer.v1.PrepareStepResponse.data:type_name -> customer.v1.PrepareStepData
-	30, // 23: customer.v1.PrepareStepResponse.meta:type_name -> common.v1.Meta
-	1,  // 24: customer.v1.PauseDeploymentData.deployment:type_name -> customer.v1.Deployment
-	20, // 25: customer.v1.PauseDeploymentResponse.data:type_name -> customer.v1.PauseDeploymentData
-	30, // 26: customer.v1.PauseDeploymentResponse.meta:type_name -> common.v1.Meta
-	1,  // 27: customer.v1.ResumeDeploymentData.deployment:type_name -> customer.v1.Deployment
-	23, // 28: customer.v1.ResumeDeploymentResponse.data:type_name -> customer.v1.ResumeDeploymentData
-	30, // 29: customer.v1.ResumeDeploymentResponse.meta:type_name -> common.v1.Meta
-	2,  // 30: customer.v1.SetDeploymentGuardrailRequest.guardrail:type_name -> customer.v1.Guardrail
-	1,  // 31: customer.v1.SetDeploymentGuardrailData.deployment:type_name -> customer.v1.Deployment
-	26, // 32: customer.v1.SetDeploymentGuardrailResponse.data:type_name -> customer.v1.SetDeploymentGuardrailData
-	30, // 33: customer.v1.SetDeploymentGuardrailResponse.meta:type_name -> common.v1.Meta
-	4,  // 34: customer.v1.Deployments.ListDeployments:input_type -> customer.v1.ListDeploymentsRequest
-	7,  // 35: customer.v1.Deployments.GetDeployment:input_type -> customer.v1.GetDeploymentRequest
-	10, // 36: customer.v1.Deployments.CreateDeployment:input_type -> customer.v1.CreateDeploymentRequest
-	13, // 37: customer.v1.Deployments.DecideDeployment:input_type -> customer.v1.DecideDeploymentRequest
-	16, // 38: customer.v1.Deployments.PrepareStep:input_type -> customer.v1.PrepareStepRequest
-	19, // 39: customer.v1.Deployments.PauseDeployment:input_type -> customer.v1.PauseDeploymentRequest
-	22, // 40: customer.v1.Deployments.ResumeDeployment:input_type -> customer.v1.ResumeDeploymentRequest
-	25, // 41: customer.v1.Deployments.SetDeploymentGuardrail:input_type -> customer.v1.SetDeploymentGuardrailRequest
-	6,  // 42: customer.v1.Deployments.ListDeployments:output_type -> customer.v1.ListDeploymentsResponse
-	9,  // 43: customer.v1.Deployments.GetDeployment:output_type -> customer.v1.GetDeploymentResponse
-	12, // 44: customer.v1.Deployments.CreateDeployment:output_type -> customer.v1.CreateDeploymentResponse
-	15, // 45: customer.v1.Deployments.DecideDeployment:output_type -> customer.v1.DecideDeploymentResponse
-	18, // 46: customer.v1.Deployments.PrepareStep:output_type -> customer.v1.PrepareStepResponse
-	21, // 47: customer.v1.Deployments.PauseDeployment:output_type -> customer.v1.PauseDeploymentResponse
-	24, // 48: customer.v1.Deployments.ResumeDeployment:output_type -> customer.v1.ResumeDeploymentResponse
-	27, // 49: customer.v1.Deployments.SetDeploymentGuardrail:output_type -> customer.v1.SetDeploymentGuardrailResponse
-	42, // [42:50] is the sub-list for method output_type
-	34, // [34:42] is the sub-list for method input_type
-	34, // [34:34] is the sub-list for extension type_name
-	34, // [34:34] is the sub-list for extension extendee
-	0,  // [0:34] is the sub-list for field type_name
+	30, // 2: customer.v1.Deployment.create_time:type_name -> google.protobuf.Timestamp
+	30, // 3: customer.v1.Deployment.decide_time:type_name -> google.protobuf.Timestamp
+	30, // 4: customer.v1.Deployment.approval_expire_time:type_name -> google.protobuf.Timestamp
+	3,  // 5: customer.v1.Deployment.guardrail:type_name -> customer.v1.Guardrail
+	2,  // 6: customer.v1.Deployment.hold:type_name -> customer.v1.DeploymentHold
+	30, // 7: customer.v1.DeploymentHold.hold_time:type_name -> google.protobuf.Timestamp
+	30, // 8: customer.v1.DeploymentStep.expire_time:type_name -> google.protobuf.Timestamp
+	30, // 9: customer.v1.DeploymentStep.publish_time:type_name -> google.protobuf.Timestamp
+	1,  // 10: customer.v1.ListDeploymentsData.deployments:type_name -> customer.v1.Deployment
+	6,  // 11: customer.v1.ListDeploymentsResponse.data:type_name -> customer.v1.ListDeploymentsData
+	31, // 12: customer.v1.ListDeploymentsResponse.meta:type_name -> common.v1.Meta
+	1,  // 13: customer.v1.GetDeploymentData.deployment:type_name -> customer.v1.Deployment
+	4,  // 14: customer.v1.GetDeploymentData.steps:type_name -> customer.v1.DeploymentStep
+	9,  // 15: customer.v1.GetDeploymentResponse.data:type_name -> customer.v1.GetDeploymentData
+	31, // 16: customer.v1.GetDeploymentResponse.meta:type_name -> common.v1.Meta
+	1,  // 17: customer.v1.CreateDeploymentData.deployment:type_name -> customer.v1.Deployment
+	12, // 18: customer.v1.CreateDeploymentResponse.data:type_name -> customer.v1.CreateDeploymentData
+	31, // 19: customer.v1.CreateDeploymentResponse.meta:type_name -> common.v1.Meta
+	1,  // 20: customer.v1.DecideDeploymentData.deployment:type_name -> customer.v1.Deployment
+	15, // 21: customer.v1.DecideDeploymentResponse.data:type_name -> customer.v1.DecideDeploymentData
+	31, // 22: customer.v1.DecideDeploymentResponse.meta:type_name -> common.v1.Meta
+	4,  // 23: customer.v1.PrepareStepData.step:type_name -> customer.v1.DeploymentStep
+	18, // 24: customer.v1.PrepareStepResponse.data:type_name -> customer.v1.PrepareStepData
+	31, // 25: customer.v1.PrepareStepResponse.meta:type_name -> common.v1.Meta
+	1,  // 26: customer.v1.PauseDeploymentData.deployment:type_name -> customer.v1.Deployment
+	21, // 27: customer.v1.PauseDeploymentResponse.data:type_name -> customer.v1.PauseDeploymentData
+	31, // 28: customer.v1.PauseDeploymentResponse.meta:type_name -> common.v1.Meta
+	1,  // 29: customer.v1.ResumeDeploymentData.deployment:type_name -> customer.v1.Deployment
+	24, // 30: customer.v1.ResumeDeploymentResponse.data:type_name -> customer.v1.ResumeDeploymentData
+	31, // 31: customer.v1.ResumeDeploymentResponse.meta:type_name -> common.v1.Meta
+	3,  // 32: customer.v1.SetDeploymentGuardrailRequest.guardrail:type_name -> customer.v1.Guardrail
+	1,  // 33: customer.v1.SetDeploymentGuardrailData.deployment:type_name -> customer.v1.Deployment
+	27, // 34: customer.v1.SetDeploymentGuardrailResponse.data:type_name -> customer.v1.SetDeploymentGuardrailData
+	31, // 35: customer.v1.SetDeploymentGuardrailResponse.meta:type_name -> common.v1.Meta
+	5,  // 36: customer.v1.Deployments.ListDeployments:input_type -> customer.v1.ListDeploymentsRequest
+	8,  // 37: customer.v1.Deployments.GetDeployment:input_type -> customer.v1.GetDeploymentRequest
+	11, // 38: customer.v1.Deployments.CreateDeployment:input_type -> customer.v1.CreateDeploymentRequest
+	14, // 39: customer.v1.Deployments.DecideDeployment:input_type -> customer.v1.DecideDeploymentRequest
+	17, // 40: customer.v1.Deployments.PrepareStep:input_type -> customer.v1.PrepareStepRequest
+	20, // 41: customer.v1.Deployments.PauseDeployment:input_type -> customer.v1.PauseDeploymentRequest
+	23, // 42: customer.v1.Deployments.ResumeDeployment:input_type -> customer.v1.ResumeDeploymentRequest
+	26, // 43: customer.v1.Deployments.SetDeploymentGuardrail:input_type -> customer.v1.SetDeploymentGuardrailRequest
+	7,  // 44: customer.v1.Deployments.ListDeployments:output_type -> customer.v1.ListDeploymentsResponse
+	10, // 45: customer.v1.Deployments.GetDeployment:output_type -> customer.v1.GetDeploymentResponse
+	13, // 46: customer.v1.Deployments.CreateDeployment:output_type -> customer.v1.CreateDeploymentResponse
+	16, // 47: customer.v1.Deployments.DecideDeployment:output_type -> customer.v1.DecideDeploymentResponse
+	19, // 48: customer.v1.Deployments.PrepareStep:output_type -> customer.v1.PrepareStepResponse
+	22, // 49: customer.v1.Deployments.PauseDeployment:output_type -> customer.v1.PauseDeploymentResponse
+	25, // 50: customer.v1.Deployments.ResumeDeployment:output_type -> customer.v1.ResumeDeploymentResponse
+	28, // 51: customer.v1.Deployments.SetDeploymentGuardrail:output_type -> customer.v1.SetDeploymentGuardrailResponse
+	44, // [44:52] is the sub-list for method output_type
+	36, // [36:44] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_deployment_proto_init() }
@@ -2125,7 +2207,7 @@ func file_customer_v1_deployment_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_deployment_proto_rawDesc), len(file_customer_v1_deployment_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

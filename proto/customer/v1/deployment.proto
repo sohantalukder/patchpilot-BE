@@ -89,6 +89,18 @@ message Deployment {
   Guardrail guardrail = 17;
   // update_number is the update's number within its app and platform ("Update #12").
   int32 update_number = 18;
+  // hold is set while PatchPilot staff hold the deployment paused (ADR-0021); it can't be resumed until released.
+  DeploymentHold hold = 19;
+}
+
+// DeploymentHold is an open staff incident hold.
+message DeploymentHold {
+  // staff_name is who placed it.
+  string staff_name = 1;
+  // reason is why.
+  string reason = 2;
+  // hold_time is when.
+  google.protobuf.Timestamp hold_time = 3;
 }
 
 // Guardrail pauses a deployment once min_starts installations started its update and more than

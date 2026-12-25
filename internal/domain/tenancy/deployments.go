@@ -59,6 +59,13 @@ type Deployment struct {
 	CreatedAt           time.Time
 	Guardrail           Guardrail // only from GetDeployment
 	Steps               []Step    // only from GetDeployment
+	Hold                *Hold     // an open staff incident hold (ADR-0021); only from GetDeployment
+}
+
+// Hold is an open staff incident hold: the deployment stays paused until PatchPilot releases it.
+type Hold struct {
+	StaffName, Reason string
+	HeldAt            time.Time
 }
 
 // NewDeployment asks to put a signed update on a channel, up to a maximum rollout.
@@ -302,7 +309,24 @@ func loadDeployment(ctx context.Context, q *tenantstore.Queries, orgID, appID, i
 			d.LatestGeneration = step.Generation
 		}
 	}
+	hold, err := openHold(ctx, q, orgID, id)
+	if err != nil {
+		return Deployment{}, err
+	}
+	d.Hold = hold
 	return d, nil
+}
+
+// openHold returns the deployment's open staff hold, or nil.
+func openHold(ctx context.Context, q *tenantstore.Queries, orgID, id uuid.UUID) (*Hold, error) {
+	h, err := q.OpenHold(ctx, tenantstore.OpenHoldParams{OrgID: orgID, DeploymentID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("open hold: %w", err)
+	}
+	return &Hold{StaffName: h.StaffName, Reason: h.Reason, HeldAt: h.HeldAt.Time}, nil
 }
 
 // targetKey names one target.

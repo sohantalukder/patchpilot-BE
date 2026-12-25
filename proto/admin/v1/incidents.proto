@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Incidents lets security and operations staff hold an active deployment
+// paused in an emergency (ADR-0021). The organization can't resume it until
+// security staff release the hold; nothing is signed and devices that have
+// the update keep it. Every hold and release is audited for staff and for the
+// organization, and the organization sees who held it and why.
+service Incidents {
+  // HoldDeployment pauses an active deployment with a reason.
+  rpc HoldDeployment(HoldDeploymentRequest) returns (HoldDeploymentResponse);
+  // ReleaseHold closes an open hold with a note (security only); the deployment stays paused.
+  rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+  // ListHolds lists the latest 100 holds, open ones first.
+  rpc ListHolds(ListHoldsRequest) returns (ListHoldsResponse);
+}
+
+// DeploymentHold is a staff incident hold.
+message DeploymentHold {
+  // id is the hold ID.
+  string id = 1;
+  // organization_id is the deployment's organization.
+  string organization_id = 2;
+  // deployment_id is the held deployment.
+  string deployment_id = 3;
+  // staff_name is who placed it.
+  string staff_name = 4;
+  // reason is why.
+  string reason = 5;
+  // hold_time is when.
+  google.protobuf.Timestamp hold_time = 6;
+  // release_time is when it was released; unset while open.
+  google.protobuf.Timestamp release_time = 7;
+  // release_note is why it was released.
+  string release_note = 8;
+}
+
+// HoldDeploymentRequest names the deployment and why.
+message HoldDeploymentRequest {
+  // organization_id is the deployment's organization.
+  string organization_id = 1;
+  // deployment_id is the active deployment.
+  string deployment_id = 2;
+  // reason, 10 to 500 characters, is shown to the organization.
+  string reason = 3;
+}
+
+// HoldDeploymentData is the new hold's ID.
+message HoldDeploymentData {
+  // hold_id is the hold.
+  string hold_id = 1;
+}
+
+// HoldDeploymentResponse is HoldDeployment's data and the response meta (ADR-0018).
+message HoldDeploymentResponse {
+  // data is the result.
+  HoldDeploymentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ReleaseHoldRequest names the hold and why it can end.
+message ReleaseHoldRequest {
+  // hold_id is the open hold.
+  string hold_id = 1;
+  // note, 1 to 500 characters, says why it is safe to release.
+  string note = 2;
+}
+
+// ReleaseHoldData is empty.
+message ReleaseHoldData {}
+
+// ReleaseHoldResponse is ReleaseHold's data and the response meta (ADR-0018).
+message ReleaseHoldResponse {
+  // data is the result.
+  ReleaseHoldData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListHoldsRequest is empty.
+message ListHoldsRequest {}
+
+// ListHoldsData is the holds.
+message ListHoldsData {
+  // holds, open first, then newest first; at most 100.
+  repeated DeploymentHold holds = 1;
+}
+
+// ListHoldsResponse is ListHolds's data and the response meta (ADR-0018).
+message ListHoldsResponse {
+  // data is the result.
+  ListHoldsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
