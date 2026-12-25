@@ -14,7 +14,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P5 Deployments and delivery API | VERIFIED (founder approved gate 2026-12-25) | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
 | P6 Bare React Native SDK, first real OTA | VERIFIED (founder approved gate 2026-12-25, physical iOS deferred) | P4, P5, devices | Physical iPhone test deferred to before any iOS customer launch (P12); needs a personal Apple team |
 | P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
-| P8 Billing and usage metering | NOT STARTED (next) | P2, P7, provider approval | Seller eligibility unconfirmed |
+| P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | NOT STARTED | P2–P8 | |
 | P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
@@ -874,6 +874,86 @@ Changed files (backend): `docs/adr/0017-telemetry-and-release-health.md`, `docs/
 
 Next proposed step: P8 (billing and usage metering), which needs the payment provider decision (ADR-0007). Still worth doing first: one physical-phone run (embed the sample with `--telemetry`, launch, check, and see the session and download reach the Usage chart).
 
+## P8
+
+Milestone: P8 Billing and usage metering
+Status: VERIFIED. Founder approved the gate on 2026-12-25 after the Paddle sandbox run. Merchant payout and fees for a Bangladesh-based business (R6) stay open and block a paid launch, not P9.
+Owner: founder
+Approved slice: all of P8 (founder, 2026-12-25: "continue complete p8"). Founder decisions the same day: Paddle; no sandbox account yet; the §10 tiers seeded as plan version 1.
+Dependencies: P2, P7
+
+Slices:
+- [x] 1. Plans, ledger, quota and grace: migration 00012 (`plans` immutable once published by column grants and a trigger, `subscriptions`, `usage_ledger` keyed by (org, app, installation, update), `billing_events`, `billing_transactions`, `billing_adjustments`; forced RLS and narrow grants). The rollup worker adds a ledger row for each installation that reports `update_healthy` for an update with a published activate step, once ever. Entitlements are checked in the same transaction as the change: apps, seats (approvers take no seat), new deployments after a month over quota plus 7 days (rollbacks, steps, pause, resume, withdraw and delivery never consult billing), analytics read window by plan. Past due keeps the plan 14 days.
+- [x] 2. Paddle adapter and webhooks: `internal/domain/billing` on Paddle's official Go SDK v4.2.0: checkout (server-made transaction with `custom_data.org_id`), change plan (prorated), customer portal, invoice PDF link, subscription read. `POST /v1/billing/paddle/webhook` on customer-api verifies the signature (5 minutes tolerance, 1 MiB), stores each event once and queues it; the worker applies subscription, transaction and adjustment events newest-first, fails unusable ones with a reason, sweeps pending events every minute and reconciles live subscriptions daily. `customer.v1.Billing` RPC (plans, billing page data, checkout, change plan, portal, invoice link). Paddle keys are optional; without them paid actions answer unavailable.
+- [x] 3. Staff finance: `admin.v1.Finance` (plan versions; propose; approve by a second billing staff member with a sign-in under 10 minutes; set a price once; subscription states by organization ID; refunds; list-price MRR estimate; failed events and retry). Frontend: customer Billing page (plan, meters, monthly history, plan table with checkout or switch, invoices, quota notice), staff Finance page, and the customer sidebar regrouped (below).
+
+P8 gate (plan) status:
+- [x] sandbox subscribe/renew/change/cancel/failed payment/refund cases, run against the Paddle sandbox on 2026-12-25 (details under "Paddle sandbox gate run" below); still also covered by `TestSubscriptionLifecycleFromWebhooks`;
+- [x] validated ledger and no double counting: `TestLedgerBillsEachHealthyActivationOnce`;
+- [x] entitlement enforced server: `TestFreePlanLimitsAppsSeatsAndAnalytics`, `TestLapsedPlanAndQuotaNeverStopValidUpdates`, `TestBillingTablesAreNarrow`;
+- [x] canceled subscription preserves valid existing update and emergency rollback: `TestLapsedPlanAndQuotaNeverStopValidUpdates`;
+- [ ] merchant payout and fees verified before paid launch (R6);
+- [x] founder gate review (approved 2026-12-25).
+
+Evidence (2026-12-25, macOS arm64, Go 1.27.5, local stack under Colima):
+- `make integration` (fresh database, migrations up, down, up to version 12, race detector): whole suite passes. New: `TestWebhooksAreVerifiedAndStoredOnce` (wrong secret, old and future timestamps, no header, signed garbage 400, 1 MiB body 413, 3 deliveries store 1), `TestSubscriptionLifecycleFromWebhooks` (roles on checkout, plan unchanged until the webhook, duplicate and older events, change plan, renewal invoice, cross-org invoice NotFound, refund, past due with grace then Free, paid again, reconciliation, portal, cancel, unknown price, unknown org, cross-org subscription, ignored type), `TestLedgerBillsEachHealthyActivationOnce`, `TestFreePlanLimitsAppsSeatsAndAnalytics`, `TestLapsedPlanAndQuotaNeverStopValidUpdates`, `TestStaffFinanceIsRoleGatedAndTwoPerson`, `TestBillingTablesAreNarrow`. Test organizations made by `newOrgFor` now start on Business through the worker's policy so earlier tests keep their teams; billing tests use `newFreeOrgFor`.
+- `make lint`, `make test` (new: billing plans, events, Paddle adapter against a local fake, `LoadPaddle`, authz billing permissions), `make api-lint`, `make proto-lint`, `make deploy-config`, govulncheck (no vulnerabilities), gitleaks (no leaks). TypeScript RPC package 0.9.0 builds (`make sdk`); not published.
+- Frontend `pnpm run ci`: 19 of 19 tasks (customer 133 tests, admin 24, ui 20, api 15), checked against a locally packed 0.9.0 tarball. Screenshots of the regrouped sidebar on the running dev console (dark 1440 px, light 390 px).
+
+Customer sidebar regrouped (founder request 2026-12-25, after looking at another OTA console; ideas taken, look not copied): the brand mark and organization switcher are one header row; Overview on top (the nav item was also called "Apps", like the group below it); the Apps list in the middle; an Organization group (Members, Billing, API tokens, Settings, each only for roles that can use it) pinned above the API status.
+
+Fixed while building:
+- Paddle's generated header check for a required `Paddle-Signature` failed staticcheck; the header is optional in the contract and the handler answers 401 without it.
+- A new `unavailable` code in `@patchpilot/api/errors` would have bypassed screens' generic `other` copy and the session's one retry on outages; both now include it.
+
+Limitations and risks:
+- Nothing has run against Paddle. Before any paid launch: sandbox runs of every gate case, the default payment link set in Paddle, price IDs attached by billing staff, and seller onboarding, payouts and fees for a Bangladesh-based business (R6).
+- Billing counts depend on self-reported `update_healthy` events (R15).
+- Running dev servers on this machine still run the old binaries; the Billing page shows a load error there until customer-api and the worker are rebuilt and migration 00012 is applied.
+- Overage billing, spend caps, usage alerts, tax display and multi-currency prices are not built. An organization without a subscription follows the current published Free version.
+- Frontend: `@sohantalukder/patchpilot-rpc` 0.9.0 is referenced but unpublished; after `sdk-v0.9.0` is published, run `pnpm install` and commit the lockfile. Frontend changes are uncommitted.
+- Security note: `docs/security/p8-billing.md`.
+
+Changed files (backend, P8 core): `docs/adr/0019-billing-plans-ledger-and-paddle.md`, `docs/security/p8-billing.md`, `db/migrations/00012_billing.sql`, `db/queries/{billing,worker,staff}.sql`, `sqlc.yaml`, `api/customer.v1.yaml`, `proto/customer/v1/{billing,analytics}.proto`, `proto/admin/v1/finance.proto`, generated code, `internal/domain/billing/`, `internal/domain/authz/authz{,_test}.go`, `internal/domain/tenancy/{billing,entitlements,analytics,apps,deployments,invitations,members,service}.go`, `internal/domain/staffroles/{finance,staffroles}.go`, `internal/platform/config/paddle{,_test}.go`, `internal/transport/customer/{billing_rpc,billing_webhook,analytics_rpc,mount,rpc_errors,server}.go`, `internal/transport/admin/{finance_rpc,mount,staff_rpc}.go`, `internal/worker/{billing,telemetry,worker}.go`, `cmd/{customer-api,worker}/main.go`, `go.mod`, `go.sum`, `sdk/ts/package.json` (0.9.0, billing and finance exports), `.env.example`, `infra/deploy/{compose.yaml,production.env.example}`, `tests/integration/{billing_setup,billing_ledger,billing_entitlements,billing_webhooks,billing_staff,privileges,org_flow,signin_setup,artifacts_setup}_test.go`, this file. Frontend: `src/api/{customer,admin}/index{,.test}.ts`, `src/api/errors.ts`, `src/api/package.json`, `src/customer/app/{customer-nav,org-switcher,permissions,routes,action-error,session}*`, `src/customer/app/orgs/[orgId]/{queries.ts,billing/}`, `.../apps/[appId]/usage-section{,.test}.tsx`, `src/admin/app/{admin-nav,session,finance-*,plan-versions,billing-events}*`, `src/admin/app/finance/page.tsx`.
+
+Console overview pass (founder, 2026-12-25, after comparing with Shorebird; research covered Shorebird, Expo EAS Update, Capgo, App Center CodePush, Revopush, Stallion and Sentry release health):
+- Free plan version 1 now has 3 seats (founder decision; migration 00012 changed before any deployment, dev database re-applied).
+- `customer.v1.Billing/GetUsage` for every member: plan, activations against the limit, apps, seats, per-app activations, reset date. Invoices, checkout and the portal stay owner/billing only. Integration: a developer reads usage but not billing; a stranger gets NotFound.
+- Errors: the console now shows the API's own problem detail (ADR-0018) for refused actions; plan-limit refusals say which limit and what to do (no more "Something went wrong" on a full plan).
+- Purchase: paid plans always offer Choose/Switch to owners and billing members. Without Paddle keys the API says checkout isn't connected. New `/checkout` page in the customer console is Paddle's default payment link (Paddle.js opens the `_ptxn` checkout; `return` goes back to a local path only); `Permissions-Policy` allows payment only for Paddle's checkout origins. Setup steps: `docs/ops/billing-paddle.md`.
+- Org home: plan badge, role · apps · members, a hold banner for every member, apps with search, platform filter and sort, each app showing what every channel serves now and this month's activations, and a usage panel.
+- App view: the sidebar becomes app-scoped ("All apps", app switcher, Overview, Deployments, Updates, Releases, Runtimes; the top tabs are gone). The app overview shows active installations with the change from a week earlier and the platform split, update coverage (share of the latest day's installations on a live update), activations this month, installations per day, a Live now list with rollout bars and Manage links, and store releases with the latest update per runtime. Empty states say why there is no data.
+- Help links (Docs, GitHub issues, Discord) at the foot of the customer and staff sidebars. Docs points at the public site; GitHub issues and Discord open the docs' support page until `NEXT_PUBLIC_ISSUES_URL` and `NEXT_PUBLIC_DISCORD_URL` are set (the founder will provide the Discord invite; a public issues repository doesn't exist yet).
+- Not built from the research: per-release adoption (needs a rollup by runtime), deploy markers on charts, a channel change history, usage threshold emails, a status page link.
+- Evidence: `make lint`, `make test`, `make integration` (whole suite) pass; frontend lint, typecheck, test and build pass for every package except the public site, where the docs are being written.
+
+Console layout redesign (founder, 2026-12-25: the sidebar layout read as a copy of Shorebird's; research covered Vercel, Netlify, Railway, Render, Expo EAS, LaunchDarkly, GitHub, Sentry and Firebase; founder chose "top bar + channels"):
+- Customer console has no sidebar. A top bar holds the mark, `Org / App` breadcrumb switchers, a ⌘K command palette (Radix dialog, no new dependency), an approvals inbox for approver roles, a help menu (Docs, GitHub issues, Discord as a list, plus the API status) and the account menu. The current organization's or app's pages are tabs under it. The staff console keeps its sidebar.
+- Org home: header with plan chip and Register app, a quota line from 80% of the month's activations (the hold banner past the limit), and a dense apps table (platforms, production, staging, activations). The right-hand usage panel is gone; meters stay on Billing.
+- App page, channel first: one row per channel and platform with the live update, rollout bar, rollback rate (from 500 started), inline Pause/Resume and Manage, waiting approvals, and "Store build only" when nothing is live; then a fleet strip (active installations with week change and platform split, coverage, activations, daily chart), releases and recent activity.
+- Public docs at `/docs` on the site (nine pages written from the repo's facts; support page says GitHub issues and Discord are coming soon).
+- Evidence: frontend lint, typecheck, test and build pass for every package (customer 148 tests, ui 23, admin 24, api 17, config 17, web 29); screenshots at 1440 px dark and 390 px light with no horizontal overflow and no console errors.
+
+Approval switch, update numbers and the apps-tree sidebar (founder, 2026-12-25):
+- Owners turn two-person approval on or off per channel (sign-in within 10 minutes, audited; ADR-0015 amendment, migration 00013 drops the "production must be protected" rule). A switch on each channel row of the app overview, owners only.
+- Updates are numbered per app and platform; the console shows "Update #12" and "production · Android · Update #12" and keeps IDs behind "Copy ID" buttons (the CLI command that needs an ID still shows it).
+- Customer console back to a sidebar, our own design (founder chose "apps tree" over a top bar): search and approvals inbox on top, Home, every app as a tree with its pages nested under it and a live dot, Workspace pages by role, then Help (Docs, Issues, Discord, API status) and one organization-and-account menu at the foot. The top-bar shell, breadcrumbs and tabs were removed.
+- Evidence: `make lint`, `make test`, `make integration` (whole suite; new `TestUpdatesAreNumberedAndOwnersChooseChannelApproval`) pass; frontend lint, typecheck, test and build pass for every package (customer 146 tests); screenshots of the running console without console errors or horizontal overflow.
+
+Paddle sandbox gate run (2026-12-25, local stack, console reached through a cloudflared quick tunnel):
+- Setup: sandbox API key and notification secret in `.env`; products and monthly USD prices created through Paddle's API (Starter `pri_01map7h21q81cnfhagadf9cf4r`, Pro `pri_01map7h2renqdjr434aaha4q2q`, Business `pri_01map7h3eeg4w0r5bp5r5v42x7`, quantity fixed at 1); a local `billing-staff` Keycloak user was granted `billing` by dev-staff through `admin.v1.Staff` and attached the prices through `admin.v1.Finance/SetPlanPrice` (a second set is refused); the notification destination is subscribed to subscription, transaction and adjustment events with simulation traffic allowed; Free plan version 1 now has 500 activations (founder, same day; migration 00012 changed before any deployment, dev database re-applied).
+- Subscribe: founder paid a Starter checkout with a test card; every webhook (transaction created → paid → completed, subscription created and activated) verified and processed; subscription active.
+- Change: Starter → Pro → Business from the Billing page; `subscription.updated` applied within seconds.
+- Renewal: Paddle's `subscription_renewal` simulation on the real subscription; 7 events delivered and applied. Paddle reuses the current transaction and period, so this proves delivery and idempotent apply, not a period rollover (that stays covered by the integration test).
+- Failed payment: the same simulation with `payment_outcome: failed`; past due, then paused after dunning, applied in order.
+- Refund: full refund adjustment through Paddle's API; `adjustment.created` recorded against the org and invoice (pending Paddle's approval).
+- Cancel: scheduled cancel set `cancel_at`; immediate cancel processed (`subscription.canceled`, org back to Free); the founder then subscribed to Pro again.
+- Fixed during the run: simulated events (`ntfsimevt_` IDs) were refused; now accepted on the sandbox only and refused live (`Paddle.Admit`, migration check, OpenAPI pattern, staff retry); Paddle's "no default payment link" error was a 500 and is now `unavailable` with its reason; the Next dev server blocked its scripts on the tunnel host (`DEV_TUNNEL_HOSTS`); checkout's way back now uses `NEXT_PUBLIC_CONSOLE_ORIGIN` when set and returns automatically after payment; the plan table re-reads billing until Paddle confirms a change, shows Upgrade/Downgrade instead of Switch, a spinner on the plan being changed with the others disabled, and a toast (`@patchpilot/ui/toast`, Radix Toast) once confirmed.
+- Checks: `make lint`, `make test`, `make integration` (whole suite) pass; frontend lint, typecheck and test pass for customer (147), ui (22 + toast), config (18).
+- Limits: the local subscription row can show a simulated state until the next real event or the daily reconciliation; the quick tunnel's address changes on restart (update the Paddle payment link and destination).
+
+Next step: P9 (founder, 2026-12-25: "approve p8 gate, commit and start p9"). Seller eligibility for a Bangladesh-based business (R6) is still open.
+
 ## Response model and short RPC paths (ADR-0018, 2026-12-25)
 
 Not a milestone; founder request during P7 ("maintain a response model, status codes by outcome, paths too long"). Founder decisions: keep Connect RPC but shorten it, `{data, meta}` on every dashboard RPC and CLI REST success, RFC 9457 problems on errors (a typed detail inside Connect errors), delivery API unchanged.
@@ -940,13 +1020,14 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 | R12 | Local S3 emulator choice (MinIO status changed) | n/a | n/a | SeaweedFS chosen 2026-12-23 | founder | Closed |
 | R13 | Dev-only placeholder passwords committed in compose/init/.env.example | Low | Low | All contain `local-dev-only`, ports bound to loopback, config refuses them outside dev/test | dev | Accepted |
 | R14 | Telemetry volume outgrows one PostgreSQL table, or faked installations trip guardrails | Medium | Medium | Batch and rate limits, 90-day retention, measured load test; guardrails only pause; partition or move to ClickHouse on measured need | dev | Open |
+| R15 | Billing counts come from self-reported device events: under-reporting apps are under-billed; forged installations inflate a count | Medium | Medium | Count only updates with a published step, once per installation; quota only holds new deployments after a 7-day grace; review before paid launch | founder + dev | Open |
 
 ## Decisions needing founder approval
 
 Decided 2026-12-23: ADRs approved, Colima, Valkey, SeaweedFS.
 
 1. Production IdP (ADR-0003). Needed before P2.
-2. Payment provider path and seller eligibility (ADR-0007). Not needed until P8.
+2. Payment provider: Paddle (founder, 2026-12-25, ADR-0019). Still open: sandbox account and seller eligibility, payouts and fees for a Bangladesh-based business (R6).
 3. Test devices and Apple Developer Program membership (ADR-0008). Not needed until P6.
 4. Who reviews ADR-0005 and ADR-0014 externally, and when. On 2026-12-25 the founder chose to build all of P4 before the review; it must finish before P6.
 7. Dashboard SDK publishing: done (`sdk-v0.8.0`, 2026-12-25).
