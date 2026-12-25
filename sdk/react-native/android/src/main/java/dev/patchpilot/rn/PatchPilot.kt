@@ -78,6 +78,12 @@ object PatchPilot {
         Handler(Looper.getMainLooper()).postDelayed({ worker.execute { e.promote() } }, STABILITY_WINDOW_MS)
     }
 
+    /** Turns events on or off for this installation, off the main thread. */
+    internal fun setTelemetry(context: Context, on: Boolean) {
+        val e = engine(context) ?: return
+        worker.execute { e.setTelemetry(on) }
+    }
+
     internal fun status(context: Context): Map<String, Any?> =
         engine(context)?.status() ?: mapOf("running" to "embedded", "lastError" to "updates are off: no valid $EMBEDDED_ASSET")
 }

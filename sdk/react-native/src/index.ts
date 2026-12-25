@@ -26,5 +26,13 @@ export function markHealthy(): void {
   Native.markHealthy();
 }
 
+/**
+ * Turns update and session events on or off for this installation, for example after asking the user. Events are
+ * sent only if the build was embedded with `--telemetry`; turning them off also deletes events not yet sent.
+ */
+export function setTelemetryEnabled(enabled: boolean): void {
+  Native.setTelemetryEnabled(enabled);
+}
+
 /** True on platforms the SDK supports. */
 export const isSupported = Platform.OS === "android" || Platform.OS === "ios";

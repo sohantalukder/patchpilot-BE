@@ -15,10 +15,18 @@ public struct Embedded {
     let root: UpdateProtocol.Envelope
     /// SHA-256 of the file, part of the binary identity.
     let digest: String
+    /// Whether the build may send events (ADR-0017 §4); off when the field is missing.
+    var telemetry = false
 
     public static func parse(_ data: Data) throws -> Embedded {
         let o = try JSONReader.parse(data).fields(
-            ["schema", "deliveryUrl", "organizationId", "appId", "platform", "runtimeId", "fingerprint", "channel", "root"])
+            ["schema", "deliveryUrl", "organizationId", "appId", "platform", "runtimeId", "fingerprint", "channel", "telemetry", "root"],
+            required: ["schema", "deliveryUrl", "organizationId", "appId", "platform", "runtimeId", "fingerprint", "channel", "root"])
+        var telemetry = false
+        if let t = o["telemetry"] {
+            guard case .bool(let b) = t else { throw Fail("parse") }
+            telemetry = b
+        }
         guard try o["schema"].need().int() == 1 else { throw Fail("parse") }
         let ids = try ["organizationId", "appId", "runtimeId"].map { try o[$0].need().str() }
         guard ids.allSatisfy(Codec.isUUID) else { throw Fail("parse") }
@@ -29,7 +37,7 @@ public struct Embedded {
         try Engine.checkURL(url)
         return Embedded(deliveryUrl: url, organizationId: ids[0], appId: ids[1], platform: platform, runtimeId: ids[2],
                         channel: try o["channel"].need().str(), root: try UpdateProtocol.envelope(try o["root"].need()),
-                        digest: Codec.hex(Codec.sha256(data)))
+                        digest: Codec.hex(Codec.sha256(data)), telemetry: telemetry)
     }
 }
 
@@ -64,6 +72,7 @@ public final class Engine {
     private var updates: URL { base.appendingPathComponent("updates", isDirectory: true) }
     private var tmp: URL { base.appendingPathComponent("tmp", isDirectory: true) }
     private var stateURL: URL { base.appendingPathComponent("state.json") }
+    private let events: Events
 
     /// The update this process launched, if any.
     public private(set) var launched: Installed?
@@ -75,6 +84,7 @@ public final class Engine {
         self.binary = "\(embedded.runtimeId):\(embedded.digest):\(binaryVersion)"
         self.http = http
         self.now = now
+        self.events = Events(base: base, allowed: embedded.telemetry)
     }
 
     // MARK: startup
@@ -86,17 +96,21 @@ public final class Engine {
                 var st = load()
                 try? fm.removeItem(at: tmp)
                 var pick: Installed?
+                let t = now()
                 if var c = st.candidate {
                     if c.attempts >= Engine.maxAttempts {
                         st.candidate = nil
                         st.quarantine(c.updateId, "update \(c.updateId) wasn't confirmed healthy after \(Engine.maxAttempts) starts")
+                        events.add("update_rolled_back", time: t, updateId: c.updateId, error: "unhealthy")
                     } else if !intact(c) {
                         st.candidate = nil
                         st.quarantine(c.updateId, "update \(c.updateId) files changed on disk")
+                        events.add("update_rolled_back", time: t, updateId: c.updateId, error: "files_changed")
                     } else {
                         c.attempts += 1
                         st.candidate = c
                         pick = c
+                        if c.attempts == 1 { events.add("update_started", time: t, updateId: c.updateId) }
                     }
                 }
                 if pick == nil, let c = st.current {
@@ -105,8 +119,10 @@ public final class Engine {
                     } else {
                         st.current = nil
                         st.quarantine(c.updateId, "update \(c.updateId) files changed on disk")
+                        events.add("update_rolled_back", time: t, updateId: c.updateId, error: "files_changed")
                     }
                 }
+                events.add("session_start", time: t, updateId: pick?.updateId)
                 try save(st)
                 let keep = Set([st.current?.updateId, st.candidate?.updateId].compactMap { $0 })
                 for d in (try? fm.contentsOfDirectory(atPath: updates.path)) ?? [] where !keep.contains(d) {
@@ -133,14 +149,16 @@ public final class Engine {
             st.candidate = nil
             st.lastError = nil
             try save(st)
+            events.add("update_healthy", time: now(), updateId: c.updateId)
             if let o = old, o.updateId != c.updateId { try? fm.removeItem(at: dir(o.updateId)) }
         }
     }
 
     // MARK: check and download
 
-    /// Asks the delivery API for an update and stages it for the next launch. Never throws.
+    /// Asks the delivery API for an update and stages it for the next launch, then sends queued events. Never throws.
     public func check() -> CheckResult {
+        defer { sendEvents() }
         do {
             return try doCheck()
         } catch let f as Fail {
@@ -150,6 +168,24 @@ public final class Engine {
             record("check failed: network")
             return CheckResult(status: "error", error: "network")
         }
+    }
+
+    /// Turns events on or off for this installation; off deletes queued events.
+    public func setTelemetry(_ on: Bool) {
+        try? locked { events.setEnabled(on) }
+    }
+
+    /// Sends the oldest queued events (ADR-0017 §1). A stored (202) or unfixable (400, 413) batch leaves the queue;
+    /// anything else keeps it for the next check. Never throws.
+    private func sendEvents() {
+        guard let (installationId, batch) = try? locked({ (load().installationId, events.peek()) }), !batch.isEmpty else { return }
+        let body = JSONWriter.write([
+            ("protocol", Int64(1)), ("organizationId", embedded.organizationId), ("appId", embedded.appId), ("platform", embedded.platform),
+            ("runtimeId", embedded.runtimeId), ("channel", embedded.channel), ("installationId", installationId),
+            ("events", batch.map { $0.pairs as Any? }),
+        ] as [(String, Any?)])
+        guard let (status, _) = try? http.postJSON("\(embedded.deliveryUrl)/v1/events", body: body, maxBytes: 4096) else { return }
+        if status == 202 || status == 400 || status == 413 { try? locked { events.remove(Set(batch.map(\.id))) } }
     }
 
     private func doCheck() throws -> CheckResult {
@@ -209,7 +245,15 @@ public final class Engine {
             return CheckResult(status: "no_update")
         }
         if st0.quarantined.contains(m.updateId) { record(nil); return CheckResult(status: "quarantined", updateId: m.updateId) }
-        if ![st0.current, st0.candidate].contains(where: { $0?.updateId == m.updateId }) { try download(m, r) }
+        if ![st0.current, st0.candidate].contains(where: { $0?.updateId == m.updateId }) {
+            do {
+                try download(m, r)
+            } catch {
+                try? locked { events.add("update_download_failed", time: now(), updateId: m.updateId, error: events.downloadError((error as? Fail)?.code ?? "network")) }
+                throw error
+            }
+            try? locked { events.add("update_downloaded", time: now(), updateId: m.updateId) }
+        }
 
         let installed = Installed(updateId: m.updateId, generation: d.generation, contentDigest: d.contentDigest, entry: m.entry, artifacts: m.artifacts)
         try locked {
@@ -288,6 +332,7 @@ public final class Engine {
             "running": launched?.updateId ?? "embedded", "currentUpdateId": st?.current?.updateId, "pendingUpdateId": st?.candidate?.updateId,
             "generation": st?.generation ?? 0, "channel": embedded.channel, "runtimeId": embedded.runtimeId,
             "installationId": st?.installationId, "quarantined": st?.quarantined ?? [], "lastError": st?.lastError, "lastCheck": st?.lastCheck,
+            "telemetry": events.enabled,
         ]
     }
 

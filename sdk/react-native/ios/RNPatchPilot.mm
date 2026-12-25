@@ -7,7 +7,7 @@
 #import "PatchPilotReactNative-Swift.h"
 #endif
 
-/// The PatchPilot TurboModule: check, status and markHealthy, forwarded to the Swift PatchPilot class.
+/// The PatchPilot TurboModule: check, status, markHealthy and setTelemetryEnabled, forwarded to the Swift PatchPilot class.
 @interface RNPatchPilot : NSObject <NativePatchPilotSpec>
 @end
 
@@ -30,6 +30,11 @@ RCT_EXPORT_MODULE(PatchPilot)
 - (void)markHealthy
 {
   [[PatchPilot shared] markHealthy];
+}
+
+- (void)setTelemetryEnabled:(BOOL)enabled
+{
+  [[PatchPilot shared] setTelemetry:enabled];
 }
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params

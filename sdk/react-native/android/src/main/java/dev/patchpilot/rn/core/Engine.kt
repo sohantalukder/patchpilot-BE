@@ -30,13 +30,17 @@ class Embedded(
     val root: Protocol.Envelope,
     /** SHA-256 of the file, part of the binary identity. */
     val digest: String,
+    /** Whether the build may send events (ADR-0017 §4); off when the field is missing. */
+    val telemetry: Boolean = false,
 ) {
     companion object {
         fun parse(bytes: ByteArray): Embedded {
             val o = Protocol.fields(
                 Json.parse(bytes),
+                setOf("schema", "deliveryUrl", "organizationId", "appId", "platform", "runtimeId", "fingerprint", "channel", "telemetry", "root"),
                 setOf("schema", "deliveryUrl", "organizationId", "appId", "platform", "runtimeId", "fingerprint", "channel", "root"),
             )
+            val telemetry = o["telemetry"]?.let { it as? Boolean ?: throw Fail("parse") } ?: false
             if (Protocol.long(o["schema"]) != 1L) throw Fail("parse")
             val ids = listOf("organizationId", "appId", "runtimeId").map { Protocol.str(o[it]) }
             if (ids.any { !Codec.isUuid(it) }) throw Fail("parse")
@@ -44,7 +48,7 @@ class Embedded(
             if (platform != "android" && platform != "ios") throw Fail("parse")
             val url = Protocol.str(o["deliveryUrl"]).trimEnd('/')
             Engine.checkUrl(url)
-            return Embedded(url, ids[0], ids[1], platform, ids[2], Protocol.str(o["channel"]), Protocol.envelope(o["root"]), Codec.hex(Codec.sha256(bytes)))
+            return Embedded(url, ids[0], ids[1], platform, ids[2], Protocol.str(o["channel"]), Protocol.envelope(o["root"]), Codec.hex(Codec.sha256(bytes)), telemetry)
         }
     }
 }
@@ -84,6 +88,7 @@ class Engine(
     private val updates = File(base, "updates")
     private val tmp = File(base, "tmp")
     private val stateFile = File(base, "state.json")
+    private val events = Events(base, embedded.telemetry)
 
     /** The update this process launched, if any. Set by [launchBundle]. */
     @Volatile var launched: Installed? = null
@@ -100,16 +105,29 @@ class Engine(
             var st = load()
             tmp.deleteRecursively()
             var pick: Installed? = null
+            val t = now()
             st.candidate?.let { c ->
                 st = when {
                     c.attempts >= MAX_ATTEMPTS -> drop(st.copy(candidate = null).quarantine(c.updateId, "update ${c.updateId} wasn't confirmed healthy after $MAX_ATTEMPTS starts"), c)
+                        .also { events.add("update_rolled_back", t, c.updateId, "unhealthy") }
                     !filesIntact(c) -> drop(st.copy(candidate = null).quarantine(c.updateId, "update ${c.updateId} files changed on disk"), c)
-                    else -> c.withAttempts(c.attempts + 1).let { next -> pick = next; st.copy(candidate = next) }
+                        .also { events.add("update_rolled_back", t, c.updateId, "files_changed") }
+                    else -> c.withAttempts(c.attempts + 1).let { next ->
+                        pick = next
+                        if (next.attempts == 1) events.add("update_started", t, next.updateId)
+                        st.copy(candidate = next)
+                    }
                 }
             }
             if (pick == null) st.current?.let { c ->
-                if (filesIntact(c)) pick = c else st = drop(st.copy(current = null).quarantine(c.updateId, "update ${c.updateId} files changed on disk"), c)
+                if (filesIntact(c)) {
+                    pick = c
+                } else {
+                    st = drop(st.copy(current = null).quarantine(c.updateId, "update ${c.updateId} files changed on disk"), c)
+                    events.add("update_rolled_back", t, c.updateId, "files_changed")
+                }
             }
+            events.add("session_start", t, pick?.updateId)
             save(st)
             // Folders no update refers to any more (a replaced candidate that was running, say) go now.
             val keep = setOfNotNull(st.current?.updateId, st.candidate?.updateId)
@@ -133,21 +151,56 @@ class Engine(
         if (c != null && running != null && c.updateId == running.updateId) {
             val old = st.current
             save(st.copy(current = c.withAttempts(0), candidate = null, lastError = null))
+            events.add("update_healthy", now(), c.updateId)
             if (old != null && old.updateId != c.updateId) dir(old.updateId).deleteRecursively()
         }
     }
 
     // ---- check and download ----
 
-    /** Asks the delivery API for an update and stages it for the next launch. Never throws. */
-    fun check(): CheckResult = try {
-        doCheck()
-    } catch (f: Fail) {
-        record("check failed: ${f.code}")
-        CheckResult("error", error = f.code)
-    } catch (e: Exception) {
-        record("check failed: ${e.javaClass.simpleName}")
-        CheckResult("error", error = "network")
+    /** Asks the delivery API for an update and stages it for the next launch, then sends queued events. Never throws. */
+    fun check(): CheckResult {
+        val result = try {
+            doCheck()
+        } catch (f: Fail) {
+            record("check failed: ${f.code}")
+            CheckResult("error", error = f.code)
+        } catch (e: Exception) {
+            record("check failed: ${e.javaClass.simpleName}")
+            CheckResult("error", error = "network")
+        }
+        sendEvents()
+        return result
+    }
+
+    /** Turns events on or off for this installation; off deletes queued events. */
+    fun setTelemetry(on: Boolean) = locked { events.setEnabled(on) }
+
+    /**
+     * Sends the oldest queued events (ADR-0017 §1). A stored (202) or unfixable (400, 413) batch leaves the queue;
+     * anything else keeps it for the next check. Never throws.
+     */
+    private fun sendEvents() {
+        try {
+            val (installationId, batch) = locked { load().installationId to events.peek() }
+            if (batch.isEmpty()) return
+            val body = JsonOut.write(
+                linkedMapOf(
+                    "protocol" to 1L,
+                    "organizationId" to embedded.organizationId,
+                    "appId" to embedded.appId,
+                    "platform" to embedded.platform,
+                    "runtimeId" to embedded.runtimeId,
+                    "channel" to embedded.channel,
+                    "installationId" to installationId,
+                    "events" to batch,
+                ),
+            ).toByteArray(Charsets.UTF_8)
+            val (status, _) = http.postJson("${embedded.deliveryUrl}/v1/events", body, 4096)
+            if (status == 202 || status == 400 || status == 413) locked { events.remove(batch.map { it["id"] }.toSet()) }
+        } catch (e: Exception) {
+            Unit
+        }
     }
 
     private fun doCheck(): CheckResult {
@@ -219,7 +272,15 @@ class Engine(
         if (m.updateId in st0.quarantined) return CheckResult("quarantined", m.updateId).also { record(null) }
 
         val have = listOfNotNull(st0.current, st0.candidate).firstOrNull { it.updateId == m.updateId }
-        if (have == null) download(m, r)
+        if (have == null) {
+            try {
+                download(m, r)
+            } catch (e: Exception) {
+                locked { events.add("update_download_failed", now(), m.updateId, events.downloadError((e as? Fail)?.code ?: "network")) }
+                throw e
+            }
+            locked { events.add("update_downloaded", now(), m.updateId) }
+        }
         val installed = Installed(m.updateId, d.generation, d.contentDigest, m.entry, m.artifacts)
         locked {
             val st = load()
@@ -298,6 +359,7 @@ class Engine(
             "quarantined" to st.quarantined,
             "lastError" to st.lastError,
             "lastCheck" to st.lastCheck,
+            "telemetry" to events.enabled,
         )
     }
 

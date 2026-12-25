@@ -63,8 +63,14 @@ final class EngineTests: XCTestCase {
     final class FakeHTTP: HTTPClient {
         var check: () throws -> (Int, String) = { (200, #"{"status":"no_update"}"#) }
         var blobs: [String: Data] = [:]
+        var events: () -> Int = { 202 }
         var lastBody = ""
+        var eventBodies: [String] = []
         func postJSON(_ url: String, body: Data, maxBytes: Int) throws -> (Int, Data) {
+            if url.hasSuffix("/v1/events") {
+                eventBodies.append(String(decoding: body, as: UTF8.self))
+                return (events(), Data())
+            }
             lastBody = String(decoding: body, as: UTF8.self)
             let (s, b) = try check()
             return (s, Data(b.utf8))
@@ -174,5 +180,79 @@ final class EngineTests: XCTestCase {
         XCTAssertNil(e.launchBundle(), "store upgrade launches embedded")
         XCTAssertEqual(e.status()["installationId"] as? String, inst)
         XCTAssertEqual(e.status()["generation"] as? Int64, 0)
+    }
+
+    /// Telemetry (ADR-0017): off unless the build turns it on; lifecycle events are queued and sent after a check.
+    func testTelemetry() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pp-telemetry-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let fields: [(String, Any?)] = [
+            ("schema", Int64(1)), ("deliveryUrl", "https://updates.test"), ("organizationId", org), ("appId", app), ("platform", "ios"),
+            ("runtimeId", runtime), ("fingerprint", "rn1-" + String(repeating: "0", count: 64)), ("channel", "production"),
+        ]
+        let http = FakeHTTP()
+        let now = try Codec.time("2026-12-25T00:00:00Z")
+        let off = try Embedded.parse(JSONWriter.write(fields + [("root", rootDoc())]))
+        _ = Engine(base: base, embedded: off, binaryVersion: "1", http: http, now: { now }).launchBundle()
+        _ = Engine(base: base, embedded: off, binaryVersion: "1", http: http, now: { now }).check()
+        XCTAssertTrue(http.eventBodies.isEmpty, "no events without telemetry in the embedded config")
+        XCTAssertThrowsError(try Embedded.parse(JSONWriter.write(fields + [("telemetry", "yes"), ("root", rootDoc())])), "telemetry must be a boolean")
+
+        let on = try Embedded.parse(JSONWriter.write(fields + [("telemetry", true), ("root", rootDoc())]))
+        func engine() -> Engine { Engine(base: base, embedded: on, binaryVersion: "1", http: http, now: { now }) }
+        func sent() -> [String] {
+            http.eventBodies.flatMap { b in
+                b.components(separatedBy: "\"type\":\"").dropFirst().map { String($0.prefix { $0 != "\"" }) }
+            }
+        }
+        var e = engine()
+        _ = e.launchBundle()
+        let u1 = Update(id: "55555555-5555-4555-8555-555555555555", files: ["main.jsbundle": Data("bundle-one".utf8)])
+        offer(http, u1, gen: 1)
+        _ = e.check()
+        XCTAssertEqual(sent(), ["session_start", "update_downloaded"])
+        XCTAssertFalse(http.eventBodies.last!.contains("deliveryUrl"))
+
+        e = engine(); _ = e.launchBundle(); e.promote()
+        http.check = { (200, #"{"status":"no_update"}"#) }
+        http.events = { 503 }
+        _ = e.check()
+        http.events = { 202 }
+        http.eventBodies = []
+        _ = e.check()
+        XCTAssertEqual(sent(), ["update_started", "session_start", "update_healthy"], "a refused batch is sent again")
+        http.eventBodies = []
+        _ = e.check()
+        XCTAssertTrue(http.eventBodies.isEmpty, "a stored batch is not sent twice")
+
+        let u2 = Update(id: "66666666-6666-4666-8666-666666666666", files: ["main.jsbundle": Data("bundle-two".utf8)])
+        offer(http, u2, gen: 2)
+        http.blobs["https://cdn.test/\(u2.id)/main.jsbundle"] = Data("bundle-twX".utf8)
+        _ = e.check()
+        XCTAssertTrue(http.eventBodies.last!.contains(#""type":"update_download_failed""#) && http.eventBodies.last!.contains(#""error":"digest""#))
+
+        http.check = { (200, #"{"status":"no_update"}"#) }
+        http.events = { 400 }
+        _ = engine().launchBundle()
+        _ = e.check()
+        http.events = { 202 }
+        http.eventBodies = []
+        _ = e.check()
+        XCTAssertTrue(http.eventBodies.isEmpty, "a malformed batch (400) is dropped")
+
+        _ = e.launchBundle()
+        e.setTelemetry(false)
+        _ = e.check()
+        XCTAssertTrue(http.eventBodies.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.appendingPathComponent("events.json").path), "off deletes queued events")
+        XCTAssertEqual(e.status()["telemetry"] as? Bool, false)
+        e.setTelemetry(true)
+        _ = engine().launchBundle()
+        _ = e.check()
+        XCTAssertEqual(sent(), ["session_start"], "turning it back on records again")
+
+        for _ in 0..<250 { _ = engine().launchBundle() }
+        let queued = try JSONReader.parse(Data(contentsOf: base.appendingPathComponent("events.json"))).list().count
+        XCTAssertEqual(queued, Events.maxQueued)
     }
 }

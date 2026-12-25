@@ -74,9 +74,15 @@ private fun deployment(u: Update, gen: Long, action: String = "activate", bp: Lo
 
 private class FakeHttp : Http {
     var check: () -> Pair<Int, String> = { 200 to """{"status":"no_update"}""" }
+    var events: () -> Int = { 202 }
     val blobs = HashMap<String, ByteArray>()
     var lastBody = ""
+    val eventBodies = ArrayList<String>()
     override fun postJson(url: String, body: ByteArray, maxBytes: Int): Pair<Int, ByteArray> {
+        if (url.endsWith("/v1/events")) {
+            eventBodies += String(body)
+            return events() to ByteArray(0)
+        }
         lastBody = String(body)
         return check().let { (s, b) -> s to b.toByteArray() }
     }
@@ -205,7 +211,65 @@ fun main() {
     expect("store upgrade launches embedded", e.launchBundle() == null)
     expect("store upgrade resets state but keeps the installation", e.status()["installationId"] == inst && e.status()["generation"] == 0L && e.status()["pendingUpdateId"] == null)
 
+    // 14. Telemetry is off unless the build turns it on: nothing above sent an event.
+    expect("no events without telemetry in the embedded config", http.eventBodies.isEmpty() && !File(base, "events.json").exists())
     base.deleteRecursively()
+
+    // 15. With telemetry on, lifecycle events are queued and sent after a check (ADR-0017).
+    val tBase = Files.createTempDirectory("pp-telemetry").toFile()
+    val tEmbedded = Embedded.parse(embeddedJson.replace("\"channel\":\"production\"", "\"channel\":\"production\",\"telemetry\":true").toByteArray())
+    val th = FakeHttp()
+    fun tEngine() = Engine(tBase, tEmbedded, "1", th, now)
+    fun sentTypes() = th.eventBodies.flatMap { Regex("\"type\":\"([a-z_]+)\"").findAll(it).map { m -> m.groupValues[1] }.toList() }
+    var te = tEngine()
+    te.launchBundle()
+    offer(th, k, u1, gen = 1)
+    te.check()
+    expect("session and download are sent after the check", sentTypes() == listOf("session_start", "update_downloaded"))
+    val firstBatch = th.eventBodies.last()
+    expect("a batch names the target and installation and nothing else", firstBatch.contains("\"runtimeId\":\"$RUNTIME\"") &&
+        firstBatch.contains("\"installationId\":") && !firstBatch.contains("deliveryUrl") && Regex("\"[a-zA-Z]+\":").findAll(firstBatch).map { it.value }.toSet() ==
+        setOf("\"protocol\":", "\"organizationId\":", "\"appId\":", "\"platform\":", "\"runtimeId\":", "\"channel\":", "\"installationId\":", "\"events\":", "\"id\":", "\"type\":", "\"time\":", "\"updateId\":"))
+    te = tEngine(); te.launchBundle(); te.promote()
+    th.events = { 503 }
+    th.check = { 200 to """{"status":"no_update"}""" }
+    te.check()
+    th.events = { 202 }
+    th.eventBodies.clear()
+    te.check()
+    expect("a refused batch (503) is sent again with the start, session and health", sentTypes() == listOf("update_started", "session_start", "update_healthy"))
+    th.eventBodies.clear()
+    te.check()
+    expect("a stored batch is not sent twice", th.eventBodies.isEmpty())
+    val u4 = Update("88888888-8888-4888-8888-888888888888", mapOf("index.android.bundle" to "bundle-four".toByteArray()))
+    offer(th, k, u4, gen = 2)
+    th.blobs["https://cdn.test/${u4.id}/index.android.bundle"] = "bundle-fouX".toByteArray()
+    te.check()
+    expect("a failed download is reported with its code", th.eventBodies.last().contains("\"type\":\"update_download_failed\"") && th.eventBodies.last().contains("\"error\":\"digest\""))
+    th.check = { 200 to """{"status":"no_update"}""" }
+    th.events = { 400 }
+    tEngine().launchBundle()
+    te.check()
+    th.events = { 202 }
+    th.eventBodies.clear()
+    te.check()
+    expect("a malformed batch (400) is dropped, not retried", th.eventBodies.isEmpty())
+    te.launchBundle()
+    te.setTelemetry(false)
+    te.check()
+    expect("turning telemetry off deletes queued events and stops sending", th.eventBodies.isEmpty() && !File(tBase, "events.json").exists() && te.status()["telemetry"] == false)
+    tEngine().launchBundle()
+    expect("nothing is queued while off", !File(tBase, "events.json").exists())
+    te.setTelemetry(true)
+    tEngine().launchBundle()
+    te.check()
+    expect("turning it back on records again", sentTypes() == listOf("session_start"))
+    repeat(250) { tEngine().launchBundle() }
+    @Suppress("UNCHECKED_CAST")
+    val queued = Protocol.list(Json.parse(File(tBase, "events.json").readBytes())).size
+    expect("the queue keeps at most 200 events", queued == Events.MAX_QUEUED)
+    tBase.deleteRecursively()
+
     println("engine: $failures failures")
     if (failures > 0) exitProcess(1)
 }

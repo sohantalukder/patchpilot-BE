@@ -29,9 +29,11 @@ cd ios && pod install
 The store build carries a small file with your app's IDs, its native runtime, the channel it follows, the delivery URL and your trust root. Write it from the same checkout you build from, after `npm install` and `pod install`:
 
 ```sh
-patchpilot embed --platform android --delivery-url https://updates.example.com --channel production
-patchpilot embed --platform ios --delivery-url https://updates.example.com --channel production
+patchpilot embed --platform android --delivery-url https://updates.example.com --channel production --telemetry
+patchpilot embed --platform ios --delivery-url https://updates.example.com --channel production --telemetry
 ```
+
+Leave out `--telemetry` to send no events at all (see Telemetry below).
 
 This writes `patchpilot/<platform>/PatchPilot.embedded.json` and registers the build's native runtime. Any change to native code, native dependencies, React Native, Hermes, the build variant or the ABIs gives a new runtime, so run it again before each store build.
 
@@ -78,7 +80,7 @@ override func bundleURL() -> URL? {
 ## JavaScript
 
 ```ts
-import { checkForUpdate, getStatus, markHealthy } from "@sohantalukder/patchpilot-react-native";
+import { checkForUpdate, getStatus, markHealthy, setTelemetryEnabled } from "@sohantalukder/patchpilot-react-native";
 
 // Once your first screen works:
 markHealthy();
@@ -91,7 +93,15 @@ const result = await checkForUpdate(); // { status, updateId, error }
 
 `checkForUpdate()` never rejects. `status` is `update_available` (downloaded and waiting for the next cold start), `withdrawn` (the next start uses the store bundle), `no_update`, `quarantined` (an update was offered but failed on this device before), `temporarily_unavailable`, `error` or `disabled` (no valid embedded file). The running app never changes under the user.
 
-`getStatus()` returns what runs now, what waits, the generation, the last check and the last problem, for a diagnostics screen or a support ticket.
+`getStatus()` returns what runs now, what waits, the generation, the last check, the last problem and whether telemetry is on, for a diagnostics screen or a support ticket.
+
+## Telemetry
+
+Events are off unless you embed the build with `--telemetry`. With it on, the SDK records a session at each cold start and, for each update, when it was downloaded (or failed to, with a short code), first started, confirmed healthy or set aside. Each event carries a random ID, its type, a time in seconds and the update ID. A batch adds the app's IDs, the platform, runtime, channel and the installation ID from `getStatus()`, which is random and changes when the app is reinstalled. There is no device model, advertising ID, IP address, user data, log or stack trace.
+
+Events wait in a file of at most 200 (the oldest go first) and leave after an update check, in the same background call. They feed the dashboard's charts and, if you set one, a deployment's guardrail, which can pause a rollout but never roll it back.
+
+If your app asks users for consent, call `setTelemetryEnabled(false)` until they agree. Turning it off deletes events not yet sent, and the choice survives restarts. `DeleteInstallationData` in the dashboard API removes one installation's stored events.
 
 ## Shipping an update
 
@@ -107,7 +117,7 @@ patchpilot deploy step <deployment id> --percent 10 --key deployment.pem
 
 It only runs bundles whose content and rollout step verify against the root in the store build, for this app, platform, native runtime and channel, at a generation above the last one it accepted. It re-checks every file's SHA-256 before each start. With no network, or any error, it keeps running what it has.
 
-Health detection is imperfect. A crash inside the first 5 seconds after `markHealthy()` counts as a failed start, but an update that renders its first screen and breaks later stays. A user swiping the app away also counts as a start, which is why the limit is two. Telemetry about failures arrives in P7.
+Health detection is imperfect. A crash inside the first 5 seconds after `markHealthy()` counts as a failed start, but an update that renders its first screen and breaks later stays. A user swiping the app away also counts as a start, which is why the limit is two. With telemetry on, set-aside updates show up in the dashboard as rolled back.
 
 The trust root in a store build can't change without a new store build. Losing the root key means a new app root and a store release (`docs/ops/key-rotation.md`).
 

@@ -22,12 +22,15 @@ export type Status = {
   lastError: string | null;
   /** Unix seconds of the last completed check. */
   lastCheck: number | null;
+  /** Whether this installation sends update and session events. */
+  telemetry: boolean;
 };
 
 export interface Spec extends TurboModule {
   check(): Promise<CheckResult>;
   getStatus(): Promise<Status>;
   markHealthy(): void;
+  setTelemetryEnabled(enabled: boolean): void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>("PatchPilot");

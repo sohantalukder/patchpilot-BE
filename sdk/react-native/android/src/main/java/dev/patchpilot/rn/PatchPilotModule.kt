@@ -6,7 +6,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.module.annotations.ReactModule
 
-/** The TurboModule JavaScript talks to. It can ask for a check, read the status and report health; nothing else. */
+/** The TurboModule JavaScript talks to: check, status, health and the telemetry switch; nothing else. */
 @ReactModule(name = PatchPilotModule.NAME)
 class PatchPilotModule(private val context: ReactApplicationContext) : NativePatchPilotSpec(context) {
     companion object {
@@ -34,6 +34,8 @@ class PatchPilotModule(private val context: ReactApplicationContext) : NativePat
     }
 
     override fun markHealthy() = PatchPilot.markHealthy(context.applicationContext)
+
+    override fun setTelemetryEnabled(enabled: Boolean) = PatchPilot.setTelemetry(context.applicationContext, enabled)
 
     private fun toMap(m: Map<String, Any?>): WritableMap = Arguments.createMap().apply {
         for ((k, v) in m) {

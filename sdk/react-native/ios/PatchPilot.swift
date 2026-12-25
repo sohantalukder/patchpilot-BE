@@ -65,6 +65,12 @@ public final class PatchPilot: NSObject {
         return e.status().mapValues { $0 ?? NSNull() }
     }
 
+    /// Turns events on or off for this installation; off deletes events not yet sent.
+    @objc public func setTelemetry(_ on: Bool) {
+        guard let e = engine else { return }
+        queue.async { e.setTelemetry(on) }
+    }
+
     /// JavaScript says the app works; if it keeps running through the stability window, the update becomes current.
     @objc public func markHealthy() {
         guard let e = engine else { return }
