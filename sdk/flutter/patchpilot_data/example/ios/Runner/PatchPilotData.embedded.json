@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "deliveryUrl": "http://127.0.0.1:8080",
+  "organizationId": "0190a000-0000-7000-8000-0000000000f0",
+  "appId": "0190a000-0000-7000-8000-00000000000a",
+  "platform": "ios",
+  "channel": "production",
+  "schema": {
+    "name": "main",
+    "major": 2
+  },
+  "defaults": {
+    "home.title": {
+      "type": "string",
+      "value": "Hello from embedded defaults"
+    },
+    "maxItems": {
+      "type": "int",
+      "value": 20
+    },
+    "ratio": {
+      "type": "double",
+      "value": 0.5
+    },
+    "banner.enabled": {
+      "type": "bool",
+      "value": true
+    },
+    "theme": {
+      "type": "json",
+      "value": {
+        "color": "#3366ff",
+        "rounded": true
+      }
+    }
+  },
+  "root": {
+    "payloadType": "application/vnd.patchpilot.root.v1+json",
+    "payload": "eyJzY2hlbWEiOjEsInZlcnNpb24iOjEsImFwcElkIjoiMDE5MGEwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDBhIiwiZXhwaXJlc0F0IjoiMjAyOC0wMS0wMVQwMDowMDowMFoiLCJrZXlzIjp7ImY2NzMwYmMwOTI5NTk1ZjBmMGYzYjliNmZiNjJjMDBmY2Y4YjJmMGFlZGFiZmE0Y2JkOWY5NWVkYWZmZjEwZjkiOnsiYWxnIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNLZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUVRT3BKTjdoUFhjWWxxTHh6bGRLcU81SytLZkJLN0tPM1RiRlZQZG5RckJvUnNOZ1pGTXZXam1telJqSTQ2Q0VHeXZkZzNLY2ZGMm5lRGhYb0ErVEVzdz09In0sIjAyNDAzNjc0NjEyZjE5NjEwOTA1ZmEwMzFmYzhjNDBiYWE0MGQ4ZjJkZmYwZTk3ZTBlMDA3YWRlZTkzMTMyZGUiOnsiYWxnIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNLZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUVHNkxlbnc0d00vWHJ6ZU1EeGxMVmNxRm50Z1hsOFB0V1Y2dkZ2bTlyTmlQM3hDeEh2T1ZxSEJsdjh5NTJ0bnV2UnRIZmtqUEM1V2FmQ0pMWlc4M2xWQT09In0sIjdmYjA5Y2JiYTNhMTBmYWU1OGY2ZDAyYjg1ZDMyNGZkMmU5MGU3N2Y5YzE2ZGE3NzQ1ODY0NzFmNDVhZjdkYzQiOnsiYWxnIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNLZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUVHeXdYbndCM3hHZURxQ24xdHlKWWNCa1RIeUpmUWt3YXI5SGsrVHdRRkN2blpXYUVPNWhISUxCVG15TlB4ckg2R2lUSEwydVdjek5HdWZmVlM5NkZqdz09In19LCJyb2xlcyI6eyJyb290Ijp7ImtleWlkcyI6WyJmNjczMGJjMDkyOTU5NWYwZjBmM2I5YjZmYjYyYzAwZmNmOGIyZjBhZWRhYmZhNGNiZDlmOTVlZGFmZmYxMGY5Il0sInRocmVzaG9sZCI6MX0sImNvbnRlbnQiOnsia2V5aWRzIjpbIjdmYjA5Y2JiYTNhMTBmYWU1OGY2ZDAyYjg1ZDMyNGZkMmU5MGU3N2Y5YzE2ZGE3NzQ1ODY0NzFmNDVhZjdkYzQiXSwidGhyZXNob2xkIjoxfSwiZGVwbG95bWVudCI6eyJrZXlpZHMiOlsiMDI0MDM2NzQ2MTJmMTk2MTA5MDVmYTAzMWZjOGM0MGJhYTQwZDhmMmRmZjBlOTdlMGUwMDdhZGVlOTMxMzJkZSJdLCJ0aHJlc2hvbGQiOjEsImNoYW5uZWxzIjpbInByb2R1Y3Rpb24iLCJzdGFnaW5nIl19fX0=",
+    "signatures": [
+      {
+        "keyid": "f6730bc0929595f0f0f3b9b6fb62c00fcf8b2f0aedabfa4cbd9f95edafff10f9",
+        "sig": "MEUCIQCNZ2m+xD7K6hSL3ajANcf7tLiUZJpKBJQ6CC7m0/pG2QIgHUi/4Mhkjvd75BYFIY7SL27d4mJti7B2tc/C0HpgRCk="
+      }
+    ]
+  }
+}
