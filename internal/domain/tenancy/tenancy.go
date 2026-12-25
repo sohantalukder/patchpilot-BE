@@ -76,6 +76,7 @@ type AuditEvent struct {
 	Outcome    string
 	ActorType  string
 	ActorID    uuid.UUID
+	ActorName  string // the member's name, the API token's name, or "PatchPilot"
 	TargetType string
 	TargetID   uuid.UUID
 	RequestID  string

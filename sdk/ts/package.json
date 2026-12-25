@@ -80,6 +80,10 @@
     "./admin/v1/incidents": {
       "types": "./dist/gen/admin/v1/incidents_pb.d.ts",
       "import": "./dist/gen/admin/v1/incidents_pb.js"
+    },
+    "./admin/v1/audit": {
+      "types": "./dist/gen/admin/v1/audit_pb.d.ts",
+      "import": "./dist/gen/admin/v1/audit_pb.js"
     }
   },
   "scripts": {

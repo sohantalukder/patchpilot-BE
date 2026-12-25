@@ -110,7 +110,7 @@ func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UU
 		for _, r := range rows {
 			out = append(out, AuditEvent{
 				ID: r.ID, OccurredAt: r.OccurredAt.Time, Action: r.Action, Outcome: r.Outcome,
-				ActorType: r.ActorType, ActorID: r.ActorID.UUID, TargetType: r.TargetType.String,
+				ActorType: r.ActorType, ActorID: r.ActorID.UUID, ActorName: r.ActorName, TargetType: r.TargetType.String,
 				TargetID: r.TargetID.UUID, RequestID: r.RequestID,
 			})
 		}

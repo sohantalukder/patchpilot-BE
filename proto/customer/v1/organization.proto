@@ -112,6 +112,8 @@ message AuditEvent {
   string target_id = 8;
   // request_id matches the API request logs.
   string request_id = 9;
+  // actor_name says who in words: the member's name, the API token's name, or "PatchPilot".
+  string actor_name = 10;
 }
 
 // CreateOrganizationRequest names the new organization.

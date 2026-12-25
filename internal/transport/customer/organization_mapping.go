@@ -48,7 +48,7 @@ func invitationToProto(i tenancy.Invitation) *customerv1.Invitation {
 func auditToProto(e tenancy.AuditEvent) *customerv1.AuditEvent {
 	return &customerv1.AuditEvent{
 		Id: e.ID.String(), OccurTime: timestamppb.New(e.OccurredAt), Action: e.Action, Outcome: e.Outcome,
-		ActorType: e.ActorType, ActorId: e.ActorID.String(), TargetType: e.TargetType, TargetId: e.TargetID.String(),
+		ActorType: e.ActorType, ActorId: e.ActorID.String(), ActorName: e.ActorName, TargetType: e.TargetType, TargetId: e.TargetID.String(),
 		RequestId: e.RequestID,
 	}
 }

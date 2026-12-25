@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Audit shows the staff audit log to staff admins and security staff; others
+// get PERMISSION_DENIED and the attempt is audited.
+service Audit {
+  // ListStaffAudit returns the latest staff actions, newest first.
+  rpc ListStaffAudit(ListStaffAuditRequest) returns (ListStaffAuditResponse);
+}
+
+// StaffAuditEvent is one staff action.
+message StaffAuditEvent {
+  // id is the event ID.
+  string id = 1;
+  // occur_time is when it happened.
+  google.protobuf.Timestamp occur_time = 2;
+  // actor_name is the staff member, or "System".
+  string actor_name = 3;
+  // action, e.g. "support.request".
+  string action = 4;
+  // outcome is success, denied or failure.
+  string outcome = 5;
+  // target_type, e.g. "organization"; empty when none.
+  string target_type = 6;
+  // target_id is the target's ID; empty when none.
+  string target_id = 7;
+  // request_id matches the API request logs.
+  string request_id = 8;
+}
+
+// ListStaffAuditRequest sizes the page.
+message ListStaffAuditRequest {
+  // page_size is 1 to 500 (default 200).
+  int32 page_size = 1;
+}
+
+// ListStaffAuditData is the events.
+message ListStaffAuditData {
+  // events, newest first.
+  repeated StaffAuditEvent events = 1;
+}
+
+// ListStaffAuditResponse is ListStaffAudit's data and the response meta (ADR-0018).
+message ListStaffAuditResponse {
+  // data is the result.
+  ListStaffAuditData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

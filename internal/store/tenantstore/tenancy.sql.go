@@ -355,10 +355,17 @@ func (q *Queries) ListAPITokens(ctx context.Context, orgID uuid.UUID) ([]ListAPI
 }
 
 const listAuditEvents = `-- name: ListAuditEvents :many
-SELECT id, occurred_at, action, outcome, actor_type, actor_id, target_type, target_id, request_id
-FROM audit_events
-WHERE org_id = $1
-ORDER BY occurred_at DESC, id DESC
+SELECT e.id, e.occurred_at, e.action, e.outcome, e.actor_type, e.actor_id, e.target_type, e.target_id, e.request_id,
+       (CASE e.actor_type
+          WHEN 'identity' THEN coalesce(nullif(i.display_name, ''), i.email, 'A former member')
+          WHEN 'api_token' THEN coalesce('API token "' || t.name || '"', 'An API token')
+          ELSE 'PatchPilot'
+        END)::text AS actor_name
+FROM audit_events e
+LEFT JOIN auth.identities i ON e.actor_type = 'identity' AND i.id = e.actor_id
+LEFT JOIN api_tokens t ON e.actor_type = 'api_token' AND t.org_id = e.org_id AND t.id = e.actor_id
+WHERE e.org_id = $1
+ORDER BY e.occurred_at DESC, e.id DESC
 LIMIT $2
 `
 
@@ -377,8 +384,10 @@ type ListAuditEventsRow struct {
 	TargetType pgtype.Text
 	TargetID   uuid.NullUUID
 	RequestID  string
+	ActorName  string
 }
 
+// actor_name says who in words, so the console never shows an ID.
 func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]ListAuditEventsRow, error) {
 	rows, err := q.db.Query(ctx, listAuditEvents, arg.OrgID, arg.MaxRows)
 	if err != nil {
@@ -398,6 +407,7 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 			&i.TargetType,
 			&i.TargetID,
 			&i.RequestID,
+			&i.ActorName,
 		); err != nil {
 			return nil, err
 		}
