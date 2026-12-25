@@ -22,7 +22,7 @@ SELECT id, inputs FROM runtimes
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform) AND id = sqlc.arg(id);
 
 -- name: ListArtifactsByID :many
-SELECT id, kind, sha256, size_bytes, status FROM artifacts
+SELECT id, kind, content_type, sha256, size_bytes, status FROM artifacts
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: LockAppUpdates :exec

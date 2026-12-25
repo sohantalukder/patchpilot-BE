@@ -120,6 +120,7 @@ type Artifact struct {
 	CreatedBy       uuid.UUID
 	CreatedAt       pgtype.Timestamptz
 	VerifiedAt      pgtype.Timestamptz
+	ContentType     pgtype.Text
 }
 
 type AuditEvent struct {
@@ -218,14 +219,45 @@ type Channel struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type DataRevision struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+	Platform      string
+	SchemaID      uuid.UUID
+	Number        int32
+	Status        string
+	Payload       []byte
+	PayloadSha256 string
+	Envelope      []byte
+	RootVersion   pgtype.Int8
+	SignerKeyids  []string
+	SignedAt      pgtype.Timestamptz
+	CreatedByType string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
+type DataSchema struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+	Name          string
+	Major         int32
+	Keys          []byte
+	CreatedByType string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
 type Deployment struct {
 	ID                     uuid.UUID
 	OrgID                  uuid.UUID
 	AppID                  uuid.UUID
 	Platform               string
-	RuntimeID              uuid.UUID
+	RuntimeID              uuid.NullUUID
 	ChannelID              uuid.UUID
-	UpdateID               uuid.UUID
+	UpdateID               uuid.NullUUID
 	State                  string
 	MaxBasisPoints         int32
 	RolloutSeed            string
@@ -242,6 +274,8 @@ type Deployment struct {
 	CreatedAt              pgtype.Timestamptz
 	GuardrailMaxRollbackBp pgtype.Int4
 	GuardrailMinStarts     int32
+	SchemaID               uuid.NullUUID
+	RevisionID             uuid.NullUUID
 }
 
 type DeploymentHold struct {
@@ -263,7 +297,7 @@ type DeploymentStep struct {
 	AppID         uuid.UUID
 	DeploymentID  uuid.UUID
 	Platform      string
-	RuntimeID     uuid.UUID
+	RuntimeID     uuid.NullUUID
 	ChannelID     uuid.UUID
 	Generation    int64
 	Action        string
@@ -279,16 +313,19 @@ type DeploymentStep struct {
 	CreatedByType string
 	CreatedBy     uuid.UUID
 	CreatedAt     pgtype.Timestamptz
+	SchemaID      uuid.NullUUID
 }
 
 type DeploymentTarget struct {
 	OrgID              uuid.UUID
 	AppID              uuid.UUID
 	Platform           string
-	RuntimeID          uuid.UUID
+	RuntimeID          uuid.NullUUID
 	ChannelID          uuid.UUID
 	Generation         int64
 	ActiveDeploymentID uuid.NullUUID
+	Track              string
+	SchemaID           uuid.NullUUID
 }
 
 type DeviceEvent struct {

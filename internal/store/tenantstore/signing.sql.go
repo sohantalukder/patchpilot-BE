@@ -217,7 +217,7 @@ func (q *Queries) InsertUpdateArtifacts(ctx context.Context, arg InsertUpdateArt
 }
 
 const listArtifactsByID = `-- name: ListArtifactsByID :many
-SELECT id, kind, sha256, size_bytes, status FROM artifacts
+SELECT id, kind, content_type, sha256, size_bytes, status FROM artifacts
 WHERE org_id = $1 AND app_id = $2 AND id = ANY($3::uuid[])
 `
 
@@ -228,11 +228,12 @@ type ListArtifactsByIDParams struct {
 }
 
 type ListArtifactsByIDRow struct {
-	ID        uuid.UUID
-	Kind      string
-	Sha256    string
-	SizeBytes int64
-	Status    string
+	ID          uuid.UUID
+	Kind        string
+	ContentType pgtype.Text
+	Sha256      string
+	SizeBytes   int64
+	Status      string
 }
 
 func (q *Queries) ListArtifactsByID(ctx context.Context, arg ListArtifactsByIDParams) ([]ListArtifactsByIDRow, error) {
@@ -247,6 +248,7 @@ func (q *Queries) ListArtifactsByID(ctx context.Context, arg ListArtifactsByIDPa
 		if err := rows.Scan(
 			&i.ID,
 			&i.Kind,
+			&i.ContentType,
 			&i.Sha256,
 			&i.SizeBytes,
 			&i.Status,

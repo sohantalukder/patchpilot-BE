@@ -33,7 +33,8 @@ func (q *Queries) ActiveUpdatePayload(ctx context.Context, arg ActiveUpdatePaylo
 const advanceTarget = `-- name: AdvanceTarget :execrows
 UPDATE deployment_targets SET generation = $1, active_deployment_id = $2
 WHERE org_id = $3 AND app_id = $4 AND platform = $5
-  AND runtime_id = $6 AND channel_id = $7 AND generation = $1::bigint - 1
+  AND runtime_id IS NOT DISTINCT FROM $6::uuid
+  AND schema_id IS NOT DISTINCT FROM $7::uuid AND channel_id = $8 AND generation = $1::bigint - 1
 `
 
 type AdvanceTargetParams struct {
@@ -42,7 +43,8 @@ type AdvanceTargetParams struct {
 	OrgID              uuid.UUID
 	AppID              uuid.UUID
 	Platform           string
-	RuntimeID          uuid.UUID
+	RuntimeID          uuid.NullUUID
+	SchemaID           uuid.NullUUID
 	ChannelID          uuid.UUID
 }
 
@@ -54,6 +56,7 @@ func (q *Queries) AdvanceTarget(ctx context.Context, arg AdvanceTargetParams) (i
 		arg.AppID,
 		arg.Platform,
 		arg.RuntimeID,
+		arg.SchemaID,
 		arg.ChannelID,
 	)
 	if err != nil {
@@ -93,14 +96,16 @@ func (q *Queries) DecideDeployment(ctx context.Context, arg DecideDeploymentPara
 const discardPreparedSteps = `-- name: DiscardPreparedSteps :exec
 UPDATE deployment_steps SET status = 'discarded'
 WHERE org_id = $1 AND app_id = $2 AND platform = $3
-  AND runtime_id = $4 AND channel_id = $5 AND status = 'prepared'
+  AND runtime_id IS NOT DISTINCT FROM $4::uuid
+  AND schema_id IS NOT DISTINCT FROM $5::uuid AND channel_id = $6 AND status = 'prepared'
 `
 
 type DiscardPreparedStepsParams struct {
 	OrgID     uuid.UUID
 	AppID     uuid.UUID
 	Platform  string
-	RuntimeID uuid.UUID
+	RuntimeID uuid.NullUUID
+	SchemaID  uuid.NullUUID
 	ChannelID uuid.UUID
 }
 
@@ -110,14 +115,16 @@ func (q *Queries) DiscardPreparedSteps(ctx context.Context, arg DiscardPreparedS
 		arg.AppID,
 		arg.Platform,
 		arg.RuntimeID,
+		arg.SchemaID,
 		arg.ChannelID,
 	)
 	return err
 }
 
 const ensureTarget = `-- name: EnsureTarget :exec
-INSERT INTO deployment_targets (org_id, app_id, platform, runtime_id, channel_id)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO deployment_targets (org_id, app_id, platform, runtime_id, schema_id, track, channel_id)
+VALUES ($1, $2, $3, $4, $5,
+        CASE WHEN $5::uuid IS NULL THEN 'code' ELSE 'data' END, $6)
 ON CONFLICT DO NOTHING
 `
 
@@ -125,16 +132,19 @@ type EnsureTargetParams struct {
 	OrgID     uuid.UUID
 	AppID     uuid.UUID
 	Platform  string
-	RuntimeID uuid.UUID
+	RuntimeID uuid.NullUUID
+	SchemaID  uuid.NullUUID
 	ChannelID uuid.UUID
 }
 
+// A code target has a runtime, a data target a schema (ADR-0028 §5).
 func (q *Queries) EnsureTarget(ctx context.Context, arg EnsureTargetParams) error {
 	_, err := q.db.Exec(ctx, ensureTarget,
 		arg.OrgID,
 		arg.AppID,
 		arg.Platform,
 		arg.RuntimeID,
+		arg.SchemaID,
 		arg.ChannelID,
 	)
 	return err
@@ -168,12 +178,16 @@ func (q *Queries) GetChannelByName(ctx context.Context, arg GetChannelByNamePara
 }
 
 const getDeployment = `-- name: GetDeployment :one
-SELECT d.id, d.org_id, d.app_id, d.platform, d.runtime_id, d.channel_id, d.update_id, d.state, d.max_basis_points, d.rollout_seed, d.policy_version, d.approval_request, d.approval_digest, d.approval_required, d.requested_by_type, d.requested_by, d.requested_by_identity, d.decided_by, d.decided_at, d.approval_expires_at, d.created_at, d.guardrail_max_rollback_bp, d.guardrail_min_starts, c.name AS channel_name, c.protected AS channel_protected,
-       (SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id)::integer AS update_number,
+SELECT d.id, d.org_id, d.app_id, d.platform, d.runtime_id, d.channel_id, d.update_id, d.state, d.max_basis_points, d.rollout_seed, d.policy_version, d.approval_request, d.approval_digest, d.approval_required, d.requested_by_type, d.requested_by, d.requested_by_identity, d.decided_by, d.decided_at, d.approval_expires_at, d.created_at, d.guardrail_max_rollback_bp, d.guardrail_min_starts, d.schema_id, d.revision_id, c.name AS channel_name, c.protected AS channel_protected,
+       coalesce((SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id), 0)::integer AS update_number,
+       coalesce((SELECT r.number FROM data_revisions r WHERE r.org_id = d.org_id AND r.id = d.revision_id), 0)::integer AS revision_number,
+       coalesce(s.name, '')::text AS schema_name, coalesce(s.major, 0)::integer AS schema_major,
        t.generation AS target_generation, t.active_deployment_id AS target_active
 FROM deployments d
 JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
-JOIN deployment_targets t ON t.org_id = d.org_id AND t.app_id = d.app_id AND t.platform = d.platform AND t.runtime_id = d.runtime_id AND t.channel_id = d.channel_id
+JOIN deployment_targets t ON t.org_id = d.org_id AND t.app_id = d.app_id AND t.platform = d.platform AND t.channel_id = d.channel_id
+     AND t.runtime_id IS NOT DISTINCT FROM d.runtime_id AND t.schema_id IS NOT DISTINCT FROM d.schema_id
+LEFT JOIN data_schemas s ON s.org_id = d.org_id AND s.id = d.schema_id
 WHERE d.org_id = $1 AND d.app_id = $2 AND d.id = $3
 `
 
@@ -188,9 +202,9 @@ type GetDeploymentRow struct {
 	OrgID                  uuid.UUID
 	AppID                  uuid.UUID
 	Platform               string
-	RuntimeID              uuid.UUID
+	RuntimeID              uuid.NullUUID
 	ChannelID              uuid.UUID
-	UpdateID               uuid.UUID
+	UpdateID               uuid.NullUUID
 	State                  string
 	MaxBasisPoints         int32
 	RolloutSeed            string
@@ -207,9 +221,14 @@ type GetDeploymentRow struct {
 	CreatedAt              pgtype.Timestamptz
 	GuardrailMaxRollbackBp pgtype.Int4
 	GuardrailMinStarts     int32
+	SchemaID               uuid.NullUUID
+	RevisionID             uuid.NullUUID
 	ChannelName            string
 	ChannelProtected       bool
 	UpdateNumber           int32
+	RevisionNumber         int32
+	SchemaName             string
+	SchemaMajor            int32
 	TargetGeneration       int64
 	TargetActive           uuid.NullUUID
 }
@@ -241,13 +260,72 @@ func (q *Queries) GetDeployment(ctx context.Context, arg GetDeploymentParams) (G
 		&i.CreatedAt,
 		&i.GuardrailMaxRollbackBp,
 		&i.GuardrailMinStarts,
+		&i.SchemaID,
+		&i.RevisionID,
 		&i.ChannelName,
 		&i.ChannelProtected,
 		&i.UpdateNumber,
+		&i.RevisionNumber,
+		&i.SchemaName,
+		&i.SchemaMajor,
 		&i.TargetGeneration,
 		&i.TargetActive,
 	)
 	return i, err
+}
+
+const getRevisionForDeployment = `-- name: GetRevisionForDeployment :one
+SELECT r.id, r.platform, r.schema_id, r.status, r.payload, s.name AS schema_name, s.major AS schema_major
+FROM data_revisions r JOIN data_schemas s ON s.org_id = r.org_id AND s.id = r.schema_id
+WHERE r.org_id = $1 AND r.app_id = $2 AND r.number = $3
+`
+
+type GetRevisionForDeploymentParams struct {
+	OrgID  uuid.UUID
+	AppID  uuid.UUID
+	Number int32
+}
+
+type GetRevisionForDeploymentRow struct {
+	ID          uuid.UUID
+	Platform    string
+	SchemaID    uuid.UUID
+	Status      string
+	Payload     []byte
+	SchemaName  string
+	SchemaMajor int32
+}
+
+func (q *Queries) GetRevisionForDeployment(ctx context.Context, arg GetRevisionForDeploymentParams) (GetRevisionForDeploymentRow, error) {
+	row := q.db.QueryRow(ctx, getRevisionForDeployment, arg.OrgID, arg.AppID, arg.Number)
+	var i GetRevisionForDeploymentRow
+	err := row.Scan(
+		&i.ID,
+		&i.Platform,
+		&i.SchemaID,
+		&i.Status,
+		&i.Payload,
+		&i.SchemaName,
+		&i.SchemaMajor,
+	)
+	return i, err
+}
+
+const getRevisionPayload = `-- name: GetRevisionPayload :one
+SELECT payload FROM data_revisions WHERE org_id = $1 AND app_id = $2 AND id = $3
+`
+
+type GetRevisionPayloadParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+func (q *Queries) GetRevisionPayload(ctx context.Context, arg GetRevisionPayloadParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getRevisionPayload, arg.OrgID, arg.AppID, arg.ID)
+	var payload []byte
+	err := row.Scan(&payload)
+	return payload, err
 }
 
 const getUpdateForDeployment = `-- name: GetUpdateForDeployment :one
@@ -283,11 +361,12 @@ func (q *Queries) GetUpdateForDeployment(ctx context.Context, arg GetUpdateForDe
 }
 
 const insertDeployment = `-- name: InsertDeployment :one
-INSERT INTO deployments (org_id, app_id, platform, runtime_id, channel_id, update_id, state, max_basis_points, rollout_seed,
+INSERT INTO deployments (org_id, app_id, platform, runtime_id, schema_id, channel_id, update_id, revision_id, state, max_basis_points, rollout_seed,
                          policy_version, approval_request, approval_digest, approval_required, requested_by_type, requested_by, requested_by_identity)
-VALUES ($1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10, $11, $12,
-        $13, $14, $15, $16)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9,
+        $10, $11, $12, $13, $14,
+        $15, $16, $17, $18)
 RETURNING id, created_at
 `
 
@@ -295,9 +374,11 @@ type InsertDeploymentParams struct {
 	OrgID               uuid.UUID
 	AppID               uuid.UUID
 	Platform            string
-	RuntimeID           uuid.UUID
+	RuntimeID           uuid.NullUUID
+	SchemaID            uuid.NullUUID
 	ChannelID           uuid.UUID
-	UpdateID            uuid.UUID
+	UpdateID            uuid.NullUUID
+	RevisionID          uuid.NullUUID
 	State               string
 	MaxBasisPoints      int32
 	RolloutSeed         string
@@ -321,8 +402,10 @@ func (q *Queries) InsertDeployment(ctx context.Context, arg InsertDeploymentPara
 		arg.AppID,
 		arg.Platform,
 		arg.RuntimeID,
+		arg.SchemaID,
 		arg.ChannelID,
 		arg.UpdateID,
+		arg.RevisionID,
 		arg.State,
 		arg.MaxBasisPoints,
 		arg.RolloutSeed,
@@ -340,12 +423,12 @@ func (q *Queries) InsertDeployment(ctx context.Context, arg InsertDeploymentPara
 }
 
 const insertStep = `-- name: InsertStep :one
-INSERT INTO deployment_steps (org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points,
+INSERT INTO deployment_steps (org_id, app_id, deployment_id, platform, runtime_id, schema_id, channel_id, generation, action, basis_points,
                               payload, payload_sha256, expires_at, created_by_type, created_by)
-VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, $11, $12,
-        $13, $14)
-RETURNING id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11, $12, $13,
+        $14, $15)
+RETURNING id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at, schema_id
 `
 
 type InsertStepParams struct {
@@ -353,7 +436,8 @@ type InsertStepParams struct {
 	AppID         uuid.UUID
 	DeploymentID  uuid.UUID
 	Platform      string
-	RuntimeID     uuid.UUID
+	RuntimeID     uuid.NullUUID
+	SchemaID      uuid.NullUUID
 	ChannelID     uuid.UUID
 	Generation    int64
 	Action        string
@@ -372,6 +456,7 @@ func (q *Queries) InsertStep(ctx context.Context, arg InsertStepParams) (Deploym
 		arg.DeploymentID,
 		arg.Platform,
 		arg.RuntimeID,
+		arg.SchemaID,
 		arg.ChannelID,
 		arg.Generation,
 		arg.Action,
@@ -405,12 +490,13 @@ func (q *Queries) InsertStep(ctx context.Context, arg InsertStepParams) (Deploym
 		&i.CreatedByType,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.SchemaID,
 	)
 	return i, err
 }
 
 const latestPublishedStep = `-- name: LatestPublishedStep :one
-SELECT id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at FROM deployment_steps
+SELECT id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at, schema_id FROM deployment_steps
 WHERE org_id = $1 AND deployment_id = $2 AND status = 'published'
 ORDER BY generation DESC LIMIT 1
 `
@@ -445,18 +531,22 @@ func (q *Queries) LatestPublishedStep(ctx context.Context, arg LatestPublishedSt
 		&i.CreatedByType,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.SchemaID,
 	)
 	return i, err
 }
 
 const listDeployments = `-- name: ListDeployments :many
-SELECT d.id, d.platform, d.runtime_id, d.update_id, d.state, d.max_basis_points, d.approval_required, d.requested_by_type, d.created_at,
+SELECT d.id, d.platform, d.runtime_id, d.update_id, d.revision_id, d.state, d.max_basis_points, d.approval_required, d.requested_by_type, d.created_at,
        c.name AS channel_name,
-       (SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id)::integer AS update_number,
+       coalesce((SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id), 0)::integer AS update_number,
+       coalesce((SELECT r.number FROM data_revisions r WHERE r.org_id = d.org_id AND r.id = d.revision_id), 0)::integer AS revision_number,
+       coalesce(s.name, '')::text AS schema_name, coalesce(s.major, 0)::integer AS schema_major,
        coalesce((SELECT s.basis_points FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'
                  AND s.action = 'activate' ORDER BY s.generation DESC LIMIT 1), 0)::integer AS current_basis_points,
        coalesce((SELECT max(s.generation) FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'), 0)::bigint AS latest_generation
 FROM deployments d JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
+LEFT JOIN data_schemas s ON s.org_id = d.org_id AND s.id = d.schema_id
 WHERE d.org_id = $1 AND d.app_id = $2
 ORDER BY d.created_at DESC, d.id DESC LIMIT 200
 `
@@ -469,8 +559,9 @@ type ListDeploymentsParams struct {
 type ListDeploymentsRow struct {
 	ID                 uuid.UUID
 	Platform           string
-	RuntimeID          uuid.UUID
-	UpdateID           uuid.UUID
+	RuntimeID          uuid.NullUUID
+	UpdateID           uuid.NullUUID
+	RevisionID         uuid.NullUUID
 	State              string
 	MaxBasisPoints     int32
 	ApprovalRequired   bool
@@ -478,6 +569,9 @@ type ListDeploymentsRow struct {
 	CreatedAt          pgtype.Timestamptz
 	ChannelName        string
 	UpdateNumber       int32
+	RevisionNumber     int32
+	SchemaName         string
+	SchemaMajor        int32
 	CurrentBasisPoints int32
 	LatestGeneration   int64
 }
@@ -496,6 +590,7 @@ func (q *Queries) ListDeployments(ctx context.Context, arg ListDeploymentsParams
 			&i.Platform,
 			&i.RuntimeID,
 			&i.UpdateID,
+			&i.RevisionID,
 			&i.State,
 			&i.MaxBasisPoints,
 			&i.ApprovalRequired,
@@ -503,6 +598,9 @@ func (q *Queries) ListDeployments(ctx context.Context, arg ListDeploymentsParams
 			&i.CreatedAt,
 			&i.ChannelName,
 			&i.UpdateNumber,
+			&i.RevisionNumber,
+			&i.SchemaName,
+			&i.SchemaMajor,
 			&i.CurrentBasisPoints,
 			&i.LatestGeneration,
 		); err != nil {
@@ -517,7 +615,7 @@ func (q *Queries) ListDeployments(ctx context.Context, arg ListDeploymentsParams
 }
 
 const listSteps = `-- name: ListSteps :many
-SELECT id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at FROM deployment_steps
+SELECT id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at, schema_id FROM deployment_steps
 WHERE org_id = $1 AND deployment_id = $2 AND status <> 'discarded'
 ORDER BY created_at DESC, id DESC LIMIT 200
 `
@@ -558,6 +656,7 @@ func (q *Queries) ListSteps(ctx context.Context, arg ListStepsParams) ([]Deploym
 			&i.CreatedByType,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.SchemaID,
 		); err != nil {
 			return nil, err
 		}
@@ -587,7 +686,7 @@ func (q *Queries) LockDeployment(ctx context.Context, arg LockDeploymentParams) 
 }
 
 const lockStep = `-- name: LockStep :one
-SELECT id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at FROM deployment_steps
+SELECT id, org_id, app_id, deployment_id, platform, runtime_id, channel_id, generation, action, basis_points, payload, payload_sha256, expires_at, status, envelope, root_version, signer_keyids, published_at, created_by_type, created_by, created_at, schema_id FROM deployment_steps
 WHERE org_id = $1 AND deployment_id = $2 AND id = $3
 FOR UPDATE
 `
@@ -623,6 +722,7 @@ func (q *Queries) LockStep(ctx context.Context, arg LockStepParams) (DeploymentS
 		&i.CreatedByType,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.SchemaID,
 	)
 	return i, err
 }
@@ -630,7 +730,8 @@ func (q *Queries) LockStep(ctx context.Context, arg LockStepParams) (DeploymentS
 const lockTarget = `-- name: LockTarget :one
 SELECT generation, active_deployment_id FROM deployment_targets
 WHERE org_id = $1 AND app_id = $2 AND platform = $3
-  AND runtime_id = $4 AND channel_id = $5
+  AND runtime_id IS NOT DISTINCT FROM $4::uuid
+  AND schema_id IS NOT DISTINCT FROM $5::uuid AND channel_id = $6
 FOR UPDATE
 `
 
@@ -638,7 +739,8 @@ type LockTargetParams struct {
 	OrgID     uuid.UUID
 	AppID     uuid.UUID
 	Platform  string
-	RuntimeID uuid.UUID
+	RuntimeID uuid.NullUUID
+	SchemaID  uuid.NullUUID
 	ChannelID uuid.UUID
 }
 
@@ -653,6 +755,7 @@ func (q *Queries) LockTarget(ctx context.Context, arg LockTargetParams) (LockTar
 		arg.AppID,
 		arg.Platform,
 		arg.RuntimeID,
+		arg.SchemaID,
 		arg.ChannelID,
 	)
 	var i LockTargetRow

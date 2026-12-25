@@ -39,7 +39,7 @@ func (q *Queries) ArtifactUsage(ctx context.Context, arg ArtifactUsageParams) (A
 }
 
 const findArtifactByDigest = `-- name: FindArtifactByDigest :one
-SELECT id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at FROM artifacts
+SELECT id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at, content_type FROM artifacts
 WHERE org_id = $1 AND app_id = $2 AND sha256 = $3
 `
 
@@ -68,12 +68,13 @@ func (q *Queries) FindArtifactByDigest(ctx context.Context, arg FindArtifactByDi
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.VerifiedAt,
+		&i.ContentType,
 	)
 	return i, err
 }
 
 const getArtifact = `-- name: GetArtifact :one
-SELECT id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at FROM artifacts
+SELECT id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at, content_type FROM artifacts
 WHERE org_id = $1 AND app_id = $2 AND id = $3
 `
 
@@ -102,21 +103,23 @@ func (q *Queries) GetArtifact(ctx context.Context, arg GetArtifactParams) (Artif
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.VerifiedAt,
+		&i.ContentType,
 	)
 	return i, err
 }
 
 const insertArtifact = `-- name: InsertArtifact :one
-INSERT INTO artifacts (org_id, app_id, kind, sha256, size_bytes, upload_expires_at, created_by_type, created_by)
-VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8)
-RETURNING id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at
+INSERT INTO artifacts (org_id, app_id, kind, content_type, sha256, size_bytes, upload_expires_at, created_by_type, created_by)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9)
+RETURNING id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at, content_type
 `
 
 type InsertArtifactParams struct {
 	OrgID           uuid.UUID
 	AppID           uuid.UUID
 	Kind            string
+	ContentType     pgtype.Text
 	Sha256          string
 	SizeBytes       int64
 	UploadExpiresAt pgtype.Timestamptz
@@ -129,6 +132,7 @@ func (q *Queries) InsertArtifact(ctx context.Context, arg InsertArtifactParams) 
 		arg.OrgID,
 		arg.AppID,
 		arg.Kind,
+		arg.ContentType,
 		arg.Sha256,
 		arg.SizeBytes,
 		arg.UploadExpiresAt,
@@ -152,6 +156,7 @@ func (q *Queries) InsertArtifact(ctx context.Context, arg InsertArtifactParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.VerifiedAt,
+		&i.ContentType,
 	)
 	return i, err
 }
@@ -171,14 +176,15 @@ func (q *Queries) LockOrgArtifacts(ctx context.Context, orgID uuid.UUID) error {
 
 const reopenArtifact = `-- name: ReopenArtifact :one
 UPDATE artifacts
-SET kind = $1, size_bytes = $2, status = 'awaiting_upload',
-    reject_reason = NULL, upload_expires_at = $3
-WHERE org_id = $4 AND id = $5 AND status IN ('awaiting_upload', 'rejected', 'expired')
-RETURNING id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at
+SET kind = $1, content_type = $2, size_bytes = $3, status = 'awaiting_upload',
+    reject_reason = NULL, upload_expires_at = $4
+WHERE org_id = $5 AND id = $6 AND status IN ('awaiting_upload', 'rejected', 'expired')
+RETURNING id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at, content_type
 `
 
 type ReopenArtifactParams struct {
 	Kind            string
+	ContentType     pgtype.Text
 	SizeBytes       int64
 	UploadExpiresAt pgtype.Timestamptz
 	OrgID           uuid.UUID
@@ -189,6 +195,7 @@ type ReopenArtifactParams struct {
 func (q *Queries) ReopenArtifact(ctx context.Context, arg ReopenArtifactParams) (Artifact, error) {
 	row := q.db.QueryRow(ctx, reopenArtifact,
 		arg.Kind,
+		arg.ContentType,
 		arg.SizeBytes,
 		arg.UploadExpiresAt,
 		arg.OrgID,
@@ -211,6 +218,7 @@ func (q *Queries) ReopenArtifact(ctx context.Context, arg ReopenArtifactParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.VerifiedAt,
+		&i.ContentType,
 	)
 	return i, err
 }
@@ -219,7 +227,7 @@ const startVerifying = `-- name: StartVerifying :one
 UPDATE artifacts SET status = 'verifying'
 WHERE org_id = $1 AND app_id = $2 AND id = $3
   AND status = 'awaiting_upload' AND upload_expires_at > now()
-RETURNING id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at
+RETURNING id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at, content_type
 `
 
 type StartVerifyingParams struct {
@@ -247,6 +255,7 @@ func (q *Queries) StartVerifying(ctx context.Context, arg StartVerifyingParams) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.VerifiedAt,
+		&i.ContentType,
 	)
 	return i, err
 }

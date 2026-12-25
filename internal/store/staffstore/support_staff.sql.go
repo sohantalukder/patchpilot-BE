@@ -254,9 +254,11 @@ func (q *Queries) SupportViewChannels(ctx context.Context, orgID uuid.UUID) ([]S
 }
 
 const supportViewDeployments = `-- name: SupportViewDeployments :many
-SELECT d.id, d.app_id, d.platform, d.channel_id, d.state, d.max_basis_points, d.created_at, u.number AS update_number
+SELECT d.id, d.app_id, d.platform, d.channel_id, d.state, d.max_basis_points, d.created_at,
+       coalesce(u.number, 0)::integer AS update_number, coalesce(r.number, 0)::integer AS revision_number
 FROM deployments d
-JOIN updates u ON u.id = d.update_id
+LEFT JOIN updates u ON u.id = d.update_id
+LEFT JOIN data_revisions r ON r.id = d.revision_id
 WHERE d.org_id = $1
 ORDER BY d.created_at DESC
 LIMIT 50
@@ -271,6 +273,7 @@ type SupportViewDeploymentsRow struct {
 	MaxBasisPoints int32
 	CreatedAt      pgtype.Timestamptz
 	UpdateNumber   int32
+	RevisionNumber int32
 }
 
 func (q *Queries) SupportViewDeployments(ctx context.Context, orgID uuid.UUID) ([]SupportViewDeploymentsRow, error) {
@@ -291,6 +294,7 @@ func (q *Queries) SupportViewDeployments(ctx context.Context, orgID uuid.UUID) (
 			&i.MaxBasisPoints,
 			&i.CreatedAt,
 			&i.UpdateNumber,
+			&i.RevisionNumber,
 		); err != nil {
 			return nil, err
 		}

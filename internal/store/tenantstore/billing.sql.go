@@ -345,9 +345,9 @@ type PublishedOnTargetParams struct {
 	OrgID     uuid.UUID
 	AppID     uuid.UUID
 	Platform  string
-	RuntimeID uuid.UUID
+	RuntimeID uuid.NullUUID
 	ChannelID uuid.UUID
-	UpdateID  uuid.UUID
+	UpdateID  uuid.NullUUID
 }
 
 // Whether the update was ever published on this target: a new deployment of it is a rollback.

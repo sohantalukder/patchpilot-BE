@@ -55,7 +55,7 @@ FROM updates WHERE org_id = sqlc.arg(org_id);
 -- steps is the state history: each prepared activation or withdrawal, and
 -- holds are PatchPilot's incident holds.
 SELECT coalesce(jsonb_agg(jsonb_build_object(
-    'id', d.id, 'appId', d.app_id, 'platform', d.platform, 'channel', c.name, 'updateId', d.update_id, 'state', d.state,
+    'id', d.id, 'appId', d.app_id, 'platform', d.platform, 'channel', c.name, 'updateId', d.update_id, 'revisionId', d.revision_id, 'state', d.state,
     'maxPercent', d.max_basis_points / 100.0, 'approvalRequired', d.approval_required, 'requestedByType', d.requested_by_type,
     'requestedBy', d.requested_by, 'decidedBy', d.decided_by, 'decidedAt', d.decided_at, 'createdAt', d.created_at,
     'steps', (SELECT coalesce(jsonb_agg(jsonb_build_object(

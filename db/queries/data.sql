@@ -1,0 +1,60 @@
+-- Data schemas, revisions and resources for the customer API (ADR-0028). Runs
+-- inside the tenant context set by the authorization gate and still filters by org_id.
+
+-- name: InsertDataSchema :one
+INSERT INTO data_schemas (org_id, app_id, name, major, keys, created_by_type, created_by)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(name), sqlc.arg(major), sqlc.arg(keys), sqlc.arg(created_by_type), sqlc.arg(created_by))
+RETURNING *;
+
+-- name: ListDataSchemas :many
+SELECT * FROM data_schemas
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
+ORDER BY name, major DESC LIMIT 200;
+
+-- name: GetDataSchemaByName :one
+SELECT * FROM data_schemas
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND name = sqlc.arg(name) AND major = sqlc.arg(major);
+
+-- name: GetDataSchema :one
+SELECT * FROM data_schemas
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);
+
+-- name: LockAppDataRevisions :exec
+-- Serializes revision numbering of one app until the transaction ends.
+SELECT pg_advisory_xact_lock(hashtextextended('data_revisions:' || sqlc.arg(app_id)::uuid::text, 0));
+
+-- name: InsertDataRevision :one
+-- The number is the app's next; callers hold LockAppDataRevisions.
+INSERT INTO data_revisions (id, org_id, app_id, platform, schema_id, payload, payload_sha256, created_by_type, created_by, number)
+VALUES (sqlc.arg(id), sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(schema_id), sqlc.arg(payload),
+        sqlc.arg(payload_sha256), sqlc.arg(created_by_type), sqlc.arg(created_by),
+        (SELECT coalesce(max(r.number), 0) + 1 FROM data_revisions r WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id)))
+RETURNING created_at, number;
+
+-- name: GetDataRevisionByNumber :one
+SELECT r.*, s.name AS schema_name, s.major AS schema_major FROM data_revisions r
+JOIN data_schemas s ON s.org_id = r.org_id AND s.id = r.schema_id
+WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id) AND r.number = sqlc.arg(number);
+
+-- name: LockDataRevision :one
+SELECT * FROM data_revisions
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = sqlc.arg(number)
+FOR UPDATE;
+
+-- name: ListDataRevisions :many
+SELECT r.id, r.number, r.platform, r.status, r.payload_sha256, r.root_version, r.signed_at, r.created_by_type, r.created_at,
+       s.name AS schema_name, s.major AS schema_major
+FROM data_revisions r JOIN data_schemas s ON s.org_id = r.org_id AND s.id = r.schema_id
+WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id)
+ORDER BY r.number DESC LIMIT 200;
+
+-- name: MarkDataRevisionSigned :execrows
+UPDATE data_revisions
+SET status = 'signed', envelope = sqlc.arg(envelope), root_version = sqlc.arg(root_version),
+    signer_keyids = sqlc.arg(signer_keyids), signed_at = now()
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'draft';
+
+-- name: ListDataResources :many
+SELECT * FROM artifacts
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND kind = 'data_resource'
+ORDER BY created_at DESC, id DESC LIMIT 500;

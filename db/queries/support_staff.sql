@@ -29,9 +29,11 @@ SELECT id, name, slug, framework, created_at FROM apps WHERE org_id = $1 ORDER B
 SELECT id, app_id, name, protected FROM channels WHERE org_id = $1 ORDER BY app_id, name;
 
 -- name: SupportViewDeployments :many
-SELECT d.id, d.app_id, d.platform, d.channel_id, d.state, d.max_basis_points, d.created_at, u.number AS update_number
+SELECT d.id, d.app_id, d.platform, d.channel_id, d.state, d.max_basis_points, d.created_at,
+       coalesce(u.number, 0)::integer AS update_number, coalesce(r.number, 0)::integer AS revision_number
 FROM deployments d
-JOIN updates u ON u.id = d.update_id
+LEFT JOIN updates u ON u.id = d.update_id
+LEFT JOIN data_revisions r ON r.id = d.revision_id
 WHERE d.org_id = $1
 ORDER BY d.created_at DESC
 LIMIT 50;

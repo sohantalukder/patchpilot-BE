@@ -32,6 +32,32 @@ func (q *Queries) FindChannel(ctx context.Context, arg FindChannelParams) (uuid.
 	return id, err
 }
 
+const findDataSchema = `-- name: FindDataSchema :one
+
+SELECT id FROM data_schemas
+WHERE org_id = $1 AND app_id = $2 AND name = $3 AND major = $4
+`
+
+type FindDataSchemaParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Name  string
+	Major int32
+}
+
+// The data check (ADR-0028 §7).
+func (q *Queries) FindDataSchema(ctx context.Context, arg FindDataSchemaParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findDataSchema,
+		arg.OrgID,
+		arg.AppID,
+		arg.Name,
+		arg.Major,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const insertEvents = `-- name: InsertEvents :one
 WITH batch AS (
     -- Set-returning functions in one select list advance together, row by row.
@@ -108,7 +134,7 @@ type LatestPublishedParams struct {
 	OrgID     uuid.UUID
 	AppID     uuid.UUID
 	Platform  string
-	RuntimeID uuid.UUID
+	RuntimeID uuid.NullUUID
 	ChannelID uuid.UUID
 }
 
@@ -120,7 +146,7 @@ type LatestPublishedRow struct {
 	Envelope     []byte
 	ExpiresAt    pgtype.Timestamptz
 	State        string
-	UpdateID     uuid.UUID
+	UpdateID     uuid.NullUUID
 	RolloutSeed  string
 }
 
@@ -142,6 +168,59 @@ func (q *Queries) LatestPublished(ctx context.Context, arg LatestPublishedParams
 		&i.ExpiresAt,
 		&i.State,
 		&i.UpdateID,
+		&i.RolloutSeed,
+	)
+	return i, err
+}
+
+const latestPublishedData = `-- name: LatestPublishedData :one
+SELECT s.deployment_id, s.generation, s.action, s.basis_points, s.envelope, s.expires_at,
+       d.state, d.revision_id, d.rollout_seed
+FROM deployment_steps s
+JOIN deployments d ON d.org_id = s.org_id AND d.id = s.deployment_id
+WHERE s.org_id = $1 AND s.app_id = $2 AND s.platform = $3
+  AND s.schema_id = $4 AND s.channel_id = $5 AND s.status = 'published'
+ORDER BY s.generation DESC LIMIT 1
+`
+
+type LatestPublishedDataParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Platform  string
+	SchemaID  uuid.NullUUID
+	ChannelID uuid.UUID
+}
+
+type LatestPublishedDataRow struct {
+	DeploymentID uuid.UUID
+	Generation   int64
+	Action       string
+	BasisPoints  int32
+	Envelope     []byte
+	ExpiresAt    pgtype.Timestamptz
+	State        string
+	RevisionID   uuid.NullUUID
+	RolloutSeed  string
+}
+
+func (q *Queries) LatestPublishedData(ctx context.Context, arg LatestPublishedDataParams) (LatestPublishedDataRow, error) {
+	row := q.db.QueryRow(ctx, latestPublishedData,
+		arg.OrgID,
+		arg.AppID,
+		arg.Platform,
+		arg.SchemaID,
+		arg.ChannelID,
+	)
+	var i LatestPublishedDataRow
+	err := row.Scan(
+		&i.DeploymentID,
+		&i.Generation,
+		&i.Action,
+		&i.BasisPoints,
+		&i.Envelope,
+		&i.ExpiresAt,
+		&i.State,
+		&i.RevisionID,
 		&i.RolloutSeed,
 	)
 	return i, err
@@ -227,6 +306,29 @@ func (q *Queries) RuntimeExists(ctx context.Context, arg RuntimeExistsParams) (b
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const signedDataRevision = `-- name: SignedDataRevision :one
+SELECT payload, envelope FROM data_revisions
+WHERE org_id = $1 AND app_id = $2 AND id = $3 AND status = 'signed'
+`
+
+type SignedDataRevisionParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+type SignedDataRevisionRow struct {
+	Payload  []byte
+	Envelope []byte
+}
+
+func (q *Queries) SignedDataRevision(ctx context.Context, arg SignedDataRevisionParams) (SignedDataRevisionRow, error) {
+	row := q.db.QueryRow(ctx, signedDataRevision, arg.OrgID, arg.AppID, arg.ID)
+	var i SignedDataRevisionRow
+	err := row.Scan(&i.Payload, &i.Envelope)
+	return i, err
 }
 
 const signedUpdate = `-- name: SignedUpdate :one

@@ -164,7 +164,7 @@ func (q *Queries) FinishBillingEvent(ctx context.Context, arg FinishBillingEvent
 
 const getArtifact = `-- name: GetArtifact :one
 
-SELECT id, org_id, app_id, kind, sha256, size_bytes, status, upload_expires_at
+SELECT id, org_id, app_id, kind, content_type, sha256, size_bytes, status, upload_expires_at
 FROM artifacts WHERE org_id = $1 AND id = $2
 `
 
@@ -178,6 +178,7 @@ type GetArtifactRow struct {
 	OrgID           uuid.UUID
 	AppID           uuid.UUID
 	Kind            string
+	ContentType     pgtype.Text
 	Sha256          string
 	SizeBytes       int64
 	Status          string
@@ -194,6 +195,7 @@ func (q *Queries) GetArtifact(ctx context.Context, arg GetArtifactParams) (GetAr
 		&i.OrgID,
 		&i.AppID,
 		&i.Kind,
+		&i.ContentType,
 		&i.Sha256,
 		&i.SizeBytes,
 		&i.Status,
@@ -250,7 +252,7 @@ type GuardedDeploymentsParams struct {
 
 type GuardedDeploymentsRow struct {
 	ID            uuid.UUID
-	UpdateID      uuid.UUID
+	UpdateID      uuid.NullUUID
 	MaxRollbackBp int32
 	MinStarts     int32
 	Since         pgtype.Timestamptz

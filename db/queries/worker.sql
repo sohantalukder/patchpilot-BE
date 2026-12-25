@@ -2,7 +2,7 @@
 -- context from the job's organization ID, so RLS applies to it too.
 
 -- name: GetArtifact :one
-SELECT id, org_id, app_id, kind, sha256, size_bytes, status, upload_expires_at
+SELECT id, org_id, app_id, kind, content_type, sha256, size_bytes, status, upload_expires_at
 FROM artifacts WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id);
 
 -- name: MarkVerified :execrows

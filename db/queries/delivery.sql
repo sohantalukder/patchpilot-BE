@@ -60,3 +60,22 @@ WITH batch AS (
     ON CONFLICT DO NOTHING
 )
 SELECT count(*) FROM ins;
+
+-- The data check (ADR-0028 §7).
+
+-- name: FindDataSchema :one
+SELECT id FROM data_schemas
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND name = sqlc.arg(name) AND major = sqlc.arg(major);
+
+-- name: LatestPublishedData :one
+SELECT s.deployment_id, s.generation, s.action, s.basis_points, s.envelope, s.expires_at,
+       d.state, d.revision_id, d.rollout_seed
+FROM deployment_steps s
+JOIN deployments d ON d.org_id = s.org_id AND d.id = s.deployment_id
+WHERE s.org_id = sqlc.arg(org_id) AND s.app_id = sqlc.arg(app_id) AND s.platform = sqlc.arg(platform)
+  AND s.schema_id = sqlc.arg(schema_id) AND s.channel_id = sqlc.arg(channel_id) AND s.status = 'published'
+ORDER BY s.generation DESC LIMIT 1;
+
+-- name: SignedDataRevision :one
+SELECT payload, envelope FROM data_revisions
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND status = 'signed';
