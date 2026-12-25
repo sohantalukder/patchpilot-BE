@@ -775,6 +775,15 @@ Changed files (backend): `internal/signing/{deployment,signing}.go` and tests, `
 
 Next proposed step: the P5 gate review, approval to publish SDK 0.6.0, and the ADR-0005 external review (needed before P6). Then P6 (bare React Native SDK and the first real OTA), which needs a physical Android device and an online iPhone with a developer account (R4).
 
+## Frontend redesign and local sign-in theme (2026-12-25)
+
+Not a milestone; design work between the P5 gate and P6. No API, contract or security behaviour changed.
+
+- patchpilot-FE `main` (commits `03fb275`..`0bb06af`): shadcn/ui design system in `src/ui` (zinc tokens, one signal-orange brand colour, Geist, an SVG mark used as logo and favicon); customer console on a sidebar shell with org switcher, separate members, API tokens and settings pages, and per-app tabs (overview, deployments, updates, releases, runtimes); shadcn selects and checkboxes; shimmer loading; full-screen sign-in; staff console on the same shell with a teal staff marker; public site rebuilt from existing facts only.
+- Local Keycloak (this repo): `infra/docker/keycloak-themes/` adds `patchpilot` and `patchpilot-staff` login themes (restyled `keycloak.v2`, mounted read-only); the realm files set the themes and give `dev-customer` and `dev-staff` fixed IDs so a re-import keeps the same OIDC subject (before, every `make down dev` created a new identity and lost the dev user's organizations and staff roles). Development only; production uses its own IdP.
+- Evidence: FE `pnpm run ci` 19/19 tasks (customer 101 tests, admin 12, ui 15); Playwright screenshots of every console page, sign-in and the public site in light and dark at 390 and 1440 px, no horizontal overflow; customer and staff (password plus one-time code) sign-in through the themed Keycloak end to end.
+- Limitations: FE `pnpm-lock.yaml` is not committed because SDK 0.6.0 is still unpublished (the local install uses a packed tarball); run `pnpm install` and commit the lockfile after the `sdk-v0.6.0` tag. FE `DESIGN.md` still describes the earlier look and needs regenerating. Deployment and update detail pages were not seen with real data (needs CLI-created records). A sign-in started before a Keycloak restart, or a reloaded callback, ends in the API's raw `invalid_login` JSON page; a friendlier redirect would change the auth contract and needs a decision.
+
 ## Deployment as one unit (ADR-0011, 2026-12-24)
 
 Founder decision: keep the three apps and the separate staff identity, and ship everything as one unit. Not a milestone of its own; production use belongs to P12 and needs the decisions listed in `docs/ops/deploy.md`.
