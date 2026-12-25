@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/sohantalukder/patchpilot/internal/fingerprint"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 func TestRegisterAppsReleasesAndDistinctRuntimes(t *testing.T) {
@@ -25,7 +25,7 @@ func TestRegisterAppsReleasesAndDistinctRuntimes(t *testing.T) {
 		t.Fatal(err)
 	}
 	channels := map[string]bool{}
-	for _, c := range got.Msg.GetApp().GetChannels() {
+	for _, c := range got.Msg.GetData().GetApp().GetChannels() {
 		channels[c.GetName()] = c.GetProtected()
 	}
 	if len(channels) != 2 || !channels["production"] || channels["staging"] {
@@ -68,11 +68,11 @@ func TestRegisterAppsReleasesAndDistinctRuntimes(t *testing.T) {
 	}
 
 	runtimes, err := appClient(srv, viewer).ListRuntimes(ctx, req(&customerv1.ListRuntimesRequest{OrganizationId: org, AppId: app.GetId()}))
-	if err != nil || len(runtimes.Msg.GetRuntimes()) != 3 {
+	if err != nil || len(runtimes.Msg.GetData().GetRuntimes()) != 3 {
 		t.Fatalf("runtimes = %v, %v; want 3 (android, android after native change, ios)", runtimes, err)
 	}
 	releases, err := appClient(srv, viewer).ListReleases(ctx, req(&customerv1.ListReleasesRequest{OrganizationId: org, AppId: app.GetId()}))
-	if err != nil || len(releases.Msg.GetReleases()) != 4 || !releases.Msg.GetReleases()[0].GetRegisteredByToken() {
+	if err != nil || len(releases.Msg.GetData().GetReleases()) != 4 || !releases.Msg.GetData().GetReleases()[0].GetRegisteredByToken() {
 		t.Fatalf("releases = %v, %v", releases, err)
 	}
 	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action IN ('app.create', 'release.register', 'runtime.register') AND outcome = 'success'"); n != 1+4+3 {

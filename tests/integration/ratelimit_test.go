@@ -11,7 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/transport/customer"
 )

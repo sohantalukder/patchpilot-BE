@@ -9,8 +9,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/admin/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 // Plan P2.4: sign-in, sign-out and rejected sign-ins are audited, with IDs only.
@@ -18,7 +18,7 @@ func TestSignInEventsAreRecorded(t *testing.T) {
 	ctx := context.Background()
 	srv := customerServer(t)
 	s := signIn(t, srv, "/")
-	me := must(sessionClient(srv, customerOrigin, s.Token).GetMe(ctx, connect.NewRequest(&customerv1.GetMeRequest{}))).Msg.GetIdentityId()
+	me := must(sessionClient(srv, customerOrigin, s.Token).GetMe(ctx, connect.NewRequest(&customerv1.GetMeRequest{}))).Msg.GetData().GetIdentityId()
 	if _, err := sessionClient(srv, customerOrigin, s.Token).Logout(ctx, connect.NewRequest(&customerv1.LogoutRequest{})); err != nil {
 		t.Fatal(err)
 	}

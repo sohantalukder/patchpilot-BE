@@ -9,7 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
+	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/admin/v1"
 )
 
 // One staff sign-in covers the happy path end to end: each real sign-in costs
@@ -40,7 +40,7 @@ func TestStaffSignInEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if me.Msg.GetEmail() != "dev-staff@example.test" || me.Msg.GetIdentityId() == "" {
+	if me.Msg.GetData().GetEmail() != "dev-staff@example.test" || me.Msg.GetData().GetIdentityId() == "" {
 		t.Fatalf("GetMe = %+v", me.Msg)
 	}
 

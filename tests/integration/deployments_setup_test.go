@@ -19,8 +19,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/delivery"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/signing"
@@ -41,8 +41,8 @@ func deliveryServer(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func deploymentClient(srv *httptest.Server, p person) customerv1connect.DeploymentServiceClient {
-	return customerv1connect.NewDeploymentServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
+func deploymentClient(srv *httptest.Server, p person) customerv1connect.DeploymentsClient {
+	return customerv1connect.NewDeploymentsClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
 		connect.WithInterceptors(withHeaders(customerOrigin, customerAccount.cookie+"="+p.Token)))
 }
 

@@ -11,7 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 
-	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
+	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/admin/v1"
 )
 
 // bootstrapStaffAdmin runs docs/ops/staff-bootstrap.sql as the schema owner,
@@ -58,7 +58,7 @@ func TestStaffRolesAreDistinctAndOnlyStaffAdminsGrantThem(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return res.Msg.GetRoles()
+		return res.Msg.GetData().GetRoles()
 	}
 	if r := me(admin); len(r) != 1 || r[0] != adminv1.StaffRole_STAFF_ROLE_STAFF_ADMIN {
 		t.Fatalf("admin roles = %v", r)
@@ -121,8 +121,8 @@ func TestStaffCannotReachCustomerData(t *testing.T) {
 	}
 	srv := staffServer(t, "mfa")
 	for _, path := range []string{
-		"/patchpilot.customer.v1.OrganizationService/ListMembers",
-		"/patchpilot.customer.v1.SessionService/GetMe",
+		"/customer.v1.Organizations/ListMembers",
+		"/customer.v1.Session/GetMe",
 	} {
 		res, err := srv.Client().Post(srv.URL+path, "application/json", strings.NewReader("{}"))
 		if err != nil {

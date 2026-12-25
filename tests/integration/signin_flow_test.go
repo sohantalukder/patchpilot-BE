@@ -9,7 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 func TestCustomerSignInEndToEnd(t *testing.T) {
@@ -23,7 +23,7 @@ func TestCustomerSignInEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if me.Msg.GetEmail() != "dev-customer@example.test" || me.Msg.GetDisplayName() != "Dev Customer" || me.Msg.GetIdentityId() == "" {
+	if me.Msg.GetData().GetEmail() != "dev-customer@example.test" || me.Msg.GetData().GetDisplayName() != "Dev Customer" || me.Msg.GetData().GetIdentityId() == "" {
 		t.Fatalf("GetMe = %+v", me.Msg)
 	}
 }

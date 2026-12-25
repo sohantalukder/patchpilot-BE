@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 )
@@ -155,7 +155,7 @@ func TestDeploymentRolesScopesAndStaff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("release manager creating a deployment: %v", err)
 	}
-	d := res.Msg.GetDeployment()
+	d := res.Msg.GetData().GetDeployment()
 	_, err = deploymentClient(srv, manager).DecideDeployment(ctx, req(&customerv1.DecideDeploymentRequest{OrganizationId: org, AppId: s.app, DeploymentId: d.GetId(), ApprovalDigest: d.GetApprovalDigest(), Approve: true}))
 	wantCode(t, "release manager approving", err, connect.CodePermissionDenied)
 	readOnly := mintToken(t, srv, owner, org, "apps:read")
@@ -171,7 +171,7 @@ func TestDeploymentRolesScopesAndStaff(t *testing.T) {
 
 	// Staff can't publish: the staff API serves no deployment routes, REST or RPC.
 	staff := staffServer(t, "mfa")
-	for _, path := range []string{"/v1/apps/" + s.app + "/deployments", "/patchpilot.customer.v1.DeploymentService/CreateDeployment", "/patchpilot.customer.v1.DeploymentService/DecideDeployment"} {
+	for _, path := range []string{"/v1/apps/" + s.app + "/deployments", "/customer.v1.Deployments/CreateDeployment", "/customer.v1.Deployments/DecideDeployment"} {
 		res, err := staff.Client().Post(staff.URL+path, "application/json", strings.NewReader("{}"))
 		if err != nil {
 			t.Fatal(err)

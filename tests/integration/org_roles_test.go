@@ -11,7 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 func TestRolesLimitWhatMembersCanDo(t *testing.T) {
@@ -137,7 +137,7 @@ func TestInvitationRules(t *testing.T) {
 	wantCode(t, "already a member", accept(bob, again), connect.CodeAlreadyExists)
 
 	revoked := invite(t, orgClient(srv, owner), org, eve, customerv1.Role_ROLE_QA)
-	list := must(orgClient(srv, owner).ListInvitations(ctx, req(&customerv1.ListInvitationsRequest{OrganizationId: org}))).Msg.GetInvitations()
+	list := must(orgClient(srv, owner).ListInvitations(ctx, req(&customerv1.ListInvitationsRequest{OrganizationId: org}))).Msg.GetData().GetInvitations()
 	for _, inv := range list {
 		if strings.EqualFold(inv.GetEmail(), eve.Email) {
 			if _, err := orgClient(srv, owner).RevokeInvitation(ctx, req(&customerv1.RevokeInvitationRequest{OrganizationId: org, InvitationId: inv.GetId()})); err != nil {

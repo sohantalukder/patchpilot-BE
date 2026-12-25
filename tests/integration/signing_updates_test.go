@@ -13,7 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 )
 
@@ -89,11 +89,11 @@ func TestUpdateDraftAndSign(t *testing.T) {
 
 	// The dashboard: any member reads updates; another organization sees nothing.
 	res, err := appClient(srv, viewer).GetUpdate(ctx, req(&customerv1.GetUpdateRequest{OrganizationId: org, AppId: app, UpdateId: id}))
-	if err != nil || res.Msg.GetUpdate().GetStatus() != customerv1.UpdateStatus_UPDATE_STATUS_SIGNED || len(res.Msg.GetFiles()) != 2 {
+	if err != nil || res.Msg.GetData().GetUpdate().GetStatus() != customerv1.UpdateStatus_UPDATE_STATUS_SIGNED || len(res.Msg.GetData().GetFiles()) != 2 {
 		t.Fatalf("GetUpdate RPC = %v, %v", res, err)
 	}
 	list, err := appClient(srv, viewer).ListUpdates(ctx, req(&customerv1.ListUpdatesRequest{OrganizationId: org, AppId: app}))
-	if err != nil || len(list.Msg.GetUpdates()) != 1 || list.Msg.GetUpdates()[0].GetRootVersion() != 1 {
+	if err != nil || len(list.Msg.GetData().GetUpdates()) != 1 || list.Msg.GetData().GetUpdates()[0].GetRootVersion() != 1 {
 		t.Fatalf("ListUpdates RPC = %v, %v", list, err)
 	}
 	stranger := newCustomer(t, "stranger")

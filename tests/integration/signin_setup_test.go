@@ -18,7 +18,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
@@ -161,12 +161,12 @@ func get(t *testing.T, c *http.Client, u string) *http.Response {
 }
 
 // sessionClient calls the customer SessionService like the dashboard does: Origin and cookie.
-func sessionClient(srv *httptest.Server, origin, token string) customerv1connect.SessionServiceClient {
+func sessionClient(srv *httptest.Server, origin, token string) customerv1connect.SessionClient {
 	cookie := ""
 	if token != "" {
 		cookie = customerAccount.cookie + "=" + token
 	}
-	return customerv1connect.NewSessionServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(), connect.WithInterceptors(withHeaders(origin, cookie)))
+	return customerv1connect.NewSessionClient(srv.Client(), srv.URL, connect.WithProtoJSON(), connect.WithInterceptors(withHeaders(origin, cookie)))
 }
 
 func tokenHash(token string) []byte {

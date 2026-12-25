@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 // Plan P2 gate: two real tenants deny access to each other's nested resources.
@@ -35,7 +35,7 @@ func TestTenantsCannotReachEachOthersResources(t *testing.T) {
 		calls := map[string]error{}
 		_, calls["ChangeMemberRole"] = c.ChangeMemberRole(ctx, req(&customerv1.ChangeMemberRoleRequest{OrganizationId: org, MemberId: bobInA, Role: customerv1.Role_ROLE_ADMIN}))
 		_, calls["RemoveMember"] = c.RemoveMember(ctx, req(&customerv1.RemoveMemberRequest{OrganizationId: org, MemberId: aliceInA}))
-		_, calls["RevokeInvitation"] = c.RevokeInvitation(ctx, req(&customerv1.RevokeInvitationRequest{OrganizationId: org, InvitationId: invInA.Msg.GetInvitation().GetId()}))
+		_, calls["RevokeInvitation"] = c.RevokeInvitation(ctx, req(&customerv1.RevokeInvitationRequest{OrganizationId: org, InvitationId: invInA.Msg.GetData().GetInvitation().GetId()}))
 		if org == orgA {
 			_, calls["GetOrganization"] = c.GetOrganization(ctx, req(&customerv1.GetOrganizationRequest{OrganizationId: org}))
 			_, calls["RenameOrganization"] = c.RenameOrganization(ctx, req(&customerv1.RenameOrganizationRequest{OrganizationId: org, Name: "pwned"}))
@@ -57,13 +57,13 @@ func TestTenantsCannotReachEachOthersResources(t *testing.T) {
 
 	// Nothing in A changed.
 	got, err := orgClient(srv, alice).GetOrganization(ctx, req(&customerv1.GetOrganizationRequest{OrganizationId: orgA}))
-	if err != nil || got.Msg.GetOrganization().GetName() != "Tenant A" {
+	if err != nil || got.Msg.GetData().GetOrganization().GetName() != "Tenant A" {
 		t.Fatalf("tenant A after attempts = %v, %v", got, err)
 	}
-	if n := len(must(orgClient(srv, alice).ListMembers(ctx, req(&customerv1.ListMembersRequest{OrganizationId: orgA}))).Msg.GetMembers()); n != 2 {
+	if n := len(must(orgClient(srv, alice).ListMembers(ctx, req(&customerv1.ListMembersRequest{OrganizationId: orgA}))).Msg.GetData().GetMembers()); n != 2 {
 		t.Fatalf("tenant A members = %d, want 2", n)
 	}
-	mine := must(c.ListOrganizations(ctx, req(&customerv1.ListOrganizationsRequest{}))).Msg.GetOrganizations()
+	mine := must(c.ListOrganizations(ctx, req(&customerv1.ListOrganizationsRequest{}))).Msg.GetData().GetOrganizations()
 	if len(mine) != 1 || mine[0].GetId() != orgB {
 		t.Fatalf("carol's organizations = %v, want only B", mine)
 	}

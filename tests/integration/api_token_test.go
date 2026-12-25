@@ -13,12 +13,12 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 )
 
-func tokenClient(srv *httptest.Server, p person) customerv1connect.ApiTokenServiceClient {
-	return customerv1connect.NewApiTokenServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
+func tokenClient(srv *httptest.Server, p person) customerv1connect.ApiTokensClient {
+	return customerv1connect.NewApiTokensClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
 		connect.WithInterceptors(withHeaders(customerOrigin, customerAccount.cookie+"="+p.Token)))
 }
 
@@ -56,17 +56,20 @@ func TestAPITokensAreScopedHashedExpiringAndRevocable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	secret := created.GetSecret()
-	if !strings.HasPrefix(secret, "ppat_") || len(secret) != 48 || !strings.HasPrefix(secret, created.GetApiToken().GetPrefix()) {
-		t.Fatalf("secret %q / prefix %q", secret, created.GetApiToken().GetPrefix())
+	secret := created.GetData().GetSecret()
+	if !strings.HasPrefix(secret, "ppat_") || len(secret) != 48 || !strings.HasPrefix(secret, created.GetData().GetApiToken().GetPrefix()) {
+		t.Fatalf("secret %q / prefix %q", secret, created.GetData().GetApiToken().GetPrefix())
 	}
 	if n := countInOrg(t, org, "SELECT count(*) FROM api_tokens WHERE token_hash = $1 AND position($2 in prefix) = 0", tokenHash(secret), secret[13:]); n != 1 {
 		t.Fatalf("token stored by hash only: %d rows", n)
 	}
 
 	res := getOrgWithToken(t, srv, org, "Bearer "+secret)
-	var body struct{ ID, Name string }
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || res.StatusCode != 200 || body.Name != "Tokens" || res.Header.Get("Cache-Control") != "no-store" {
+	var body struct {
+		Data struct{ ID, Name string }
+		Meta struct{ RequestID string }
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || res.StatusCode != 200 || body.Data.Name != "Tokens" || body.Meta.RequestID == "" || res.Header.Get("Cache-Control") != "no-store" {
 		t.Fatalf("GET own org = %d %+v, err %v", res.StatusCode, body, err)
 	}
 	if n := countInOrg(t, org, "SELECT count(*) FROM api_tokens WHERE last_used_at IS NOT NULL"); n != 1 {
@@ -111,7 +114,7 @@ func TestAPITokensAreScopedHashedExpiringAndRevocable(t *testing.T) {
 	wantCode(t, "viewer creates token", err, connect.CodePermissionDenied)
 	_, err = tokenClient(srv, other).ListApiTokens(ctx, req(&customerv1.ListApiTokensRequest{OrganizationId: org}))
 	wantCode(t, "other tenant lists tokens", err, connect.CodeNotFound)
-	_, err = tokenClient(srv, other).RevokeApiToken(ctx, req(&customerv1.RevokeApiTokenRequest{OrganizationId: otherOrg, ApiTokenId: created.GetApiToken().GetId()}))
+	_, err = tokenClient(srv, other).RevokeApiToken(ctx, req(&customerv1.RevokeApiTokenRequest{OrganizationId: otherOrg, ApiTokenId: created.GetData().GetApiToken().GetId()}))
 	wantCode(t, "other tenant revokes via own org", err, connect.CodeNotFound)
 
 	// Expiry and revocation take effect immediately.
@@ -119,23 +122,23 @@ func TestAPITokensAreScopedHashedExpiringAndRevocable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := execInTenant(pool(t, ownerURL), uuid.MustParse(org), "UPDATE api_tokens SET expires_at = created_at + interval '1 millisecond' WHERE token_hash = $1", tokenHash(expiring.GetSecret())); err != nil {
+	if err := execInTenant(pool(t, ownerURL), uuid.MustParse(org), "UPDATE api_tokens SET expires_at = created_at + interval '1 millisecond' WHERE token_hash = $1", tokenHash(expiring.GetData().GetSecret())); err != nil {
 		t.Fatal(err)
 	}
-	if res := getOrgWithToken(t, srv, org, "Bearer "+expiring.GetSecret()); res.StatusCode != 401 {
+	if res := getOrgWithToken(t, srv, org, "Bearer "+expiring.GetData().GetSecret()); res.StatusCode != 401 {
 		t.Errorf("expired token: status %d, want 401", res.StatusCode)
 	}
-	if _, err := tc.RevokeApiToken(ctx, req(&customerv1.RevokeApiTokenRequest{OrganizationId: org, ApiTokenId: created.GetApiToken().GetId()})); err != nil {
+	if _, err := tc.RevokeApiToken(ctx, req(&customerv1.RevokeApiTokenRequest{OrganizationId: org, ApiTokenId: created.GetData().GetApiToken().GetId()})); err != nil {
 		t.Fatal(err)
 	}
 	if res := getOrgWithToken(t, srv, org, "Bearer "+secret); res.StatusCode != 401 {
 		t.Errorf("revoked token: status %d, want 401", res.StatusCode)
 	}
 
-	list := must(tc.ListApiTokens(ctx, req(&customerv1.ListApiTokensRequest{OrganizationId: org}))).Msg.GetApiTokens()
+	list := must(tc.ListApiTokens(ctx, req(&customerv1.ListApiTokensRequest{OrganizationId: org}))).Msg.GetData().GetApiTokens()
 	revokedSeen := false
 	for _, tok := range list {
-		revokedSeen = revokedSeen || (tok.GetId() == created.GetApiToken().GetId() && tok.GetRevokeTime() != nil)
+		revokedSeen = revokedSeen || (tok.GetId() == created.GetData().GetApiToken().GetId() && tok.GetRevokeTime() != nil)
 	}
 	if len(list) != 2 || !revokedSeen {
 		t.Fatalf("token list = %v", list)

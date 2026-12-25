@@ -13,7 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 )
 
@@ -136,7 +136,7 @@ func TestDeploymentApprovalRolloutAndWithdraw(t *testing.T) {
 		t.Fatalf("device that saw the withdrawal = %v", a["status"])
 	}
 	got, err := deploymentClient(srv, developer).GetDeployment(ctx, req(&customerv1.GetDeploymentRequest{OrganizationId: org, AppId: s.app, DeploymentId: id}))
-	if err != nil || got.Msg.GetDeployment().GetState() != customerv1.DeploymentState_DEPLOYMENT_STATE_WITHDRAWN || len(got.Msg.GetSteps()) != 3 {
+	if err != nil || got.Msg.GetData().GetDeployment().GetState() != customerv1.DeploymentState_DEPLOYMENT_STATE_WITHDRAWN || len(got.Msg.GetData().GetSteps()) != 3 {
 		t.Fatalf("GetDeployment = %v, %v", got, err)
 	}
 

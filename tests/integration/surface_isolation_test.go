@@ -8,9 +8,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/admin/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 )
 
 // A session from one surface never works on the other (ADR-0003), whether it
@@ -35,7 +35,7 @@ func TestSessionsDoNotCrossSurfaces(t *testing.T) {
 		"staff cookie":        staffAccount.cookie + "=" + staffToken,
 		"staff token renamed": customerAccount.cookie + "=" + staffToken,
 	} {
-		_, err := customerv1connect.NewSessionServiceClient(cust.Client(), cust.URL, connect.WithProtoJSON(), connect.WithInterceptors(withHeaders(customerOrigin, cookie))).GetMe(ctx, connect.NewRequest(&customerv1.GetMeRequest{}))
+		_, err := customerv1connect.NewSessionClient(cust.Client(), cust.URL, connect.WithProtoJSON(), connect.WithInterceptors(withHeaders(customerOrigin, cookie))).GetMe(ctx, connect.NewRequest(&customerv1.GetMeRequest{}))
 		if connect.CodeOf(err) != connect.CodeUnauthenticated {
 			t.Errorf("customer-api with %s: err = %v, want Unauthenticated", name, err)
 		}

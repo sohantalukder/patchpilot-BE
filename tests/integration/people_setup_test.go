@@ -17,8 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/admin/v1/adminv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
@@ -65,13 +65,13 @@ func newStaff(t *testing.T, name string) person {
 	return newPerson(t, staffstore.NewIdentityStore(pool(t, adminURL)), name)
 }
 
-func orgClient(srv *httptest.Server, p person) customerv1connect.OrganizationServiceClient {
-	return customerv1connect.NewOrganizationServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
+func orgClient(srv *httptest.Server, p person) customerv1connect.OrganizationsClient {
+	return customerv1connect.NewOrganizationsClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
 		connect.WithInterceptors(withHeaders(customerOrigin, customerAccount.cookie+"="+p.Token)))
 }
 
-func staffRolesClient(srv *httptest.Server, p person) adminv1connect.StaffServiceClient {
-	return adminv1connect.NewStaffServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
+func staffRolesClient(srv *httptest.Server, p person) adminv1connect.StaffClient {
+	return adminv1connect.NewStaffClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
 		connect.WithInterceptors(withHeaders(staffOrigin, staffAccount.cookie+"="+p.Token)))
 }
 

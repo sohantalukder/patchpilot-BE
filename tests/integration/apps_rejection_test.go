@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/sohantalukder/patchpilot/internal/fingerprint"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 )
 
@@ -51,7 +51,7 @@ func TestReleaseRegistrationRejectsWrongInputsAndScopes(t *testing.T) {
 	if code, _ := rest(t, srv, "POST", path, token, forged); code != 400 {
 		t.Fatalf("a client-sent fingerprint must be refused as an unknown field, got %d", code)
 	}
-	noIOS := "/v1/apps/" + androidOnly.Msg.GetApp().GetId() + "/releases"
+	noIOS := "/v1/apps/" + androidOnly.Msg.GetData().GetApp().GetId() + "/releases"
 	if code, _ := rest(t, srv, "POST", noIOS, token, release("ios", "1.0.0", "1", inputs(fingerprint.IOS))); code != 400 {
 		t.Fatalf("an app without iOS must refuse an iOS release, got %d", code)
 	}

@@ -17,12 +17,12 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/sohantalukder/patchpilot/internal/fingerprint"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 )
 
-func appClient(srv *httptest.Server, p person) customerv1connect.AppServiceClient {
-	return customerv1connect.NewAppServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
+func appClient(srv *httptest.Server, p person) customerv1connect.AppsClient {
+	return customerv1connect.NewAppsClient(srv.Client(), srv.URL, connect.WithProtoJSON(),
 		connect.WithInterceptors(withHeaders(customerOrigin, customerAccount.cookie+"="+p.Token)))
 }
 
@@ -39,7 +39,7 @@ func newApp(t *testing.T, srv *httptest.Server, owner person, org, slug string) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return res.Msg.GetApp()
+	return res.Msg.GetData().GetApp()
 }
 
 // slugFor is a unique app slug: prefix, '-', 8 lowercase hex characters.
@@ -56,7 +56,7 @@ func mintToken(t *testing.T, srv *httptest.Server, owner person, org string, sco
 	if err != nil {
 		t.Fatal(err)
 	}
-	return res.Msg.GetSecret()
+	return res.Msg.GetData().GetSecret()
 }
 
 // rest calls the REST API with an API token and decodes a JSON object answer.
@@ -80,7 +80,16 @@ func rest(t *testing.T, srv *httptest.Server, method, path, token string, body a
 	defer res.Body.Close()
 	out := map[string]any{}
 	_ = json.NewDecoder(res.Body).Decode(&out)
-	return res.StatusCode, out
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		return res.StatusCode, out
+	}
+	// Every success is {data, meta} (ADR-0018); tests read data.
+	meta, _ := out["meta"].(map[string]any)
+	data, _ := out["data"].(map[string]any)
+	if len(out) != 2 || data == nil || meta["requestId"] != res.Header.Get("X-Request-Id") || meta["requestId"] == "" {
+		t.Fatalf("%s %s = %d %v, want {data, meta} with the request ID", method, path, res.StatusCode, out)
+	}
+	return res.StatusCode, data
 }
 
 // inputs are valid runtime inputs for platform; tweak changes them before use.

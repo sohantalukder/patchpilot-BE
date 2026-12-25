@@ -13,7 +13,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
@@ -62,8 +62,8 @@ func staffServer(t *testing.T, requiredACR string) *httptest.Server {
 
 // staffClient calls the staff SessionService like the staff dashboard does.
 // cookie is the full "name=value" pair, so tests can send the wrong cookie name.
-func staffClient(srv *httptest.Server, origin, cookie string) adminv1connect.SessionServiceClient {
-	return adminv1connect.NewSessionServiceClient(srv.Client(), srv.URL, connect.WithProtoJSON(), connect.WithInterceptors(withHeaders(origin, cookie)))
+func staffClient(srv *httptest.Server, origin, cookie string) adminv1connect.SessionClient {
+	return adminv1connect.NewSessionClient(srv.Client(), srv.URL, connect.WithProtoJSON(), connect.WithInterceptors(withHeaders(origin, cookie)))
 }
 
 func withHeaders(origin, cookie string) connect.UnaryInterceptorFunc {

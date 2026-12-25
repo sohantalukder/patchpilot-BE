@@ -10,11 +10,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 )
 
-func getMe(client customerv1connect.SessionServiceClient) error {
+func getMe(client customerv1connect.SessionClient) error {
 	_, err := client.GetMe(context.Background(), connect.NewRequest(&customerv1.GetMeRequest{}))
 	return err
 }
