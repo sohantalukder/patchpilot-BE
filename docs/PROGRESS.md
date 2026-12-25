@@ -13,7 +13,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P4 Artifact pipeline and signing | VERIFIED (founder approved gate 2026-12-25) | P3 | ADR-0005 external review still required before P6 activation |
 | P5 Deployments and delivery API | VERIFIED (founder approved gate 2026-12-25) | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
 | P6 Bare React Native SDK, first real OTA | VERIFIED (founder approved gate 2026-12-25, physical iOS deferred) | P4, P5, devices | Physical iPhone test deferred to before any iOS customer launch (P12); needs a personal Apple team |
-| P7 Telemetry and release health | NOT STARTED (next, founder choice 2026-12-25: usage charts in the dashboard) | P5, P6 | |
+| P7 Telemetry and release health | IN PROGRESS (all slices built 2026-12-25, awaiting founder gate review) | P5, P6 | ADR-0017; SDK 0.1.0 and RPC 0.7.0 unpublished |
 | P8 Billing and usage metering | NOT STARTED | P2, P7, provider approval | Seller eligibility unconfirmed |
 | P9 Staff app, customer workflows, integrations | NOT STARTED | P2–P8 | |
 | P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
@@ -828,6 +828,67 @@ Changed files: `api/customer.v1.yaml`, `internal/domain/tenancy/releases.go`, `i
 
 Next proposed step: the P6 gate review. Then P7 (device events, release health and usage charts in the dashboard). Physical iOS needs a personal Apple Developer team, and https the phone trusts for the delivery API (a hosted pilot, or a local CA installed on the phone).
 
+## P7
+
+Milestone: P7 Telemetry, analytics and release health
+Status: IN PROGRESS. Every slice is built and its checks pass locally; waiting for the founder's gate review.
+Owner: founder
+Approved slice: all of P7 (founder, 2026-12-25: "start p7", building the whole phase before one review)
+Dependencies: P5, P6
+
+Slices:
+- [x] 1. Ingest and rollups: `POST /v1/events` on delivery-api (at most 100 events and 64 KiB, strict decoder, 600 a minute per address and 10 batches a minute per installation), deduplicated by event ID, device times clamped and events over 7 days dropped; migration 00011 (`device_events`, dirty days, daily installs, daily funnel, app status, platform totals, guardrail columns, forced RLS, narrow grants and worker policies); a worker rollup every minute that recomputes dirty app-days from raw events in one transaction; daily retention job (90 days after receipt). SDK: `patchpilot embed --telemetry`, a bounded event queue in Kotlin and Swift (200 events), session, download, failed download, first start, healthy and rolled-back events, one batch sent after each check, `setTelemetryEnabled()` in JavaScript.
+- [x] 2. Read API and dashboard: `customer.v1.Analytics` (customer RPC, `AnalyticsService` before ADR-0018: `GetAppUsage` for 1 to 90 days, `GetUpdateHealth`, `DeleteInstallationData`). Customer dashboard: a Usage section on the app overview (active installations on the latest reported day, Android and iOS split, a 30-day daily chart, installations per update), a Health section on signed updates (downloaded, started, healthy, rolled back; rates only from 500 started), compute time shown as staleness. Frontend repo, uncommitted.
+- [x] 3. Guardrails and staff views: `SetDeploymentGuardrail` (maximum rollback rate and a minimum of 100 to 1,000,000 started installations, deployment-manage role, audited); after each recompute the worker pauses an active guarded deployment that trips it and writes a system audit event; nothing rolls back automatically. Guardrail panel on the deployment page. `admin.v1.Operations/GetPlatformUsage` for operations, security and staff admins from a table with no tenant columns; platform usage on the staff home. Alerts (email, Slack, webhooks) are not built.
+- [x] 4. Load and recovery: `TestTelemetryUnderLoad` (traffic, duplicates, noisy tenant, late events, failed rollup, privacy deletion).
+
+P7 gate (plan) status:
+- [x] real device events reflected correctly: the same events the SDK engine sends (Kotlin and Swift scenarios) are ingested and rolled up exactly by the integration tests. Not yet shown with the sample app on the physical Android phone;
+- [x] denominator and staleness displayed: rates name the started count and show only from 500; usage and health show the last compute time; empty and "not enough data" states;
+- [x] no double count: retried batches store nothing, recomputes are idempotent, each installation counts once a day, load test counts exact;
+- [x] control guardrails can safely stop expansion: pause only with a customer-set guardrail, only above the sample, audited, never a rollback;
+- [x] staff has aggregate-only access: platform totals only, role-gated and audited, no staff route or grant reaches tenant events or rollups;
+- [ ] founder gate review.
+
+Evidence (2026-12-25, macOS arm64, Go 1.27.5, local stack under Colima):
+- `make integration` (fresh database, migrations up, down, up to version 11): whole suite passes. New: `TestEventsAreStoredOnceAndMarkTheirDays`, `TestEventsFromAnotherTenantAreNotStored`, `TestMalformedEventBatchesAreRefused` (13 cases plus a 70 KiB body), `TestEventBatchesAreRateLimitedPerInstallation`, `TestDeliveryRoleCannotReadEvents`, `TestRollupCountsInstallationsOnceADay`, `TestAnalyticsReadsAreTenantScoped`, `TestGuardrailPausesOnlyWhenTheCustomerAskedForIt`, `TestStaffSeeOnlyPlatformTotals`, `TestTelemetryUnderLoad`; `TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly` now pins delivery's four runtime columns.
+- Load test: 530 requests storing 40,000 events in 1.2 to 1.3 s (about 30,000 events a second with the race detector), 0 refused, 100 resent batches stored nothing, the noisy installation limited 20 of 30 times, exact counts after a cancelled rollup and a deletion of 800 events.
+- `make sdk-test`: Kotlin 50 of 50 vectors, 7 of 7 buckets, engine scenarios 0 failures (now with 13 telemetry checks); Swift 3 tests, 0 failures (new `testTelemetry`).
+- `make lint`, `make test` (new unit tests: `ValidEvent`, `eventTime`, `Tripped`, `recomputable`), `make api-lint`, `make proto-lint`, `make generate` (output is this change only), govulncheck (no vulnerabilities). gitleaks: no new findings; the only hits are the git-ignored local example keys and lock-file hashes in `examples/bare-rn` noted in P6.
+- Frontend `pnpm run ci`: 19 of 19 tasks (customer 119 tests, admin 16, ui 20, api 11). New component tests for the usage section, update health, guardrail panel, staff platform usage and the chart pieces.
+
+Fixed while building:
+- sqlc doesn't know multi-argument `unnest`, so the batch insert zips single-argument `unnest` calls in one select list.
+- A second platform enum in the delivery contract made the generator rename the existing constants; both now use one `Platform` schema.
+- Workers started by other integration tests run the periodic rollup on start, so tests assert recomputed results, not the transient dirty-day table.
+
+Limitations and risks:
+- Not yet run end to end on the physical phone with the sample app (embed with `--telemetry`, check, see the chart). The charts were checked by component tests, not by eye against real data.
+- Guardrails can be tripped by someone who fakes enough installation IDs for an app; the effect is a pause a member can resume.
+- Funnel totals add days; failed downloads are labelled as reports.
+- No alerts; tier-based retention waits for P8; events live in one unpartitioned table.
+- RPC 0.7.0 and SDK 0.1.0 are unpublished. The frontend installs RPC 0.7.0 from a tarball in this session's scratchpad (`pnpm-workspace.yaml` override), which a reboot can delete; publish `sdk-v0.7.0` and drop the override.
+- Security note: `docs/security/p7-telemetry.md`.
+
+Changed files (backend): `docs/adr/0017-telemetry-and-release-health.md`, `docs/security/p7-telemetry.md`, `db/migrations/00011_telemetry.sql`, `db/queries/{delivery,worker,analytics,staff}.sql`, `sqlc.yaml`, `api/delivery.v1.yaml`, `proto/patchpilot/customer/v1/{analytics,deployment}.proto`, `proto/patchpilot/admin/v1/operations.proto`, generated code, `internal/domain/delivery/events{,_test}.go`, `internal/domain/tenancy/{analytics,deployments}.go`, `internal/domain/staffroles/platform.go`, `internal/transport/delivery/{events,mount}.go`, `internal/transport/customer/{analytics_rpc,deployment_rpc,mount}.go`, `internal/transport/admin/{operations_rpc,mount}.go`, `internal/worker/{telemetry,telemetry_test,worker}.go`, `cmd/worker/main.go`, `internal/cli/cmd_embed.go`, `go.mod`, `sdk/ts/package.json` (0.7.0), `sdk/react-native/` (Kotlin and Swift `Events`, engines, modules, TypeScript API, tests, README), `tests/integration/{events_setup,events_ingest,telemetry_rollup,telemetry_guardrail,telemetry_staff,telemetry_load,privileges}_test.go`, this file. Frontend: `src/ui/charts/`, `src/ui/package.json`, `src/api/{customer,admin}/index{,.test}.ts`, `src/api/package.json`, `pnpm-workspace.yaml`, `src/customer/app/dates.ts`, `src/customer/app/orgs/[orgId]/queries.ts`, `.../apps/[appId]/{usage-section,usage-rules}{,.test}.ts(x)`, `app-detail.tsx`, `updates/[updateId]/update-health{,.test}.tsx`, `update-detail.tsx`, `deployments/[deploymentId]/guardrail-{panel,rules}{,.test}.ts(x)`, `deployment-detail.tsx`, `src/admin/app/platform-usage{,.test}.tsx`, `staff-home.tsx`.
+
+Next proposed step: the P7 gate review. Before it, ideally one physical-phone run: embed the sample with `--telemetry`, launch, check, and see the session and download reach the Usage chart.
+
+## Response model and short RPC paths (ADR-0018, 2026-12-25)
+
+Not a milestone; founder request during P7 ("maintain a response model, status codes by outcome, paths too long"). Founder decisions: keep Connect RPC but shorten it, `{data, meta}` on every dashboard RPC and CLI REST success, RFC 9457 problems on errors (a typed detail inside Connect errors), delivery API unchanged.
+
+What changed:
+- RPC paths: packages `customer.v1`, `admin.v1`, `common.v1`; services named for their resource (`Apps`, `Deployments`, `Organizations`, `ApiTokens`, `Analytics`, `Session`, `Staff`, `Operations`, `Status`). `/patchpilot.customer.v1.AnalyticsService/GetAppUsage` is now `/customer.v1.Analytics/GetAppUsage`. Proto files moved to `proto/{customer,admin,common}/v1/`; buf's `SERVICE_SUFFIX` rule is off.
+- Every RPC response is `{data, meta}` (`<Method>Data` plus `common.v1.Meta`). One interceptor (`internal/platform/rpcx/envelope.go`) fills `meta.requestId` and adds a `common.v1.Problem` detail (type, title, status, code, detail, requestId) to every error, including errors from the auth and rate-limit interceptors; errors that aren't Connect errors become `internal` without their text. Methods are mounted at their exact paths, so unknown methods and the old long paths get the router's 404 problem instead of Connect's plain text.
+- Customer REST (the CLI's): every 2xx body is `{data, meta}` through one writer (`internal/transport/customer/rest_response.go`); the contract has a `<Schema>Envelope` per response; the CLI reads `.Data`.
+- TypeScript RPC package 0.8.0. In the frontend, `@patchpilot/api` unwraps `data` once (`dataClient`), so screens are unchanged; `problemOf(error)` reads the problem and request ID.
+- Edge: the Caddyfile and ingress map route `/common.v1.*` and `/customer.v1.*`.
+
+Evidence (2026-12-25): `make lint`, `make test` (new `envelope_test.go`: data and meta with the request ID matching `X-Request-Id`, a problem on a not-found error, internal error text hidden, unknown method is a 404 problem), `make api-lint`, `make proto-lint`, `make generate`, `make deploy-config` (Caddyfile valid), `make integration` whole suite passes (the shared `rest()` helper now asserts `{data, meta}` and the request ID on every REST success). Frontend `pnpm run ci` 19 of 19 (new tests for `dataClient` and `problemOf`). Live on the local stack: status RPC 200 `{data, meta}`, no session 401 with a Problem detail, unknown method and the old long path 404 problems, CLI REST 401 problem, delivery API unchanged.
+
+Limitations: a successful RPC is always 200 (Connect protocol); creates and deletes keep 200 on RPC and use 201 and 204 only on REST. Clients built against RPC 0.7.0 or earlier break (nothing is published). The frontend installs 0.8.0 from a tarball in this session's scratchpad until `sdk-v0.8.0` is published.
+
 ## Frontend redesign and local sign-in theme (2026-12-25)
 
 Not a milestone; design work between the P5 gate and P6. No API, contract or security behaviour changed.
@@ -878,6 +939,7 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 | R11 | TypeScript 7 incompatible with Next.js 16.5 | Medium | Low | openapi-typescript 7.13 requires TypeScript ^5, so clients use 5.9.3; Next.js check in slice 3 | dev | Open |
 | R12 | Local S3 emulator choice (MinIO status changed) | n/a | n/a | SeaweedFS chosen 2026-12-23 | founder | Closed |
 | R13 | Dev-only placeholder passwords committed in compose/init/.env.example | Low | Low | All contain `local-dev-only`, ports bound to loopback, config refuses them outside dev/test | dev | Accepted |
+| R14 | Telemetry volume outgrows one PostgreSQL table, or faked installations trip guardrails | Medium | Medium | Batch and rate limits, 90-day retention, measured load test; guardrails only pause; partition or move to ClickHouse on measured need | dev | Open |
 
 ## Decisions needing founder approval
 
@@ -887,7 +949,7 @@ Decided 2026-12-23: ADRs approved, Colima, Valkey, SeaweedFS.
 2. Payment provider path and seller eligibility (ADR-0007). Not needed until P8.
 3. Test devices and Apple Developer Program membership (ADR-0008). Not needed until P6.
 4. Who reviews ADR-0005 and ADR-0014 externally, and when. On 2026-12-25 the founder chose to build all of P4 before the review; it must finish before P6.
-7. Publishing the dashboard SDK (`sdk-v0.6.0` tag, which includes 0.5.0's update RPCs and P5's DeploymentService).
+7. Publishing the dashboard SDK (`sdk-v0.8.0` tag now: ADR-0018's short packages and `{data, meta}` model, plus P7's analytics, guardrails and operations).
 5. ADR-0013 (P4.1): one file per artifact instead of an archive, which moves path rules from upload to the signed manifest and changes the archive wording in ADR-0001.
 6. R2 account and API tokens for real artifact storage (ADR-0006). Not needed until a hosted pilot.
 

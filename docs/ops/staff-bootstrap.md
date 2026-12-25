@@ -7,4 +7,4 @@ admin-api has no way to create the first `staff_admin`. A staff member can't gra
 3. The script refuses if a `staff_admin` already exists. It grants the role and writes a `staff_role.bootstrap` audit event in the same transaction, then checks that exactly one `staff_admin` exists.
 4. Record the ticket, both names and the output in the change log.
 
-Every later grant or revoke goes through `patchpilot.admin.v1.StaffService` and is audited there. `tests/integration/staff_roles_test.go` runs this script's SQL against the test database.
+Every later grant or revoke goes through `admin.v1.Staff` and is audited there. `tests/integration/staff_roles_test.go` runs this script's SQL against the test database.

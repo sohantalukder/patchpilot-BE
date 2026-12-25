@@ -1,0 +1,38 @@
+# ADR-0017: Device events, rollups and release health (P7)
+
+Status: Proposed 2026-12-25, for the P7 gate review. Builds on ADR-0006 §7 (raw events in PostgreSQL, worker rollups) and ADR-0007 §6 (telemetry privacy).
+Date: 2026-12-25
+
+## Context
+
+After P6 a device can download, run and fall back from a signed update, but nobody can see that happen. The dashboard shows deployments, not adoption. The founder asked on 2026-12-25 for real usage charts (active installations, installations per update, platform split) right after the P6 gate. The plan's P7 also asks for release health, guardrails that can stop a rollout, and aggregate-only staff views.
+
+## Decision
+
+1. **Events come from the SDK, on the delivery API.** `POST /v1/events` on delivery-api (public, like `/v1/check`). A batch names org, app, platform, runtime and channel once, plus the installation ID, and carries at most 100 events in at most 64 KiB. Each event has a device-made UUID, a type, a Unix time in seconds, and, for update events, the update ID. Types:
+   - `session_start`: a cold start, with the update it runs (none means the embedded bundle);
+   - `update_downloaded`, `update_download_failed` (with an error code);
+   - `update_started`: the first start of a downloaded update;
+   - `update_healthy`: the update was promoted after `markHealthy` and the stability window;
+   - `update_rolled_back`: the SDK set the update aside (error code `unhealthy` or `files_changed`).
+   Error codes come from a fixed list. There is no free text, stack trace, device model, IP address or user data in an event. The server stores no client address.
+2. **Validation and limits.** Strict JSON, unknown fields refused, same ID patterns as the check. The server accepts a batch only when the runtime belongs to that app and platform in that organization (else 202 with zero accepted, so a probe learns nothing). Events naming an update that isn't the app's signed update are dropped. Device times ahead of the receive time are clamped to it; events older than 7 days are dropped. Received time is stored too. Limits: 600 requests a minute per client address and 10 batches a minute per installation (Valkey, in-process fallback as for the check).
+3. **Deduplication.** The primary key is (org, app, event ID), inserted with `ON CONFLICT DO NOTHING`, so a retried batch never counts twice. An event ID collision can only affect the same app.
+4. **Consent.** The SDK sends events only when the embedded config says `telemetry: true` (`patchpilot embed --telemetry` writes it; without the flag, or with the field missing, it is off) and the app hasn't turned it off at run time with `setTelemetryEnabled(false)`, which also deletes queued events. The queue on the device holds at most 200 events and drops the oldest. Batches go out after an update check, in the same background call, so telemetry adds no network moment of its own.
+5. **Rollups with a dirty-day checkpoint.** Ingest marks (org, app, day) dirty in `telemetry_dirty_days` in the same transaction as the events. A worker job every minute claims dirty rows with `FOR UPDATE SKIP LOCKED`, recomputes that app-day from raw events inside the tenant context, and deletes the row in the same transaction. Late events mark their old day dirty again, so a recompute is always from the raw data and idempotent. Rollups:
+   - `telemetry_daily_installs` (app, day, platform, update or embedded): each installation counted once a day, under the update its last `session_start` that day ran. The rows of one day add up to that day's active installations.
+   - `telemetry_daily_funnel` (app, update, day, platform): distinct installations per stage per day.
+   - `telemetry_app_status` (app): when the app was last recomputed, shown as staleness.
+6. **What the numbers mean.** Counts are installations (a random app-scoped ID that changes on reinstall), not people. Daily rows are not summed into "active installations over 30 days". Update funnel totals add days together, so an installation that reports the same stage on two days counts twice; the SDK sends each stage once per update, so this only happens for failed downloads, which the dashboard labels as reports. Rates show only from 500 started installations (plan §9 pilot value); below that the dashboard says "not enough data".
+7. **Read API.** `customer.v1.Analytics` (Connect RPC, customer API, any member of the org): `GetAppUsage` (one app, 1 to 90 days, daily points by platform and update) and `GetUpdateHealth` (one update: funnel totals and a daily series by platform). Both return the last recompute time. Reads come only from rollups.
+8. **Guardrails pause, never roll back.** A deployment can carry a guardrail: a maximum rollback rate (basis points) and a minimum number of started installations (at least 100, default 500). Setting it needs the deployment-manage role and is audited. After recomputing an app, the worker checks that app's active deployments with a guardrail: if started installations for the update since the deployment's first published step reach the minimum and rolled-back/started is above the maximum, it pauses the deployment and writes a system audit event. Pause already exists (ADR-0015 §5): nothing on devices is undone and no document is signed. Rollback stays a human, signed action. Alerts (email, Slack, webhooks) are out of P7.
+9. **Retention and deletion.** Raw events are deleted 90 days after receipt by a daily worker job. A row-level policy lets `pp_worker` delete only rows older than that, in any tenant. Rollups hold no installation IDs and are kept. A customer can delete one installation's raw events (`DeleteInstallationData`, owner or admin, audited); the affected days are marked dirty and recomputed. Tier-based retention waits for P8.
+10. **Staff see platform totals only.** The worker writes `telemetry_platform_daily` (day, active installations, reporting apps, reporting organizations), with no tenant IDs. The staff API can read only that table. It has no grant on events or per-app rollups.
+11. **Roles.** `pp_delivery_api`: INSERT on events and dirty days, SELECT on what validation needs. `pp_worker`: read events, write rollups, pause guarded deployments, insert system audit events, claim dirty days in every tenant (dedicated policy), delete expired events (dedicated policy), read every tenant's daily installs only to write the platform totals. `pp_customer_api`: read rollups, delete one installation's events, set guardrails. `pp_admin_api`: read `telemetry_platform_daily`.
+
+## Consequences
+
+- A busy app writes one row per event into PostgreSQL. Partitioning or ClickHouse waits for measured need (ADR-0006 §7); the P7 load test records where it stands.
+- The dashboard shows yesterday and today with up to a minute of rollup delay plus the device's own reporting delay (events go out after a check). The staleness timestamp makes this visible.
+- Health depends on opt-in telemetry from devices that can lie. Events steer charts and pauses only, never billing (P8) and never anything that widens a rollout.
+- A worker that can read every tenant's daily installs is a wider grant than before; it is limited to that table and to SELECT.

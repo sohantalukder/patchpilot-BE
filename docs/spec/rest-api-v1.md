@@ -17,7 +17,9 @@ No document references another's paths. P1 adds health endpoints (`/healthz` liv
 
 - Paths under `/v1`. IDs are opaque UUIDv7 strings. Times RFC 3339 UTC.
 - Request bodies: `additionalProperties: false`, explicit `maxLength`, `maxItems`, numeric bounds. Server caps body size per route (default 1 MiB, lower where possible) with `http.MaxBytesReader`.
-- Errors: RFC 9457 `application/problem+json` with `type`, `title`, `status`, `code`, `detail`, `requestId`. Never SQL, stack traces, tokens, or whether another tenant's resource exists (cross-tenant lookups return 404).
+- Successes (ADR-0018): every 2xx JSON body on the customer API is `{"data": <resource>, "meta": {"requestId": "..."}}`; 204 has no body. The delivery API keeps its own bodies (device protocol).
+- Status codes: 200 read or change, 201 created, 202 accepted for later work, 204 nothing to return, 400 invalid input, 401 no or bad credentials, 403 not allowed, 404 missing or not yours, 409 conflict or stale state, 413 too large, 415 wrong media type, 429 rate limited, 503 a dependency is down.
+- Errors: RFC 9457 `application/problem+json` with `type`, `title`, `status`, `code`, `detail`, `requestId`. Never SQL, stack traces, tokens, or whether another tenant's resource exists (cross-tenant lookups return 404). Dashboard RPC errors carry the same problem as a `common.v1.Problem` detail inside Connect's error body.
 - Pagination: cursor-based, `limit` default 25, max 100, stable sort on indexed columns, allowlisted filters.
 - Concurrency: state changes take `If-Match` with the resource's ETag or version; mismatch returns 412.
 - Idempotency: create, publish, rollback and billing operations require `Idempotency-Key`. The key is bound to actor, tenant, route and body hash; same key with a different body returns 409. Stored durably with the result.

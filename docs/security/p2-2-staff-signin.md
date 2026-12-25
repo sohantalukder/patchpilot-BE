@@ -19,7 +19,7 @@ Scope: staff login to admin-api through the staff realm, with a second factor th
 | Second factor | not required | required: the authorization request carries `acr_values`, and the ID token's `acr` must equal `OIDC_REQUIRED_ACR` or the callback answers 400 and no session is created |
 | Cookie | `__Host-pp_session`, `SameSite=Lax` | `__Host-pp_staff_session`, `SameSite=Strict` |
 | Login flow / idle / absolute | 10 min / 30 min / 12 h | 5 min / 15 min / 8 h (the staff realm's SSO limits) |
-| RPC contract | `patchpilot.customer.v1.SessionService` | `patchpilot.admin.v1.SessionService` |
+| RPC contract | `customer.v1.Session` | `admin.v1.Session` |
 | Startup | `OIDC_REQUIRED_ACR` optional | `OIDC_REQUIRED_ACR` mandatory, so admin-api will not start without an MFA requirement |
 
 `SameSite=Strict` has one visible effect. The first page load after the IdP redirect is a cross-site navigation, so the browser does not send the staff cookie on it. The staff dashboard reads the session through same-origin RPC calls, which do carry it.
