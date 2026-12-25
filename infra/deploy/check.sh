@@ -1,0 +1,68 @@
+#!/bin/sh
+# Live checks for a running local unit (make deploy-up): staff ingress (ADR-0011)
+# and outbound egress (ADR-0024). Expects the ports in local.env. Exit 1 on any failure.
+set -u
+P=patchpilot-unit
+CURL=curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
+fails=0
+
+# expect <want> <label> <curl args...>: want is an HTTP status, or 000 for "no answer".
+expect() {
+	want=$1 label=$2; shift 2
+	got=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 8 "$@" 2>/dev/null)
+	report "$want" "${got:-000}" "$label"
+}
+
+# from <service> <want> <label> <curl args...>: from inside the service's network namespace.
+# want is <HTTP status>/<proxy CONNECT status>: 000/403 means the proxy refused the tunnel,
+# 000/000 means no connection at all.
+from() {
+	svc=$1 want=$2 label=$3; shift 3
+	got=$(docker run --rm --network "container:$P-$svc-1" "$CURL" -s -o /dev/null -w '%{http_code}/%{http_connect}' --max-time 8 "$@" 2>/dev/null)
+	report "$want" "$got" "$svc: $label"
+}
+
+report() {
+	if [ "$1" = "$2" ]; then echo "ok   $3 ($2)"; else echo "FAIL $3 (want $1, got $2)"; fails=$((fails + 1)); fi
+}
+
+R="--resolve admin.localhost:8443:127.0.0.1 --resolve admin.localhost:8444:127.0.0.1 --resolve api.localhost:8443:127.0.0.1 --resolve app.localhost:8443:127.0.0.1 --resolve updates.localhost:8443:127.0.0.1"
+RPC="-X POST -H Content-Type:application/json -H Connect-Protocol-Version:1 -d {}"
+
+echo "# staff ingress"
+expect 000 "admin. on the public HTTPS port is dropped" $R https://admin.localhost:8443/
+expect 000 "admin. on the public HTTP port is dropped, no redirect" -H Host:admin.localhost http://127.0.0.1:8880/
+expect 200 "admin. on the staff port serves the staff app" $R https://admin.localhost:8444/
+expect 401 "staff GetMe on the staff port needs a session" $R $RPC -H Origin:https://admin.localhost:8444 https://admin.localhost:8444/api/admin.v1.Session/GetMe
+expect 404 "admin RPC on api." $R $RPC https://api.localhost:8443/admin.v1.Session/GetMe
+expect 404 "admin RPC through app." $R $RPC https://app.localhost:8443/api/admin.v1.Session/GetMe
+expect 404 "admin RPC on updates." $R $RPC https://updates.localhost:8443/admin.v1.Session/GetMe
+expect 404 "health probe on the staff port" $R https://admin.localhost:8444/healthz
+for s in admin-api admin-web customer-api delivery-api worker egress postgres valkey public-web customer-web; do
+	report "" "$(docker port $P-$s-1 2>/dev/null)" "$s publishes no port"
+done
+case "$(docker port $P-edge-1 8444)" in 127.0.0.1:*) report x x "staff port bound to loopback" ;; *) report loopback other "staff port bound to loopback" ;; esac
+
+echo "# egress"
+for s in customer-api admin-api delivery-api worker public-web customer-web admin-web; do
+	from $s 000/000 "no direct route out" https://api.paddle.com
+done
+from delivery-api 000/000 "no route to a literal address" https://1.1.1.1
+from delivery-api 000/000 "cannot reach the proxy" -x http://egress:3128 https://sandbox-api.paddle.com
+from public-web 000/000 "cannot reach the proxy" -x http://egress:3128 https://sandbox-api.paddle.com
+from customer-api 200/200 "proxy allows sandbox-api.paddle.com" -x http://egress:3128 https://sandbox-api.paddle.com
+from customer-api 200/200 "proxy allows api.paddle.com" -x http://egress:3128 https://api.paddle.com
+from worker 200/200 "proxy allows sandbox-api.paddle.com" -x http://egress:3128 https://sandbox-api.paddle.com
+from customer-api 000/403 "proxy refuses a host off the allowlist" -x http://egress:3128 https://example.com
+from customer-api 000/403 "proxy refuses a literal address, even an allowed host's" -x http://egress:3128 "https://$(dig +short api.paddle.com | tail -1)"
+from customer-api 403/000 "proxy refuses plain HTTP" -x http://egress:3128 http://api.paddle.com
+from worker 200/200 "webhook port allows a public HTTPS host" -x http://egress:3129 https://example.com
+from customer-api 000/403 "webhook port refuses services other than the worker" -x http://egress:3129 https://example.com
+from worker 403/000 "webhook port refuses plain HTTP" -x http://egress:3129 http://example.com
+from worker 000/403 "webhook port refuses cloud metadata" -x http://egress:3129 https://169.254.169.254
+from worker 000/403 "webhook port refuses a private address" -x http://egress:3129 https://10.1.2.3
+from worker 000/403 "webhook port refuses a name that resolves to loopback" -x http://egress:3129 https://localtest.me
+from worker 000/403 "webhook port refuses services inside the unit" -x http://egress:3129 https://postgres:5432
+
+echo "$fails failed"
+[ "$fails" -eq 0 ]

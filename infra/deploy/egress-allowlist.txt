@@ -1,0 +1,6 @@
+# Hosts the services in the outbound network may reach through the egress proxy
+# (ADR-0024). One host per line; a leading dot also matches subdomains, so avoid it
+# for shared providers. Production: copy this file, add the exact IdP and object
+# storage hosts, and point EGRESS_ALLOWLIST at the copy.
+api.paddle.com
+sandbox-api.paddle.com

@@ -20,7 +20,7 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test dev-staff-otp deploy-config deploy-up deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test dev-staff-otp deploy-config deploy-up deploy-check deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
@@ -61,7 +61,7 @@ run-admin: ## Run admin-api on :8081 against the local stack (needs make dev mig
 	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-staff OIDC_CLIENT_ID=patchpilot-admin-api \
 	OIDC_CLIENT_SECRET=patchpilot-admin-api-local-dev-only OIDC_REQUIRED_ACR=mfa \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3001/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3001 \
-	VALKEY_URL='$(LOCAL_VALKEY)' go run ./cmd/admin-api
+	VALKEY_URL='$(LOCAL_VALKEY)' $(call local_s3,pp-admin-api) go run ./cmd/admin-api
 
 dev-staff-otp: ## Print the current one-time code for the local dev-staff user (seeded secret, local Keycloak only)
 	@python3 -I -c 'import hmac,hashlib,struct,time; s=b"patchpilot-staff-totp-local-dev-only"; t=int(time.time()); m=hmac.new(s,struct.pack(">Q",t//30),hashlib.sha256).digest(); o=m[-1]&15; print("%06d (valid %ds more)" % ((struct.unpack(">I",m[o:o+4])[0]&0x7fffffff)%1000000, 30-t%30))'
@@ -160,14 +160,19 @@ sdk: ## Typecheck and build the TS RPC SDK into sdk/ts/dist
 
 ci: lint race security build sbom api-lint proto-lint check-generated sdk integration images image-scan image-check ## Everything CI runs
 
-deploy-config: ## Validate the single-unit stack and its edge config (ADR-0011)
+deploy-config: ## Validate the single-unit stack, its edge and egress proxy configs (ADR-0011, ADR-0024)
 	$(UNIT) config --quiet
 	docker run --rm -v $(CURDIR)/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro -e DOMAIN=example.com -e HTTP_PORT=80 -e HTTPS_PORT=443 -e ADMIN_PORT=8444 \
 		caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+	docker run --rm -v $(CURDIR)/infra/deploy/egress/squid.conf:/etc/squid/squid.conf:ro -v $(CURDIR)/infra/deploy/egress-allowlist.txt:/etc/squid/allowlist.txt:ro --entrypoint /usr/sbin/squid-gnutls \
+		ubuntu/squid:7.2-26.04@sha256:70dc38bde1704c88ec1d8c1e05a915f88ea0530236468b53b19942aafa264698 -k parse -f /etc/squid/squid.conf
 
 deploy-up: ## Build and start the whole product as one unit (needs NPM_TOKEN with read:packages)
 	@test -n "$$NPM_TOKEN" || { echo "NPM_TOKEN is required to build the web apps (try NPM_TOKEN=\$$(gh auth token))"; exit 1; }
 	$(UNIT) up -d --build
+
+deploy-check: ## Live staff-ingress and egress checks against a running local unit (ADR-0024)
+	sh infra/deploy/check.sh
 
 deploy-down: ## Stop the single-unit stack (keeps its volumes)
 	$(UNIT) down

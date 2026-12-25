@@ -2,6 +2,7 @@
 #   NPM_TOKEN=... make deploy-up DEPLOY_ENV=infra/deploy/local.env
 # Every value comes from the env file; nothing here is a default secret.
 # Only the edge publishes ports, and the staff listener binds to ADMIN_PUBLISH.
+# Only the edge and the egress proxy sit on a network with a route out (ADR-0024).
 name: patchpilot-unit
 
 x-hardened: &hardened
@@ -24,6 +25,11 @@ x-go-env: &go-env
   VALKEY_URL: ${VALKEY_URL:?}
   # The edge network and the web app beside each API (loopback) forward client addresses.
   TRUSTED_PROXIES: 127.0.0.1/32,${EDGE_SUBNET:?}
+
+# Outbound HTTPS goes through the egress proxy's allowlist (ADR-0024). Go's default
+# transport, the Paddle SDK and the S3 client all read HTTPS_PROXY.
+x-egress-env: &egress-env
+  HTTPS_PROXY: http://egress:3128
 
 services:
   postgres:
@@ -76,7 +82,7 @@ services:
     build: { <<: *go-build, args: { BINARY: customer-api, PORT: "8080" } }
     image: patchpilot/customer-api:unit
     environment:
-      <<: *go-env
+      <<: [*go-env, *egress-env]
       DATABASE_URL: ${CUSTOMER_DATABASE_URL:?}
       PUBLIC_ORIGIN: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
       OIDC_REDIRECT_URL: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}/api/v1/auth/callback
@@ -92,7 +98,7 @@ services:
       PADDLE_API_KEY: ${PADDLE_API_KEY:-}
       PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
       PADDLE_ENVIRONMENT: ${PADDLE_ENVIRONMENT:-sandbox}
-    networks: [backend, edge]
+    networks: [backend, edge, outbound]
     depends_on:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
@@ -115,7 +121,7 @@ services:
     build: { <<: *go-build, args: { BINARY: admin-api, PORT: "8081" } }
     image: patchpilot/admin-api:unit
     environment:
-      <<: *go-env
+      <<: [*go-env, *egress-env]
       DATABASE_URL: ${ADMIN_DATABASE_URL:?}
       PUBLIC_ORIGIN: https://admin.${DOMAIN:?}${ADMIN_PORT_SUFFIX:-}
       OIDC_REDIRECT_URL: https://admin.${DOMAIN:?}${ADMIN_PORT_SUFFIX:-}/api/v1/auth/callback
@@ -123,7 +129,7 @@ services:
       OIDC_CLIENT_ID: ${STAFF_OIDC_CLIENT_ID:?}
       OIDC_CLIENT_SECRET: ${STAFF_OIDC_CLIENT_SECRET:?}
       OIDC_REQUIRED_ACR: ${STAFF_OIDC_REQUIRED_ACR:?}
-    networks: [backend, edge]
+    networks: [backend, edge, outbound]
     depends_on:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
@@ -164,7 +170,7 @@ services:
     build: { <<: *go-build, args: { BINARY: worker, PORT: "8083" } }
     image: patchpilot/worker:unit
     environment:
-      <<: *go-env
+      <<: [*go-env, *egress-env]
       DATABASE_URL: ${WORKER_DATABASE_URL:?}
       S3_ENDPOINT: ${S3_ENDPOINT:?}
       S3_REGION: ${S3_REGION:-auto}
@@ -176,9 +182,14 @@ services:
       PADDLE_API_KEY: ${PADDLE_API_KEY:-}
       PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
       PADDLE_ENVIRONMENT: ${PADDLE_ENVIRONMENT:-sandbox}
+      # Alert webhooks (P9 slice 6) go to customer URLs through the proxy's webhook
+      # port, which only this address may use and which refuses private addresses.
+      WEBHOOK_PROXY_URL: http://egress:3129
     # Artifact verification spools each upload to a private temp file (ADR-0013).
     tmpfs: ["/tmp:size=160m,uid=65532,gid=65532,mode=0700"]
-    networks: [backend]
+    networks:
+      backend: {}
+      outbound: { ipv4_address: 172.30.11.10 } # squid.conf `acl worker`
     depends_on:
       migrate: { condition: service_completed_successfully }
     <<: *hardened
@@ -211,7 +222,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    networks: [edge]
+    # edge reaches the apps; internet publishes ports and carries ACME.
+    networks: [edge, internet]
     depends_on: [customer-web, admin-web, public-web, delivery-api]
     <<: *hardened
     # The caddy binary carries the cap_net_bind_service file capability, so exec
@@ -219,13 +231,37 @@ services:
     cap_add: [NET_BIND_SERVICE]
     mem_limit: 256m
 
+  egress:
+    image: ubuntu/squid:7.2-26.04@sha256:70dc38bde1704c88ec1d8c1e05a915f88ea0530236468b53b19942aafa264698
+    # Run squid directly as the image's own user; the image entrypoint tails log files we don't write.
+    entrypoint: ["/usr/sbin/squid-gnutls", "-N", "-f", "/etc/squid/squid.conf"]
+    user: "584792:584792"
+    volumes:
+      - ./egress/squid.conf:/etc/squid/squid.conf:ro
+      - ${EGRESS_ALLOWLIST:?}:/etc/squid/allowlist.txt:ro
+    tmpfs: [/tmp, /var/run/squid, /var/spool/squid]
+    networks: [outbound, internet]
+    <<: *hardened
+    mem_limit: 128m
+    cpus: 0.5
+
 networks:
   backend:
     internal: true
+  # Edge to apps. Internal: being on it gives no route out.
   edge:
+    internal: true
     ipam:
       config:
         - subnet: ${EDGE_SUBNET:?}
+  # Services with an outbound need, to the egress proxy only.
+  outbound:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.11.0/24
+  # The only network with a route out: the edge (published ports, ACME) and the egress proxy.
+  internet: {}
 
 volumes:
   pgdata:
