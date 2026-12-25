@@ -3,7 +3,7 @@ package authz
 import "testing"
 
 func TestMatrixDeniesByDefault(t *testing.T) {
-	writes := []Permission{OrgUpdate, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsManage, SupportGrants}
+	writes := []Permission{OrgUpdate, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsManage, SupportGrants, OrgExport}
 	for _, r := range Roles() {
 		if !r.Can(OrgRead) || !r.Can(MembersRead) || !r.Can(AppsRead) {
 			t.Errorf("%s must read its organization, members and apps", r)

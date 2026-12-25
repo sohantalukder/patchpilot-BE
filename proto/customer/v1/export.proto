@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+
+// Exports gives owners and admins their organization's data (ADR-0025): a
+// zip of JSON files with the organization, members, apps, channels, signing
+// root versions, releases, updates, deployments with their steps and holds,
+// the newest 10,000 audit events, API token metadata and billing. Never
+// secrets, token hashes, signed envelopes or artifact files. Needs a sign-in
+// within 10 minutes; one export at a time and one every 5 minutes per
+// organization; audited as organization.export.
+service Exports {
+  // ExportOrganization builds and returns the archive.
+  rpc ExportOrganization(ExportOrganizationRequest) returns (ExportOrganizationResponse);
+}
+
+// ExportOrganizationRequest names the organization.
+message ExportOrganizationRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+
+// ExportOrganizationData is the archive.
+message ExportOrganizationData {
+  // file_name is a suggested name, patchpilot-export-YYYYMMDD-HHMMSS.zip.
+  string file_name = 1;
+  // archive is the zip file.
+  bytes archive = 2;
+}
+
+// ExportOrganizationResponse is ExportOrganization's data and the response meta (ADR-0018).
+message ExportOrganizationResponse {
+  // data is the result.
+  ExportOrganizationData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

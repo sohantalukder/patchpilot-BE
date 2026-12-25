@@ -15,6 +15,7 @@ type tags struct {
 	actorType string
 	actorID   uuid.UUID
 	orgID     uuid.UUID
+	noBody    bool
 }
 
 // WithTags gives a request a place for SetActor and SetOrg.
@@ -52,3 +53,24 @@ func tagsOf(ctx context.Context) (string, uuid.UUID, uuid.UUID) {
 
 // Tags returns what SetActor and SetOrg recorded for the request.
 func Tags(ctx context.Context) (actorType string, actorID, orgID uuid.UUID) { return tagsOf(ctx) }
+
+// OmitResponseBody keeps the request's response body out of the request log
+// (its size is still recorded), for responses staff must not read.
+func OmitResponseBody(ctx context.Context) {
+	if t, ok := ctx.Value(tagsKey{}).(*tags); ok {
+		t.mu.Lock()
+		t.noBody = true
+		t.mu.Unlock()
+	}
+}
+
+// ResponseBodyOmitted reports whether OmitResponseBody was called for the request.
+func ResponseBodyOmitted(ctx context.Context) bool {
+	t, ok := ctx.Value(tagsKey{}).(*tags)
+	if !ok {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.noBody
+}

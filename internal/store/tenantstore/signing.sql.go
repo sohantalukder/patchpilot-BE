@@ -261,6 +261,50 @@ func (q *Queries) ListArtifactsByID(ctx context.Context, arg ListArtifactsByIDPa
 	return items, nil
 }
 
+const listRoots = `-- name: ListRoots :many
+SELECT version, envelope, expires_at, created_at
+FROM app_roots WHERE org_id = $1 AND app_id = $2
+ORDER BY version DESC LIMIT 100
+`
+
+type ListRootsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type ListRootsRow struct {
+	Version   int64
+	Envelope  []byte
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
+// Every root version of the app, newest first (an app rotates rarely).
+func (q *Queries) ListRoots(ctx context.Context, arg ListRootsParams) ([]ListRootsRow, error) {
+	rows, err := q.db.Query(ctx, listRoots, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRootsRow
+	for rows.Next() {
+		var i ListRootsRow
+		if err := rows.Scan(
+			&i.Version,
+			&i.Envelope,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUpdateArtifacts = `-- name: ListUpdateArtifacts :many
 SELECT ua.path, a.id, a.kind, a.sha256, a.size_bytes, a.status
 FROM update_artifacts ua JOIN artifacts a ON a.org_id = ua.org_id AND a.app_id = ua.app_id AND a.id = ua.artifact_id

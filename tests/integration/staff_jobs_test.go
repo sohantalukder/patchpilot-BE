@@ -36,7 +36,7 @@ func TestStaffRetryOnlySafeFailedJobs(t *testing.T) {
 		}
 		return id
 	}
-	rollup, odd := insert("telemetry_rollup"), insert("not_on_the_list")
+	rollup, check, odd := insert("telemetry_rollup"), insert("ticket_attachment_check"), insert("not_on_the_list")
 
 	ops, sec, sam := newStaff(t, "ops-olu"), newStaff(t, "sec-sia"), newStaff(t, "support-sam")
 	for p, role := range map[*person]string{&ops: "operations", &sec: "security", &sam: "support"} {
@@ -71,6 +71,9 @@ func TestStaffRetryOnlySafeFailedJobs(t *testing.T) {
 	if err := pool(t, ownerURL).QueryRow(ctx, "SELECT state::text FROM river.river_job WHERE id = $1", rollup).Scan(&state); err != nil || state != "available" {
 		t.Fatalf("retried job state = %q %v, want available", state, err)
 	}
+	if err := retry(ops, check); err != nil {
+		t.Fatalf("operations retrying a ticket attachment check (migration 00020): %v", err)
+	}
 	wantCode(t, "retrying a job that isn't failed", retry(ops, rollup), connect.CodeNotFound)
 	var audited int
 	if err := pool(t, ownerURL).QueryRow(ctx, "SELECT count(*) FROM staff.audit_events WHERE action = $1 AND actor_id = $2", "jobs.retry:"+strconv.FormatInt(rollup, 10), ops.ID).Scan(&audited); err != nil || audited != 1 {
@@ -79,7 +82,7 @@ func TestStaffRetryOnlySafeFailedJobs(t *testing.T) {
 	if _, err := pool(t, adminURL).Exec(ctx, "UPDATE river.river_job SET state = 'available' WHERE id = $1", odd); sqlState(err) != insufficientPrivilege {
 		t.Fatalf("admin role updating jobs directly: %v, want permission denied", err)
 	}
-	if _, err := pool(t, ownerURL).Exec(ctx, "DELETE FROM river.river_job WHERE id = ANY($1)", []int64{rollup, odd}); err != nil {
+	if _, err := pool(t, ownerURL).Exec(ctx, "DELETE FROM river.river_job WHERE id = ANY($1)", []int64{rollup, check, odd}); err != nil {
 		t.Fatal(err)
 	}
 }

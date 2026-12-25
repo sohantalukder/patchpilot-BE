@@ -2100,6 +2100,335 @@ func (x *SetChannelApprovalResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// SigningKey is one public key a root lists. No key material is returned.
+type SigningKey struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// key_id is the lowercase hex SHA-256 of the public key, as `patchpilot keys show` prints it.
+	KeyId string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// roles are the roles the key holds: root, content or deployment.
+	Roles         []string `protobuf:"bytes,2,rep,name=roles,proto3" json:"roles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SigningKey) Reset() {
+	*x = SigningKey{}
+	mi := &file_customer_v1_app_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SigningKey) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SigningKey) ProtoMessage() {}
+
+func (x *SigningKey) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SigningKey.ProtoReflect.Descriptor instead.
+func (*SigningKey) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SigningKey) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+func (x *SigningKey) GetRoles() []string {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+// SigningRoot is one version of an app's trust root (ADR-0014).
+type SigningRoot struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// version counts the app's roots from 1.
+	Version int64 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	// create_time is when it was uploaded.
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// expire_time is when it stops being valid.
+	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	// current is true for the newest version, the one new signatures are checked against.
+	Current bool `protobuf:"varint,4,opt,name=current,proto3" json:"current,omitempty"`
+	// keys are the keys it lists, by key ID.
+	Keys []*SigningKey `protobuf:"bytes,5,rep,name=keys,proto3" json:"keys,omitempty"`
+	// root_threshold is how many root keys must sign the next root.
+	RootThreshold int32 `protobuf:"varint,6,opt,name=root_threshold,json=rootThreshold,proto3" json:"root_threshold,omitempty"`
+	// content_threshold is how many content keys must sign an update.
+	ContentThreshold int32 `protobuf:"varint,7,opt,name=content_threshold,json=contentThreshold,proto3" json:"content_threshold,omitempty"`
+	// deployment_threshold is how many deployment keys must sign a rollout step.
+	DeploymentThreshold int32 `protobuf:"varint,8,opt,name=deployment_threshold,json=deploymentThreshold,proto3" json:"deployment_threshold,omitempty"`
+	// deployment_channels are the channels deployment keys may sign for.
+	DeploymentChannels []string `protobuf:"bytes,9,rep,name=deployment_channels,json=deploymentChannels,proto3" json:"deployment_channels,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *SigningRoot) Reset() {
+	*x = SigningRoot{}
+	mi := &file_customer_v1_app_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SigningRoot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SigningRoot) ProtoMessage() {}
+
+func (x *SigningRoot) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SigningRoot.ProtoReflect.Descriptor instead.
+func (*SigningRoot) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SigningRoot) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *SigningRoot) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *SigningRoot) GetExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpireTime
+	}
+	return nil
+}
+
+func (x *SigningRoot) GetCurrent() bool {
+	if x != nil {
+		return x.Current
+	}
+	return false
+}
+
+func (x *SigningRoot) GetKeys() []*SigningKey {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+func (x *SigningRoot) GetRootThreshold() int32 {
+	if x != nil {
+		return x.RootThreshold
+	}
+	return 0
+}
+
+func (x *SigningRoot) GetContentThreshold() int32 {
+	if x != nil {
+		return x.ContentThreshold
+	}
+	return 0
+}
+
+func (x *SigningRoot) GetDeploymentThreshold() int32 {
+	if x != nil {
+		return x.DeploymentThreshold
+	}
+	return 0
+}
+
+func (x *SigningRoot) GetDeploymentChannels() []string {
+	if x != nil {
+		return x.DeploymentChannels
+	}
+	return nil
+}
+
+// ListRootsRequest names the app.
+type ListRootsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRootsRequest) Reset() {
+	*x = ListRootsRequest{}
+	mi := &file_customer_v1_app_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRootsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRootsRequest) ProtoMessage() {}
+
+func (x *ListRootsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRootsRequest.ProtoReflect.Descriptor instead.
+func (*ListRootsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ListRootsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ListRootsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+// ListRootsData is the app's roots.
+type ListRootsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// roots, newest first; empty until the first `patchpilot root push`.
+	Roots         []*SigningRoot `protobuf:"bytes,1,rep,name=roots,proto3" json:"roots,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRootsData) Reset() {
+	*x = ListRootsData{}
+	mi := &file_customer_v1_app_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRootsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRootsData) ProtoMessage() {}
+
+func (x *ListRootsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRootsData.ProtoReflect.Descriptor instead.
+func (*ListRootsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ListRootsData) GetRoots() []*SigningRoot {
+	if x != nil {
+		return x.Roots
+	}
+	return nil
+}
+
+// ListRootsResponse is ListRoots's data and the response meta (ADR-0018).
+type ListRootsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListRootsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRootsResponse) Reset() {
+	*x = ListRootsResponse{}
+	mi := &file_customer_v1_app_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRootsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRootsResponse) ProtoMessage() {}
+
+func (x *ListRootsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRootsResponse.ProtoReflect.Descriptor instead.
+func (*ListRootsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ListRootsResponse) GetData() *ListRootsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListRootsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_app_proto protoreflect.FileDescriptor
 
 const file_customer_v1_app_proto_rawDesc = "" +
@@ -2240,6 +2569,30 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"z\n" +
 	"\x1aSetChannelApprovalResponse\x127\n" +
 	"\x04data\x18\x01 \x01(\v2#.customer.v1.SetChannelApprovalDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"9\n" +
+	"\n" +
+	"SigningKey\x12\x15\n" +
+	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12\x14\n" +
+	"\x05roles\x18\x02 \x03(\tR\x05roles\"\xa0\x03\n" +
+	"\vSigningRoot\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12;\n" +
+	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\x12;\n" +
+	"\vexpire_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"expireTime\x12\x18\n" +
+	"\acurrent\x18\x04 \x01(\bR\acurrent\x12+\n" +
+	"\x04keys\x18\x05 \x03(\v2\x17.customer.v1.SigningKeyR\x04keys\x12%\n" +
+	"\x0eroot_threshold\x18\x06 \x01(\x05R\rrootThreshold\x12+\n" +
+	"\x11content_threshold\x18\a \x01(\x05R\x10contentThreshold\x121\n" +
+	"\x14deployment_threshold\x18\b \x01(\x05R\x13deploymentThreshold\x12/\n" +
+	"\x13deployment_channels\x18\t \x03(\tR\x12deploymentChannels\"R\n" +
+	"\x10ListRootsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\"?\n" +
+	"\rListRootsData\x12.\n" +
+	"\x05roots\x18\x01 \x03(\v2\x18.customer.v1.SigningRootR\x05roots\"h\n" +
+	"\x11ListRootsResponse\x12.\n" +
+	"\x04data\x18\x01 \x01(\v2\x1a.customer.v1.ListRootsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta*L\n" +
 	"\bPlatform\x12\x18\n" +
 	"\x14PLATFORM_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -2248,7 +2601,7 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\fUpdateStatus\x12\x1d\n" +
 	"\x19UPDATE_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13UPDATE_STATUS_DRAFT\x10\x01\x12\x18\n" +
-	"\x14UPDATE_STATUS_SIGNED\x10\x022\x8d\x05\n" +
+	"\x14UPDATE_STATUS_SIGNED\x10\x022\xd9\x05\n" +
 	"\x04Apps\x12J\n" +
 	"\tCreateApp\x12\x1d.customer.v1.CreateAppRequest\x1a\x1e.customer.v1.CreateAppResponse\x12G\n" +
 	"\bListApps\x12\x1c.customer.v1.ListAppsRequest\x1a\x1d.customer.v1.ListAppsResponse\x12A\n" +
@@ -2257,7 +2610,8 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x12SetChannelApproval\x12&.customer.v1.SetChannelApprovalRequest\x1a'.customer.v1.SetChannelApprovalResponse\x12S\n" +
 	"\fListReleases\x12 .customer.v1.ListReleasesRequest\x1a!.customer.v1.ListReleasesResponse\x12P\n" +
 	"\vListUpdates\x12\x1f.customer.v1.ListUpdatesRequest\x1a .customer.v1.ListUpdatesResponse\x12J\n" +
-	"\tGetUpdate\x12\x1d.customer.v1.GetUpdateRequest\x1a\x1e.customer.v1.GetUpdateResponseB\xb1\x01\n" +
+	"\tGetUpdate\x12\x1d.customer.v1.GetUpdateRequest\x1a\x1e.customer.v1.GetUpdateResponse\x12J\n" +
+	"\tListRoots\x12\x1d.customer.v1.ListRootsRequest\x1a\x1e.customer.v1.ListRootsResponseB\xb1\x01\n" +
 	"\x0fcom.customer.v1B\bAppProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
 var (
@@ -2273,7 +2627,7 @@ func file_customer_v1_app_proto_rawDescGZIP() []byte {
 }
 
 var file_customer_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_customer_v1_app_proto_goTypes = []any{
 	(Platform)(0),                      // 0: customer.v1.Platform
 	(UpdateStatus)(0),                  // 1: customer.v1.UpdateStatus
@@ -2308,70 +2662,83 @@ var file_customer_v1_app_proto_goTypes = []any{
 	(*SetChannelApprovalRequest)(nil),  // 30: customer.v1.SetChannelApprovalRequest
 	(*SetChannelApprovalData)(nil),     // 31: customer.v1.SetChannelApprovalData
 	(*SetChannelApprovalResponse)(nil), // 32: customer.v1.SetChannelApprovalResponse
-	(*timestamppb.Timestamp)(nil),      // 33: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                    // 34: common.v1.Meta
+	(*SigningKey)(nil),                 // 33: customer.v1.SigningKey
+	(*SigningRoot)(nil),                // 34: customer.v1.SigningRoot
+	(*ListRootsRequest)(nil),           // 35: customer.v1.ListRootsRequest
+	(*ListRootsData)(nil),              // 36: customer.v1.ListRootsData
+	(*ListRootsResponse)(nil),          // 37: customer.v1.ListRootsResponse
+	(*timestamppb.Timestamp)(nil),      // 38: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                    // 39: common.v1.Meta
 }
 var file_customer_v1_app_proto_depIdxs = []int32{
 	0,  // 0: customer.v1.AppPlatform.platform:type_name -> customer.v1.Platform
-	33, // 1: customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
+	38, // 1: customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 2: customer.v1.App.platforms:type_name -> customer.v1.AppPlatform
 	3,  // 3: customer.v1.App.channels:type_name -> customer.v1.Channel
-	33, // 4: customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
+	38, // 4: customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 5: customer.v1.Runtime.platform:type_name -> customer.v1.Platform
-	33, // 6: customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
+	38, // 6: customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 7: customer.v1.Release.platform:type_name -> customer.v1.Platform
-	33, // 8: customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
+	38, // 8: customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 9: customer.v1.CreateAppRequest.platforms:type_name -> customer.v1.AppPlatform
 	4,  // 10: customer.v1.CreateAppData.app:type_name -> customer.v1.App
 	8,  // 11: customer.v1.CreateAppResponse.data:type_name -> customer.v1.CreateAppData
-	34, // 12: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
+	39, // 12: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
 	4,  // 13: customer.v1.ListAppsData.apps:type_name -> customer.v1.App
 	11, // 14: customer.v1.ListAppsResponse.data:type_name -> customer.v1.ListAppsData
-	34, // 15: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
+	39, // 15: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
 	4,  // 16: customer.v1.GetAppData.app:type_name -> customer.v1.App
 	14, // 17: customer.v1.GetAppResponse.data:type_name -> customer.v1.GetAppData
-	34, // 18: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
+	39, // 18: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
 	5,  // 19: customer.v1.ListRuntimesData.runtimes:type_name -> customer.v1.Runtime
 	17, // 20: customer.v1.ListRuntimesResponse.data:type_name -> customer.v1.ListRuntimesData
-	34, // 21: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
+	39, // 21: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
 	6,  // 22: customer.v1.ListReleasesData.releases:type_name -> customer.v1.Release
 	20, // 23: customer.v1.ListReleasesResponse.data:type_name -> customer.v1.ListReleasesData
-	34, // 24: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
+	39, // 24: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
 	0,  // 25: customer.v1.Update.platform:type_name -> customer.v1.Platform
 	1,  // 26: customer.v1.Update.status:type_name -> customer.v1.UpdateStatus
-	33, // 27: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
-	33, // 28: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
+	38, // 27: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
+	38, // 28: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
 	22, // 29: customer.v1.ListUpdatesData.updates:type_name -> customer.v1.Update
 	25, // 30: customer.v1.ListUpdatesResponse.data:type_name -> customer.v1.ListUpdatesData
-	34, // 31: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
+	39, // 31: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
 	22, // 32: customer.v1.GetUpdateData.update:type_name -> customer.v1.Update
 	23, // 33: customer.v1.GetUpdateData.files:type_name -> customer.v1.UpdateFile
 	28, // 34: customer.v1.GetUpdateResponse.data:type_name -> customer.v1.GetUpdateData
-	34, // 35: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
+	39, // 35: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
 	4,  // 36: customer.v1.SetChannelApprovalData.app:type_name -> customer.v1.App
 	31, // 37: customer.v1.SetChannelApprovalResponse.data:type_name -> customer.v1.SetChannelApprovalData
-	34, // 38: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
-	7,  // 39: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
-	10, // 40: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
-	13, // 41: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
-	16, // 42: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
-	30, // 43: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
-	19, // 44: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
-	24, // 45: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
-	27, // 46: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
-	9,  // 47: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
-	12, // 48: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
-	15, // 49: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
-	18, // 50: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
-	32, // 51: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
-	21, // 52: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
-	26, // 53: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
-	29, // 54: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
-	47, // [47:55] is the sub-list for method output_type
-	39, // [39:47] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	39, // 38: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
+	38, // 39: customer.v1.SigningRoot.create_time:type_name -> google.protobuf.Timestamp
+	38, // 40: customer.v1.SigningRoot.expire_time:type_name -> google.protobuf.Timestamp
+	33, // 41: customer.v1.SigningRoot.keys:type_name -> customer.v1.SigningKey
+	34, // 42: customer.v1.ListRootsData.roots:type_name -> customer.v1.SigningRoot
+	36, // 43: customer.v1.ListRootsResponse.data:type_name -> customer.v1.ListRootsData
+	39, // 44: customer.v1.ListRootsResponse.meta:type_name -> common.v1.Meta
+	7,  // 45: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
+	10, // 46: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
+	13, // 47: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
+	16, // 48: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
+	30, // 49: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
+	19, // 50: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
+	24, // 51: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
+	27, // 52: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
+	35, // 53: customer.v1.Apps.ListRoots:input_type -> customer.v1.ListRootsRequest
+	9,  // 54: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
+	12, // 55: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
+	15, // 56: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
+	18, // 57: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
+	32, // 58: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
+	21, // 59: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
+	26, // 60: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
+	29, // 61: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
+	37, // 62: customer.v1.Apps.ListRoots:output_type -> customer.v1.ListRootsResponse
+	54, // [54:63] is the sub-list for method output_type
+	45, // [45:54] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_app_proto_init() }
@@ -2385,7 +2752,7 @@ func file_customer_v1_app_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_app_proto_rawDesc), len(file_customer_v1_app_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   31,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

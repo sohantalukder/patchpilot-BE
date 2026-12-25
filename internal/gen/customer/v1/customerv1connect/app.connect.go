@@ -49,6 +49,8 @@ const (
 	AppsListUpdatesProcedure = "/customer.v1.Apps/ListUpdates"
 	// AppsGetUpdateProcedure is the fully-qualified name of the Apps's GetUpdate RPC.
 	AppsGetUpdateProcedure = "/customer.v1.Apps/GetUpdate"
+	// AppsListRootsProcedure is the fully-qualified name of the Apps's ListRoots RPC.
+	AppsListRootsProcedure = "/customer.v1.Apps/ListRoots"
 )
 
 // AppsClient is a client for the customer.v1.Apps service.
@@ -69,6 +71,8 @@ type AppsClient interface {
 	ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error)
 	// GetUpdate returns one update with its files and each file's verification status.
 	GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error)
+	// ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
+	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
 }
 
 // NewAppsClient constructs a client for the customer.v1.Apps service. By default, it uses the
@@ -130,6 +134,12 @@ func NewAppsClient(httpClient connect.HTTPClient, baseURL string, opts ...connec
 			connect.WithSchema(appsMethods.ByName("GetUpdate")),
 			connect.WithClientOptions(opts...),
 		),
+		listRoots: connect.NewClient[v1.ListRootsRequest, v1.ListRootsResponse](
+			httpClient,
+			baseURL+AppsListRootsProcedure,
+			connect.WithSchema(appsMethods.ByName("ListRoots")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -143,6 +153,7 @@ type appsClient struct {
 	listReleases       *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
 	listUpdates        *connect.Client[v1.ListUpdatesRequest, v1.ListUpdatesResponse]
 	getUpdate          *connect.Client[v1.GetUpdateRequest, v1.GetUpdateResponse]
+	listRoots          *connect.Client[v1.ListRootsRequest, v1.ListRootsResponse]
 }
 
 // CreateApp calls customer.v1.Apps.CreateApp.
@@ -185,6 +196,11 @@ func (c *appsClient) GetUpdate(ctx context.Context, req *connect.Request[v1.GetU
 	return c.getUpdate.CallUnary(ctx, req)
 }
 
+// ListRoots calls customer.v1.Apps.ListRoots.
+func (c *appsClient) ListRoots(ctx context.Context, req *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error) {
+	return c.listRoots.CallUnary(ctx, req)
+}
+
 // AppsHandler is an implementation of the customer.v1.Apps service.
 type AppsHandler interface {
 	// CreateApp registers an app with its platforms; production (protected) and staging channels are created with it.
@@ -203,6 +219,8 @@ type AppsHandler interface {
 	ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error)
 	// GetUpdate returns one update with its files and each file's verification status.
 	GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error)
+	// ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
+	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
 }
 
 // NewAppsHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -260,6 +278,12 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 		connect.WithSchema(appsMethods.ByName("GetUpdate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	appsListRootsHandler := connect.NewUnaryHandler(
+		AppsListRootsProcedure,
+		svc.ListRoots,
+		connect.WithSchema(appsMethods.ByName("ListRoots")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Apps/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AppsCreateAppProcedure:
@@ -278,6 +302,8 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 			appsListUpdatesHandler.ServeHTTP(w, r)
 		case AppsGetUpdateProcedure:
 			appsGetUpdateHandler.ServeHTTP(w, r)
+		case AppsListRootsProcedure:
+			appsListRootsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -317,4 +343,8 @@ func (UnimplementedAppsHandler) ListUpdates(context.Context, *connect.Request[v1
 
 func (UnimplementedAppsHandler) GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.GetUpdate is not implemented"))
+}
+
+func (UnimplementedAppsHandler) ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.ListRoots is not implemented"))
 }

@@ -6,6 +6,12 @@ SELECT version, envelope, payload_sha256, expires_at, created_at
 FROM app_roots WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
 ORDER BY version DESC LIMIT 1;
 
+-- name: ListRoots :many
+-- Every root version of the app, newest first (an app rotates rarely).
+SELECT version, envelope, expires_at, created_at
+FROM app_roots WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
+ORDER BY version DESC LIMIT 100;
+
 -- name: InsertRoot :exec
 INSERT INTO app_roots (org_id, app_id, version, envelope, payload_sha256, expires_at, created_by_type, created_by)
 VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(version), sqlc.arg(envelope), sqlc.arg(payload_sha256),

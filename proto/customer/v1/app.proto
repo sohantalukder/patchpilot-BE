@@ -26,6 +26,8 @@ service Apps {
   rpc ListUpdates(ListUpdatesRequest) returns (ListUpdatesResponse);
   // GetUpdate returns one update with its files and each file's verification status.
   rpc GetUpdate(GetUpdateRequest) returns (GetUpdateResponse);
+  // ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
+  rpc ListRoots(ListRootsRequest) returns (ListRootsResponse);
 }
 
 // Platform is a mobile platform.
@@ -348,6 +350,58 @@ message SetChannelApprovalData {
 message SetChannelApprovalResponse {
   // data is the result.
   SetChannelApprovalData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SigningKey is one public key a root lists. No key material is returned.
+message SigningKey {
+  // key_id is the lowercase hex SHA-256 of the public key, as `patchpilot keys show` prints it.
+  string key_id = 1;
+  // roles are the roles the key holds: root, content or deployment.
+  repeated string roles = 2;
+}
+
+// SigningRoot is one version of an app's trust root (ADR-0014).
+message SigningRoot {
+  // version counts the app's roots from 1.
+  int64 version = 1;
+  // create_time is when it was uploaded.
+  google.protobuf.Timestamp create_time = 2;
+  // expire_time is when it stops being valid.
+  google.protobuf.Timestamp expire_time = 3;
+  // current is true for the newest version, the one new signatures are checked against.
+  bool current = 4;
+  // keys are the keys it lists, by key ID.
+  repeated SigningKey keys = 5;
+  // root_threshold is how many root keys must sign the next root.
+  int32 root_threshold = 6;
+  // content_threshold is how many content keys must sign an update.
+  int32 content_threshold = 7;
+  // deployment_threshold is how many deployment keys must sign a rollout step.
+  int32 deployment_threshold = 8;
+  // deployment_channels are the channels deployment keys may sign for.
+  repeated string deployment_channels = 9;
+}
+
+// ListRootsRequest names the app.
+message ListRootsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListRootsData is the app's roots.
+message ListRootsData {
+  // roots, newest first; empty until the first `patchpilot root push`.
+  repeated SigningRoot roots = 1;
+}
+
+// ListRootsResponse is ListRoots's data and the response meta (ADR-0018).
+message ListRootsResponse {
+  // data is the result.
+  ListRootsData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

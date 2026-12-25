@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/app.proto.
  */
 export const file_customer_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("ChVjdXN0b21lci92MS9hcHAucHJvdG8SC2N1c3RvbWVyLnYxIkgKC0FwcFBsYXRmb3JtEicKCHBsYXRmb3JtGAEgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEAoIc3RvcmVfaWQYAiABKAkiZwoHQ2hhbm5lbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXByb3RlY3RlZBgDIAEoCBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiswEKA0FwcBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSKwoJcGxhdGZvcm1zGAQgAygLMhguY3VzdG9tZXIudjEuQXBwUGxhdGZvcm0SJgoIY2hhbm5lbHMYBSADKAsyFC5jdXN0b21lci52MS5DaGFubmVsEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLlAQoHUnVudGltZRIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhMKC2ZpbmdlcnByaW50GAMgASgJEhkKEWZyYW1ld29ya192ZXJzaW9uGAQgASgJEhYKDmVuZ2luZV92ZXJzaW9uGAUgASgJEhUKDWJ1aWxkX3ZhcmlhbnQYBiABKAkSFQoNcmVsZWFzZV9jb3VudBgHIAEoBRIvCgtjcmVhdGVfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi1QEKB1JlbGVhc2USCgoCaWQYASABKAkSJwoIcGxhdGZvcm0YAiABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRIPCgd2ZXJzaW9uGAMgASgJEg0KBWJ1aWxkGAQgASgJEhIKCnJ1bnRpbWVfaWQYBSABKAkSEwoLZmluZ2VycHJpbnQYBiABKAkSGwoTcmVnaXN0ZXJlZF9ieV90b2tlbhgHIAEoCBIvCgtjcmVhdGVfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAidAoQQ3JlYXRlQXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRzbHVnGAMgASgJEisKCXBsYXRmb3JtcxgEIAMoCzIYLmN1c3RvbWVyLnYxLkFwcFBsYXRmb3JtIi4KDUNyZWF0ZUFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIlwKEUNyZWF0ZUFwcFJlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5DcmVhdGVBcHBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIqCg9MaXN0QXBwc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJIi4KDExpc3RBcHBzRGF0YRIeCgRhcHBzGAEgAygLMhAuY3VzdG9tZXIudjEuQXBwIloKEExpc3RBcHBzUmVzcG9uc2USJwoEZGF0YRgBIAEoCzIZLmN1c3RvbWVyLnYxLkxpc3RBcHBzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiOAoNR2V0QXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIisKCkdldEFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIlYKDkdldEFwcFJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5jdXN0b21lci52MS5HZXRBcHBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSI+ChNMaXN0UnVudGltZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiOgoQTGlzdFJ1bnRpbWVzRGF0YRImCghydW50aW1lcxgBIAMoCzIULmN1c3RvbWVyLnYxLlJ1bnRpbWUiYgoUTGlzdFJ1bnRpbWVzUmVzcG9uc2USKwoEZGF0YRgBIAEoCzIdLmN1c3RvbWVyLnYxLkxpc3RSdW50aW1lc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIj4KE0xpc3RSZWxlYXNlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSI6ChBMaXN0UmVsZWFzZXNEYXRhEiYKCHJlbGVhc2VzGAEgAygLMhQuY3VzdG9tZXIudjEuUmVsZWFzZSJiChRMaXN0UmVsZWFzZXNSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uY3VzdG9tZXIudjEuTGlzdFJlbGVhc2VzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEi9QIKBlVwZGF0ZRIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDgoGZm9ybWF0GAQgASgJEikKBnN0YXR1cxgFIAEoDjIZLmN1c3RvbWVyLnYxLlVwZGF0ZVN0YXR1cxIXCg9tYW5pZmVzdF9zaGEyNTYYBiABKAkSFgoOYXJ0aWZhY3RfY291bnQYByABKAUSFAoMcm9vdF92ZXJzaW9uGAggASgDEhYKDnNpZ25lcl9rZXlfaWRzGAkgAygJEhgKEGNyZWF0ZWRfYnlfdG9rZW4YCiABKAgSLwoLY3JlYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXNpZ25fdGltZRgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbnVtYmVyGA0gASgFInEKClVwZGF0ZUZpbGUSDAoEcGF0aBgBIAEoCRITCgthcnRpZmFjdF9pZBgCIAEoCRIMCgRraW5kGAMgASgJEg4KBnNoYTI1NhgEIAEoCRISCgpzaXplX2J5dGVzGAUgASgDEg4KBnN0YXR1cxgGIAEoCSI9ChJMaXN0VXBkYXRlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSI3Cg9MaXN0VXBkYXRlc0RhdGESJAoHdXBkYXRlcxgBIAMoCzITLmN1c3RvbWVyLnYxLlVwZGF0ZSJgChNMaXN0VXBkYXRlc1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5jdXN0b21lci52MS5MaXN0VXBkYXRlc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIk4KEEdldFVwZGF0ZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkiXAoNR2V0VXBkYXRlRGF0YRIjCgZ1cGRhdGUYASABKAsyEy5jdXN0b21lci52MS5VcGRhdGUSJgoFZmlsZXMYAiADKAsyFy5jdXN0b21lci52MS5VcGRhdGVGaWxlIlwKEUdldFVwZGF0ZVJlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5HZXRVcGRhdGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJzChlTZXRDaGFubmVsQXBwcm92YWxSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEgoKY2hhbm5lbF9pZBgDIAEoCRIZChFhcHByb3ZhbF9yZXF1aXJlZBgEIAEoCCI3ChZTZXRDaGFubmVsQXBwcm92YWxEYXRhEh0KA2FwcBgBIAEoCzIQLmN1c3RvbWVyLnYxLkFwcCJuChpTZXRDaGFubmVsQXBwcm92YWxSZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuY3VzdG9tZXIudjEuU2V0Q2hhbm5lbEFwcHJvdmFsRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEqTAoIUGxhdGZvcm0SGAoUUExBVEZPUk1fVU5TUEVDSUZJRUQQABIUChBQTEFURk9STV9BTkRST0lEEAESEAoMUExBVEZPUk1fSU9TEAIqYAoMVXBkYXRlU3RhdHVzEh0KGVVQREFURV9TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNVUERBVEVfU1RBVFVTX0RSQUZUEAESGAoUVVBEQVRFX1NUQVRVU19TSUdORUQQAjKNBQoEQXBwcxJKCglDcmVhdGVBcHASHS5jdXN0b21lci52MS5DcmVhdGVBcHBSZXF1ZXN0Gh4uY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVzcG9uc2USRwoITGlzdEFwcHMSHC5jdXN0b21lci52MS5MaXN0QXBwc1JlcXVlc3QaHS5jdXN0b21lci52MS5MaXN0QXBwc1Jlc3BvbnNlEkEKBkdldEFwcBIaLmN1c3RvbWVyLnYxLkdldEFwcFJlcXVlc3QaGy5jdXN0b21lci52MS5HZXRBcHBSZXNwb25zZRJTCgxMaXN0UnVudGltZXMSIC5jdXN0b21lci52MS5MaXN0UnVudGltZXNSZXF1ZXN0GiEuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVzcG9uc2USZQoSU2V0Q2hhbm5lbEFwcHJvdmFsEiYuY3VzdG9tZXIudjEuU2V0Q2hhbm5lbEFwcHJvdmFsUmVxdWVzdBonLmN1c3RvbWVyLnYxLlNldENoYW5uZWxBcHByb3ZhbFJlc3BvbnNlElMKDExpc3RSZWxlYXNlcxIgLmN1c3RvbWVyLnYxLkxpc3RSZWxlYXNlc1JlcXVlc3QaIS5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXNwb25zZRJQCgtMaXN0VXBkYXRlcxIfLmN1c3RvbWVyLnYxLkxpc3RVcGRhdGVzUmVxdWVzdBogLmN1c3RvbWVyLnYxLkxpc3RVcGRhdGVzUmVzcG9uc2USSgoJR2V0VXBkYXRlEh0uY3VzdG9tZXIudjEuR2V0VXBkYXRlUmVxdWVzdBoeLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVJlc3BvbnNlQrEBCg9jb20uY3VzdG9tZXIudjFCCEFwcFByb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChVjdXN0b21lci92MS9hcHAucHJvdG8SC2N1c3RvbWVyLnYxIkgKC0FwcFBsYXRmb3JtEicKCHBsYXRmb3JtGAEgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEAoIc3RvcmVfaWQYAiABKAkiZwoHQ2hhbm5lbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXByb3RlY3RlZBgDIAEoCBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiswEKA0FwcBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSKwoJcGxhdGZvcm1zGAQgAygLMhguY3VzdG9tZXIudjEuQXBwUGxhdGZvcm0SJgoIY2hhbm5lbHMYBSADKAsyFC5jdXN0b21lci52MS5DaGFubmVsEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLlAQoHUnVudGltZRIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhMKC2ZpbmdlcnByaW50GAMgASgJEhkKEWZyYW1ld29ya192ZXJzaW9uGAQgASgJEhYKDmVuZ2luZV92ZXJzaW9uGAUgASgJEhUKDWJ1aWxkX3ZhcmlhbnQYBiABKAkSFQoNcmVsZWFzZV9jb3VudBgHIAEoBRIvCgtjcmVhdGVfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi1QEKB1JlbGVhc2USCgoCaWQYASABKAkSJwoIcGxhdGZvcm0YAiABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRIPCgd2ZXJzaW9uGAMgASgJEg0KBWJ1aWxkGAQgASgJEhIKCnJ1bnRpbWVfaWQYBSABKAkSEwoLZmluZ2VycHJpbnQYBiABKAkSGwoTcmVnaXN0ZXJlZF9ieV90b2tlbhgHIAEoCBIvCgtjcmVhdGVfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAidAoQQ3JlYXRlQXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRzbHVnGAMgASgJEisKCXBsYXRmb3JtcxgEIAMoCzIYLmN1c3RvbWVyLnYxLkFwcFBsYXRmb3JtIi4KDUNyZWF0ZUFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIlwKEUNyZWF0ZUFwcFJlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5DcmVhdGVBcHBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIqCg9MaXN0QXBwc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJIi4KDExpc3RBcHBzRGF0YRIeCgRhcHBzGAEgAygLMhAuY3VzdG9tZXIudjEuQXBwIloKEExpc3RBcHBzUmVzcG9uc2USJwoEZGF0YRgBIAEoCzIZLmN1c3RvbWVyLnYxLkxpc3RBcHBzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiOAoNR2V0QXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIisKCkdldEFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIlYKDkdldEFwcFJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5jdXN0b21lci52MS5HZXRBcHBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSI+ChNMaXN0UnVudGltZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiOgoQTGlzdFJ1bnRpbWVzRGF0YRImCghydW50aW1lcxgBIAMoCzIULmN1c3RvbWVyLnYxLlJ1bnRpbWUiYgoUTGlzdFJ1bnRpbWVzUmVzcG9uc2USKwoEZGF0YRgBIAEoCzIdLmN1c3RvbWVyLnYxLkxpc3RSdW50aW1lc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIj4KE0xpc3RSZWxlYXNlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSI6ChBMaXN0UmVsZWFzZXNEYXRhEiYKCHJlbGVhc2VzGAEgAygLMhQuY3VzdG9tZXIudjEuUmVsZWFzZSJiChRMaXN0UmVsZWFzZXNSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uY3VzdG9tZXIudjEuTGlzdFJlbGVhc2VzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEi9QIKBlVwZGF0ZRIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDgoGZm9ybWF0GAQgASgJEikKBnN0YXR1cxgFIAEoDjIZLmN1c3RvbWVyLnYxLlVwZGF0ZVN0YXR1cxIXCg9tYW5pZmVzdF9zaGEyNTYYBiABKAkSFgoOYXJ0aWZhY3RfY291bnQYByABKAUSFAoMcm9vdF92ZXJzaW9uGAggASgDEhYKDnNpZ25lcl9rZXlfaWRzGAkgAygJEhgKEGNyZWF0ZWRfYnlfdG9rZW4YCiABKAgSLwoLY3JlYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXNpZ25fdGltZRgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbnVtYmVyGA0gASgFInEKClVwZGF0ZUZpbGUSDAoEcGF0aBgBIAEoCRITCgthcnRpZmFjdF9pZBgCIAEoCRIMCgRraW5kGAMgASgJEg4KBnNoYTI1NhgEIAEoCRISCgpzaXplX2J5dGVzGAUgASgDEg4KBnN0YXR1cxgGIAEoCSI9ChJMaXN0VXBkYXRlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCSI3Cg9MaXN0VXBkYXRlc0RhdGESJAoHdXBkYXRlcxgBIAMoCzITLmN1c3RvbWVyLnYxLlVwZGF0ZSJgChNMaXN0VXBkYXRlc1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5jdXN0b21lci52MS5MaXN0VXBkYXRlc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIk4KEEdldFVwZGF0ZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkiXAoNR2V0VXBkYXRlRGF0YRIjCgZ1cGRhdGUYASABKAsyEy5jdXN0b21lci52MS5VcGRhdGUSJgoFZmlsZXMYAiADKAsyFy5jdXN0b21lci52MS5VcGRhdGVGaWxlIlwKEUdldFVwZGF0ZVJlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5HZXRVcGRhdGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJzChlTZXRDaGFubmVsQXBwcm92YWxSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEgoKY2hhbm5lbF9pZBgDIAEoCRIZChFhcHByb3ZhbF9yZXF1aXJlZBgEIAEoCCI3ChZTZXRDaGFubmVsQXBwcm92YWxEYXRhEh0KA2FwcBgBIAEoCzIQLmN1c3RvbWVyLnYxLkFwcCJuChpTZXRDaGFubmVsQXBwcm92YWxSZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuY3VzdG9tZXIudjEuU2V0Q2hhbm5lbEFwcHJvdmFsRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiKwoKU2lnbmluZ0tleRIOCgZrZXlfaWQYASABKAkSDQoFcm9sZXMYAiADKAkipgIKC1NpZ25pbmdSb290Eg8KB3ZlcnNpb24YASABKAMSLwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC2V4cGlyZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdjdXJyZW50GAQgASgIEiUKBGtleXMYBSADKAsyFy5jdXN0b21lci52MS5TaWduaW5nS2V5EhYKDnJvb3RfdGhyZXNob2xkGAYgASgFEhkKEWNvbnRlbnRfdGhyZXNob2xkGAcgASgFEhwKFGRlcGxveW1lbnRfdGhyZXNob2xkGAggASgFEhsKE2RlcGxveW1lbnRfY2hhbm5lbHMYCSADKAkiOwoQTGlzdFJvb3RzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIjgKDUxpc3RSb290c0RhdGESJwoFcm9vdHMYASADKAsyGC5jdXN0b21lci52MS5TaWduaW5nUm9vdCJcChFMaXN0Um9vdHNSZXNwb25zZRIoCgRkYXRhGAEgASgLMhouY3VzdG9tZXIudjEuTGlzdFJvb3RzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEqTAoIUGxhdGZvcm0SGAoUUExBVEZPUk1fVU5TUEVDSUZJRUQQABIUChBQTEFURk9STV9BTkRST0lEEAESEAoMUExBVEZPUk1fSU9TEAIqYAoMVXBkYXRlU3RhdHVzEh0KGVVQREFURV9TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNVUERBVEVfU1RBVFVTX0RSQUZUEAESGAoUVVBEQVRFX1NUQVRVU19TSUdORUQQAjLZBQoEQXBwcxJKCglDcmVhdGVBcHASHS5jdXN0b21lci52MS5DcmVhdGVBcHBSZXF1ZXN0Gh4uY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVzcG9uc2USRwoITGlzdEFwcHMSHC5jdXN0b21lci52MS5MaXN0QXBwc1JlcXVlc3QaHS5jdXN0b21lci52MS5MaXN0QXBwc1Jlc3BvbnNlEkEKBkdldEFwcBIaLmN1c3RvbWVyLnYxLkdldEFwcFJlcXVlc3QaGy5jdXN0b21lci52MS5HZXRBcHBSZXNwb25zZRJTCgxMaXN0UnVudGltZXMSIC5jdXN0b21lci52MS5MaXN0UnVudGltZXNSZXF1ZXN0GiEuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVzcG9uc2USZQoSU2V0Q2hhbm5lbEFwcHJvdmFsEiYuY3VzdG9tZXIudjEuU2V0Q2hhbm5lbEFwcHJvdmFsUmVxdWVzdBonLmN1c3RvbWVyLnYxLlNldENoYW5uZWxBcHByb3ZhbFJlc3BvbnNlElMKDExpc3RSZWxlYXNlcxIgLmN1c3RvbWVyLnYxLkxpc3RSZWxlYXNlc1JlcXVlc3QaIS5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXNwb25zZRJQCgtMaXN0VXBkYXRlcxIfLmN1c3RvbWVyLnYxLkxpc3RVcGRhdGVzUmVxdWVzdBogLmN1c3RvbWVyLnYxLkxpc3RVcGRhdGVzUmVzcG9uc2USSgoJR2V0VXBkYXRlEh0uY3VzdG9tZXIudjEuR2V0VXBkYXRlUmVxdWVzdBoeLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVJlc3BvbnNlEkoKCUxpc3RSb290cxIdLmN1c3RvbWVyLnYxLkxpc3RSb290c1JlcXVlc3QaHi5jdXN0b21lci52MS5MaXN0Um9vdHNSZXNwb25zZUKxAQoPY29tLmN1c3RvbWVyLnYxQghBcHBQcm90b1ABWkdnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vY3VzdG9tZXIvdjE7Y3VzdG9tZXJ2MaICA0NYWKoCC0N1c3RvbWVyLlYxygILQ3VzdG9tZXJcVjHiAhdDdXN0b21lclxWMVxHUEJNZXRhZGF0YeoCDEN1c3RvbWVyOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * AppPlatform is the app on one platform.
@@ -1095,6 +1095,188 @@ export const SetChannelApprovalResponseSchema: GenMessage<SetChannelApprovalResp
   messageDesc(file_customer_v1_app, 30);
 
 /**
+ * SigningKey is one public key a root lists. No key material is returned.
+ *
+ * @generated from message customer.v1.SigningKey
+ */
+export type SigningKey = Message<"customer.v1.SigningKey"> & {
+  /**
+   * key_id is the lowercase hex SHA-256 of the public key, as `patchpilot keys show` prints it.
+   *
+   * @generated from field: string key_id = 1;
+   */
+  keyId: string;
+
+  /**
+   * roles are the roles the key holds: root, content or deployment.
+   *
+   * @generated from field: repeated string roles = 2;
+   */
+  roles: string[];
+};
+
+/**
+ * Describes the message customer.v1.SigningKey.
+ * Use `create(SigningKeySchema)` to create a new message.
+ */
+export const SigningKeySchema: GenMessage<SigningKey> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 31);
+
+/**
+ * SigningRoot is one version of an app's trust root (ADR-0014).
+ *
+ * @generated from message customer.v1.SigningRoot
+ */
+export type SigningRoot = Message<"customer.v1.SigningRoot"> & {
+  /**
+   * version counts the app's roots from 1.
+   *
+   * @generated from field: int64 version = 1;
+   */
+  version: bigint;
+
+  /**
+   * create_time is when it was uploaded.
+   *
+   * @generated from field: google.protobuf.Timestamp create_time = 2;
+   */
+  createTime?: Timestamp | undefined;
+
+  /**
+   * expire_time is when it stops being valid.
+   *
+   * @generated from field: google.protobuf.Timestamp expire_time = 3;
+   */
+  expireTime?: Timestamp | undefined;
+
+  /**
+   * current is true for the newest version, the one new signatures are checked against.
+   *
+   * @generated from field: bool current = 4;
+   */
+  current: boolean;
+
+  /**
+   * keys are the keys it lists, by key ID.
+   *
+   * @generated from field: repeated customer.v1.SigningKey keys = 5;
+   */
+  keys: SigningKey[];
+
+  /**
+   * root_threshold is how many root keys must sign the next root.
+   *
+   * @generated from field: int32 root_threshold = 6;
+   */
+  rootThreshold: number;
+
+  /**
+   * content_threshold is how many content keys must sign an update.
+   *
+   * @generated from field: int32 content_threshold = 7;
+   */
+  contentThreshold: number;
+
+  /**
+   * deployment_threshold is how many deployment keys must sign a rollout step.
+   *
+   * @generated from field: int32 deployment_threshold = 8;
+   */
+  deploymentThreshold: number;
+
+  /**
+   * deployment_channels are the channels deployment keys may sign for.
+   *
+   * @generated from field: repeated string deployment_channels = 9;
+   */
+  deploymentChannels: string[];
+};
+
+/**
+ * Describes the message customer.v1.SigningRoot.
+ * Use `create(SigningRootSchema)` to create a new message.
+ */
+export const SigningRootSchema: GenMessage<SigningRoot> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 32);
+
+/**
+ * ListRootsRequest names the app.
+ *
+ * @generated from message customer.v1.ListRootsRequest
+ */
+export type ListRootsRequest = Message<"customer.v1.ListRootsRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+};
+
+/**
+ * Describes the message customer.v1.ListRootsRequest.
+ * Use `create(ListRootsRequestSchema)` to create a new message.
+ */
+export const ListRootsRequestSchema: GenMessage<ListRootsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 33);
+
+/**
+ * ListRootsData is the app's roots.
+ *
+ * @generated from message customer.v1.ListRootsData
+ */
+export type ListRootsData = Message<"customer.v1.ListRootsData"> & {
+  /**
+   * roots, newest first; empty until the first `patchpilot root push`.
+   *
+   * @generated from field: repeated customer.v1.SigningRoot roots = 1;
+   */
+  roots: SigningRoot[];
+};
+
+/**
+ * Describes the message customer.v1.ListRootsData.
+ * Use `create(ListRootsDataSchema)` to create a new message.
+ */
+export const ListRootsDataSchema: GenMessage<ListRootsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 34);
+
+/**
+ * ListRootsResponse is ListRoots's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.ListRootsResponse
+ */
+export type ListRootsResponse = Message<"customer.v1.ListRootsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.ListRootsData data = 1;
+   */
+  data?: ListRootsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ListRootsResponse.
+ * Use `create(ListRootsResponseSchema)` to create a new message.
+ */
+export const ListRootsResponseSchema: GenMessage<ListRootsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 35);
+
+/**
  * Platform is a mobile platform.
  *
  * @generated from enum customer.v1.Platform
@@ -1242,6 +1424,16 @@ export const Apps: GenService<{
     methodKind: "unary";
     input: typeof GetUpdateRequestSchema;
     output: typeof GetUpdateResponseSchema;
+  },
+  /**
+   * ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
+   *
+   * @generated from rpc customer.v1.Apps.ListRoots
+   */
+  listRoots: {
+    methodKind: "unary";
+    input: typeof ListRootsRequestSchema;
+    output: typeof ListRootsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_app, 0);

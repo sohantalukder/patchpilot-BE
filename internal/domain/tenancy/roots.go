@@ -102,16 +102,22 @@ func latestRoot(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.U
 	if err != nil {
 		return nil, row, fmt.Errorf("get latest root: %w", err)
 	}
-	env, err := signing.ParseEnvelope(row.Envelope, signing.MaxRootEnvelope)
+	r, err := parseStoredRoot(row.Version, row.Envelope)
+	return r, row, err
+}
+
+// parseStoredRoot re-parses a root envelope that was verified when stored.
+func parseStoredRoot(version int64, envelope []byte) (*signing.Root, error) {
+	env, err := signing.ParseEnvelope(envelope, signing.MaxRootEnvelope)
 	if err != nil {
-		return nil, row, fmt.Errorf("stored root %d: %w", row.Version, err)
+		return nil, fmt.Errorf("stored root %d: %w", version, err)
 	}
 	payload, _ := env.PayloadBytes()
 	r, err := signing.ParseRoot(payload)
 	if err != nil {
-		return nil, row, fmt.Errorf("stored root %d: %w", row.Version, err)
+		return nil, fmt.Errorf("stored root %d: %w", version, err)
 	}
-	return r, row, nil
+	return r, nil
 }
 
 // invalidSignature turns a verification failure into an argument error the
