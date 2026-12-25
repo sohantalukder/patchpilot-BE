@@ -1,5 +1,6 @@
 // Command worker: background jobs on River (ADR-0006): artifact verification
-// and upload expiry (ADR-0013). Private health endpoints only.
+// and upload expiry (ADR-0013), telemetry rollups, guardrails and retention
+// (ADR-0017). Private health endpoints only.
 package main
 
 import (
