@@ -15,7 +15,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P6 Bare React Native SDK, first real OTA | VERIFIED (founder approved gate 2026-12-25, physical iOS deferred) | P4, P5, devices | Physical iPhone test deferred to before any iOS customer launch (P12); needs a personal Apple team |
 | P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
-| P9 Staff app, customer workflows, integrations | NOT STARTED | P2–P8 | |
+| P9 Staff app, customer workflows, integrations | IN PROGRESS | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
@@ -953,6 +953,26 @@ Paddle sandbox gate run (2026-12-25, local stack, console reached through a clou
 - Limits: the local subscription row can show a simulated state until the next real event or the daily reconciliation; the quick tunnel's address changes on restart (update the Paddle payment link and destination).
 
 Next step: P9 (founder, 2026-12-25: "approve p8 gate, commit and start p9"). Seller eligibility for a Bangladesh-based business (R6) is still open.
+
+## P9
+
+Milestone: P9 Staff app, customer workflows and integrations
+Status: IN PROGRESS (founder, 2026-12-25: "approve p8 gate, commit and start p9"). Build every slice, then one review at the gate.
+Dependencies: P2–P8 (verified).
+
+Already in place from earlier milestones: staff directory and roles (P2), staff Finance and billing-event retry (P8), platform usage totals (P7), API tokens (P2.4), admin-api on a private listener with its own database role and staff OIDC client, no impersonation path.
+
+Slices:
+- [x] 1. Support access grants (ADR-0020): a support staff member requests access to one organization with a purpose; an owner consents with an expiry (at most 72 hours); while active, staff get a read-only view of that organization's apps, deployments and audit; owners revoke at any time; every step is audited on both sides. No grant, no access.
+  Evidence (2026-12-25): migration 00014 (up, down, up); `make lint`, `make test`, `make proto-lint`, `make integration` (whole suite) pass, new `TestSupportGrantsNeedConsentAndEnd`, two privilege tests tightened to whole-row reads; frontend lint, typecheck and test pass (customer 151, admin 30, api 17), new `support-access`, `support-page` and `support-view` tests. RPC package 0.9.0 (unpublished) gains `admin/v1/support` and `customer/v1/support`. Security note: `docs/security/p9-support-grants.md`.
+- [ ] 2. Incident containment: security or operations staff pause a deployment or block an update in an emergency, with a reason; audited and shown to the customer; staff can never publish, resume or sign.
+- [ ] 3. Audit views: staff audit log (staff_admin, security) and the customer audit page (owners, admins) on the existing `ListAuditEvents`.
+- [ ] 4. Safe jobs: staff list failed worker jobs of allowlisted kinds and retry them, audited.
+- [ ] 5. Customer settings, keys and export: signing roots and key IDs per app (read-only; rotation stays in the CLI), organization data export, settings completeness, `error.tsx` and `not-found.tsx` in every app, accessibility pass.
+- [ ] 6. Alerts: signed outbound webhooks (HMAC) for quota thresholds, release-health guardrails and deployment state changes, with an egress guard (HTTPS only, no private or link-local addresses), retry caps and a delivery log. Email and Slack need a provider decision.
+- [ ] 7. CI integration guide: GitHub Actions on the public docs, using scoped API tokens.
+- [ ] 8. Deployment: outbound egress limited to the services that need it (Paddle, alert webhooks), admin ingress re-checked, runbook.
+- [ ] 9. Gate suite: Playwright across both consoles with a second customer and staff user per realm: forbidden staff and customer routes, consent grant revoke, staff actions audited, no admin routes or clients in the customer bundle.
 
 ## Response model and short RPC paths (ADR-0018, 2026-12-25)
 
