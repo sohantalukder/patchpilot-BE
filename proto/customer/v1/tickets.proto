@@ -1,0 +1,300 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "customer/v1/support.proto";
+import "google/protobuf/timestamp.proto";
+
+// Tickets is how an organization asks PatchPilot support for help (ADR-0023).
+// Every member opens tickets and sees their own; owners and admins see all of
+// the organization's. Tickets are addressed by their number in the
+// organization. What a ticket holds is shared with support staff; nothing
+// else of the organization is.
+service Tickets {
+  // ListTickets lists the tickets the caller can see, most recently updated first.
+  rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
+  // GetTicket returns a ticket's thread and marks staff replies read for the caller.
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
+  // CreateTicket opens a ticket with its first message.
+  rpc CreateTicket(CreateTicketRequest) returns (CreateTicketResponse);
+  // ReplyTicket adds a message; replying to a resolved ticket reopens it.
+  rpc ReplyTicket(ReplyTicketRequest) returns (ReplyTicketResponse);
+  // ResolveTicket marks a ticket resolved.
+  rpc ResolveTicket(ResolveTicketRequest) returns (ResolveTicketResponse);
+  // CreateAttachmentUpload declares a file for one of the caller's messages
+  // and returns a presigned upload (PNG, JPEG, WebP, PDF, text, log, JSON or
+  // ZIP; at most 10 MiB; at most 5 per message).
+  rpc CreateAttachmentUpload(CreateAttachmentUploadRequest) returns (CreateAttachmentUploadResponse);
+  // CompleteAttachment hands an uploaded file to the check.
+  rpc CompleteAttachment(CompleteAttachmentRequest) returns (CompleteAttachmentResponse);
+  // GetAttachmentLink returns a short-lived download link for a checked file.
+  rpc GetAttachmentLink(GetAttachmentLinkRequest) returns (GetAttachmentLinkResponse);
+}
+
+// TicketSummary is a ticket in a list.
+message TicketSummary {
+  // number is the ticket's number in the organization (#12).
+  int32 number = 1;
+  // subject is what the ticket is about.
+  string subject = 2;
+  // status is open, waiting_on_customer, waiting_on_support or resolved.
+  string status = 3;
+  // created_by_name is who opened it.
+  string created_by_name = 4;
+  // create_time is when it was opened.
+  google.protobuf.Timestamp create_time = 5;
+  // update_time is the last change.
+  google.protobuf.Timestamp update_time = 6;
+  // unread is how many staff replies the caller hasn't seen.
+  int32 unread = 7;
+}
+
+// TicketAttachment is a file on a message.
+message TicketAttachment {
+  // id is the attachment ID.
+  string id = 1;
+  // file_name is the name it was uploaded with.
+  string file_name = 2;
+  // size_bytes is its size.
+  int64 size_bytes = 3;
+  // content_type is its declared type.
+  string content_type = 4;
+  // state is pending, ready or rejected.
+  string state = 5;
+  // reject_reason says why a rejected file was refused.
+  string reject_reason = 6;
+}
+
+// TicketMessage is one message in the thread.
+message TicketMessage {
+  // id is the message ID.
+  string id = 1;
+  // author_type is customer or staff.
+  string author_type = 2;
+  // author_name is who wrote it.
+  string author_name = 3;
+  // body is the text.
+  string body = 4;
+  // create_time is when it was sent.
+  google.protobuf.Timestamp create_time = 5;
+  // mine is true for the caller's own messages (they can attach files to those).
+  bool mine = 6;
+  // attachments on this message.
+  repeated TicketAttachment attachments = 7;
+}
+
+// Ticket is a ticket and its thread.
+message Ticket {
+  // summary is the ticket.
+  TicketSummary summary = 1;
+  // messages, oldest first.
+  repeated TicketMessage messages = 2;
+  // access_requests are support access requests made from this ticket.
+  repeated SupportGrant access_requests = 3;
+}
+
+// ListTicketsRequest names the organization.
+message ListTicketsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+
+// ListTicketsData is the tickets.
+message ListTicketsData {
+  // tickets, at most 100.
+  repeated TicketSummary tickets = 1;
+}
+
+// ListTicketsResponse is ListTickets's data and the response meta (ADR-0018).
+message ListTicketsResponse {
+  // data is the result.
+  ListTicketsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetTicketRequest names the ticket.
+message GetTicketRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // number is the ticket number.
+  int32 number = 2;
+}
+
+// GetTicketData is the ticket.
+message GetTicketData {
+  // ticket is the ticket and its thread.
+  Ticket ticket = 1;
+}
+
+// GetTicketResponse is GetTicket's data and the response meta (ADR-0018).
+message GetTicketResponse {
+  // data is the result.
+  GetTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CreateTicketRequest is a new ticket.
+message CreateTicketRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // subject, 3 to 200 characters.
+  string subject = 2;
+  // body is the first message, 1 to 10,000 characters.
+  string body = 3;
+}
+
+// CreateTicketData is the new ticket's number and first message.
+message CreateTicketData {
+  // number is the new ticket's number.
+  int32 number = 1;
+  // message_id is the first message, for attachments.
+  string message_id = 2;
+}
+
+// CreateTicketResponse is CreateTicket's data and the response meta (ADR-0018).
+message CreateTicketResponse {
+  // data is the result.
+  CreateTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ReplyTicketRequest is a reply.
+message ReplyTicketRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // number is the ticket number.
+  int32 number = 2;
+  // body, 1 to 10,000 characters.
+  string body = 3;
+}
+
+// ReplyTicketData is the new message.
+message ReplyTicketData {
+  // message_id is the reply, for attachments.
+  string message_id = 1;
+}
+
+// ReplyTicketResponse is ReplyTicket's data and the response meta (ADR-0018).
+message ReplyTicketResponse {
+  // data is the result.
+  ReplyTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ResolveTicketRequest names the ticket.
+message ResolveTicketRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // number is the ticket number.
+  int32 number = 2;
+}
+
+// ResolveTicketData is empty.
+message ResolveTicketData {}
+
+// ResolveTicketResponse is ResolveTicket's data and the response meta (ADR-0018).
+message ResolveTicketResponse {
+  // data is the result.
+  ResolveTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CreateAttachmentUploadRequest declares a file.
+message CreateAttachmentUploadRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // number is the ticket number.
+  int32 number = 2;
+  // message_id is one of the caller's messages on the ticket.
+  string message_id = 3;
+  // file_name, 1 to 200 characters, with an extension matching content_type.
+  string file_name = 4;
+  // size_bytes, 1 to 10,485,760.
+  int64 size_bytes = 5;
+  // content_type: image/png, image/jpeg, image/webp, application/pdf, text/plain, application/json or application/zip.
+  string content_type = 6;
+  // sha256 is the file's lowercase hex SHA-256.
+  string sha256 = 7;
+}
+
+// AttachmentUpload is a presigned PUT. Send headers exactly as given.
+message AttachmentUpload {
+  // url to PUT the bytes to.
+  string url = 1;
+  // headers to send with the PUT.
+  map<string, string> headers = 2;
+  // expire_time is when the URL stops working.
+  google.protobuf.Timestamp expire_time = 3;
+}
+
+// CreateAttachmentUploadData is the attachment and where to upload it.
+message CreateAttachmentUploadData {
+  // attachment is pending until checked.
+  TicketAttachment attachment = 1;
+  // upload is where to send the bytes.
+  AttachmentUpload upload = 2;
+}
+
+// CreateAttachmentUploadResponse is CreateAttachmentUpload's data and the response meta (ADR-0018).
+message CreateAttachmentUploadResponse {
+  // data is the result.
+  CreateAttachmentUploadData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CompleteAttachmentRequest names the attachment.
+message CompleteAttachmentRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // number is the ticket number.
+  int32 number = 2;
+  // attachment_id is the attachment.
+  string attachment_id = 3;
+}
+
+// CompleteAttachmentData is the attachment.
+message CompleteAttachmentData {
+  // attachment, pending until the check finishes.
+  TicketAttachment attachment = 1;
+}
+
+// CompleteAttachmentResponse is CompleteAttachment's data and the response meta (ADR-0018).
+message CompleteAttachmentResponse {
+  // data is the result.
+  CompleteAttachmentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetAttachmentLinkRequest names the attachment.
+message GetAttachmentLinkRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // number is the ticket number.
+  int32 number = 2;
+  // attachment_id is the attachment.
+  string attachment_id = 3;
+}
+
+// GetAttachmentLinkData is the link.
+message GetAttachmentLinkData {
+  // url downloads the file.
+  string url = 1;
+  // expire_time is when the link stops working.
+  google.protobuf.Timestamp expire_time = 2;
+}
+
+// GetAttachmentLinkResponse is GetAttachmentLink's data and the response meta (ADR-0018).
+message GetAttachmentLinkResponse {
+  // data is the result.
+  GetAttachmentLinkData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

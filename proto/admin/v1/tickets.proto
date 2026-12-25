@@ -1,0 +1,250 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "admin/v1/support.proto";
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Tickets is the support inbox (ADR-0023). Only staff with the support role;
+// the database shows ticket rows only to them. A ticket is what the customer
+// chose to share: it opens no other part of the organization, which still
+// needs a support grant. Every action is audited for staff, and replies,
+// status changes and downloads also in the organization's audit log.
+service Tickets {
+  // ListTickets lists tickets across organizations, most recently updated first.
+  rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
+  // GetTicket returns a ticket's thread.
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
+  // ReplyTicket answers the customer.
+  rpc ReplyTicket(ReplyTicketRequest) returns (ReplyTicketResponse);
+  // SetTicketStatus changes a ticket's status.
+  rpc SetTicketStatus(SetTicketStatusRequest) returns (SetTicketStatusResponse);
+  // AssignTicket assigns a ticket to a support staff member, or to nobody.
+  rpc AssignTicket(AssignTicketRequest) returns (AssignTicketResponse);
+  // GetAttachmentLink returns a short-lived download link for a checked file.
+  rpc GetAttachmentLink(GetAttachmentLinkRequest) returns (GetAttachmentLinkResponse);
+  // RequestTicketAccess asks the ticket's organization for a support grant
+  // (ADR-0020) whose purpose is the ticket's number and subject.
+  rpc RequestTicketAccess(RequestTicketAccessRequest) returns (RequestTicketAccessResponse);
+}
+
+// TicketSummary is a ticket in the inbox.
+message TicketSummary {
+  // id is the ticket ID.
+  string id = 1;
+  // organization_id is the ticket's organization.
+  string organization_id = 2;
+  // organization_name is the organization's name when the ticket was opened.
+  string organization_name = 3;
+  // number is the ticket's number in its organization.
+  int32 number = 4;
+  // subject is what the ticket is about.
+  string subject = 5;
+  // status is open, waiting_on_customer, waiting_on_support or resolved.
+  string status = 6;
+  // created_by_name is who opened it.
+  string created_by_name = 7;
+  // assignee_id is the assigned staff member; empty when nobody is.
+  string assignee_id = 8;
+  // assignee_name is the assigned staff member's name.
+  string assignee_name = 9;
+  // create_time is when it was opened.
+  google.protobuf.Timestamp create_time = 10;
+  // update_time is the last change.
+  google.protobuf.Timestamp update_time = 11;
+}
+
+// TicketAttachment is a file on a message.
+message TicketAttachment {
+  // id is the attachment ID.
+  string id = 1;
+  // file_name is the name it was uploaded with.
+  string file_name = 2;
+  // size_bytes is its size.
+  int64 size_bytes = 3;
+  // content_type is its declared type.
+  string content_type = 4;
+  // state is pending, ready or rejected.
+  string state = 5;
+  // reject_reason says why a rejected file was refused.
+  string reject_reason = 6;
+}
+
+// TicketMessage is one message in the thread.
+message TicketMessage {
+  // id is the message ID.
+  string id = 1;
+  // author_type is customer or staff.
+  string author_type = 2;
+  // author_name is who wrote it.
+  string author_name = 3;
+  // body is the text.
+  string body = 4;
+  // create_time is when it was sent.
+  google.protobuf.Timestamp create_time = 5;
+  // attachments on this message.
+  repeated TicketAttachment attachments = 6;
+}
+
+// SupportPerson is a staff member who can be assigned tickets.
+message SupportPerson {
+  // id is the staff identity.
+  string id = 1;
+  // name is their display name.
+  string name = 2;
+}
+
+// ListTicketsRequest filters the inbox.
+message ListTicketsRequest {
+  // status filters by status; empty means every status.
+  string status = 1;
+  // assignee is "me", "unassigned" or empty for everyone.
+  string assignee = 2;
+}
+
+// ListTicketsData is the inbox.
+message ListTicketsData {
+  // tickets, at most 200.
+  repeated TicketSummary tickets = 1;
+  // people who can be assigned tickets.
+  repeated SupportPerson assignees = 2;
+}
+
+// ListTicketsResponse is ListTickets's data and the response meta (ADR-0018).
+message ListTicketsResponse {
+  // data is the result.
+  ListTicketsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetTicketRequest names the ticket.
+message GetTicketRequest {
+  // ticket_id is the ticket.
+  string ticket_id = 1;
+}
+
+// GetTicketData is the ticket and its thread.
+message GetTicketData {
+  // ticket is the ticket.
+  TicketSummary ticket = 1;
+  // messages, oldest first.
+  repeated TicketMessage messages = 2;
+  // access_requests are the caller's support grants requested from this ticket.
+  repeated SupportGrant access_requests = 3;
+}
+
+// GetTicketResponse is GetTicket's data and the response meta (ADR-0018).
+message GetTicketResponse {
+  // data is the result.
+  GetTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ReplyTicketRequest is a staff reply.
+message ReplyTicketRequest {
+  // ticket_id is the ticket.
+  string ticket_id = 1;
+  // body, 1 to 10,000 characters.
+  string body = 2;
+}
+
+// ReplyTicketData is the new message.
+message ReplyTicketData {
+  // message_id is the reply.
+  string message_id = 1;
+}
+
+// ReplyTicketResponse is ReplyTicket's data and the response meta (ADR-0018).
+message ReplyTicketResponse {
+  // data is the result.
+  ReplyTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetTicketStatusRequest is a status change.
+message SetTicketStatusRequest {
+  // ticket_id is the ticket.
+  string ticket_id = 1;
+  // status is open, waiting_on_customer, waiting_on_support or resolved.
+  string status = 2;
+}
+
+// SetTicketStatusData is empty.
+message SetTicketStatusData {
+}
+
+// SetTicketStatusResponse is SetTicketStatus's data and the response meta (ADR-0018).
+message SetTicketStatusResponse {
+  // data is the result.
+  SetTicketStatusData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// AssignTicketRequest names the ticket and assignee.
+message AssignTicketRequest {
+  // ticket_id is the ticket.
+  string ticket_id = 1;
+  // assignee_id is a support staff member; empty unassigns.
+  string assignee_id = 2;
+}
+
+// AssignTicketData is empty.
+message AssignTicketData {
+}
+
+// AssignTicketResponse is AssignTicket's data and the response meta (ADR-0018).
+message AssignTicketResponse {
+  // data is the result.
+  AssignTicketData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetAttachmentLinkRequest names the attachment.
+message GetAttachmentLinkRequest {
+  // ticket_id is the ticket.
+  string ticket_id = 1;
+  // attachment_id is the attachment.
+  string attachment_id = 2;
+}
+
+// GetAttachmentLinkData is the link.
+message GetAttachmentLinkData {
+  // url downloads the file.
+  string url = 1;
+  // expire_time is when the link stops working.
+  google.protobuf.Timestamp expire_time = 2;
+}
+
+// GetAttachmentLinkResponse is GetAttachmentLink's data and the response meta (ADR-0018).
+message GetAttachmentLinkResponse {
+  // data is the result.
+  GetAttachmentLinkData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RequestTicketAccessRequest names the ticket.
+message RequestTicketAccessRequest {
+  // ticket_id is the ticket.
+  string ticket_id = 1;
+}
+
+// RequestTicketAccessData is the new request.
+message RequestTicketAccessData {
+  // grant is the request, status requested.
+  SupportGrant grant = 1;
+}
+
+// RequestTicketAccessResponse is RequestTicketAccess's data and the response meta (ADR-0018).
+message RequestTicketAccessResponse {
+  // data is the result.
+  RequestTicketAccessData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

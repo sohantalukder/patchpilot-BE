@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"strconv"
 	"time"
@@ -24,6 +25,9 @@ import (
 
 // ErrNotFound reports a missing object.
 var ErrNotFound = errors.New("object not found")
+
+// ErrNoBucket reports an operation on a bucket this Store was not given.
+var ErrNoBucket = errors.New("no bucket configured")
 
 // Store is a client for the staging and verified buckets.
 type Store struct {
@@ -67,6 +71,23 @@ func (s *Store) PresignUpload(ctx context.Context, key string, size int64, ttl t
 func (s *Store) PresignDownload(ctx context.Context, key string, ttl time.Duration) (string, time.Time, error) {
 	expires := time.Now().Add(ttl)
 	req, err := s.presign.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &s.verified, Key: &key}, s3.WithPresignExpires(ttl))
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("presign download: %w", err)
+	}
+	return req.URL, expires, nil
+}
+
+// PresignAttachment is PresignDownload for a file a person saves: the
+// response is sent as an attachment named fileName with contentType, so a
+// browser never renders it in the app's origin.
+func (s *Store) PresignAttachment(ctx context.Context, key, fileName, contentType string, ttl time.Duration) (string, time.Time, error) {
+	if s.verified == "" {
+		return "", time.Time{}, ErrNoBucket
+	}
+	expires := time.Now().Add(ttl)
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": fileName})
+	req, err := s.presign.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: &s.verified, Key: &key,
+		ResponseContentDisposition: &disposition, ResponseContentType: &contentType}, s3.WithPresignExpires(ttl))
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("presign download: %w", err)
 	}

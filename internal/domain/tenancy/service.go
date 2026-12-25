@@ -13,6 +13,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -23,6 +24,7 @@ type Service struct {
 	staging *objstore.Store
 	jobs    *river.Client[pgx.Tx]
 	pay     *billing.Paddle
+	mail    notify.Mailer
 }
 
 // NewService uses pool, which must connect as pp_customer_api; staging,

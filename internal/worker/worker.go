@@ -36,6 +36,7 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, log *sl
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
 	river.AddWorker(workers, &expireWorker{artifactJobs: aj})
+	river.AddWorker(workers, &attachmentWorker{artifactJobs: aj})
 	tj := telemetryJobs{pool: pool, log: log, now: time.Now}
 	river.AddWorker(workers, &rollupWorker{telemetryJobs: tj})
 	river.AddWorker(workers, &retentionWorker{telemetryJobs: tj})

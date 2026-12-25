@@ -18,6 +18,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/notify"
+	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -63,7 +65,9 @@ type StaffMember struct {
 
 // Service reads and changes staff roles as the admin API role.
 type Service struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	files *objstore.Store
+	mail  notify.Mailer
 }
 
 // NewService uses pool, which must connect as pp_admin_api.

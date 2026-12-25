@@ -3,7 +3,7 @@
     {
       "name": "customer-api",
       "credentials": [{ "accessKey": "pp-customer-api", "secretKey": "pp-customer-api-local-dev-only" }],
-      "actions": ["Write:pp-staging"]
+      "actions": ["Write:pp-staging", "Read:pp-verified/tickets/*"]
     },
     {
       "name": "worker",
@@ -14,6 +14,11 @@
       "name": "delivery-api",
       "credentials": [{ "accessKey": "pp-delivery-api", "secretKey": "pp-delivery-api-local-dev-only" }],
       "actions": ["Read:pp-verified"]
+    },
+    {
+      "name": "admin-api",
+      "credentials": [{ "accessKey": "pp-admin-api", "secretKey": "pp-admin-api-local-dev-only" }],
+      "actions": ["Read:pp-verified/tickets/*"]
     }
   ]
 }

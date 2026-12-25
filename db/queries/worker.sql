@@ -200,3 +200,18 @@ DELETE FROM ops.app_logs WHERE id = ANY (ARRAY(SELECT id FROM ops.app_logs WHERE
 
 -- name: DeleteExpiredCrashes :execrows
 DELETE FROM ops.crashes WHERE id = ANY (ARRAY(SELECT id FROM ops.crashes WHERE occurred_at < now() - interval '90 days' LIMIT 5000));
+
+-- Ticket attachments (ADR-0023), under the tenant context.
+
+-- name: GetTicketAttachmentForCheck :one
+SELECT id, size_bytes, sha256, content_type, state FROM ticket_attachments WHERE org_id = $1 AND id = $2;
+
+-- name: MarkAttachmentReady :execrows
+UPDATE ticket_attachments SET state = 'ready', verified_at = now() WHERE org_id = $1 AND id = $2 AND state = 'pending';
+
+-- name: MarkAttachmentRejected :execrows
+UPDATE ticket_attachments SET state = 'rejected', reject_reason = $3 WHERE org_id = $1 AND id = $2 AND state = 'pending';
+
+-- name: InsertAttachmentAuditEvent :exec
+INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
+VALUES (sqlc.arg(org_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.arg(request_id), 'system', 'ticket_attachment', sqlc.arg(attachment_id)::uuid);

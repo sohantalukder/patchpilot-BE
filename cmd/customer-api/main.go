@@ -12,6 +12,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
+	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
@@ -42,6 +43,8 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return fmt.Errorf("invalid storage configuration: %w", err)
 	}
+	// Optional: ticket attachment downloads (tickets/ prefix only, ADR-0023).
+	storage.VerifiedBucket = rt.Getenv("S3_VERIFIED_BUCKET")
 	inserter, err := jobs.Inserter(rt.Pool)
 	if err != nil {
 		return err
@@ -50,8 +53,10 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return err
 	}
+	orgs := tenancy.NewService(rt.Pool, objstore.Open(storage), inserter, pay)
+	orgs.SetMailer(notify.Log{Logger: rt.Health.Log})
 	customer.Mount(r, customer.Deps{Ops: rt.Ops,
-		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool, objstore.Open(storage), inserter, pay), Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,
+		Health: rt.Health, Auth: auth, Orgs: orgs, Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
 		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),

@@ -202,6 +202,38 @@ func (q *Queries) GetArtifact(ctx context.Context, arg GetArtifactParams) (GetAr
 	return i, err
 }
 
+const getTicketAttachmentForCheck = `-- name: GetTicketAttachmentForCheck :one
+
+SELECT id, size_bytes, sha256, content_type, state FROM ticket_attachments WHERE org_id = $1 AND id = $2
+`
+
+type GetTicketAttachmentForCheckParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+type GetTicketAttachmentForCheckRow struct {
+	ID          uuid.UUID
+	SizeBytes   int64
+	Sha256      string
+	ContentType string
+	State       string
+}
+
+// Ticket attachments (ADR-0023), under the tenant context.
+func (q *Queries) GetTicketAttachmentForCheck(ctx context.Context, arg GetTicketAttachmentForCheckParams) (GetTicketAttachmentForCheckRow, error) {
+	row := q.db.QueryRow(ctx, getTicketAttachmentForCheck, arg.OrgID, arg.ID)
+	var i GetTicketAttachmentForCheckRow
+	err := row.Scan(
+		&i.ID,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.ContentType,
+		&i.State,
+	)
+	return i, err
+}
+
 const guardedDeployments = `-- name: GuardedDeployments :many
 
 SELECT d.id, d.update_id, d.guardrail_max_rollback_bp::integer AS max_rollback_bp, d.guardrail_min_starts AS min_starts,
@@ -280,6 +312,30 @@ func (q *Queries) GuardrailCounts(ctx context.Context, arg GuardrailCountsParams
 	var i GuardrailCountsRow
 	err := row.Scan(&i.Started, &i.RolledBack)
 	return i, err
+}
+
+const insertAttachmentAuditEvent = `-- name: InsertAttachmentAuditEvent :exec
+INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
+VALUES ($1, $2, $3, $4, 'system', 'ticket_attachment', $5::uuid)
+`
+
+type InsertAttachmentAuditEventParams struct {
+	OrgID        uuid.UUID
+	Action       string
+	Outcome      string
+	RequestID    string
+	AttachmentID uuid.UUID
+}
+
+func (q *Queries) InsertAttachmentAuditEvent(ctx context.Context, arg InsertAttachmentAuditEventParams) error {
+	_, err := q.db.Exec(ctx, insertAttachmentAuditEvent,
+		arg.OrgID,
+		arg.Action,
+		arg.Outcome,
+		arg.RequestID,
+		arg.AttachmentID,
+	)
+	return err
 }
 
 const insertBillingAuditEvent = `-- name: InsertBillingAuditEvent :exec
@@ -477,6 +533,41 @@ func (q *Queries) LockBillingEvent(ctx context.Context, eventID string) (LockBil
 		&i.Status,
 	)
 	return i, err
+}
+
+const markAttachmentReady = `-- name: MarkAttachmentReady :execrows
+UPDATE ticket_attachments SET state = 'ready', verified_at = now() WHERE org_id = $1 AND id = $2 AND state = 'pending'
+`
+
+type MarkAttachmentReadyParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+func (q *Queries) MarkAttachmentReady(ctx context.Context, arg MarkAttachmentReadyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markAttachmentReady, arg.OrgID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const markAttachmentRejected = `-- name: MarkAttachmentRejected :execrows
+UPDATE ticket_attachments SET state = 'rejected', reject_reason = $3 WHERE org_id = $1 AND id = $2 AND state = 'pending'
+`
+
+type MarkAttachmentRejectedParams struct {
+	OrgID        uuid.UUID
+	ID           uuid.UUID
+	RejectReason pgtype.Text
+}
+
+func (q *Queries) MarkAttachmentRejected(ctx context.Context, arg MarkAttachmentRejectedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markAttachmentRejected, arg.OrgID, arg.ID, arg.RejectReason)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markRejected = `-- name: MarkRejected :execrows

@@ -10,6 +10,8 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/notify"
+	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
@@ -35,8 +37,20 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return err
 	}
+	roles := staffroles.NewService(rt.Pool)
+	var files *objstore.Store
+	// Optional: ticket attachment downloads with admin-api's own storage
+	// credential, which may read only tickets/ in the verified bucket (ADR-0023).
+	if rt.Getenv("S3_ENDPOINT") != "" {
+		storage, err := config.LoadStorage(rt.Getenv, rt.Config.Env, false, true)
+		if err != nil {
+			return fmt.Errorf("invalid storage configuration: %w", err)
+		}
+		files = objstore.Open(storage)
+	}
+	roles.SetTickets(files, notify.Log{Logger: rt.Health.Log})
 	admin.Mount(r, admin.Deps{Ops: rt.Ops,
-		Health: rt.Health, Auth: auth, Roles: staffroles.NewService(rt.Pool), PublicOrigin: oidcCfg.PublicOrigin,
+		Health: rt.Health, Auth: auth, Roles: roles, PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
 		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),

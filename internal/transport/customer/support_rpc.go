@@ -6,7 +6,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
@@ -34,11 +33,7 @@ func (h supportRPC) ListGrants(ctx context.Context, r *connect.Request[customerv
 		}
 		out := &customerv1.ListGrantsResponse{Data: &customerv1.ListGrantsData{}}
 		for _, g := range grants {
-			p := &customerv1.SupportGrant{Id: g.ID.String(), StaffName: g.StaffName, Purpose: g.Purpose, Status: g.Status, RequestTime: timestamppb.New(g.RequestedAt)}
-			if !g.ExpiresAt.IsZero() {
-				p.ExpireTime = timestamppb.New(g.ExpiresAt)
-			}
-			out.Data.Grants = append(out.Data.Grants, p)
+			out.Data.Grants = append(out.Data.Grants, supportGrantProto(g))
 		}
 		return out, nil
 	})

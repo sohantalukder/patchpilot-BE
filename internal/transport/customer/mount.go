@@ -103,4 +103,6 @@ func Mount(r chi.Router, d Deps) {
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewSupportHandler(supportRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewTicketsHandler(ticketsRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
 }

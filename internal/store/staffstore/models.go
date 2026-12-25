@@ -545,6 +545,7 @@ type SupportGrant struct {
 	ExpiresAt   pgtype.Timestamptz
 	RevokedBy   uuid.NullUUID
 	RevokedAt   pgtype.Timestamptz
+	TicketID    uuid.NullUUID
 }
 
 type TelemetryAppStatus struct {
@@ -588,6 +589,56 @@ type TelemetryPlatformDaily struct {
 	Apps           int32
 	Orgs           int32
 	ComputedAt     pgtype.Timestamptz
+}
+
+type Ticket struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	Number        int32
+	OrgName       string
+	Subject       string
+	Status        string
+	CreatedBy     uuid.UUID
+	CreatedByName string
+	AssignedTo    uuid.NullUUID
+	AssignedName  pgtype.Text
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	ResolvedAt    pgtype.Timestamptz
+}
+
+type TicketAttachment struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	TicketID        uuid.UUID
+	MessageID       uuid.UUID
+	FileName        string
+	SizeBytes       int64
+	ContentType     string
+	Sha256          string
+	State           string
+	RejectReason    pgtype.Text
+	UploadExpiresAt pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	VerifiedAt      pgtype.Timestamptz
+}
+
+type TicketMessage struct {
+	ID         uuid.UUID
+	OrgID      uuid.UUID
+	TicketID   uuid.UUID
+	AuthorType string
+	AuthorID   uuid.UUID
+	AuthorName string
+	Body       string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type TicketRead struct {
+	OrgID      uuid.UUID
+	TicketID   uuid.UUID
+	IdentityID uuid.UUID
+	ReadAt     pgtype.Timestamptz
 }
 
 type Update struct {
