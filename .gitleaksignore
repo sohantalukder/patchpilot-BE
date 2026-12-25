@@ -1,0 +1,3 @@
+# Reviewed false positives only, one exact finding per line (commit:file:rule:line).
+# CocoaPods SPEC CHECKSUMS: public hashes of pod specs, not credentials.
+8677d0b2ceabad846b64af2331a593932fdd70a4:examples/bare-rn/ios/Podfile.lock:generic-api-key:2391
