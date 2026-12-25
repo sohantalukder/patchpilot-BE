@@ -24,3 +24,10 @@ P4 gave each app a trust root and signed content. P5 decides which signed conten
 - Every rollout step needs a CLI run with the deployment key. A delegated service key (ADR-0005 option) stays possible later as a separate decision.
 - Emergency rollback on a protected channel needs an approval; withdraw does not (it only stops content and returns devices to the embedded bundle).
 - Anyone who knows an app's org and app IDs can call the check and download its signed content, as with other OTA services. Content is integrity-protected, not secret; the docs say so.
+
+## Amendment 2026-12-25: owners choose approval per channel; updates are numbered
+
+Founder decision after a solo developer could not ship to production. Migration 00013:
+- Two-person approval is now a per-channel setting. `production` starts with it on; an owner (only owners, a sign-in within 10 minutes, audited as `channel.approval`) may turn it off or on for any channel with `Apps/SetChannelApproval`. With it off, a deployment starts `approved` like on staging. Deployments already waiting keep waiting. The rule from ADR-0012 that `production` must be protected is dropped; rolling the migration back turns protection on again for every production channel.
+- What doesn't change: every rollout step is still signed with the customer's deployment key and verified against the app's root, so turning approval off removes the second person, not the signature.
+- Updates carry a number per app and platform (`Update #12`), assigned under a per-app lock and backfilled in creation order; deployments expose their update's number. The console shows numbers, not IDs.

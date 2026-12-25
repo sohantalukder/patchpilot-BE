@@ -177,7 +177,7 @@ var deploymentStates = map[string]customerv1.DeploymentState{
 
 func deploymentProto(d tenancy.Deployment, me uuid.UUID) *customerv1.Deployment {
 	out := &customerv1.Deployment{
-		Id: d.ID.String(), Platform: platformProto(d.Platform), RuntimeId: d.RuntimeID.String(), Channel: d.Channel, UpdateId: d.UpdateID.String(),
+		Id: d.ID.String(), Platform: platformProto(d.Platform), RuntimeId: d.RuntimeID.String(), Channel: d.Channel, UpdateId: d.UpdateID.String(), UpdateNumber: int32(d.UpdateNumber),
 		State: deploymentStates[d.State], MaxBasisPoints: int32(d.MaxBasisPoints), CurrentBasisPoints: int32(d.CurrentBasisPoints),
 		LatestGeneration: d.LatestGeneration, ApprovalRequired: d.ApprovalRequired, ApprovalDigest: d.ApprovalDigest,
 		RequestedByToken: d.RequestedBy == "api_token", RequestedByMe: d.RequestedByIdentity == me, CreateTime: timestamppb.New(d.CreatedAt),

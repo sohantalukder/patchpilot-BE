@@ -42,6 +42,7 @@ type Deployment struct {
 	RuntimeID           uuid.UUID
 	Channel             string
 	UpdateID            uuid.UUID
+	UpdateNumber        int
 	State               string
 	MaxBasisPoints      int
 	CurrentBasisPoints  int
@@ -126,6 +127,9 @@ func (s *Service) CreateDeployment(ctx context.Context, a Actor, orgID, appID uu
 			return fmt.Errorf("lock target: %w", err)
 		}
 		if err := checkSchema(ctx, q, orgID, target.ActiveDeploymentID, upd.Payload); err != nil {
+			return err
+		}
+		if err := allowDeployment(ctx, q, tk, upd.ID); err != nil {
 			return err
 		}
 		person := personOf(a)
@@ -226,7 +230,7 @@ func (s *Service) ListDeployments(ctx context.Context, a Actor, orgID, appID uui
 			return fmt.Errorf("list deployments: %w", err)
 		}
 		for _, r := range rows {
-			out = append(out, Deployment{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Channel: r.ChannelName, UpdateID: r.UpdateID,
+			out = append(out, Deployment{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Channel: r.ChannelName, UpdateID: r.UpdateID, UpdateNumber: int(r.UpdateNumber),
 				State: r.State, MaxBasisPoints: int(r.MaxBasisPoints), CurrentBasisPoints: int(r.CurrentBasisPoints),
 				LatestGeneration: r.LatestGeneration, ApprovalRequired: r.ApprovalRequired, RequestedBy: r.RequestedByType, CreatedAt: r.CreatedAt.Time})
 		}
@@ -275,7 +279,7 @@ func loadDeployment(ctx context.Context, q *tenantstore.Queries, orgID, appID, i
 	if err != nil {
 		return Deployment{}, notFound(err, "get deployment")
 	}
-	d := Deployment{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Channel: r.ChannelName, UpdateID: r.UpdateID, State: r.State,
+	d := Deployment{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Channel: r.ChannelName, UpdateID: r.UpdateID, UpdateNumber: int(r.UpdateNumber), State: r.State,
 		MaxBasisPoints: int(r.MaxBasisPoints), RolloutSeed: r.RolloutSeed, ApprovalRequired: r.ApprovalRequired, ApprovalDigest: r.ApprovalDigest,
 		ApprovalRequest: r.ApprovalRequest, RequestedBy: r.RequestedByType, RequestedByIdentity: r.RequestedByIdentity, CreatedAt: r.CreatedAt.Time,
 		Guardrail: Guardrail{MaxRollbackBP: int(r.GuardrailMaxRollbackBp.Int32), MinStarts: int(r.GuardrailMinStarts)}}

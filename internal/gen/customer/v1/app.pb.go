@@ -1377,7 +1377,9 @@ type Update struct {
 	// create_time is when it was drafted.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// sign_time is when it was signed; unset while a draft.
-	SignTime      *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=sign_time,json=signTime,proto3" json:"sign_time,omitempty"`
+	SignTime *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=sign_time,json=signTime,proto3" json:"sign_time,omitempty"`
+	// number counts the app's updates per platform from 1; show "Update #12" instead of the ID.
+	Number        int32 `protobuf:"varint,13,opt,name=number,proto3" json:"number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1494,6 +1496,13 @@ func (x *Update) GetSignTime() *timestamppb.Timestamp {
 		return x.SignTime
 	}
 	return nil
+}
+
+func (x *Update) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
 }
 
 // UpdateFile is one file of an update.
@@ -1917,6 +1926,180 @@ func (x *GetUpdateResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// SetChannelApprovalRequest names a channel and whether deployments to it need a second member's approval.
+type SetChannelApprovalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// channel_id is the channel ID.
+	ChannelId string `protobuf:"bytes,3,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
+	// approval_required is true for two-person approval, false to let a member deploy alone.
+	ApprovalRequired bool `protobuf:"varint,4,opt,name=approval_required,json=approvalRequired,proto3" json:"approval_required,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *SetChannelApprovalRequest) Reset() {
+	*x = SetChannelApprovalRequest{}
+	mi := &file_customer_v1_app_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetChannelApprovalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetChannelApprovalRequest) ProtoMessage() {}
+
+func (x *SetChannelApprovalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetChannelApprovalRequest.ProtoReflect.Descriptor instead.
+func (*SetChannelApprovalRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *SetChannelApprovalRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *SetChannelApprovalRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SetChannelApprovalRequest) GetChannelId() string {
+	if x != nil {
+		return x.ChannelId
+	}
+	return ""
+}
+
+func (x *SetChannelApprovalRequest) GetApprovalRequired() bool {
+	if x != nil {
+		return x.ApprovalRequired
+	}
+	return false
+}
+
+// SetChannelApprovalData is the app with its channels after the change.
+type SetChannelApprovalData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// app is the updated app.
+	App           *App `protobuf:"bytes,1,opt,name=app,proto3" json:"app,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetChannelApprovalData) Reset() {
+	*x = SetChannelApprovalData{}
+	mi := &file_customer_v1_app_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetChannelApprovalData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetChannelApprovalData) ProtoMessage() {}
+
+func (x *SetChannelApprovalData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetChannelApprovalData.ProtoReflect.Descriptor instead.
+func (*SetChannelApprovalData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *SetChannelApprovalData) GetApp() *App {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
+// SetChannelApprovalResponse is SetChannelApproval's data and the response meta (ADR-0018).
+type SetChannelApprovalResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *SetChannelApprovalData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetChannelApprovalResponse) Reset() {
+	*x = SetChannelApprovalResponse{}
+	mi := &file_customer_v1_app_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetChannelApprovalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetChannelApprovalResponse) ProtoMessage() {}
+
+func (x *SetChannelApprovalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetChannelApprovalResponse.ProtoReflect.Descriptor instead.
+func (*SetChannelApprovalResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *SetChannelApprovalResponse) GetData() *SetChannelApprovalData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *SetChannelApprovalResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_app_proto protoreflect.FileDescriptor
 
 const file_customer_v1_app_proto_rawDesc = "" +
@@ -2001,7 +2184,7 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\breleases\x18\x01 \x03(\v2\x14.customer.v1.ReleaseR\breleases\"n\n" +
 	"\x14ListReleasesResponse\x121\n" +
 	"\x04data\x18\x01 \x01(\v2\x1d.customer.v1.ListReleasesDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xee\x03\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x86\x04\n" +
 	"\x06Update\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
 	"\bplatform\x18\x02 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\x12\x1d\n" +
@@ -2017,7 +2200,8 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	" \x01(\bR\x0ecreatedByToken\x12;\n" +
 	"\vcreate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x127\n" +
-	"\tsign_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\bsignTime\"\xa4\x01\n" +
+	"\tsign_time\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\bsignTime\x12\x16\n" +
+	"\x06number\x18\r \x01(\x05R\x06number\"\xa4\x01\n" +
 	"\n" +
 	"UpdateFile\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1f\n" +
@@ -2045,6 +2229,17 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x05files\x18\x02 \x03(\v2\x17.customer.v1.UpdateFileR\x05files\"h\n" +
 	"\x11GetUpdateResponse\x12.\n" +
 	"\x04data\x18\x01 \x01(\v2\x1a.customer.v1.GetUpdateDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xa7\x01\n" +
+	"\x19SetChannelApprovalRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1d\n" +
+	"\n" +
+	"channel_id\x18\x03 \x01(\tR\tchannelId\x12+\n" +
+	"\x11approval_required\x18\x04 \x01(\bR\x10approvalRequired\"<\n" +
+	"\x16SetChannelApprovalData\x12\"\n" +
+	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"z\n" +
+	"\x1aSetChannelApprovalResponse\x127\n" +
+	"\x04data\x18\x01 \x01(\v2#.customer.v1.SetChannelApprovalDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta*L\n" +
 	"\bPlatform\x12\x18\n" +
 	"\x14PLATFORM_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -2053,12 +2248,13 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\fUpdateStatus\x12\x1d\n" +
 	"\x19UPDATE_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13UPDATE_STATUS_DRAFT\x10\x01\x12\x18\n" +
-	"\x14UPDATE_STATUS_SIGNED\x10\x022\xa6\x04\n" +
+	"\x14UPDATE_STATUS_SIGNED\x10\x022\x8d\x05\n" +
 	"\x04Apps\x12J\n" +
 	"\tCreateApp\x12\x1d.customer.v1.CreateAppRequest\x1a\x1e.customer.v1.CreateAppResponse\x12G\n" +
 	"\bListApps\x12\x1c.customer.v1.ListAppsRequest\x1a\x1d.customer.v1.ListAppsResponse\x12A\n" +
 	"\x06GetApp\x12\x1a.customer.v1.GetAppRequest\x1a\x1b.customer.v1.GetAppResponse\x12S\n" +
-	"\fListRuntimes\x12 .customer.v1.ListRuntimesRequest\x1a!.customer.v1.ListRuntimesResponse\x12S\n" +
+	"\fListRuntimes\x12 .customer.v1.ListRuntimesRequest\x1a!.customer.v1.ListRuntimesResponse\x12e\n" +
+	"\x12SetChannelApproval\x12&.customer.v1.SetChannelApprovalRequest\x1a'.customer.v1.SetChannelApprovalResponse\x12S\n" +
 	"\fListReleases\x12 .customer.v1.ListReleasesRequest\x1a!.customer.v1.ListReleasesResponse\x12P\n" +
 	"\vListUpdates\x12\x1f.customer.v1.ListUpdatesRequest\x1a .customer.v1.ListUpdatesResponse\x12J\n" +
 	"\tGetUpdate\x12\x1d.customer.v1.GetUpdateRequest\x1a\x1e.customer.v1.GetUpdateResponseB\xb1\x01\n" +
@@ -2077,97 +2273,105 @@ func file_customer_v1_app_proto_rawDescGZIP() []byte {
 }
 
 var file_customer_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_customer_v1_app_proto_goTypes = []any{
-	(Platform)(0),                 // 0: customer.v1.Platform
-	(UpdateStatus)(0),             // 1: customer.v1.UpdateStatus
-	(*AppPlatform)(nil),           // 2: customer.v1.AppPlatform
-	(*Channel)(nil),               // 3: customer.v1.Channel
-	(*App)(nil),                   // 4: customer.v1.App
-	(*Runtime)(nil),               // 5: customer.v1.Runtime
-	(*Release)(nil),               // 6: customer.v1.Release
-	(*CreateAppRequest)(nil),      // 7: customer.v1.CreateAppRequest
-	(*CreateAppData)(nil),         // 8: customer.v1.CreateAppData
-	(*CreateAppResponse)(nil),     // 9: customer.v1.CreateAppResponse
-	(*ListAppsRequest)(nil),       // 10: customer.v1.ListAppsRequest
-	(*ListAppsData)(nil),          // 11: customer.v1.ListAppsData
-	(*ListAppsResponse)(nil),      // 12: customer.v1.ListAppsResponse
-	(*GetAppRequest)(nil),         // 13: customer.v1.GetAppRequest
-	(*GetAppData)(nil),            // 14: customer.v1.GetAppData
-	(*GetAppResponse)(nil),        // 15: customer.v1.GetAppResponse
-	(*ListRuntimesRequest)(nil),   // 16: customer.v1.ListRuntimesRequest
-	(*ListRuntimesData)(nil),      // 17: customer.v1.ListRuntimesData
-	(*ListRuntimesResponse)(nil),  // 18: customer.v1.ListRuntimesResponse
-	(*ListReleasesRequest)(nil),   // 19: customer.v1.ListReleasesRequest
-	(*ListReleasesData)(nil),      // 20: customer.v1.ListReleasesData
-	(*ListReleasesResponse)(nil),  // 21: customer.v1.ListReleasesResponse
-	(*Update)(nil),                // 22: customer.v1.Update
-	(*UpdateFile)(nil),            // 23: customer.v1.UpdateFile
-	(*ListUpdatesRequest)(nil),    // 24: customer.v1.ListUpdatesRequest
-	(*ListUpdatesData)(nil),       // 25: customer.v1.ListUpdatesData
-	(*ListUpdatesResponse)(nil),   // 26: customer.v1.ListUpdatesResponse
-	(*GetUpdateRequest)(nil),      // 27: customer.v1.GetUpdateRequest
-	(*GetUpdateData)(nil),         // 28: customer.v1.GetUpdateData
-	(*GetUpdateResponse)(nil),     // 29: customer.v1.GetUpdateResponse
-	(*timestamppb.Timestamp)(nil), // 30: google.protobuf.Timestamp
-	(*v1.Meta)(nil),               // 31: common.v1.Meta
+	(Platform)(0),                      // 0: customer.v1.Platform
+	(UpdateStatus)(0),                  // 1: customer.v1.UpdateStatus
+	(*AppPlatform)(nil),                // 2: customer.v1.AppPlatform
+	(*Channel)(nil),                    // 3: customer.v1.Channel
+	(*App)(nil),                        // 4: customer.v1.App
+	(*Runtime)(nil),                    // 5: customer.v1.Runtime
+	(*Release)(nil),                    // 6: customer.v1.Release
+	(*CreateAppRequest)(nil),           // 7: customer.v1.CreateAppRequest
+	(*CreateAppData)(nil),              // 8: customer.v1.CreateAppData
+	(*CreateAppResponse)(nil),          // 9: customer.v1.CreateAppResponse
+	(*ListAppsRequest)(nil),            // 10: customer.v1.ListAppsRequest
+	(*ListAppsData)(nil),               // 11: customer.v1.ListAppsData
+	(*ListAppsResponse)(nil),           // 12: customer.v1.ListAppsResponse
+	(*GetAppRequest)(nil),              // 13: customer.v1.GetAppRequest
+	(*GetAppData)(nil),                 // 14: customer.v1.GetAppData
+	(*GetAppResponse)(nil),             // 15: customer.v1.GetAppResponse
+	(*ListRuntimesRequest)(nil),        // 16: customer.v1.ListRuntimesRequest
+	(*ListRuntimesData)(nil),           // 17: customer.v1.ListRuntimesData
+	(*ListRuntimesResponse)(nil),       // 18: customer.v1.ListRuntimesResponse
+	(*ListReleasesRequest)(nil),        // 19: customer.v1.ListReleasesRequest
+	(*ListReleasesData)(nil),           // 20: customer.v1.ListReleasesData
+	(*ListReleasesResponse)(nil),       // 21: customer.v1.ListReleasesResponse
+	(*Update)(nil),                     // 22: customer.v1.Update
+	(*UpdateFile)(nil),                 // 23: customer.v1.UpdateFile
+	(*ListUpdatesRequest)(nil),         // 24: customer.v1.ListUpdatesRequest
+	(*ListUpdatesData)(nil),            // 25: customer.v1.ListUpdatesData
+	(*ListUpdatesResponse)(nil),        // 26: customer.v1.ListUpdatesResponse
+	(*GetUpdateRequest)(nil),           // 27: customer.v1.GetUpdateRequest
+	(*GetUpdateData)(nil),              // 28: customer.v1.GetUpdateData
+	(*GetUpdateResponse)(nil),          // 29: customer.v1.GetUpdateResponse
+	(*SetChannelApprovalRequest)(nil),  // 30: customer.v1.SetChannelApprovalRequest
+	(*SetChannelApprovalData)(nil),     // 31: customer.v1.SetChannelApprovalData
+	(*SetChannelApprovalResponse)(nil), // 32: customer.v1.SetChannelApprovalResponse
+	(*timestamppb.Timestamp)(nil),      // 33: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                    // 34: common.v1.Meta
 }
 var file_customer_v1_app_proto_depIdxs = []int32{
 	0,  // 0: customer.v1.AppPlatform.platform:type_name -> customer.v1.Platform
-	30, // 1: customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
+	33, // 1: customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 2: customer.v1.App.platforms:type_name -> customer.v1.AppPlatform
 	3,  // 3: customer.v1.App.channels:type_name -> customer.v1.Channel
-	30, // 4: customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
+	33, // 4: customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 5: customer.v1.Runtime.platform:type_name -> customer.v1.Platform
-	30, // 6: customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
+	33, // 6: customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 7: customer.v1.Release.platform:type_name -> customer.v1.Platform
-	30, // 8: customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
+	33, // 8: customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 9: customer.v1.CreateAppRequest.platforms:type_name -> customer.v1.AppPlatform
 	4,  // 10: customer.v1.CreateAppData.app:type_name -> customer.v1.App
 	8,  // 11: customer.v1.CreateAppResponse.data:type_name -> customer.v1.CreateAppData
-	31, // 12: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
+	34, // 12: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
 	4,  // 13: customer.v1.ListAppsData.apps:type_name -> customer.v1.App
 	11, // 14: customer.v1.ListAppsResponse.data:type_name -> customer.v1.ListAppsData
-	31, // 15: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
+	34, // 15: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
 	4,  // 16: customer.v1.GetAppData.app:type_name -> customer.v1.App
 	14, // 17: customer.v1.GetAppResponse.data:type_name -> customer.v1.GetAppData
-	31, // 18: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
+	34, // 18: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
 	5,  // 19: customer.v1.ListRuntimesData.runtimes:type_name -> customer.v1.Runtime
 	17, // 20: customer.v1.ListRuntimesResponse.data:type_name -> customer.v1.ListRuntimesData
-	31, // 21: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
+	34, // 21: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
 	6,  // 22: customer.v1.ListReleasesData.releases:type_name -> customer.v1.Release
 	20, // 23: customer.v1.ListReleasesResponse.data:type_name -> customer.v1.ListReleasesData
-	31, // 24: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
+	34, // 24: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
 	0,  // 25: customer.v1.Update.platform:type_name -> customer.v1.Platform
 	1,  // 26: customer.v1.Update.status:type_name -> customer.v1.UpdateStatus
-	30, // 27: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
-	30, // 28: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
+	33, // 27: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
+	33, // 28: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
 	22, // 29: customer.v1.ListUpdatesData.updates:type_name -> customer.v1.Update
 	25, // 30: customer.v1.ListUpdatesResponse.data:type_name -> customer.v1.ListUpdatesData
-	31, // 31: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
+	34, // 31: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
 	22, // 32: customer.v1.GetUpdateData.update:type_name -> customer.v1.Update
 	23, // 33: customer.v1.GetUpdateData.files:type_name -> customer.v1.UpdateFile
 	28, // 34: customer.v1.GetUpdateResponse.data:type_name -> customer.v1.GetUpdateData
-	31, // 35: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
-	7,  // 36: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
-	10, // 37: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
-	13, // 38: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
-	16, // 39: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
-	19, // 40: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
-	24, // 41: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
-	27, // 42: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
-	9,  // 43: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
-	12, // 44: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
-	15, // 45: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
-	18, // 46: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
-	21, // 47: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
-	26, // 48: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
-	29, // 49: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
-	43, // [43:50] is the sub-list for method output_type
-	36, // [36:43] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	34, // 35: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
+	4,  // 36: customer.v1.SetChannelApprovalData.app:type_name -> customer.v1.App
+	31, // 37: customer.v1.SetChannelApprovalResponse.data:type_name -> customer.v1.SetChannelApprovalData
+	34, // 38: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
+	7,  // 39: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
+	10, // 40: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
+	13, // 41: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
+	16, // 42: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
+	30, // 43: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
+	19, // 44: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
+	24, // 45: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
+	27, // 46: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
+	9,  // 47: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
+	12, // 48: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
+	15, // 49: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
+	18, // 50: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
+	32, // 51: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
+	21, // 52: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
+	26, // 53: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
+	29, // 54: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
+	47, // [47:55] is the sub-list for method output_type
+	39, // [39:47] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_app_proto_init() }
@@ -2181,7 +2385,7 @@ func file_customer_v1_app_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_app_proto_rawDesc), len(file_customer_v1_app_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   28,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

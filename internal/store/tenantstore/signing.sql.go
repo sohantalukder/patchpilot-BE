@@ -77,7 +77,7 @@ func (q *Queries) GetRuntimeInputs(ctx context.Context, arg GetRuntimeInputsPara
 }
 
 const getUpdate = `-- name: GetUpdate :one
-SELECT id, org_id, app_id, platform, runtime_id, format, status, payload, payload_sha256, artifact_count, envelope, root_version, signer_keyids, signed_at, created_by_type, created_by, created_at FROM updates
+SELECT id, org_id, app_id, platform, runtime_id, format, status, payload, payload_sha256, artifact_count, envelope, root_version, signer_keyids, signed_at, created_by_type, created_by, created_at, number FROM updates
 WHERE org_id = $1 AND app_id = $2 AND id = $3
 `
 
@@ -108,6 +108,7 @@ func (q *Queries) GetUpdate(ctx context.Context, arg GetUpdateParams) (Update, e
 		&i.CreatedByType,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Number,
 	)
 	return i, err
 }
@@ -144,10 +145,11 @@ func (q *Queries) InsertRoot(ctx context.Context, arg InsertRootParams) error {
 }
 
 const insertUpdate = `-- name: InsertUpdate :one
-INSERT INTO updates (id, org_id, app_id, platform, runtime_id, format, payload, payload_sha256, artifact_count, created_by_type, created_by)
+INSERT INTO updates (id, org_id, app_id, platform, runtime_id, format, payload, payload_sha256, artifact_count, created_by_type, created_by, number)
 VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, $11)
-RETURNING created_at
+        $7, $8, $9, $10, $11,
+        (SELECT coalesce(max(u.number), 0) + 1 FROM updates u WHERE u.org_id = $2 AND u.app_id = $3 AND u.platform = $4))
+RETURNING created_at, number
 `
 
 type InsertUpdateParams struct {
@@ -164,7 +166,13 @@ type InsertUpdateParams struct {
 	CreatedBy     uuid.UUID
 }
 
-func (q *Queries) InsertUpdate(ctx context.Context, arg InsertUpdateParams) (pgtype.Timestamptz, error) {
+type InsertUpdateRow struct {
+	CreatedAt pgtype.Timestamptz
+	Number    int32
+}
+
+// The number is the next one for the app and platform; callers hold LockAppUpdates.
+func (q *Queries) InsertUpdate(ctx context.Context, arg InsertUpdateParams) (InsertUpdateRow, error) {
 	row := q.db.QueryRow(ctx, insertUpdate,
 		arg.ID,
 		arg.OrgID,
@@ -178,9 +186,9 @@ func (q *Queries) InsertUpdate(ctx context.Context, arg InsertUpdateParams) (pgt
 		arg.CreatedByType,
 		arg.CreatedBy,
 	)
-	var created_at pgtype.Timestamptz
-	err := row.Scan(&created_at)
-	return created_at, err
+	var i InsertUpdateRow
+	err := row.Scan(&i.CreatedAt, &i.Number)
+	return i, err
 }
 
 const insertUpdateArtifacts = `-- name: InsertUpdateArtifacts :exec
@@ -302,7 +310,7 @@ func (q *Queries) ListUpdateArtifacts(ctx context.Context, arg ListUpdateArtifac
 }
 
 const listUpdates = `-- name: ListUpdates :many
-SELECT id, platform, runtime_id, format, status, payload_sha256, artifact_count, root_version, signed_at, created_by_type, created_at
+SELECT id, platform, runtime_id, format, status, payload_sha256, artifact_count, root_version, signed_at, created_by_type, created_at, number
 FROM updates WHERE org_id = $1 AND app_id = $2
 ORDER BY created_at DESC, id DESC LIMIT 200
 `
@@ -324,6 +332,7 @@ type ListUpdatesRow struct {
 	SignedAt      pgtype.Timestamptz
 	CreatedByType string
 	CreatedAt     pgtype.Timestamptz
+	Number        int32
 }
 
 func (q *Queries) ListUpdates(ctx context.Context, arg ListUpdatesParams) ([]ListUpdatesRow, error) {
@@ -347,6 +356,7 @@ func (q *Queries) ListUpdates(ctx context.Context, arg ListUpdatesParams) ([]Lis
 			&i.SignedAt,
 			&i.CreatedByType,
 			&i.CreatedAt,
+			&i.Number,
 		); err != nil {
 			return nil, err
 		}
@@ -358,8 +368,18 @@ func (q *Queries) ListUpdates(ctx context.Context, arg ListUpdatesParams) ([]Lis
 	return items, nil
 }
 
+const lockAppUpdates = `-- name: LockAppUpdates :exec
+SELECT pg_advisory_xact_lock(hashtextextended('updates:' || $1::uuid::text, 0))
+`
+
+// Serializes update numbering of one app until the transaction ends.
+func (q *Queries) LockAppUpdates(ctx context.Context, appID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAppUpdates, appID)
+	return err
+}
+
 const lockUpdate = `-- name: LockUpdate :one
-SELECT id, org_id, app_id, platform, runtime_id, format, status, payload, payload_sha256, artifact_count, envelope, root_version, signer_keyids, signed_at, created_by_type, created_by, created_at FROM updates
+SELECT id, org_id, app_id, platform, runtime_id, format, status, payload, payload_sha256, artifact_count, envelope, root_version, signer_keyids, signed_at, created_by_type, created_by, created_at, number FROM updates
 WHERE org_id = $1 AND app_id = $2 AND id = $3
 FOR UPDATE
 `
@@ -391,6 +411,7 @@ func (q *Queries) LockUpdate(ctx context.Context, arg LockUpdateParams) (Update,
 		&i.CreatedByType,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Number,
 	)
 	return i, err
 }

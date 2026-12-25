@@ -9,6 +9,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
 // appRPC serves AppService for the customer dashboard. It shares
@@ -143,4 +144,26 @@ func appProto(a tenancy.App) *customerv1.App {
 		out.Channels = append(out.Channels, &customerv1.Channel{Id: c.ID.String(), Name: c.Name, Protected: c.Protected, CreateTime: timestamppb.New(c.CreatedAt)})
 	}
 	return out
+}
+
+func (h appRPC) SetChannelApproval(ctx context.Context, r *connect.Request[customerv1.SetChannelApprovalRequest]) (*connect.Response[customerv1.SetChannelApprovalResponse], error) {
+	caller, err := websession.CallerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetChannelApprovalRequest) (*customerv1.SetChannelApprovalResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		channelID, err := parseID(m.GetChannelId())
+		if err != nil {
+			return nil, err
+		}
+		a, err := h.orgs.SetChannelApproval(ctx, me, caller.Identity.AuthTime, orgID, appID, channelID, m.GetApprovalRequired())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetChannelApprovalResponse{Data: &customerv1.SetChannelApprovalData{App: appProto(a)}}, nil
+	})
 }

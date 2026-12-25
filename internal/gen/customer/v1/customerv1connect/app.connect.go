@@ -41,6 +41,8 @@ const (
 	AppsGetAppProcedure = "/customer.v1.Apps/GetApp"
 	// AppsListRuntimesProcedure is the fully-qualified name of the Apps's ListRuntimes RPC.
 	AppsListRuntimesProcedure = "/customer.v1.Apps/ListRuntimes"
+	// AppsSetChannelApprovalProcedure is the fully-qualified name of the Apps's SetChannelApproval RPC.
+	AppsSetChannelApprovalProcedure = "/customer.v1.Apps/SetChannelApproval"
 	// AppsListReleasesProcedure is the fully-qualified name of the Apps's ListReleases RPC.
 	AppsListReleasesProcedure = "/customer.v1.Apps/ListReleases"
 	// AppsListUpdatesProcedure is the fully-qualified name of the Apps's ListUpdates RPC.
@@ -59,6 +61,8 @@ type AppsClient interface {
 	GetApp(context.Context, *connect.Request[v1.GetAppRequest]) (*connect.Response[v1.GetAppResponse], error)
 	// ListRuntimes lists an app's registered runtimes, newest first.
 	ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error)
+	// SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+	SetChannelApproval(context.Context, *connect.Request[v1.SetChannelApprovalRequest]) (*connect.Response[v1.SetChannelApprovalResponse], error)
 	// ListReleases lists an app's store releases, newest first.
 	ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error)
 	// ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
@@ -102,6 +106,12 @@ func NewAppsClient(httpClient connect.HTTPClient, baseURL string, opts ...connec
 			connect.WithSchema(appsMethods.ByName("ListRuntimes")),
 			connect.WithClientOptions(opts...),
 		),
+		setChannelApproval: connect.NewClient[v1.SetChannelApprovalRequest, v1.SetChannelApprovalResponse](
+			httpClient,
+			baseURL+AppsSetChannelApprovalProcedure,
+			connect.WithSchema(appsMethods.ByName("SetChannelApproval")),
+			connect.WithClientOptions(opts...),
+		),
 		listReleases: connect.NewClient[v1.ListReleasesRequest, v1.ListReleasesResponse](
 			httpClient,
 			baseURL+AppsListReleasesProcedure,
@@ -125,13 +135,14 @@ func NewAppsClient(httpClient connect.HTTPClient, baseURL string, opts ...connec
 
 // appsClient implements AppsClient.
 type appsClient struct {
-	createApp    *connect.Client[v1.CreateAppRequest, v1.CreateAppResponse]
-	listApps     *connect.Client[v1.ListAppsRequest, v1.ListAppsResponse]
-	getApp       *connect.Client[v1.GetAppRequest, v1.GetAppResponse]
-	listRuntimes *connect.Client[v1.ListRuntimesRequest, v1.ListRuntimesResponse]
-	listReleases *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
-	listUpdates  *connect.Client[v1.ListUpdatesRequest, v1.ListUpdatesResponse]
-	getUpdate    *connect.Client[v1.GetUpdateRequest, v1.GetUpdateResponse]
+	createApp          *connect.Client[v1.CreateAppRequest, v1.CreateAppResponse]
+	listApps           *connect.Client[v1.ListAppsRequest, v1.ListAppsResponse]
+	getApp             *connect.Client[v1.GetAppRequest, v1.GetAppResponse]
+	listRuntimes       *connect.Client[v1.ListRuntimesRequest, v1.ListRuntimesResponse]
+	setChannelApproval *connect.Client[v1.SetChannelApprovalRequest, v1.SetChannelApprovalResponse]
+	listReleases       *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
+	listUpdates        *connect.Client[v1.ListUpdatesRequest, v1.ListUpdatesResponse]
+	getUpdate          *connect.Client[v1.GetUpdateRequest, v1.GetUpdateResponse]
 }
 
 // CreateApp calls customer.v1.Apps.CreateApp.
@@ -152,6 +163,11 @@ func (c *appsClient) GetApp(ctx context.Context, req *connect.Request[v1.GetAppR
 // ListRuntimes calls customer.v1.Apps.ListRuntimes.
 func (c *appsClient) ListRuntimes(ctx context.Context, req *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error) {
 	return c.listRuntimes.CallUnary(ctx, req)
+}
+
+// SetChannelApproval calls customer.v1.Apps.SetChannelApproval.
+func (c *appsClient) SetChannelApproval(ctx context.Context, req *connect.Request[v1.SetChannelApprovalRequest]) (*connect.Response[v1.SetChannelApprovalResponse], error) {
+	return c.setChannelApproval.CallUnary(ctx, req)
 }
 
 // ListReleases calls customer.v1.Apps.ListReleases.
@@ -179,6 +195,8 @@ type AppsHandler interface {
 	GetApp(context.Context, *connect.Request[v1.GetAppRequest]) (*connect.Response[v1.GetAppResponse], error)
 	// ListRuntimes lists an app's registered runtimes, newest first.
 	ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error)
+	// SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+	SetChannelApproval(context.Context, *connect.Request[v1.SetChannelApprovalRequest]) (*connect.Response[v1.SetChannelApprovalResponse], error)
 	// ListReleases lists an app's store releases, newest first.
 	ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error)
 	// ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
@@ -218,6 +236,12 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 		connect.WithSchema(appsMethods.ByName("ListRuntimes")),
 		connect.WithHandlerOptions(opts...),
 	)
+	appsSetChannelApprovalHandler := connect.NewUnaryHandler(
+		AppsSetChannelApprovalProcedure,
+		svc.SetChannelApproval,
+		connect.WithSchema(appsMethods.ByName("SetChannelApproval")),
+		connect.WithHandlerOptions(opts...),
+	)
 	appsListReleasesHandler := connect.NewUnaryHandler(
 		AppsListReleasesProcedure,
 		svc.ListReleases,
@@ -246,6 +270,8 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 			appsGetAppHandler.ServeHTTP(w, r)
 		case AppsListRuntimesProcedure:
 			appsListRuntimesHandler.ServeHTTP(w, r)
+		case AppsSetChannelApprovalProcedure:
+			appsSetChannelApprovalHandler.ServeHTTP(w, r)
 		case AppsListReleasesProcedure:
 			appsListReleasesHandler.ServeHTTP(w, r)
 		case AppsListUpdatesProcedure:
@@ -275,6 +301,10 @@ func (UnimplementedAppsHandler) GetApp(context.Context, *connect.Request[v1.GetA
 
 func (UnimplementedAppsHandler) ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.ListRuntimes is not implemented"))
+}
+
+func (UnimplementedAppsHandler) SetChannelApproval(context.Context, *connect.Request[v1.SetChannelApprovalRequest]) (*connect.Response[v1.SetChannelApprovalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.SetChannelApproval is not implemented"))
 }
 
 func (UnimplementedAppsHandler) ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error) {

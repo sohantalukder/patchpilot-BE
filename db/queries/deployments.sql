@@ -40,6 +40,7 @@ RETURNING id, created_at;
 
 -- name: GetDeployment :one
 SELECT d.*, c.name AS channel_name, c.protected AS channel_protected,
+       (SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id)::integer AS update_number,
        t.generation AS target_generation, t.active_deployment_id AS target_active
 FROM deployments d
 JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
@@ -52,6 +53,7 @@ SELECT id FROM deployments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg
 -- name: ListDeployments :many
 SELECT d.id, d.platform, d.runtime_id, d.update_id, d.state, d.max_basis_points, d.approval_required, d.requested_by_type, d.created_at,
        c.name AS channel_name,
+       (SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id)::integer AS update_number,
        coalesce((SELECT s.basis_points FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'
                  AND s.action = 'activate' ORDER BY s.generation DESC LIMIT 1), 0)::integer AS current_basis_points,
        coalesce((SELECT max(s.generation) FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'), 0)::bigint AS latest_generation

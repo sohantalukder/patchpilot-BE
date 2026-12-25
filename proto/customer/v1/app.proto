@@ -18,6 +18,8 @@ service Apps {
   rpc GetApp(GetAppRequest) returns (GetAppResponse);
   // ListRuntimes lists an app's registered runtimes, newest first.
   rpc ListRuntimes(ListRuntimesRequest) returns (ListRuntimesResponse);
+  // SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+  rpc SetChannelApproval(SetChannelApprovalRequest) returns (SetChannelApprovalResponse);
   // ListReleases lists an app's store releases, newest first.
   rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse);
   // ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
@@ -256,6 +258,8 @@ message Update {
   google.protobuf.Timestamp create_time = 11;
   // sign_time is when it was signed; unset while a draft.
   google.protobuf.Timestamp sign_time = 12;
+  // number counts the app's updates per platform from 1; show "Update #12" instead of the ID.
+  int32 number = 13;
 }
 
 // UpdateFile is one file of an update.
@@ -318,6 +322,32 @@ message GetUpdateData {
 message GetUpdateResponse {
   // data is the result.
   GetUpdateData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetChannelApprovalRequest names a channel and whether deployments to it need a second member's approval.
+message SetChannelApprovalRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // channel_id is the channel ID.
+  string channel_id = 3;
+  // approval_required is true for two-person approval, false to let a member deploy alone.
+  bool approval_required = 4;
+}
+
+// SetChannelApprovalData is the app with its channels after the change.
+message SetChannelApprovalData {
+  // app is the updated app.
+  App app = 1;
+}
+
+// SetChannelApprovalResponse is SetChannelApproval's data and the response meta (ADR-0018).
+message SetChannelApprovalResponse {
+  // data is the result.
+  SetChannelApprovalData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

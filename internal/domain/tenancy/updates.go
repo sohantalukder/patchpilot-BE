@@ -39,7 +39,9 @@ type UpdateFile struct {
 
 // Update is a drafted or signed update (ADR-0014).
 type Update struct {
-	ID            uuid.UUID
+	ID uuid.UUID
+	// Number counts the app's updates per platform from 1; people see "Update #12", never the ID.
+	Number        int
 	Platform      string
 	RuntimeID     uuid.UUID
 	Format        string
@@ -115,6 +117,9 @@ func (s *Service) DraftUpdate(ctx context.Context, a Actor, orgID, appID uuid.UU
 		if dryRun {
 			return nil
 		}
+		if err := q.LockAppUpdates(ctx, appID); err != nil {
+			return fmt.Errorf("lock app updates: %w", err)
+		}
 		created, err := q.InsertUpdate(ctx, tenantstore.InsertUpdateParams{
 			ID: id, OrgID: orgID, AppID: appID, Platform: in.Platform, RuntimeID: in.RuntimeID, Format: in.Format,
 			Payload: payload, PayloadSha256: out.PayloadSHA256, ArtifactCount: int32(len(files)),
@@ -123,7 +128,7 @@ func (s *Service) DraftUpdate(ctx context.Context, a Actor, orgID, appID uuid.UU
 		if err != nil {
 			return fmt.Errorf("insert update: %w", err)
 		}
-		out.CreatedAt = created.Time
+		out.CreatedAt, out.Number = created.CreatedAt.Time, int(created.Number)
 		p := tenantstore.InsertUpdateArtifactsParams{OrgID: orgID, AppID: appID, UpdateID: id}
 		for _, f := range files {
 			p.Paths, p.ArtifactIds = append(p.Paths, f.Path), append(p.ArtifactIds, f.ArtifactID)
@@ -273,7 +278,7 @@ func (s *Service) ListUpdates(ctx context.Context, a Actor, orgID, appID uuid.UU
 			return fmt.Errorf("list updates: %w", err)
 		}
 		for _, r := range rows {
-			u := Update{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Format: r.Format, Status: r.Status, PayloadSHA256: r.PayloadSha256,
+			u := Update{ID: r.ID, Number: int(r.Number), Platform: r.Platform, RuntimeID: r.RuntimeID, Format: r.Format, Status: r.Status, PayloadSHA256: r.PayloadSha256,
 				ArtifactCount: int(r.ArtifactCount), RootVersion: r.RootVersion.Int64, CreatedBy: r.CreatedByType, CreatedAt: r.CreatedAt.Time}
 			if r.SignedAt.Valid {
 				u.SignedAt = &r.SignedAt.Time
@@ -293,7 +298,7 @@ func loadUpdate(ctx context.Context, q *tenantstore.Queries, orgID, appID, updat
 	if err != nil {
 		return Update{}, fmt.Errorf("get update: %w", err)
 	}
-	u := Update{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Format: r.Format, Status: r.Status, Payload: r.Payload,
+	u := Update{ID: r.ID, Number: int(r.Number), Platform: r.Platform, RuntimeID: r.RuntimeID, Format: r.Format, Status: r.Status, Payload: r.Payload,
 		PayloadSHA256: r.PayloadSha256, ArtifactCount: int(r.ArtifactCount), Envelope: r.Envelope, RootVersion: r.RootVersion.Int64,
 		SignerKeyIDs: r.SignerKeyids, CreatedBy: r.CreatedByType, CreatedAt: r.CreatedAt.Time}
 	if r.SignedAt.Valid {

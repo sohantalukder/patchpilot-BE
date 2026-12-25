@@ -19,11 +19,17 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sql
 SELECT id, kind, sha256, size_bytes, status FROM artifacts
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = ANY(sqlc.arg(ids)::uuid[]);
 
+-- name: LockAppUpdates :exec
+-- Serializes update numbering of one app until the transaction ends.
+SELECT pg_advisory_xact_lock(hashtextextended('updates:' || sqlc.arg(app_id)::uuid::text, 0));
+
 -- name: InsertUpdate :one
-INSERT INTO updates (id, org_id, app_id, platform, runtime_id, format, payload, payload_sha256, artifact_count, created_by_type, created_by)
+-- The number is the next one for the app and platform; callers hold LockAppUpdates.
+INSERT INTO updates (id, org_id, app_id, platform, runtime_id, format, payload, payload_sha256, artifact_count, created_by_type, created_by, number)
 VALUES (sqlc.arg(id), sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(runtime_id), sqlc.arg(format),
-        sqlc.arg(payload), sqlc.arg(payload_sha256), sqlc.arg(artifact_count), sqlc.arg(created_by_type), sqlc.arg(created_by))
-RETURNING created_at;
+        sqlc.arg(payload), sqlc.arg(payload_sha256), sqlc.arg(artifact_count), sqlc.arg(created_by_type), sqlc.arg(created_by),
+        (SELECT coalesce(max(u.number), 0) + 1 FROM updates u WHERE u.org_id = sqlc.arg(org_id) AND u.app_id = sqlc.arg(app_id) AND u.platform = sqlc.arg(platform)))
+RETURNING created_at, number;
 
 -- name: InsertUpdateArtifacts :exec
 INSERT INTO update_artifacts (org_id, app_id, update_id, path, artifact_id)
@@ -40,7 +46,7 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(
 FOR UPDATE;
 
 -- name: ListUpdates :many
-SELECT id, platform, runtime_id, format, status, payload_sha256, artifact_count, root_version, signed_at, created_by_type, created_at
+SELECT id, platform, runtime_id, format, status, payload_sha256, artifact_count, root_version, signed_at, created_by_type, created_at, number
 FROM updates WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
 ORDER BY created_at DESC, id DESC LIMIT 200;
 

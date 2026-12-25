@@ -169,6 +169,7 @@ func (q *Queries) GetChannelByName(ctx context.Context, arg GetChannelByNamePara
 
 const getDeployment = `-- name: GetDeployment :one
 SELECT d.id, d.org_id, d.app_id, d.platform, d.runtime_id, d.channel_id, d.update_id, d.state, d.max_basis_points, d.rollout_seed, d.policy_version, d.approval_request, d.approval_digest, d.approval_required, d.requested_by_type, d.requested_by, d.requested_by_identity, d.decided_by, d.decided_at, d.approval_expires_at, d.created_at, d.guardrail_max_rollback_bp, d.guardrail_min_starts, c.name AS channel_name, c.protected AS channel_protected,
+       (SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id)::integer AS update_number,
        t.generation AS target_generation, t.active_deployment_id AS target_active
 FROM deployments d
 JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
@@ -208,6 +209,7 @@ type GetDeploymentRow struct {
 	GuardrailMinStarts     int32
 	ChannelName            string
 	ChannelProtected       bool
+	UpdateNumber           int32
 	TargetGeneration       int64
 	TargetActive           uuid.NullUUID
 }
@@ -241,6 +243,7 @@ func (q *Queries) GetDeployment(ctx context.Context, arg GetDeploymentParams) (G
 		&i.GuardrailMinStarts,
 		&i.ChannelName,
 		&i.ChannelProtected,
+		&i.UpdateNumber,
 		&i.TargetGeneration,
 		&i.TargetActive,
 	)
@@ -449,6 +452,7 @@ func (q *Queries) LatestPublishedStep(ctx context.Context, arg LatestPublishedSt
 const listDeployments = `-- name: ListDeployments :many
 SELECT d.id, d.platform, d.runtime_id, d.update_id, d.state, d.max_basis_points, d.approval_required, d.requested_by_type, d.created_at,
        c.name AS channel_name,
+       (SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id)::integer AS update_number,
        coalesce((SELECT s.basis_points FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'
                  AND s.action = 'activate' ORDER BY s.generation DESC LIMIT 1), 0)::integer AS current_basis_points,
        coalesce((SELECT max(s.generation) FROM deployment_steps s WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published'), 0)::bigint AS latest_generation
@@ -473,6 +477,7 @@ type ListDeploymentsRow struct {
 	RequestedByType    string
 	CreatedAt          pgtype.Timestamptz
 	ChannelName        string
+	UpdateNumber       int32
 	CurrentBasisPoints int32
 	LatestGeneration   int64
 }
@@ -497,6 +502,7 @@ func (q *Queries) ListDeployments(ctx context.Context, arg ListDeploymentsParams
 			&i.RequestedByType,
 			&i.CreatedAt,
 			&i.ChannelName,
+			&i.UpdateNumber,
 			&i.CurrentBasisPoints,
 			&i.LatestGeneration,
 		); err != nil {

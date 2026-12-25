@@ -68,3 +68,7 @@ JOIN runtimes rt ON rt.org_id = rel.org_id AND rt.id = rel.runtime_id
 WHERE rel.org_id = sqlc.arg(org_id) AND rel.app_id = sqlc.arg(app_id)
 ORDER BY rel.created_at DESC, rel.id DESC
 LIMIT 200;
+
+-- name: SetChannelProtection :execrows
+UPDATE channels SET protected = sqlc.arg(protected)
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);

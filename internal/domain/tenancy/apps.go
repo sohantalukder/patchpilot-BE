@@ -79,6 +79,9 @@ func (s *Service) CreateApp(ctx context.Context, a Actor, orgID uuid.UUID, in Ne
 	}
 	var out App
 	err = s.as(ctx, a, orgID, needAppsManage, "app.create", func(q *tenantstore.Queries, m member) error {
+		if err := allowApp(ctx, q, orgID); err != nil {
+			return err
+		}
 		row, err := q.InsertApp(ctx, tenantstore.InsertAppParams{OrgID: orgID, Name: name, Slug: in.Slug, CreatedBy: m.identityID})
 		if isUniqueViolation(err) {
 			return fmt.Errorf("%w: an app with slug %q already exists in this organization", ErrAlreadyExists, in.Slug)
@@ -167,4 +170,32 @@ func loadApp(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID
 		app.Platforms[p.Platform] = p.StoreID
 	}
 	return app, nil
+}
+
+// SetChannelApproval turns a channel's two-person approval on or off. Only
+// owners may, after a sign-in within StepUpWindow; the change is audited.
+// Deployments already waiting keep waiting; new ones follow the setting.
+func (s *Service) SetChannelApproval(ctx context.Context, identityID uuid.UUID, authTime time.Time, orgID, appID, channelID uuid.UUID, required bool) (App, error) {
+	var out App
+	err := s.withMember(ctx, identityID, orgID, authz.AppsManage, "channel.approval", func(q *tenantstore.Queries, m member) error {
+		if m.role != authz.Owner {
+			return ErrPermissionDenied
+		}
+		if authTime.IsZero() || time.Since(authTime) > StepUpWindow {
+			return ErrStepUpRequired
+		}
+		n, err := q.SetChannelProtection(ctx, tenantstore.SetChannelProtectionParams{OrgID: orgID, AppID: appID, ID: channelID, Protected: required})
+		if err != nil {
+			return fmt.Errorf("set channel protection: %w", err)
+		}
+		if n != 1 {
+			return ErrNotFound
+		}
+		if err := audit(ctx, q, m, "channel.approval", "success", "channel", channelID); err != nil {
+			return err
+		}
+		out, err = loadApp(ctx, q, orgID, appID)
+		return err
+	})
+	return out, err
 }

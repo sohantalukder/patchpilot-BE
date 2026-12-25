@@ -87,6 +87,8 @@ message Deployment {
   google.protobuf.Timestamp approval_expire_time = 16;
   // guardrail is the rollback-rate guardrail (GetDeployment and the mutating calls only).
   Guardrail guardrail = 17;
+  // update_number is the update's number within its app and platform ("Update #12").
+  int32 update_number = 18;
 }
 
 // Guardrail pauses a deployment once min_starts installations started its update and more than

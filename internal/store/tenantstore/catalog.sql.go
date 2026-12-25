@@ -482,3 +482,28 @@ func (q *Queries) ListRuntimes(ctx context.Context, arg ListRuntimesParams) ([]L
 	}
 	return items, nil
 }
+
+const setChannelProtection = `-- name: SetChannelProtection :execrows
+UPDATE channels SET protected = $1
+WHERE org_id = $2 AND app_id = $3 AND id = $4
+`
+
+type SetChannelProtectionParams struct {
+	Protected bool
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetChannelProtection(ctx context.Context, arg SetChannelProtectionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setChannelProtection,
+		arg.Protected,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}

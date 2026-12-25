@@ -131,7 +131,9 @@ type Deployment struct {
 	// approval_expire_time is when an approval stops allowing the first step.
 	ApprovalExpireTime *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=approval_expire_time,json=approvalExpireTime,proto3" json:"approval_expire_time,omitempty"`
 	// guardrail is the rollback-rate guardrail (GetDeployment and the mutating calls only).
-	Guardrail     *Guardrail `protobuf:"bytes,17,opt,name=guardrail,proto3" json:"guardrail,omitempty"`
+	Guardrail *Guardrail `protobuf:"bytes,17,opt,name=guardrail,proto3" json:"guardrail,omitempty"`
+	// update_number is the update's number within its app and platform ("Update #12").
+	UpdateNumber  int32 `protobuf:"varint,18,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -283,6 +285,13 @@ func (x *Deployment) GetGuardrail() *Guardrail {
 		return x.Guardrail
 	}
 	return nil
+}
+
+func (x *Deployment) GetUpdateNumber() int32 {
+	if x != nil {
+		return x.UpdateNumber
+	}
+	return 0
 }
 
 // Guardrail pauses a deployment once min_starts installations started its update and more than
@@ -1846,7 +1855,7 @@ var File_customer_v1_deployment_proto protoreflect.FileDescriptor
 
 const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\n" +
-	"\x1ccustomer/v1/deployment.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15customer/v1/app.proto\"\x8c\x06\n" +
+	"\x1ccustomer/v1/deployment.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15customer/v1/app.proto\"\xb1\x06\n" +
 	"\n" +
 	"Deployment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
@@ -1869,7 +1878,8 @@ const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\vdecide_time\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"decideTime\x12L\n" +
 	"\x14approval_expire_time\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x12approvalExpireTime\x124\n" +
-	"\tguardrail\x18\x11 \x01(\v2\x16.customer.v1.GuardrailR\tguardrail\"e\n" +
+	"\tguardrail\x18\x11 \x01(\v2\x16.customer.v1.GuardrailR\tguardrail\x12#\n" +
+	"\rupdate_number\x18\x12 \x01(\x05R\fupdateNumber\"e\n" +
 	"\tGuardrail\x129\n" +
 	"\x19max_rollback_basis_points\x18\x01 \x01(\x05R\x16maxRollbackBasisPoints\x12\x1d\n" +
 	"\n" +

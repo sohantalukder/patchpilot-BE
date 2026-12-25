@@ -56,7 +56,7 @@ func (h appRPC) GetUpdate(ctx context.Context, r *connect.Request[customerv1.Get
 
 func updateProto(u tenancy.Update) *customerv1.Update {
 	out := &customerv1.Update{
-		Id: u.ID.String(), Platform: platformProto(u.Platform), RuntimeId: u.RuntimeID.String(), Format: u.Format,
+		Id: u.ID.String(), Number: int32(u.Number), Platform: platformProto(u.Platform), RuntimeId: u.RuntimeID.String(), Format: u.Format,
 		Status: customerv1.UpdateStatus_UPDATE_STATUS_DRAFT, ManifestSha256: u.PayloadSHA256, ArtifactCount: int32(u.ArtifactCount),
 		RootVersion: u.RootVersion, SignerKeyIds: u.SignerKeyIDs, CreatedByToken: u.CreatedBy == "api_token", CreateTime: timestamppb.New(u.CreatedAt),
 	}
