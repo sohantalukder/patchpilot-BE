@@ -59,7 +59,7 @@ data.flag("checkout.v2", mapOf("tier" to "gold"))  // FlagResult(variant, value)
 data.resource("img/logo.png")       // local file path, or null
 
 scope.launch {
-    data.refresh()                  // RefreshResult(status, revisionId, error); never throws
+    data.refresh()                  // RefreshResult(status, revisionId, error); never throws. status: data_available, withdrawn, no_update, temporarily_unavailable or error
 }
 data.changes.collect { snapshot -> /* a new revision arrived or was withdrawn */ }
 ```

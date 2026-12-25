@@ -1,6 +1,6 @@
 package dev.patchpilot.data
 
-/** What a refresh did. status: updated, withdrawn, no_update, temporarily_unavailable or error. */
+/** What a refresh did. status: data_available, withdrawn, no_update, temporarily_unavailable or error. */
 public data class RefreshResult(val status: String, val revisionId: String? = null, val error: String? = null)
 
 /**
@@ -111,7 +111,7 @@ internal class Engine(
             ),
         )
         if (old != null && !same) Fs.delete(revisionDir(old.manifest.revisionId))
-        return RefreshResult("updated", m.revisionId)
+        return RefreshResult("data_available", m.revisionId)
     }
 
     /**

@@ -128,7 +128,7 @@ class EngineTest {
         val p = sdk(dir, http)
         assertEmbedded(p)
 
-        assertEquals(RefreshResult("updated", revision), p.refresh())
+        assertEquals(RefreshResult("data_available", revision), p.refresh())
         assertEquals(revision, p.changes.value.revisionId)
         assertEquals("Welcome", p.string("home.title", "x"))
         assertEquals(Long.MIN_VALUE, p.int("maxItems", 0))
@@ -217,7 +217,7 @@ class EngineTest {
         assertEquals(4L, generations(dir)[target()])
 
         http.failOn = null
-        assertEquals("updated", p.refresh().status)
+        assertEquals("data_available", p.refresh().status)
         assertEquals("Welcome", p.string("home.title", "x"))
     }
 
@@ -240,7 +240,7 @@ class EngineTest {
         seed(dir, installation(eligible = true), 4)
         val http = http()
         val p = sdk(dir, http)
-        assertEquals("updated", p.refresh().status)
+        assertEquals("data_available", p.refresh().status)
 
         // The same step again is a replay.
         assertEquals(RefreshResult("error", error = "generation"), p.refresh())
@@ -275,7 +275,7 @@ class EngineTest {
         val dir = newDir()
         val id = installation(eligible = true)
         seed(dir, id, 4)
-        assertEquals("updated", sdk(dir, http()).refresh().status)
+        assertEquals("data_available", sdk(dir, http()).refresh().status)
 
         // A store update ships a different embedded file for the same data target.
         val p = sdk(dir, http(), title = "Embedded v2")
@@ -304,7 +304,7 @@ class EngineTest {
         val dir = newDir()
         seed(dir, installation(eligible = true), 0, others = mapOf(target(1) to 9L))
         val p = sdk(dir, http())
-        assertEquals(RefreshResult("updated", revision), p.refresh())
+        assertEquals(RefreshResult("data_available", revision), p.refresh())
         assertEquals(mapOf(target(1) to 9L, target(2) to 5L), generations(dir))
     }
 
