@@ -1,3 +1,4 @@
+import PatchPilotReactNative
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
@@ -50,7 +51,8 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     #if DEBUG
     RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
     #else
-    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    // The verified update PatchPilot picked, or the embedded bundle when it returns nil.
+    PatchPilot.shared.bundleURL() ?? Bundle.main.url(forResource: "main", withExtension: "jsbundle")
     #endif
   }
 }

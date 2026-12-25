@@ -65,9 +65,13 @@ function Home({ palette: c }: { palette: typeof light }) {
   const refresh = useCallback(() => getStatus().then(setStatus), []);
 
   useEffect(() => {
-    // The first screen rendered: tell the SDK this bundle works.
+    // The first screen rendered: tell the SDK this bundle works, then look for an update in the background.
     markHealthy();
     refresh();
+    checkForUpdate().then(r => {
+      setResult(r);
+      refresh();
+    });
   }, [refresh]);
 
   const check = async () => {
@@ -157,7 +161,7 @@ function Outcome({ c, result, pending, running }: { c: typeof light; result: Che
   // Nothing newer on the server, but an update already downloaded: the restart is what's left to do.
   // A newer rollout step for the update already running changes nothing on screen.
   const key =
-    result.status === 'no_update' && pending ? 'update_available'
+    result.status === 'no_update' && pending && pending !== running ? 'update_available'
     : result.status === 'update_available' && result.updateId === running ? 'no_update'
     : result.status;
   const [text, color] = copy[key] ?? [`Couldn't check (${result.error ?? 'error'}).`, c.bad];

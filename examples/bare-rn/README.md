@@ -1,46 +1,58 @@
-# Bare React Native: registering store builds
+# PatchPilot sample: bare React Native 0.89
 
-This is the release integration skeleton from P3. It shows where `patchpilot` fits into a bare React Native app's release pipeline. It does not deliver over-the-air updates: those need the SDK (P6) and signed artifacts (P4).
+A React Native 0.89.1 app (New Architecture, Hermes, no Expo) wired to the PatchPilot SDK. Release builds start the verified update the SDK picks, or the embedded bundle. The screen shows which bundle runs, the channel and generation, what waits for a restart and anything set aside. `release.ts` holds the label each update changes, so a device shows which JavaScript it runs.
 
-What it needs:
+The SDK's own README (`sdk/react-native/README.md`) explains the integration. This file is the local walkthrough.
 
-- React Native 0.89.x with the New Architecture and Hermes (ADR-0008). Expo projects are refused.
-- An app registered in the dashboard (Organizations → your org → Apps → Register app). Note its slug.
-- An API token with the `apps:read` and `releases:write` scopes (Organizations → your org → API tokens).
+## What it needs
 
-## Once per project
+- The local stack: `make dev migrate`, then `make run-customer`, `make run-delivery` and `make run-worker` in the repository root.
+- An app registered in the dashboard and an API token with `apps:read`, `releases:write`, `artifacts:write`, `roots:write`, `updates:write` and `deployments:write`. In CI, set `PATCHPILOT_API_URL` and `PATCHPILOT_TOKEN`; locally, `patchpilot login` works too.
+- `npm install` (the SDK is installed as a packed copy, see `.npmrc`) and `cd ios && pod install`.
 
-```sh
-patchpilot login --api-url https://api.example.com   # paste the token when asked
-cd my-app
-patchpilot init --app my-app                         # writes patchpilot.json; commit it
-patchpilot doctor                                    # checks token, link and both fingerprints
-```
-
-`patchpilot.json` holds only the app ID and slug, never a token.
-
-## Every store build
-
-Register the build right after you build the binary you upload to the store, from the same checkout, after `npm install` and `pod install`:
+## Once
 
 ```sh
-patchpilot release register --platform android --version 1.4.0 --build 42
-patchpilot release register --platform ios --version 1.4.0 --build 42
+PP=../../bin/patchpilot           # make build
+$PP init --app <slug>             # writes patchpilot.json; commit it
+mkdir -p .keys && chmod 700 .keys # git-ignored; test keys only
+$PP keys generate --out .keys/root.pem
+$PP keys generate --out .keys/content.pem
+$PP keys generate --out .keys/deployment.pem
+$PP root create --version 1 --root-key .keys/root.pem.pub --content-key .keys/content.pem.pub \
+  --deployment-key .keys/deployment.pem.pub --out .keys/root-v1.json
+$PP sign --type root --key .keys/root.pem --in .keys/root-v1.json --out .keys/root-v1.signed.json
+$PP root push .keys/root-v1.signed.json
 ```
 
-The CLI reads the project and sends the runtime inputs: the React Native and Hermes versions, native modules, Gradle and Pods lockfiles, native source, build variant and ABIs (ADR-0012). The server computes the fingerprint. Builds with the same native runtime share a runtime; a native change gives a new one, so the build can never receive JavaScript compiled for different native code.
+## Each store build
 
-## In CI
+```sh
+$PP embed --platform android --delivery-url http://127.0.0.1:8082 --channel staging
+cd android && ./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+adb reverse tcp:8082 tcp:8082 && adb reverse tcp:58333 tcp:58333   # delivery API and local object store
 
-CI uses environment variables instead of `login`. Store the token as a secret.
-
-```yaml
-# .github/workflows/release.yml (excerpt)
-- name: Register the Android build with PatchPilot
-  env:
-    PATCHPILOT_API_URL: https://api.example.com
-    PATCHPILOT_TOKEN: ${{ secrets.PATCHPILOT_TOKEN }}
-  run: patchpilot release register --platform android --version "$VERSION" --build "$GITHUB_RUN_NUMBER"
+$PP embed --platform ios --delivery-url http://127.0.0.1:8082 --channel staging
+cd ios && xcodebuild -workspace PatchPilotSample.xcworkspace -scheme PatchPilotSample \
+  -configuration Release -sdk iphonesimulator -derivedDataPath build/sim
 ```
 
-`patchpilot status` shows the app, its channels (production is protected) and the latest releases.
+Register the build too, so the dashboard lists it: `$PP release register --platform android --version 1.0 --build 1`.
+
+## Each update
+
+Change `release.ts` (or any JavaScript or image), then:
+
+```sh
+$PP bundle --platform android
+$PP update create --platform android --bundle build/patchpilot/android/bundle/index.android.bundle \
+  --assets build/patchpilot/android/assets --key .keys/content.pem
+$PP deploy create --update <update id> --channel staging --max-percent 100
+$PP deploy step <deployment id> --percent 100 --key .keys/deployment.pem
+```
+
+The app checks at launch and when you tap "Check for update". Close and reopen it to start the update. To see the fallback, make `release.ts` throw: the update crashes twice, then the app goes back to the last good bundle and says why. `deploy step <id> --withdraw` sends the app back to its store bundle.
+
+## Files that stay out of git
+
+`.keys/` (signing keys), `build/` (update output) and `patchpilot/*/PatchPilot.embedded.json` (written per build, with local URLs here). `android/app/src/main/res/xml/network_security_config.xml` allows plain http to the device's own loopback for this local setup; a production app removes that domain config.
