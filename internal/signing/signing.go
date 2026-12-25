@@ -1,7 +1,8 @@
 // Package signing implements the update protocol's trust documents
 // (ADR-0005, ADR-0014, docs/spec/update-protocol-v1.md): P-256 keys, DSSE
-// envelopes, root documents and content manifests. The server and the CLI
-// share it; it uses only the standard library's cryptography.
+// envelopes, root documents, content manifests, deployment steps, and the
+// data protocol's manifests and steps (docs/spec/data-protocol-v1.md). The
+// server and the CLI share it; it uses only the standard library's cryptography.
 package signing
 
 import (
@@ -14,6 +15,8 @@ const (
 	RootType       = "application/vnd.patchpilot.root.v1+json"
 	ContentType    = "application/vnd.patchpilot.content.v1+json"
 	DeploymentType = "application/vnd.patchpilot.deployment.v1+json"
+	DataType       = "application/vnd.patchpilot.data.v1+json"
+	DataDeployType = "application/vnd.patchpilot.datadeploy.v1+json"
 )
 
 // Limits from the protocol spec.
@@ -21,6 +24,8 @@ const (
 	MaxRootEnvelope       = 64 << 10
 	MaxDeploymentEnvelope = 16 << 10
 	MaxContentEnvelope    = 1 << 20
+	MaxDataEnvelope       = 1 << 20
+	MaxDataDeployEnvelope = 16 << 10
 	MaxSignatures         = 4
 	MaxKeys               = 32
 	MaxArtifacts          = 2000
