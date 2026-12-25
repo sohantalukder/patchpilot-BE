@@ -108,6 +108,10 @@
     "./customer/v1/webhooks": {
       "types": "./dist/gen/customer/v1/webhooks_pb.d.ts",
       "import": "./dist/gen/customer/v1/webhooks_pb.js"
+    },
+    "./customer/v1/data": {
+      "types": "./dist/gen/customer/v1/data_pb.d.ts",
+      "import": "./dist/gen/customer/v1/data_pb.js"
     }
   },
   "scripts": {
