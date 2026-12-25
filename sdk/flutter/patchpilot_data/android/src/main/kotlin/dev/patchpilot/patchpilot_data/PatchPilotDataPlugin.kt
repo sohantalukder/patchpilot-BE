@@ -28,15 +28,18 @@ class PatchPilotDataPlugin : FlutterPlugin, PatchPilotDataHostApi {
         PatchPilotDataHostApi.setUp(binding.binaryMessenger, null)
     }
 
-    override fun getBool(key: String): Boolean? = typed(false, true) { data.bool(key, it) }
+    override fun getBool(key: String): Boolean? = (value(key) as? BoolValue)?.value
 
-    override fun getInt(key: String): Long? = typed(0L, 1L) { data.int(key, it) }
+    override fun getInt(key: String): Long? = (value(key) as? IntValue)?.value
 
-    override fun getDouble(key: String): Double? = typed(0.0, 1.0) { data.double(key, it) }
+    override fun getDouble(key: String): Double? = (value(key) as? DoubleValue)?.value
 
-    override fun getString(key: String): String? = typed("", "-") { data.string(key, it) }
+    override fun getString(key: String): String? = (value(key) as? StringValue)?.value
 
     override fun getJson(key: String): String? = data.json(key)
+
+    /** One read from one snapshot, so a refresh between calls can't mix revisions. */
+    private fun value(key: String) = data.changes.value.value(key)
 
     override fun flag(key: String, attributes: Map<String, String>): FlagMessage? {
         val f = data.flag(key, attributes) ?: return null
@@ -64,18 +67,5 @@ class PatchPilotDataPlugin : FlutterPlugin, PatchPilotDataHostApi {
 
         private fun shared(context: Context): PatchPilotData =
             instance ?: synchronized(this) { instance ?: PatchPilotData.create(context).also { instance = it } }
-
-        /**
-         * The SDK's getters take a default, so asking with two different defaults tells "absent" (both defaults
-         * come back) from a real value.
-         *
-         * shortcut: a refresh switching revisions between the two reads can return null for one call; add nullable
-         * getters to the Kotlin SDK if that ever matters.
-         */
-        private inline fun <T> typed(a: T, b: T, get: (T) -> T): T? {
-            val x = get(a)
-            if (x != a) return x
-            return if (get(b) == a) a else null
-        }
     }
 }
