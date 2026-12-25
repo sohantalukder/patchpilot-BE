@@ -35,7 +35,7 @@ Usage:
   patchpilot update sign <update id> --key <file>    sign a draft
   patchpilot deploy create|list|step|sign|pause|resume ...
                                                      deploy a signed update or data revision and sign each rollout step
-  patchpilot data schema|pull|push|sign|resource ...  remote config, feature flags and resources (signed with the content key)
+  patchpilot data schema|pull|push|sign|resource|embed ...  remote config, feature flags and resources (signed with the content key)
   patchpilot version
 
 In CI, set PATCHPILOT_API_URL and PATCHPILOT_TOKEN instead of running login.

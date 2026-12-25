@@ -26,6 +26,8 @@ const dataUsage = `usage:
                                                            check the revision against the file, sign it locally and submit
   patchpilot data resource add <file> [--type <content type>]
                                                            upload a resource (JSON, text, PNG, JPEG, WebP or SVG)
+  patchpilot data embed --schema <name@major> --platform <android|ios> --delivery-url <url> [--channel production] [--out <file>]
+                                                           write PatchPilotData.embedded.json for a store build
   Each takes [--dir <path>].
 `
 
@@ -45,6 +47,8 @@ func data(ctx context.Context, args []string, env Env) error {
 		return dataPush(ctx, args[1:], env)
 	case args[0] == "sign" && len(args) > 1:
 		return dataSign(ctx, args[1], args[2:], env)
+	case args[0] == "embed":
+		return dataEmbed(ctx, args[1:], env)
 	case args[0] == "resource" && len(args) > 2 && args[1] == "add":
 		return dataResourceAdd(ctx, args[2], args[3:], env)
 	}
