@@ -88,6 +88,10 @@
     "./admin/v1/jobs": {
       "types": "./dist/gen/admin/v1/jobs_pb.d.ts",
       "import": "./dist/gen/admin/v1/jobs_pb.js"
+    },
+    "./admin/v1/debug": {
+      "types": "./dist/gen/admin/v1/debug_pb.d.ts",
+      "import": "./dist/gen/admin/v1/debug_pb.js"
     }
   },
   "scripts": {
