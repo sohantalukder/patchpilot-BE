@@ -1,0 +1,6 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+# Written by examples/data-demo/setup.sh (local IDs and root).
+app/src/main/assets/PatchPilotData.embedded.json
