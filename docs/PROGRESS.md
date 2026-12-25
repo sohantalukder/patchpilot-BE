@@ -15,7 +15,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P6 Bare React Native SDK, first real OTA | VERIFIED (founder approved gate 2026-12-25, physical iOS deferred) | P4, P5, devices | Physical iPhone test deferred to before any iOS customer launch (P12); needs a personal Apple team |
 | P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
-| P9 Staff app, customer workflows, integrations | GATE REVIEW | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
+| P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
@@ -957,7 +957,7 @@ Next step: P9 (founder, 2026-12-25: "approve p8 gate, commit and start p9"). Sel
 ## P9
 
 Milestone: P9 Staff app, customer workflows and integrations
-Status: READY FOR GATE REVIEW (2026-12-26). All slices built and verified; awaiting founder approval. Started 2026-12-25 (founder: "approve p8 gate, commit and start p9").
+Status: VERIFIED. Founder approved the gate 2026-12-26 ("approve P9 gate"). All slices built and verified. Started 2026-12-25 (founder: "approve p8 gate, commit and start p9").
 Dependencies: P2–P8 (verified).
 
 Already in place from earlier milestones: staff directory and roles (P2), staff Finance and billing-event retry (P8), platform usage totals (P7), API tokens (P2.4), admin-api on a private listener with its own database role and staff OIDC client, no impersonation path.
