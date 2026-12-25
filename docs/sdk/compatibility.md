@@ -52,8 +52,8 @@ A Dart API over the two native SDKs (Android host on the Kotlin SDK, iOS host on
 
 | SDK | Where | What runs | Command |
 |---|---|---|---|
-| Kotlin | JVM (macOS host, JDK 17) | 95 data vectors, 34 flag cases, 10 root vectors, 7 buckets, 14 engine scenarios (17 tests) | `./gradlew jvmTest` |
-| Kotlin | iOS simulator (iPhone 18 Pro, iOS 27, arm64) | the same 17 tests | `./gradlew iosSimulatorArm64Test` |
+| Kotlin | JVM (macOS host, JDK 17) | 95 data vectors, 34 flag cases, 10 root vectors, 7 buckets, 14 engine scenarios, and a redirect test of the real HTTP client against a local server (18 tests) | `./gradlew jvmTest` |
+| Kotlin | iOS simulator (iPhone 18 Pro, iOS 27, arm64) | the 17 common tests | `./gradlew iosSimulatorArm64Test` |
 | Kotlin | Android | no unit or instrumented tests on Android itself. The Android target shares its platform code with the JVM target. The native Android and KMP demo apps ran on the Android emulator (API 36, arm64) against the local stack | manual, slice 7 and the slice 8 gate run |
 | Swift | macOS | vectors and engine scenarios (8 tests) | `swift test` |
 | Swift | iOS simulator (iPhone 18 Pro, iOS 27) | the same 8 tests; the SwiftUI and KMP iOS demos against the local stack | `xcodebuild test`, manual demo runs |

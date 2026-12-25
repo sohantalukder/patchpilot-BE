@@ -2,6 +2,8 @@
 
 Last checked: 2026-12-23. Nothing in this file is verified on a device yet. "Planned" means designed, not built or tested.
 
+The P10 rows were updated on 2026-12-26 for the data SDKs (ADR-0029). Exact versions, test coverage and what is not supported: `docs/sdk/compatibility.md`.
+
 ## Capability by framework
 
 | Framework / platform | Delivery capability | Milestone | Status | Hard limits |
@@ -10,11 +12,11 @@ Last checked: 2026-12-23. Nothing in this file is verified on a device yet. "Pla
 | Bare React Native 0.89.x, iOS | Same | P6 (after Android) | Planned; bundle hook found in source | Same |
 | React Native < 0.89 or legacy architecture | None | n/a | Unsupported | Legacy architecture removed in RN 0.82 |
 | Expo (managed or prebuild with Expo modules) | None | n/a | Out of scope | No Expo dependency or protocol |
-| Flutter | Signed data, config, flags, resources, telemetry | P10 | Planned | No Dart code OTA (P11 research only), no native plugins |
+| Flutter | Signed config, flags and resources through `patchpilot_data` (Dart API over the Kotlin and Swift SDKs, no Dart verification). No telemetry | P10 | Built, unpublished; tested in the Dart VM, demo on the Android emulator and iOS simulator | No Dart code OTA (P11 research only); SwiftPM only, no CocoaPods |
 | Flutter Dart code OTA | Research only, disabled | P11 | Not started | Needs engine/compiler work, license audit, policy review |
-| KMP | Shared config, flags, resources, telemetry | P10 | Planned | No compiled Kotlin/native replacement |
-| Native Android | Assets, config, flags; Play In-App Updates orchestration | P10 | Planned | No APK/DEX/JAR/`.so` downloads |
-| Native iOS | Assets, config, flags; App Store links and App Store Connect status | P10 | Planned | No Mach-O/framework downloads |
+| KMP | Signed config, flags and resources from shared code (`dev.patchpilot:patchpilot-data`, targets android, jvm, iosArm64, iosSimulatorArm64). No telemetry | P10 | Built, unpublished; tested on the JVM and the iOS simulator, demo on the Android emulator and iOS simulator | No compiled Kotlin/native replacement; no `iosX64` |
+| Native Android | Signed config, flags and resources (the KMP library's Android artifact, minSdk 24). Play In-App Updates deferred | P10 | Built, unpublished; JVM tests share its platform code, demo on the Android emulator only | No APK/DEX/JAR/`.so` downloads; no physical phone tested |
+| Native iOS | Signed config, flags and resources (`PatchPilotData` Swift package, iOS 16+). App Store links and App Store Connect status deferred | P10 | Built, unpublished; tested on macOS and the iOS simulator, demo on the simulator | No Mach-O/framework downloads; no physical iPhone tested |
 
 ## Artifact formats
 
