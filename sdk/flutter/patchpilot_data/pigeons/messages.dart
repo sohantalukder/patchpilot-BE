@@ -1,0 +1,66 @@
+import 'package:pigeon/pigeon.dart';
+
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/src/messages.g.dart',
+    kotlinOut:
+        'android/src/main/kotlin/dev/patchpilot/patchpilot_data/Messages.g.kt',
+    kotlinOptions: KotlinOptions(package: 'dev.patchpilot.patchpilot_data'),
+    swiftOut: 'ios/patchpilot_data/Sources/patchpilot_data/Messages.g.swift',
+    dartPackageName: 'patchpilot_data',
+  ),
+)
+/// A flag's variant and value; `value` is JSON text when `type` is `json`.
+class FlagMessage {
+  FlagMessage({required this.variant, required this.type, this.value});
+
+  String variant;
+  String type;
+  Object? value;
+}
+
+/// The outcome of one native refresh.
+class RefreshMessage {
+  RefreshMessage({required this.status, this.revisionId, this.error});
+
+  String status;
+  String? revisionId;
+  String? error;
+}
+
+/// The active revision after a switch; null means the embedded defaults.
+class ChangeMessage {
+  ChangeMessage({this.revisionId});
+
+  String? revisionId;
+}
+
+/// Calls into the native data SDK; every getter is an in-memory read there.
+@HostApi()
+abstract class PatchPilotDataHostApi {
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  bool? getBool(String key);
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  int? getInt(String key);
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  double? getDouble(String key);
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  String? getString(String key);
+
+  /// The signed JSON text of a `json` value.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  String? getJson(String key);
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  FlagMessage? flag(String key, Map<String, String> attributes);
+
+  /// The local file path of a resource of the active revision.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  String? resource(String path);
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  String? revisionId();
+  @async
+  RefreshMessage refresh();
+
+  /// The active revision ID, starting with the current one.
+  Stream<ChangeMessage> changes();
+}

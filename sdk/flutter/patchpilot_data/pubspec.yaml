@@ -1,0 +1,27 @@
+name: patchpilot_data
+description: "Signed remote config, feature flags and resource files for Flutter apps. Wraps the PatchPilot native data SDKs."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  pigeon: 31.1.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.patchpilot.patchpilot_data
+        pluginClass: PatchPilotDataPlugin
+      ios:
+        pluginClass: PatchPilotDataPlugin
