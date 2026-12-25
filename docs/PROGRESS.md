@@ -13,8 +13,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P4 Artifact pipeline and signing | VERIFIED (founder approved gate 2026-12-25) | P3 | ADR-0005 external review still required before P6 activation |
 | P5 Deployments and delivery API | VERIFIED (founder approved gate 2026-12-25) | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
 | P6 Bare React Native SDK, first real OTA | VERIFIED (founder approved gate 2026-12-25, physical iOS deferred) | P4, P5, devices | Physical iPhone test deferred to before any iOS customer launch (P12); needs a personal Apple team |
-| P7 Telemetry and release health | IN PROGRESS (all slices built 2026-12-25, awaiting founder gate review) | P5, P6 | ADR-0017; SDK 0.1.0 and RPC 0.7.0 unpublished |
-| P8 Billing and usage metering | NOT STARTED | P2, P7, provider approval | Seller eligibility unconfirmed |
+| P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
+| P8 Billing and usage metering | NOT STARTED (next) | P2, P7, provider approval | Seller eligibility unconfirmed |
 | P9 Staff app, customer workflows, integrations | NOT STARTED | P2–P8 | |
 | P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
@@ -831,7 +831,7 @@ Next proposed step: the P6 gate review. Then P7 (device events, release health a
 ## P7
 
 Milestone: P7 Telemetry, analytics and release health
-Status: IN PROGRESS. Every slice is built and its checks pass locally; waiting for the founder's gate review.
+Status: VERIFIED. Every slice is built and its checks pass; founder approved the gate on 2026-12-25.
 Owner: founder
 Approved slice: all of P7 (founder, 2026-12-25: "start p7", building the whole phase before one review)
 Dependencies: P5, P6
@@ -848,7 +848,7 @@ P7 gate (plan) status:
 - [x] no double count: retried batches store nothing, recomputes are idempotent, each installation counts once a day, load test counts exact;
 - [x] control guardrails can safely stop expansion: pause only with a customer-set guardrail, only above the sample, audited, never a rollback;
 - [x] staff has aggregate-only access: platform totals only, role-gated and audited, no staff route or grant reaches tenant events or rollups;
-- [ ] founder gate review.
+- [x] founder gate review (approved 2026-12-25).
 
 Evidence (2026-12-25, macOS arm64, Go 1.27.5, local stack under Colima):
 - `make integration` (fresh database, migrations up, down, up to version 11): whole suite passes. New: `TestEventsAreStoredOnceAndMarkTheirDays`, `TestEventsFromAnotherTenantAreNotStored`, `TestMalformedEventBatchesAreRefused` (13 cases plus a 70 KiB body), `TestEventBatchesAreRateLimitedPerInstallation`, `TestDeliveryRoleCannotReadEvents`, `TestRollupCountsInstallationsOnceADay`, `TestAnalyticsReadsAreTenantScoped`, `TestGuardrailPausesOnlyWhenTheCustomerAskedForIt`, `TestStaffSeeOnlyPlatformTotals`, `TestTelemetryUnderLoad`; `TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly` now pins delivery's four runtime columns.
@@ -867,12 +867,12 @@ Limitations and risks:
 - Guardrails can be tripped by someone who fakes enough installation IDs for an app; the effect is a pause a member can resume.
 - Funnel totals add days; failed downloads are labelled as reports.
 - No alerts; tier-based retention waits for P8; events live in one unpartitioned table.
-- RPC 0.7.0 and SDK 0.1.0 are unpublished. The frontend installs RPC 0.7.0 from a tarball in this session's scratchpad (`pnpm-workspace.yaml` override), which a reboot can delete; publish `sdk-v0.7.0` and drop the override.
+- RPC 0.8.0 is published (`sdk-v0.8.0`, 2026-12-25) and the frontend installs it from GitHub Packages. The React Native SDK 0.1.0 is unpublished.
 - Security note: `docs/security/p7-telemetry.md`.
 
 Changed files (backend): `docs/adr/0017-telemetry-and-release-health.md`, `docs/security/p7-telemetry.md`, `db/migrations/00011_telemetry.sql`, `db/queries/{delivery,worker,analytics,staff}.sql`, `sqlc.yaml`, `api/delivery.v1.yaml`, `proto/patchpilot/customer/v1/{analytics,deployment}.proto`, `proto/patchpilot/admin/v1/operations.proto`, generated code, `internal/domain/delivery/events{,_test}.go`, `internal/domain/tenancy/{analytics,deployments}.go`, `internal/domain/staffroles/platform.go`, `internal/transport/delivery/{events,mount}.go`, `internal/transport/customer/{analytics_rpc,deployment_rpc,mount}.go`, `internal/transport/admin/{operations_rpc,mount}.go`, `internal/worker/{telemetry,telemetry_test,worker}.go`, `cmd/worker/main.go`, `internal/cli/cmd_embed.go`, `go.mod`, `sdk/ts/package.json` (0.7.0), `sdk/react-native/` (Kotlin and Swift `Events`, engines, modules, TypeScript API, tests, README), `tests/integration/{events_setup,events_ingest,telemetry_rollup,telemetry_guardrail,telemetry_staff,telemetry_load,privileges}_test.go`, this file. Frontend: `src/ui/charts/`, `src/ui/package.json`, `src/api/{customer,admin}/index{,.test}.ts`, `src/api/package.json`, `pnpm-workspace.yaml`, `src/customer/app/dates.ts`, `src/customer/app/orgs/[orgId]/queries.ts`, `.../apps/[appId]/{usage-section,usage-rules}{,.test}.ts(x)`, `app-detail.tsx`, `updates/[updateId]/update-health{,.test}.tsx`, `update-detail.tsx`, `deployments/[deploymentId]/guardrail-{panel,rules}{,.test}.ts(x)`, `deployment-detail.tsx`, `src/admin/app/platform-usage{,.test}.tsx`, `staff-home.tsx`.
 
-Next proposed step: the P7 gate review. Before it, ideally one physical-phone run: embed the sample with `--telemetry`, launch, check, and see the session and download reach the Usage chart.
+Next proposed step: P8 (billing and usage metering), which needs the payment provider decision (ADR-0007). Still worth doing first: one physical-phone run (embed the sample with `--telemetry`, launch, check, and see the session and download reach the Usage chart).
 
 ## Response model and short RPC paths (ADR-0018, 2026-12-25)
 
@@ -887,7 +887,7 @@ What changed:
 
 Evidence (2026-12-25): `make lint`, `make test` (new `envelope_test.go`: data and meta with the request ID matching `X-Request-Id`, a problem on a not-found error, internal error text hidden, unknown method is a 404 problem), `make api-lint`, `make proto-lint`, `make generate`, `make deploy-config` (Caddyfile valid), `make integration` whole suite passes (the shared `rest()` helper now asserts `{data, meta}` and the request ID on every REST success). Frontend `pnpm run ci` 19 of 19 (new tests for `dataClient` and `problemOf`). Live on the local stack: status RPC 200 `{data, meta}`, no session 401 with a Problem detail, unknown method and the old long path 404 problems, CLI REST 401 problem, delivery API unchanged.
 
-Limitations: a successful RPC is always 200 (Connect protocol); creates and deletes keep 200 on RPC and use 201 and 204 only on REST. Clients built against RPC 0.7.0 or earlier break (nothing is published). The frontend installs 0.8.0 from a tarball in this session's scratchpad until `sdk-v0.8.0` is published.
+Limitations: a successful RPC is always 200 (Connect protocol); creates and deletes keep 200 on RPC and use 201 and 204 only on REST. Clients built against RPC 0.7.0 or earlier break. Published as `sdk-v0.8.0` on 2026-12-25; frontend CI was red from an older typecheck/build race on `.next/`, fixed the same day (`turbo.json`: build after typecheck).
 
 ## Frontend redesign and local sign-in theme (2026-12-25)
 
@@ -949,7 +949,7 @@ Decided 2026-12-23: ADRs approved, Colima, Valkey, SeaweedFS.
 2. Payment provider path and seller eligibility (ADR-0007). Not needed until P8.
 3. Test devices and Apple Developer Program membership (ADR-0008). Not needed until P6.
 4. Who reviews ADR-0005 and ADR-0014 externally, and when. On 2026-12-25 the founder chose to build all of P4 before the review; it must finish before P6.
-7. Publishing the dashboard SDK (`sdk-v0.8.0` tag now: ADR-0018's short packages and `{data, meta}` model, plus P7's analytics, guardrails and operations).
+7. Dashboard SDK publishing: done (`sdk-v0.8.0`, 2026-12-25).
 5. ADR-0013 (P4.1): one file per artifact instead of an archive, which moves path rules from upload to the signed manifest and changes the archive wording in ADR-0001.
 6. R2 account and API tokens for real artifact storage (ADR-0006). Not needed until a hosted pilot.
 
