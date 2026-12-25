@@ -12,13 +12,13 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P3 Apps, releases, compatibility, CLI | VERIFIED (founder approved gate 2026-12-25) | P2 (founder decision: started with P1/P2 gates open) | ADR-0012 |
 | P4 Artifact pipeline and signing | VERIFIED (founder approved gate 2026-12-25) | P3 | ADR-0005 external review still required before P6 activation |
 | P5 Deployments and delivery API | VERIFIED (founder approved gate 2026-12-25) | P4 | Customer-held deployment keys (CLI); no client is usable before P6 |
-| P6 Bare React Native SDK, first real OTA | IN PROGRESS: built and run 2026-12-25 (physical Android, iOS simulator); awaiting founder gate review | P4, P5, devices | Physical iOS open: needs a personal Apple team |
-| P7 Telemetry and release health | NOT STARTED | P5, P6 | |
+| P6 Bare React Native SDK, first real OTA | VERIFIED (founder approved gate 2026-12-25, physical iOS deferred) | P4, P5, devices | Physical iPhone test deferred to before any iOS customer launch (P12); needs a personal Apple team |
+| P7 Telemetry and release health | NOT STARTED (next, founder choice 2026-12-25: usage charts in the dashboard) | P5, P6 | |
 | P8 Billing and usage metering | NOT STARTED | P2, P7, provider approval | Seller eligibility unconfirmed |
 | P9 Staff app, customer workflows, integrations | NOT STARTED | P2–P8 | |
 | P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
-| P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval |
+| P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
 ## P0
 
@@ -778,7 +778,7 @@ Next proposed step: the P5 gate review, approval to publish SDK 0.6.0, and the A
 ## P6
 
 Milestone: P6
-Status: IN PROGRESS. All five plan items built and run on 2026-12-25: physical Android release build end to end, iOS on the simulator. Stopped for the P6 gate review. Physical iOS is open (see below).
+Status: VERIFIED. All five plan items built and run on 2026-12-25: physical Android release build end to end, iOS on the simulator. Founder approved the gate on 2026-12-25 and deferred the physical iPhone test.
 Owner: founder
 
 Founder decisions, 2026-12-25: P5 gate approved. Build all of P6 on the founder's test devices with local test keys before the ADR-0005 external review; no customer app turns updates on until that review is done. iOS on the simulator for now: the only Apple teams on the build machine belong to companies (Secure Link Services Limited, Prime Bank PLC), and the paired iPhone 13 isn't the founder's. After the P6 gate, P7 telemetry comes next so the dashboard gets real usage charts.
@@ -794,12 +794,12 @@ Plan items:
 
 P6 gate (plan) status:
 - [x] reproducible compatible signed update changes an already installed bare RN sample on a physical Android release build;
-- [ ] the same on a physical iOS release build (simulator release build passes; physical iPhone blocked on a personal Apple team and https the phone trusts);
+- [ ] the same on a physical iOS release build: deferred by founder decision 2026-12-25 (simulator release build passes). Must pass before any iOS customer launch; tracked in P12. Needs a personal Apple team and https the phone trusts;
 - [x] failed patch safely falls back (Android device and iOS simulator);
 - [x] manifests and signatures independently verified (Go, Kotlin and Swift run all 50 vectors and 7 bucket vectors);
 - [x] no native-code replacement (Hermes bytecode and allowlisted assets only; updates bound to the native runtime);
 - [x] support and policy constraints documented (SDK README support matrix, ADR-0016, store policy items SP1 to SP4 still open in `docs/security/policy-and-licensing-review.md`);
-- [ ] founder gate review.
+- [x] founder gate review (approved 2026-12-25, physical iOS deferred).
 
 Evidence (2026-12-25, macOS arm64, Go 1.27.5, Xcode 27.0, JDK 17, NDK 28.2, Node 26.13.1):
 - Physical Android: Samsung Galaxy A34 (SM-A346E), Android 16, arm64-v8a, release APK, local delivery API and object store over `adb reverse`, channel staging. Store build ran the embedded bundle; update 1 downloaded, verified and ran after a cold start, then was promoted (status shows nothing waiting); update 2 with a new image (`drawable-mdpi/assets_badge.png`) ran with the image from the downloaded folder; update 3 threw while loading, crashed on starts 1 and 2, and start 3 ran update 2 with "wasn't confirmed healthy after 2 starts"; a redeploy of update 2 at generation 4 changed nothing on the device (no download), and its withdrawal at generation 5 sent the app back to the store bundle; an update for a runtime with a native change (`strings.xml`) was never offered (no_update); with no route to the delivery API the check failed with a network error and nothing changed; with the object store unreachable nothing was staged, and the next check staged update 4; reinstalling the APK dropped downloaded updates and reset the generation to 0.
