@@ -25,6 +25,7 @@ type Artifact struct {
 	Status          string // awaiting_upload, verifying, verified, rejected, expired
 	RejectReason    string
 	MediaType       string
+	ContentType     string // the declared type of a data resource
 	BytecodeVersion *int32
 	UploadExpiresAt time.Time
 	CreatedAt       time.Time
@@ -46,11 +47,20 @@ var needArtifactsWrite = need{scope: ScopeArtifactsWrite}
 // quota are checked under a per-organization lock, and an expiry job is
 // scheduled in the same transaction.
 func (s *Service) CreateArtifactIntent(ctx context.Context, a Actor, orgID, appID uuid.UUID, kind artifacts.Kind, sha256 string, size int64) (ArtifactIntent, error) {
+	if kind == artifacts.DataResource {
+		return ArtifactIntent{}, fmt.Errorf("%w: upload data resources with the data resource endpoint", ErrInvalidArgument)
+	}
+	return s.createIntent(ctx, a, orgID, appID, needArtifactsWrite, "artifact.intent", kind, "", sha256, size)
+}
+
+// createIntent is an upload intent for any kind; contentType is set for data resources only.
+func (s *Service) createIntent(ctx context.Context, a Actor, orgID, appID uuid.UUID, n need, action string, kind artifacts.Kind, contentType, sha256 string, size int64) (ArtifactIntent, error) {
 	if err := artifacts.Validate(kind, sha256, size); err != nil {
 		return ArtifactIntent{}, fmt.Errorf("%w: %v", ErrInvalidArgument, err)
 	}
+	ct := pgtype.Text{String: contentType, Valid: contentType != ""}
 	var out ArtifactIntent
-	err := s.as(ctx, a, orgID, needArtifactsWrite, "artifact.intent", func(q *tenantstore.Queries, m member) error {
+	err := s.as(ctx, a, orgID, n, action, func(q *tenantstore.Queries, m member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
@@ -61,6 +71,12 @@ func (s *Service) CreateArtifactIntent(ctx context.Context, a Actor, orgID, appI
 		found := err == nil
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("find artifact: %w", err)
+		}
+		if found && (existing.Kind == string(artifacts.DataResource)) != (kind == artifacts.DataResource) {
+			return fmt.Errorf("%w: this app already has these bytes as a %s; data resources and update files can't share content", ErrConflict, existing.Kind)
+		}
+		if found && existing.Status == "verified" && existing.ContentType != ct {
+			return fmt.Errorf("%w: these bytes are already a verified %s resource", ErrConflict, existing.ContentType.String)
 		}
 		if found && existing.Status == "verified" {
 			out = ArtifactIntent{Artifact: artifactOf(existing)}
@@ -76,11 +92,11 @@ func (s *Service) CreateArtifactIntent(ctx context.Context, a Actor, orgID, appI
 		var row tenantstore.Artifact
 		if found {
 			row, err = q.ReopenArtifact(ctx, tenantstore.ReopenArtifactParams{
-				OrgID: orgID, ID: existing.ID, Kind: string(kind), SizeBytes: size, UploadExpiresAt: timestamptz(expires),
+				OrgID: orgID, ID: existing.ID, Kind: string(kind), ContentType: ct, SizeBytes: size, UploadExpiresAt: timestamptz(expires),
 			})
 		} else {
 			row, err = q.InsertArtifact(ctx, tenantstore.InsertArtifactParams{
-				OrgID: orgID, AppID: appID, Kind: string(kind), Sha256: sha256, SizeBytes: size, UploadExpiresAt: timestamptz(expires),
+				OrgID: orgID, AppID: appID, Kind: string(kind), ContentType: ct, Sha256: sha256, SizeBytes: size, UploadExpiresAt: timestamptz(expires),
 				CreatedByType: m.actorTypeOrIdentity(), CreatedBy: m.identityID,
 			})
 		}
@@ -95,7 +111,7 @@ func (s *Service) CreateArtifactIntent(ctx context.Context, a Actor, orgID, appI
 			return err
 		}
 		out = ArtifactIntent{Artifact: artifactOf(row), Upload: &up}
-		return audit(ctx, q, m, "artifact.intent", "success", "artifact", row.ID)
+		return audit(ctx, q, m, action, "success", "artifact", row.ID)
 	})
 	return out, err
 }
@@ -104,8 +120,20 @@ func (s *Service) CreateArtifactIntent(ctx context.Context, a Actor, orgID, appI
 // verification. Calling it again while verifying or after verification is
 // harmless; an expired, rejected or never-opened intent needs a new intent.
 func (s *Service) CompleteArtifactUpload(ctx context.Context, a Actor, orgID, appID, artifactID uuid.UUID) (Artifact, error) {
+	return s.completeUpload(ctx, a, orgID, appID, artifactID, needArtifactsWrite, "artifact.complete", false)
+}
+
+// completeUpload starts verification of an artifact whose kind matches dataResource.
+func (s *Service) completeUpload(ctx context.Context, a Actor, orgID, appID, artifactID uuid.UUID, n need, action string, dataResource bool) (Artifact, error) {
 	var out Artifact
-	err := s.as(ctx, a, orgID, needArtifactsWrite, "artifact.complete", func(q *tenantstore.Queries, m member) error {
+	err := s.as(ctx, a, orgID, n, action, func(q *tenantstore.Queries, m member) error {
+		kind, err := q.GetArtifact(ctx, tenantstore.GetArtifactParams{OrgID: orgID, AppID: appID, ID: artifactID})
+		if err != nil {
+			return notFound(err, "get artifact")
+		}
+		if (kind.Kind == string(artifacts.DataResource)) != dataResource {
+			return ErrNotFound
+		}
 		row, err := q.StartVerifying(ctx, tenantstore.StartVerifyingParams{OrgID: orgID, AppID: appID, ID: artifactID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			cur, err := q.GetArtifact(ctx, tenantstore.GetArtifactParams{OrgID: orgID, AppID: appID, ID: artifactID})
@@ -127,7 +155,7 @@ func (s *Service) CompleteArtifactUpload(ctx context.Context, a Actor, orgID, ap
 			return err
 		}
 		out = artifactOf(row)
-		return audit(ctx, q, m, "artifact.complete", "success", "artifact", row.ID)
+		return audit(ctx, q, m, action, "success", "artifact", row.ID)
 	})
 	return out, err
 }
@@ -187,7 +215,7 @@ func statusWords(a tenantstore.Artifact) string {
 func artifactOf(r tenantstore.Artifact) Artifact {
 	a := Artifact{
 		ID: r.ID, Kind: artifacts.Kind(r.Kind), SHA256: r.Sha256, SizeBytes: r.SizeBytes, Status: r.Status,
-		RejectReason: r.RejectReason.String, MediaType: r.MediaType.String,
+		RejectReason: r.RejectReason.String, MediaType: r.MediaType.String, ContentType: r.ContentType.String,
 		UploadExpiresAt: r.UploadExpiresAt.Time, CreatedAt: r.CreatedAt.Time,
 	}
 	if r.BytecodeVersion.Valid {

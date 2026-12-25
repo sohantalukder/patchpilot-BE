@@ -120,7 +120,7 @@ func allowDeployment(ctx context.Context, q *tenantstore.Queries, tk targetKey, 
 		return nil
 	}
 	rollback, err := q.PublishedOnTarget(ctx, tenantstore.PublishedOnTargetParams{
-		OrgID: tk.org, AppID: tk.app, Platform: tk.platform, RuntimeID: tk.runtime, ChannelID: tk.channel, UpdateID: updateID,
+		OrgID: tk.org, AppID: tk.app, Platform: tk.platform, RuntimeID: tk.runtime, ChannelID: tk.channel, UpdateID: uuid.NullUUID{UUID: updateID, Valid: true},
 	})
 	if err != nil {
 		return fmt.Errorf("published on target: %w", err)

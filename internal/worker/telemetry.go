@@ -141,10 +141,10 @@ func (w *rollupWorker) guard(ctx context.Context, q *workerstore.Queries, d work
 		return fmt.Errorf("guarded deployments: %w", err)
 	}
 	for _, dep := range deps {
-		if !dep.Since.Valid {
+		if !dep.Since.Valid || !dep.UpdateID.Valid {
 			continue
 		}
-		c, err := q.GuardrailCounts(ctx, workerstore.GuardrailCountsParams{OrgID: d.OrgID, AppID: d.AppID, UpdateID: dep.UpdateID, Since: dep.Since})
+		c, err := q.GuardrailCounts(ctx, workerstore.GuardrailCountsParams{OrgID: d.OrgID, AppID: d.AppID, UpdateID: dep.UpdateID.UUID, Since: dep.Since})
 		if err != nil {
 			return fmt.Errorf("guardrail counts: %w", err)
 		}

@@ -59,28 +59,17 @@ func (s *Service) PrepareStep(ctx context.Context, a Actor, orgID, appID, deploy
 		if target.Generation >= math.MaxInt64-1 {
 			return fmt.Errorf("%w: this target has used every generation number", ErrConflict)
 		}
-		upd, err := q.GetUpdateForDeployment(ctx, tenantstore.GetUpdateForDeploymentParams{OrgID: orgID, AppID: appID, ID: d.UpdateID})
-		if err != nil {
-			return fmt.Errorf("get update: %w", err)
-		}
 		now := time.Now().UTC().Truncate(time.Second)
-		content := sha256.Sum256(upd.Payload)
-		payload, err := signing.BuildDeployment(signing.Deployment{
-			DeploymentVersion: 1, DeploymentID: d.ID.String(), AppID: appID.String(), Platform: d.Platform, RuntimeID: d.RuntimeID.String(),
-			Channel: d.Channel, Generation: target.Generation + 1, Action: action, UpdateID: d.UpdateID.String(),
-			ContentDigest: hex.EncodeToString(content[:]), RolloutBasisPoints: basisPoints, RolloutSeed: d.RolloutSeed,
-			NotBefore: now.Format("2006-01-02T15:04:05Z"), ExpiresAt: now.Add(StepValidity).Format("2006-01-02T15:04:05Z"),
-			PolicyVersion: PolicyVersion, ApprovalDigest: d.ApprovalDigest,
-		})
+		payload, err := buildStep(ctx, q, orgID, appID, d, now, target.Generation+1, action, basisPoints)
 		if err != nil {
-			return fmt.Errorf("build deployment document: %w", err)
+			return err
 		}
 		if err := q.DiscardPreparedSteps(ctx, tenantstore.DiscardPreparedStepsParams(tk.ensure())); err != nil {
 			return fmt.Errorf("discard prepared steps: %w", err)
 		}
 		sum := sha256.Sum256(payload)
 		row, err := q.InsertStep(ctx, tenantstore.InsertStepParams{
-			OrgID: orgID, AppID: appID, DeploymentID: d.ID, Platform: d.Platform, RuntimeID: d.RuntimeID, ChannelID: tk.channel,
+			OrgID: orgID, AppID: appID, DeploymentID: d.ID, Platform: d.Platform, RuntimeID: tk.runtime, SchemaID: tk.schema, ChannelID: tk.channel,
 			Generation: target.Generation + 1, Action: action, BasisPoints: int32(basisPoints), Payload: payload,
 			PayloadSha256: hex.EncodeToString(sum[:]), ExpiresAt: timestamptz(now.Add(StepValidity)),
 			CreatedByType: m.actorTypeOrIdentity(), CreatedBy: m.identityID,
@@ -102,7 +91,8 @@ func (s *Service) PublishStep(ctx context.Context, a Actor, orgID, appID, deploy
 	if err := refusePrivateKeys(envelope); err != nil {
 		return Step{}, err
 	}
-	env, err := signing.ParseEnvelope(envelope, signing.MaxDeploymentEnvelope)
+	// Both step types have the same 16 KiB limit.
+	env, err := signing.ParseEnvelope(envelope, max(signing.MaxDeploymentEnvelope, signing.MaxDataDeployEnvelope))
 	if err != nil {
 		return Step{}, invalidSignature(err)
 	}
@@ -126,7 +116,7 @@ func (s *Service) PublishStep(ctx context.Context, a Actor, orgID, appID, deploy
 		if err != nil {
 			return err
 		}
-		if _, err := signing.VerifyDeployment(root, env, time.Now()); err != nil {
+		if err := verifyStep(root, env, d.Track); err != nil {
 			return invalidSignature(err)
 		}
 		if payload, _ := env.PayloadBytes(); !bytes.Equal(payload, st.Payload) {
@@ -149,8 +139,8 @@ func (s *Service) PublishStep(ctx context.Context, a Actor, orgID, appID, deploy
 		if st.Action == signing.ActionWithdraw {
 			active = uuid.NullUUID{}
 		}
-		adv := tenantstore.AdvanceTargetParams{OrgID: orgID, AppID: appID, Platform: d.Platform, RuntimeID: d.RuntimeID, ChannelID: tk.channel,
-			Generation: st.Generation, ActiveDeploymentID: active}
+		adv := tenantstore.AdvanceTargetParams{OrgID: orgID, AppID: appID, Platform: d.Platform, RuntimeID: tk.runtime, SchemaID: tk.schema,
+			ChannelID: tk.channel, Generation: st.Generation, ActiveDeploymentID: active}
 		if n, err := q.AdvanceTarget(ctx, adv); err != nil || n != 1 {
 			return fmt.Errorf("advance target (%d rows): %w", n, err)
 		}
@@ -168,6 +158,57 @@ func (s *Service) PublishStep(ctx context.Context, a Actor, orgID, appID, deploy
 		return out, errors.Join(err, s.auditFailure(ctx, a, orgID, "deployment.publish", "deployment", deploymentID))
 	}
 	return out, err
+}
+
+// buildStep builds the document of a deployment's next step: deployment v1
+// for code, datadeploy v1 for data (ADR-0028 §6).
+func buildStep(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, d Deployment, now time.Time, generation int64, action string, basisPoints int) ([]byte, error) {
+	notBefore, expires := now.Format("2006-01-02T15:04:05Z"), now.Add(StepValidity).Format("2006-01-02T15:04:05Z")
+	var payload []byte
+	var err error
+	if d.Track == "data" {
+		content, err := q.GetRevisionPayload(ctx, tenantstore.GetRevisionPayloadParams{OrgID: orgID, AppID: appID, ID: d.RevisionID})
+		if err != nil {
+			return nil, fmt.Errorf("get data revision: %w", err)
+		}
+		sum := sha256.Sum256(content)
+		payload, err = signing.BuildDataDeployment(signing.DataDeployment{
+			DeploymentVersion: 1, DeploymentID: d.ID.String(), AppID: appID.String(), Platform: d.Platform, Schema: d.Schema,
+			Channel: d.Channel, Generation: generation, Action: action, RevisionID: d.RevisionID.String(),
+			ContentDigest: hex.EncodeToString(sum[:]), RolloutBasisPoints: basisPoints, RolloutSeed: d.RolloutSeed,
+			NotBefore: notBefore, ExpiresAt: expires, PolicyVersion: PolicyVersion, ApprovalDigest: d.ApprovalDigest,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("build data deployment document: %w", err)
+		}
+		return payload, nil
+	}
+	upd, err := q.GetUpdateForDeployment(ctx, tenantstore.GetUpdateForDeploymentParams{OrgID: orgID, AppID: appID, ID: d.UpdateID})
+	if err != nil {
+		return nil, fmt.Errorf("get update: %w", err)
+	}
+	content := sha256.Sum256(upd.Payload)
+	payload, err = signing.BuildDeployment(signing.Deployment{
+		DeploymentVersion: 1, DeploymentID: d.ID.String(), AppID: appID.String(), Platform: d.Platform, RuntimeID: d.RuntimeID.String(),
+		Channel: d.Channel, Generation: generation, Action: action, UpdateID: d.UpdateID.String(),
+		ContentDigest: hex.EncodeToString(content[:]), RolloutBasisPoints: basisPoints, RolloutSeed: d.RolloutSeed,
+		NotBefore: notBefore, ExpiresAt: expires, PolicyVersion: PolicyVersion, ApprovalDigest: d.ApprovalDigest,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build deployment document: %w", err)
+	}
+	return payload, nil
+}
+
+// verifyStep checks a step's signature against the root for its track: a
+// threshold of deployment keys, the channel scope and the validity window.
+func verifyStep(root *signing.Root, env *signing.Envelope, track string) error {
+	if track == "data" {
+		_, err := signing.VerifyDataDeployment(root, env, time.Now())
+		return err
+	}
+	_, err := signing.VerifyDeployment(root, env, time.Now())
+	return err
 }
 
 // moveStates applies a published step: an activation makes the deployment
@@ -262,10 +303,8 @@ func lockForStep(ctx context.Context, q *tenantstore.Queries, orgID, appID, depl
 	if err != nil {
 		return Deployment{}, targetKey{}, tenantstore.LockTargetRow{}, notFound(err, "get deployment")
 	}
-	d := Deployment{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Channel: r.ChannelName, UpdateID: r.UpdateID, State: r.State,
-		MaxBasisPoints: int(r.MaxBasisPoints), RolloutSeed: r.RolloutSeed, ApprovalRequired: r.ApprovalRequired, ApprovalDigest: r.ApprovalDigest,
-		ApprovalExpiresAt: optTime(r.ApprovalExpiresAt)}
-	tk := targetKey{orgID, appID, r.Platform, r.RuntimeID, r.ChannelID}
+	d := deploymentOf(r)
+	tk := targetKey{org: orgID, app: appID, platform: r.Platform, runtime: r.RuntimeID, schema: r.SchemaID, channel: r.ChannelID}
 	target, err := q.LockTarget(ctx, tk.lock())
 	if err != nil {
 		return Deployment{}, targetKey{}, tenantstore.LockTargetRow{}, fmt.Errorf("lock target: %w", err)

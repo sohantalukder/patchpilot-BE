@@ -51,9 +51,11 @@ type Condition struct {
 
 var (
 	// keyPattern names config keys and flags.
-	keyPattern     = regexp.MustCompile(`^[a-z][a-zA-Z0-9_.]{0,63}$`)
-	variantPattern = regexp.MustCompile(`^[a-z][a-zA-Z0-9_-]{0,31}$`)
-	attrPattern    = regexp.MustCompile(`^[a-z][a-zA-Z0-9_]{0,31}$`)
+	keyPattern = regexp.MustCompile(`^[a-z][a-zA-Z0-9_.]{0,63}$`)
+	// ConfigKeyPattern is what config keys and flag keys look like.
+	ConfigKeyPattern = keyPattern
+	variantPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9_-]{0,31}$`)
+	attrPattern      = regexp.MustCompile(`^[a-z][a-zA-Z0-9_]{0,31}$`)
 	// AppVersionPattern is the app version subset conditions compare:
 	// MAJOR[.MINOR[.PATCH]], each 0 to 999999999 without leading zeros.
 	AppVersionPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){0,2}$`)

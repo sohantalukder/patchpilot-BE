@@ -28,6 +28,12 @@ func TestMatrixDeniesByDefault(t *testing.T) {
 			t.Errorf("%s: billing read %v manage %v, want %v %v", r, r.Can(BillingRead), r.Can(BillingManage), read, manage)
 		}
 	}
+	for _, r := range Roles() {
+		write := r == Owner || r == Admin || r == Developer
+		if !r.Can(DataRead) || r.Can(DataWrite) != write {
+			t.Errorf("%s: data read %v write %v, want true %v", r, r.Can(DataRead), r.Can(DataWrite), write)
+		}
+	}
 	if Role("superuser").Can(OrgRead) || Owner.Can("everything") {
 		t.Fatal("unknown roles and permissions must be denied")
 	}

@@ -119,8 +119,20 @@ func (m *DataManifest) check() error {
 	return checkResources(m.Resources)
 }
 
+// Valid reports whether s has a valid name and major.
+func (s SchemaRef) Valid() bool { return s.valid() }
+
 func (s SchemaRef) valid() bool {
 	return channelPattern.MatchString(s.Name) && s.Major >= 1 && s.Major <= MaxSchemaMajor
+}
+
+// CheckResourceName refuses a resource path or file name whose last segment
+// has an executable extension, compared ignoring case.
+func CheckResourceName(name string) error {
+	if slices.Contains(executableExts, strings.ToLower(path.Ext(name))) {
+		return fail(ErrPath, "%q has an executable file extension", name)
+	}
+	return nil
 }
 
 func checkResources(rs []Resource) error {
@@ -138,8 +150,8 @@ func checkResources(rs []Resource) error {
 		} else {
 			folded[f] = true
 		}
-		if slices.Contains(executableExts, strings.ToLower(path.Ext(r.Path))) {
-			return fail(ErrPath, "%q has an executable file extension", r.Path)
+		if err := CheckResourceName(r.Path); err != nil {
+			return err
 		}
 		if !slices.Contains(ResourceContentTypes, r.ContentType) {
 			return fail(ErrParse, "resource %q: content type %q is not allowed", r.Path, r.ContentType)

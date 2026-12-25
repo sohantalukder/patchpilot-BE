@@ -95,6 +95,58 @@ func (DeploymentState) EnumDescriptor() ([]byte, []int) {
 	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{0}
 }
 
+// DeploymentTrack is what a deployment puts on a channel (ADR-0028).
+type DeploymentTrack int32
+
+const (
+	DeploymentTrack_DEPLOYMENT_TRACK_UNSPECIFIED DeploymentTrack = 0
+	// DEPLOYMENT_TRACK_CODE deploys a signed update to one runtime.
+	DeploymentTrack_DEPLOYMENT_TRACK_CODE DeploymentTrack = 1
+	// DEPLOYMENT_TRACK_DATA deploys a signed data revision to one schema major.
+	DeploymentTrack_DEPLOYMENT_TRACK_DATA DeploymentTrack = 2
+)
+
+// Enum value maps for DeploymentTrack.
+var (
+	DeploymentTrack_name = map[int32]string{
+		0: "DEPLOYMENT_TRACK_UNSPECIFIED",
+		1: "DEPLOYMENT_TRACK_CODE",
+		2: "DEPLOYMENT_TRACK_DATA",
+	}
+	DeploymentTrack_value = map[string]int32{
+		"DEPLOYMENT_TRACK_UNSPECIFIED": 0,
+		"DEPLOYMENT_TRACK_CODE":        1,
+		"DEPLOYMENT_TRACK_DATA":        2,
+	}
+)
+
+func (x DeploymentTrack) Enum() *DeploymentTrack {
+	p := new(DeploymentTrack)
+	*p = x
+	return p
+}
+
+func (x DeploymentTrack) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DeploymentTrack) Descriptor() protoreflect.EnumDescriptor {
+	return file_customer_v1_deployment_proto_enumTypes[1].Descriptor()
+}
+
+func (DeploymentTrack) Type() protoreflect.EnumType {
+	return &file_customer_v1_deployment_proto_enumTypes[1]
+}
+
+func (x DeploymentTrack) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DeploymentTrack.Descriptor instead.
+func (DeploymentTrack) EnumDescriptor() ([]byte, []int) {
+	return file_customer_v1_deployment_proto_rawDescGZIP(), []int{1}
+}
+
 // Deployment puts one signed update on one channel of its runtime.
 type Deployment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -135,7 +187,13 @@ type Deployment struct {
 	// update_number is the update's number within its app and platform ("Update #12").
 	UpdateNumber int32 `protobuf:"varint,18,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
 	// hold is set while PatchPilot staff hold the deployment paused (ADR-0021); it can't be resumed until released.
-	Hold          *DeploymentHold `protobuf:"bytes,19,opt,name=hold,proto3" json:"hold,omitempty"`
+	Hold *DeploymentHold `protobuf:"bytes,19,opt,name=hold,proto3" json:"hold,omitempty"`
+	// track is code (an update; runtime_id, update_id, update_number) or data (a data revision; revision_number, schema).
+	Track DeploymentTrack `protobuf:"varint,20,opt,name=track,proto3,enum=customer.v1.DeploymentTrack" json:"track,omitempty"`
+	// revision_number is the data revision's number within the app (data only).
+	RevisionNumber int32 `protobuf:"varint,21,opt,name=revision_number,json=revisionNumber,proto3" json:"revision_number,omitempty"`
+	// schema is the data schema major (data only).
+	Schema        *DataSchemaRef `protobuf:"bytes,22,opt,name=schema,proto3" json:"schema,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -299,6 +357,27 @@ func (x *Deployment) GetUpdateNumber() int32 {
 func (x *Deployment) GetHold() *DeploymentHold {
 	if x != nil {
 		return x.Hold
+	}
+	return nil
+}
+
+func (x *Deployment) GetTrack() DeploymentTrack {
+	if x != nil {
+		return x.Track
+	}
+	return DeploymentTrack_DEPLOYMENT_TRACK_UNSPECIFIED
+}
+
+func (x *Deployment) GetRevisionNumber() int32 {
+	if x != nil {
+		return x.RevisionNumber
+	}
+	return 0
+}
+
+func (x *Deployment) GetSchema() *DataSchemaRef {
+	if x != nil {
+		return x.Schema
 	}
 	return nil
 }
@@ -878,12 +957,14 @@ type CreateDeploymentRequest struct {
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
 	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
-	// update_id is a signed update of the app.
+	// update_id is a signed update of the app; leave it empty to deploy a data revision.
 	UpdateId string `protobuf:"bytes,3,opt,name=update_id,json=updateId,proto3" json:"update_id,omitempty"`
 	// channel is the channel name.
 	Channel string `protobuf:"bytes,4,opt,name=channel,proto3" json:"channel,omitempty"`
 	// max_basis_points is the largest rollout it may reach, 1 to 10000.
 	MaxBasisPoints int32 `protobuf:"varint,5,opt,name=max_basis_points,json=maxBasisPoints,proto3" json:"max_basis_points,omitempty"`
+	// revision_number is a signed data revision of the app (ADR-0028); set it instead of update_id.
+	RevisionNumber int32 `protobuf:"varint,6,opt,name=revision_number,json=revisionNumber,proto3" json:"revision_number,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -949,6 +1030,13 @@ func (x *CreateDeploymentRequest) GetChannel() string {
 func (x *CreateDeploymentRequest) GetMaxBasisPoints() int32 {
 	if x != nil {
 		return x.MaxBasisPoints
+	}
+	return 0
+}
+
+func (x *CreateDeploymentRequest) GetRevisionNumber() int32 {
+	if x != nil {
+		return x.RevisionNumber
 	}
 	return 0
 }
@@ -1928,7 +2016,7 @@ var File_customer_v1_deployment_proto protoreflect.FileDescriptor
 
 const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\n" +
-	"\x1ccustomer/v1/deployment.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15customer/v1/app.proto\"\xe2\x06\n" +
+	"\x1ccustomer/v1/deployment.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x15customer/v1/app.proto\x1a\x16customer/v1/data.proto\"\xf3\a\n" +
 	"\n" +
 	"Deployment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
@@ -1953,7 +2041,10 @@ const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\x14approval_expire_time\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x12approvalExpireTime\x124\n" +
 	"\tguardrail\x18\x11 \x01(\v2\x16.customer.v1.GuardrailR\tguardrail\x12#\n" +
 	"\rupdate_number\x18\x12 \x01(\x05R\fupdateNumber\x12/\n" +
-	"\x04hold\x18\x13 \x01(\v2\x1b.customer.v1.DeploymentHoldR\x04hold\"\x80\x01\n" +
+	"\x04hold\x18\x13 \x01(\v2\x1b.customer.v1.DeploymentHoldR\x04hold\x122\n" +
+	"\x05track\x18\x14 \x01(\x0e2\x1c.customer.v1.DeploymentTrackR\x05track\x12'\n" +
+	"\x0frevision_number\x18\x15 \x01(\x05R\x0erevisionNumber\x122\n" +
+	"\x06schema\x18\x16 \x01(\v2\x1a.customer.v1.DataSchemaRefR\x06schema\"\x80\x01\n" +
 	"\x0eDeploymentHold\x12\x1d\n" +
 	"\n" +
 	"staff_name\x18\x01 \x01(\tR\tstaffName\x12\x16\n" +
@@ -1995,13 +2086,14 @@ const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\x10approval_request\x18\x03 \x01(\tR\x0fapprovalRequest\"p\n" +
 	"\x15GetDeploymentResponse\x122\n" +
 	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.GetDeploymentDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xba\x01\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xe3\x01\n" +
 	"\x17CreateDeploymentRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
 	"\tupdate_id\x18\x03 \x01(\tR\bupdateId\x12\x18\n" +
 	"\achannel\x18\x04 \x01(\tR\achannel\x12(\n" +
-	"\x10max_basis_points\x18\x05 \x01(\x05R\x0emaxBasisPoints\"O\n" +
+	"\x10max_basis_points\x18\x05 \x01(\x05R\x0emaxBasisPoints\x12'\n" +
+	"\x0frevision_number\x18\x06 \x01(\x05R\x0erevisionNumber\"O\n" +
 	"\x14CreateDeploymentData\x127\n" +
 	"\n" +
 	"deployment\x18\x01 \x01(\v2\x17.customer.v1.DeploymentR\n" +
@@ -2075,7 +2167,11 @@ const file_customer_v1_deployment_proto_rawDesc = "" +
 	"\x17DEPLOYMENT_STATE_ACTIVE\x10\x04\x12\x1b\n" +
 	"\x17DEPLOYMENT_STATE_PAUSED\x10\x05\x12\x1f\n" +
 	"\x1bDEPLOYMENT_STATE_SUPERSEDED\x10\x06\x12\x1e\n" +
-	"\x1aDEPLOYMENT_STATE_WITHDRAWN\x10\a2\x89\x06\n" +
+	"\x1aDEPLOYMENT_STATE_WITHDRAWN\x10\a*i\n" +
+	"\x0fDeploymentTrack\x12 \n" +
+	"\x1cDEPLOYMENT_TRACK_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15DEPLOYMENT_TRACK_CODE\x10\x01\x12\x19\n" +
+	"\x15DEPLOYMENT_TRACK_DATA\x10\x022\x89\x06\n" +
 	"\vDeployments\x12\\\n" +
 	"\x0fListDeployments\x12#.customer.v1.ListDeploymentsRequest\x1a$.customer.v1.ListDeploymentsResponse\x12V\n" +
 	"\rGetDeployment\x12!.customer.v1.GetDeploymentRequest\x1a\".customer.v1.GetDeploymentResponse\x12_\n" +
@@ -2099,100 +2195,104 @@ func file_customer_v1_deployment_proto_rawDescGZIP() []byte {
 	return file_customer_v1_deployment_proto_rawDescData
 }
 
-var file_customer_v1_deployment_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_customer_v1_deployment_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_customer_v1_deployment_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_customer_v1_deployment_proto_goTypes = []any{
 	(DeploymentState)(0),                   // 0: customer.v1.DeploymentState
-	(*Deployment)(nil),                     // 1: customer.v1.Deployment
-	(*DeploymentHold)(nil),                 // 2: customer.v1.DeploymentHold
-	(*Guardrail)(nil),                      // 3: customer.v1.Guardrail
-	(*DeploymentStep)(nil),                 // 4: customer.v1.DeploymentStep
-	(*ListDeploymentsRequest)(nil),         // 5: customer.v1.ListDeploymentsRequest
-	(*ListDeploymentsData)(nil),            // 6: customer.v1.ListDeploymentsData
-	(*ListDeploymentsResponse)(nil),        // 7: customer.v1.ListDeploymentsResponse
-	(*GetDeploymentRequest)(nil),           // 8: customer.v1.GetDeploymentRequest
-	(*GetDeploymentData)(nil),              // 9: customer.v1.GetDeploymentData
-	(*GetDeploymentResponse)(nil),          // 10: customer.v1.GetDeploymentResponse
-	(*CreateDeploymentRequest)(nil),        // 11: customer.v1.CreateDeploymentRequest
-	(*CreateDeploymentData)(nil),           // 12: customer.v1.CreateDeploymentData
-	(*CreateDeploymentResponse)(nil),       // 13: customer.v1.CreateDeploymentResponse
-	(*DecideDeploymentRequest)(nil),        // 14: customer.v1.DecideDeploymentRequest
-	(*DecideDeploymentData)(nil),           // 15: customer.v1.DecideDeploymentData
-	(*DecideDeploymentResponse)(nil),       // 16: customer.v1.DecideDeploymentResponse
-	(*PrepareStepRequest)(nil),             // 17: customer.v1.PrepareStepRequest
-	(*PrepareStepData)(nil),                // 18: customer.v1.PrepareStepData
-	(*PrepareStepResponse)(nil),            // 19: customer.v1.PrepareStepResponse
-	(*PauseDeploymentRequest)(nil),         // 20: customer.v1.PauseDeploymentRequest
-	(*PauseDeploymentData)(nil),            // 21: customer.v1.PauseDeploymentData
-	(*PauseDeploymentResponse)(nil),        // 22: customer.v1.PauseDeploymentResponse
-	(*ResumeDeploymentRequest)(nil),        // 23: customer.v1.ResumeDeploymentRequest
-	(*ResumeDeploymentData)(nil),           // 24: customer.v1.ResumeDeploymentData
-	(*ResumeDeploymentResponse)(nil),       // 25: customer.v1.ResumeDeploymentResponse
-	(*SetDeploymentGuardrailRequest)(nil),  // 26: customer.v1.SetDeploymentGuardrailRequest
-	(*SetDeploymentGuardrailData)(nil),     // 27: customer.v1.SetDeploymentGuardrailData
-	(*SetDeploymentGuardrailResponse)(nil), // 28: customer.v1.SetDeploymentGuardrailResponse
-	(Platform)(0),                          // 29: customer.v1.Platform
-	(*timestamppb.Timestamp)(nil),          // 30: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                        // 31: common.v1.Meta
+	(DeploymentTrack)(0),                   // 1: customer.v1.DeploymentTrack
+	(*Deployment)(nil),                     // 2: customer.v1.Deployment
+	(*DeploymentHold)(nil),                 // 3: customer.v1.DeploymentHold
+	(*Guardrail)(nil),                      // 4: customer.v1.Guardrail
+	(*DeploymentStep)(nil),                 // 5: customer.v1.DeploymentStep
+	(*ListDeploymentsRequest)(nil),         // 6: customer.v1.ListDeploymentsRequest
+	(*ListDeploymentsData)(nil),            // 7: customer.v1.ListDeploymentsData
+	(*ListDeploymentsResponse)(nil),        // 8: customer.v1.ListDeploymentsResponse
+	(*GetDeploymentRequest)(nil),           // 9: customer.v1.GetDeploymentRequest
+	(*GetDeploymentData)(nil),              // 10: customer.v1.GetDeploymentData
+	(*GetDeploymentResponse)(nil),          // 11: customer.v1.GetDeploymentResponse
+	(*CreateDeploymentRequest)(nil),        // 12: customer.v1.CreateDeploymentRequest
+	(*CreateDeploymentData)(nil),           // 13: customer.v1.CreateDeploymentData
+	(*CreateDeploymentResponse)(nil),       // 14: customer.v1.CreateDeploymentResponse
+	(*DecideDeploymentRequest)(nil),        // 15: customer.v1.DecideDeploymentRequest
+	(*DecideDeploymentData)(nil),           // 16: customer.v1.DecideDeploymentData
+	(*DecideDeploymentResponse)(nil),       // 17: customer.v1.DecideDeploymentResponse
+	(*PrepareStepRequest)(nil),             // 18: customer.v1.PrepareStepRequest
+	(*PrepareStepData)(nil),                // 19: customer.v1.PrepareStepData
+	(*PrepareStepResponse)(nil),            // 20: customer.v1.PrepareStepResponse
+	(*PauseDeploymentRequest)(nil),         // 21: customer.v1.PauseDeploymentRequest
+	(*PauseDeploymentData)(nil),            // 22: customer.v1.PauseDeploymentData
+	(*PauseDeploymentResponse)(nil),        // 23: customer.v1.PauseDeploymentResponse
+	(*ResumeDeploymentRequest)(nil),        // 24: customer.v1.ResumeDeploymentRequest
+	(*ResumeDeploymentData)(nil),           // 25: customer.v1.ResumeDeploymentData
+	(*ResumeDeploymentResponse)(nil),       // 26: customer.v1.ResumeDeploymentResponse
+	(*SetDeploymentGuardrailRequest)(nil),  // 27: customer.v1.SetDeploymentGuardrailRequest
+	(*SetDeploymentGuardrailData)(nil),     // 28: customer.v1.SetDeploymentGuardrailData
+	(*SetDeploymentGuardrailResponse)(nil), // 29: customer.v1.SetDeploymentGuardrailResponse
+	(Platform)(0),                          // 30: customer.v1.Platform
+	(*timestamppb.Timestamp)(nil),          // 31: google.protobuf.Timestamp
+	(*DataSchemaRef)(nil),                  // 32: customer.v1.DataSchemaRef
+	(*v1.Meta)(nil),                        // 33: common.v1.Meta
 }
 var file_customer_v1_deployment_proto_depIdxs = []int32{
-	29, // 0: customer.v1.Deployment.platform:type_name -> customer.v1.Platform
+	30, // 0: customer.v1.Deployment.platform:type_name -> customer.v1.Platform
 	0,  // 1: customer.v1.Deployment.state:type_name -> customer.v1.DeploymentState
-	30, // 2: customer.v1.Deployment.create_time:type_name -> google.protobuf.Timestamp
-	30, // 3: customer.v1.Deployment.decide_time:type_name -> google.protobuf.Timestamp
-	30, // 4: customer.v1.Deployment.approval_expire_time:type_name -> google.protobuf.Timestamp
-	3,  // 5: customer.v1.Deployment.guardrail:type_name -> customer.v1.Guardrail
-	2,  // 6: customer.v1.Deployment.hold:type_name -> customer.v1.DeploymentHold
-	30, // 7: customer.v1.DeploymentHold.hold_time:type_name -> google.protobuf.Timestamp
-	30, // 8: customer.v1.DeploymentStep.expire_time:type_name -> google.protobuf.Timestamp
-	30, // 9: customer.v1.DeploymentStep.publish_time:type_name -> google.protobuf.Timestamp
-	1,  // 10: customer.v1.ListDeploymentsData.deployments:type_name -> customer.v1.Deployment
-	6,  // 11: customer.v1.ListDeploymentsResponse.data:type_name -> customer.v1.ListDeploymentsData
-	31, // 12: customer.v1.ListDeploymentsResponse.meta:type_name -> common.v1.Meta
-	1,  // 13: customer.v1.GetDeploymentData.deployment:type_name -> customer.v1.Deployment
-	4,  // 14: customer.v1.GetDeploymentData.steps:type_name -> customer.v1.DeploymentStep
-	9,  // 15: customer.v1.GetDeploymentResponse.data:type_name -> customer.v1.GetDeploymentData
-	31, // 16: customer.v1.GetDeploymentResponse.meta:type_name -> common.v1.Meta
-	1,  // 17: customer.v1.CreateDeploymentData.deployment:type_name -> customer.v1.Deployment
-	12, // 18: customer.v1.CreateDeploymentResponse.data:type_name -> customer.v1.CreateDeploymentData
-	31, // 19: customer.v1.CreateDeploymentResponse.meta:type_name -> common.v1.Meta
-	1,  // 20: customer.v1.DecideDeploymentData.deployment:type_name -> customer.v1.Deployment
-	15, // 21: customer.v1.DecideDeploymentResponse.data:type_name -> customer.v1.DecideDeploymentData
-	31, // 22: customer.v1.DecideDeploymentResponse.meta:type_name -> common.v1.Meta
-	4,  // 23: customer.v1.PrepareStepData.step:type_name -> customer.v1.DeploymentStep
-	18, // 24: customer.v1.PrepareStepResponse.data:type_name -> customer.v1.PrepareStepData
-	31, // 25: customer.v1.PrepareStepResponse.meta:type_name -> common.v1.Meta
-	1,  // 26: customer.v1.PauseDeploymentData.deployment:type_name -> customer.v1.Deployment
-	21, // 27: customer.v1.PauseDeploymentResponse.data:type_name -> customer.v1.PauseDeploymentData
-	31, // 28: customer.v1.PauseDeploymentResponse.meta:type_name -> common.v1.Meta
-	1,  // 29: customer.v1.ResumeDeploymentData.deployment:type_name -> customer.v1.Deployment
-	24, // 30: customer.v1.ResumeDeploymentResponse.data:type_name -> customer.v1.ResumeDeploymentData
-	31, // 31: customer.v1.ResumeDeploymentResponse.meta:type_name -> common.v1.Meta
-	3,  // 32: customer.v1.SetDeploymentGuardrailRequest.guardrail:type_name -> customer.v1.Guardrail
-	1,  // 33: customer.v1.SetDeploymentGuardrailData.deployment:type_name -> customer.v1.Deployment
-	27, // 34: customer.v1.SetDeploymentGuardrailResponse.data:type_name -> customer.v1.SetDeploymentGuardrailData
-	31, // 35: customer.v1.SetDeploymentGuardrailResponse.meta:type_name -> common.v1.Meta
-	5,  // 36: customer.v1.Deployments.ListDeployments:input_type -> customer.v1.ListDeploymentsRequest
-	8,  // 37: customer.v1.Deployments.GetDeployment:input_type -> customer.v1.GetDeploymentRequest
-	11, // 38: customer.v1.Deployments.CreateDeployment:input_type -> customer.v1.CreateDeploymentRequest
-	14, // 39: customer.v1.Deployments.DecideDeployment:input_type -> customer.v1.DecideDeploymentRequest
-	17, // 40: customer.v1.Deployments.PrepareStep:input_type -> customer.v1.PrepareStepRequest
-	20, // 41: customer.v1.Deployments.PauseDeployment:input_type -> customer.v1.PauseDeploymentRequest
-	23, // 42: customer.v1.Deployments.ResumeDeployment:input_type -> customer.v1.ResumeDeploymentRequest
-	26, // 43: customer.v1.Deployments.SetDeploymentGuardrail:input_type -> customer.v1.SetDeploymentGuardrailRequest
-	7,  // 44: customer.v1.Deployments.ListDeployments:output_type -> customer.v1.ListDeploymentsResponse
-	10, // 45: customer.v1.Deployments.GetDeployment:output_type -> customer.v1.GetDeploymentResponse
-	13, // 46: customer.v1.Deployments.CreateDeployment:output_type -> customer.v1.CreateDeploymentResponse
-	16, // 47: customer.v1.Deployments.DecideDeployment:output_type -> customer.v1.DecideDeploymentResponse
-	19, // 48: customer.v1.Deployments.PrepareStep:output_type -> customer.v1.PrepareStepResponse
-	22, // 49: customer.v1.Deployments.PauseDeployment:output_type -> customer.v1.PauseDeploymentResponse
-	25, // 50: customer.v1.Deployments.ResumeDeployment:output_type -> customer.v1.ResumeDeploymentResponse
-	28, // 51: customer.v1.Deployments.SetDeploymentGuardrail:output_type -> customer.v1.SetDeploymentGuardrailResponse
-	44, // [44:52] is the sub-list for method output_type
-	36, // [36:44] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	31, // 2: customer.v1.Deployment.create_time:type_name -> google.protobuf.Timestamp
+	31, // 3: customer.v1.Deployment.decide_time:type_name -> google.protobuf.Timestamp
+	31, // 4: customer.v1.Deployment.approval_expire_time:type_name -> google.protobuf.Timestamp
+	4,  // 5: customer.v1.Deployment.guardrail:type_name -> customer.v1.Guardrail
+	3,  // 6: customer.v1.Deployment.hold:type_name -> customer.v1.DeploymentHold
+	1,  // 7: customer.v1.Deployment.track:type_name -> customer.v1.DeploymentTrack
+	32, // 8: customer.v1.Deployment.schema:type_name -> customer.v1.DataSchemaRef
+	31, // 9: customer.v1.DeploymentHold.hold_time:type_name -> google.protobuf.Timestamp
+	31, // 10: customer.v1.DeploymentStep.expire_time:type_name -> google.protobuf.Timestamp
+	31, // 11: customer.v1.DeploymentStep.publish_time:type_name -> google.protobuf.Timestamp
+	2,  // 12: customer.v1.ListDeploymentsData.deployments:type_name -> customer.v1.Deployment
+	7,  // 13: customer.v1.ListDeploymentsResponse.data:type_name -> customer.v1.ListDeploymentsData
+	33, // 14: customer.v1.ListDeploymentsResponse.meta:type_name -> common.v1.Meta
+	2,  // 15: customer.v1.GetDeploymentData.deployment:type_name -> customer.v1.Deployment
+	5,  // 16: customer.v1.GetDeploymentData.steps:type_name -> customer.v1.DeploymentStep
+	10, // 17: customer.v1.GetDeploymentResponse.data:type_name -> customer.v1.GetDeploymentData
+	33, // 18: customer.v1.GetDeploymentResponse.meta:type_name -> common.v1.Meta
+	2,  // 19: customer.v1.CreateDeploymentData.deployment:type_name -> customer.v1.Deployment
+	13, // 20: customer.v1.CreateDeploymentResponse.data:type_name -> customer.v1.CreateDeploymentData
+	33, // 21: customer.v1.CreateDeploymentResponse.meta:type_name -> common.v1.Meta
+	2,  // 22: customer.v1.DecideDeploymentData.deployment:type_name -> customer.v1.Deployment
+	16, // 23: customer.v1.DecideDeploymentResponse.data:type_name -> customer.v1.DecideDeploymentData
+	33, // 24: customer.v1.DecideDeploymentResponse.meta:type_name -> common.v1.Meta
+	5,  // 25: customer.v1.PrepareStepData.step:type_name -> customer.v1.DeploymentStep
+	19, // 26: customer.v1.PrepareStepResponse.data:type_name -> customer.v1.PrepareStepData
+	33, // 27: customer.v1.PrepareStepResponse.meta:type_name -> common.v1.Meta
+	2,  // 28: customer.v1.PauseDeploymentData.deployment:type_name -> customer.v1.Deployment
+	22, // 29: customer.v1.PauseDeploymentResponse.data:type_name -> customer.v1.PauseDeploymentData
+	33, // 30: customer.v1.PauseDeploymentResponse.meta:type_name -> common.v1.Meta
+	2,  // 31: customer.v1.ResumeDeploymentData.deployment:type_name -> customer.v1.Deployment
+	25, // 32: customer.v1.ResumeDeploymentResponse.data:type_name -> customer.v1.ResumeDeploymentData
+	33, // 33: customer.v1.ResumeDeploymentResponse.meta:type_name -> common.v1.Meta
+	4,  // 34: customer.v1.SetDeploymentGuardrailRequest.guardrail:type_name -> customer.v1.Guardrail
+	2,  // 35: customer.v1.SetDeploymentGuardrailData.deployment:type_name -> customer.v1.Deployment
+	28, // 36: customer.v1.SetDeploymentGuardrailResponse.data:type_name -> customer.v1.SetDeploymentGuardrailData
+	33, // 37: customer.v1.SetDeploymentGuardrailResponse.meta:type_name -> common.v1.Meta
+	6,  // 38: customer.v1.Deployments.ListDeployments:input_type -> customer.v1.ListDeploymentsRequest
+	9,  // 39: customer.v1.Deployments.GetDeployment:input_type -> customer.v1.GetDeploymentRequest
+	12, // 40: customer.v1.Deployments.CreateDeployment:input_type -> customer.v1.CreateDeploymentRequest
+	15, // 41: customer.v1.Deployments.DecideDeployment:input_type -> customer.v1.DecideDeploymentRequest
+	18, // 42: customer.v1.Deployments.PrepareStep:input_type -> customer.v1.PrepareStepRequest
+	21, // 43: customer.v1.Deployments.PauseDeployment:input_type -> customer.v1.PauseDeploymentRequest
+	24, // 44: customer.v1.Deployments.ResumeDeployment:input_type -> customer.v1.ResumeDeploymentRequest
+	27, // 45: customer.v1.Deployments.SetDeploymentGuardrail:input_type -> customer.v1.SetDeploymentGuardrailRequest
+	8,  // 46: customer.v1.Deployments.ListDeployments:output_type -> customer.v1.ListDeploymentsResponse
+	11, // 47: customer.v1.Deployments.GetDeployment:output_type -> customer.v1.GetDeploymentResponse
+	14, // 48: customer.v1.Deployments.CreateDeployment:output_type -> customer.v1.CreateDeploymentResponse
+	17, // 49: customer.v1.Deployments.DecideDeployment:output_type -> customer.v1.DecideDeploymentResponse
+	20, // 50: customer.v1.Deployments.PrepareStep:output_type -> customer.v1.PrepareStepResponse
+	23, // 51: customer.v1.Deployments.PauseDeployment:output_type -> customer.v1.PauseDeploymentResponse
+	26, // 52: customer.v1.Deployments.ResumeDeployment:output_type -> customer.v1.ResumeDeploymentResponse
+	29, // 53: customer.v1.Deployments.SetDeploymentGuardrail:output_type -> customer.v1.SetDeploymentGuardrailResponse
+	46, // [46:54] is the sub-list for method output_type
+	38, // [38:46] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_deployment_proto_init() }
@@ -2201,12 +2301,13 @@ func file_customer_v1_deployment_proto_init() {
 		return
 	}
 	file_customer_v1_app_proto_init()
+	file_customer_v1_data_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_deployment_proto_rawDesc), len(file_customer_v1_deployment_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,

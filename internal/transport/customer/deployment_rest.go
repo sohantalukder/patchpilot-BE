@@ -39,8 +39,14 @@ func (s server) CreateDeployment(w http.ResponseWriter, r *http.Request, appID o
 	if !decodeStrict(w, r, &body, "CreateDeploymentRequest") {
 		return
 	}
-	d, err := s.orgs.CreateDeployment(r.Context(), tenancy.TokenActor(p), p.OrgID, appID,
-		tenancy.NewDeployment{UpdateID: body.UpdateId, Channel: body.Channel, MaxBasisPoints: body.MaxBasisPoints})
+	in := tenancy.NewDeployment{Channel: body.Channel, MaxBasisPoints: body.MaxBasisPoints}
+	if body.UpdateId != nil {
+		in.UpdateID = *body.UpdateId
+	}
+	if body.RevisionNumber != nil {
+		in.RevisionNumber = *body.RevisionNumber
+	}
+	d, err := s.orgs.CreateDeployment(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, in)
 	if s.signingError(w, r, err) {
 		return
 	}
@@ -137,9 +143,14 @@ func decodeStrict(w http.ResponseWriter, r *http.Request, v any, name string) bo
 
 func deploymentJSON(d tenancy.Deployment) Deployment {
 	out := Deployment{
-		Id: d.ID, Platform: Platform(d.Platform), RuntimeId: d.RuntimeID, Channel: d.Channel, UpdateId: d.UpdateID, State: DeploymentState(d.State),
+		Id: d.ID, Track: DeploymentTrack(d.Track), Platform: Platform(d.Platform), Channel: d.Channel, State: DeploymentState(d.State),
 		MaxBasisPoints: d.MaxBasisPoints, CurrentBasisPoints: d.CurrentBasisPoints, LatestGeneration: d.LatestGeneration,
 		ApprovalRequired: d.ApprovalRequired, RequestedBy: DeploymentRequestedBy(d.RequestedBy), CreateTime: utc(d.CreatedAt),
+	}
+	if d.Track == "data" {
+		out.RevisionNumber, out.Schema = &d.RevisionNumber, &DataSchemaRef{Name: d.Schema.Name, Major: d.Schema.Major}
+	} else {
+		out.RuntimeId, out.UpdateId = &d.RuntimeID, &d.UpdateID
 	}
 	if d.ApprovalDigest != "" {
 		out.ApprovalDigest = &d.ApprovalDigest

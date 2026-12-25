@@ -29,6 +29,8 @@ tags:
     description: Trust roots, update drafts and content signatures (ADR-0014). Keys are generated and kept by the customer; the API only ever receives public keys and signatures.
   - name: deployments
     description: Deployments of signed updates to channels, with approvals and signed steps (ADR-0015). Steps are signed with the customer's deployment key in the CLI; approvals happen in the dashboard.
+  - name: data
+    description: Data schemas, revisions and resources (ADR-0028). Revisions are signed with the customer's content key in the CLI and deployed with the deployment endpoints (revisionNumber).
   - name: billing
     description: Signed Paddle webhooks (ADR-0019). Plans, usage and paid actions for people are Connect RPC on the dashboard.
   - name: auth
@@ -1263,6 +1265,428 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/schemas:
+    get:
+      operationId: listDataSchemas
+      summary: List an app's data schemas
+      description: |
+        Needs data:read (ADR-0028). By name, newest major first, at most 200.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSchemaListEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createDataSchema
+      summary: Create a data schema major
+      description: |
+        Needs data:write. A schema (name and major) never changes once created; to change its keys, create the next major.
+        Each key has a type, a default and optional bounds: min and max (int, double), enum (int, string) and maxLength (string,
+        in UTF-8 bytes). 409 if the name and major exist.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDataSchemaRequest"
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSchemaEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/schemas/{schemaName}/{major}:
+    get:
+      operationId: getDataSchema
+      summary: Get one data schema major
+      description: |
+        Needs data:read.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: schemaName
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9-]{0,38}$"
+        - name: major
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSchemaEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/revisions:
+    get:
+      operationId: listDataRevisions
+      summary: List an app's data revisions
+      description: |
+        Needs data:read. Newest first, at most 200, without payloads.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRevisionListEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: draftDataRevision
+      summary: Draft a data revision
+      description: |
+        Needs data:write. Values are plain JSON per schema key; keys left out take their defaults and unknown keys are refused.
+        Each value is checked against its key (type, range, enum, length). Flags use the data protocol v1 form; resources name
+        verified data resources of this app. The server assigns the revision ID and number and builds the manifest; sign its
+        exact payload bytes locally with a content key and send the envelope to the signature endpoint.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftDataRevisionRequest"
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRevisionEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/revisions/{number}:
+    get:
+      operationId: getDataRevision
+      summary: Get a data revision with its payload
+      description: |
+        Needs data:read. Revisions are addressed by their number within the app.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRevisionEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/revisions/{number}/signature:
+    post:
+      operationId: signDataRevision
+      summary: Submit the signature of a data revision
+      description: |
+        Needs data:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by a
+        threshold of the content keys in the app's latest, unexpired root. A signed revision never changes. 409 if it is already
+        signed or the app has no root. Refused signatures are audited.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Envelope"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRevisionEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/resources:
+    get:
+      operationId: listDataResources
+      summary: List an app's data resources
+      description: |
+        Needs data:read. Newest first, at most 500.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataResourceListEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createDataResourceUpload
+      summary: Start uploading one data resource
+      description: |
+        Needs data:write. A data resource is a non-executable file of an allowed content type, at most 10 MiB. fileName is only
+        checked for an executable extension (.js, .so, .dex, .wasm, .jar and others are refused). PUT the exact bytes to
+        upload.url, then call complete; the worker checks the bytes match the content type before the resource is verified.
+        409 if the same bytes are an update file of this app or a resource of another type, or the quota is used up.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDataResourceUploadRequest"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactUploadEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/data/resources/{artifactId}/complete:
+    post:
+      operationId: completeDataResourceUpload
+      summary: Hand an uploaded data resource to verification
+      description: |
+        Needs data:write. Poll the resource (listDataResources) until it is verified or rejected. Calling this again is harmless.
+      tags: [data]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: artifactId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
   securitySchemes:
     apiToken:
@@ -1515,6 +1939,275 @@ components:
           $ref: "#/components/schemas/UpdateValidation"
         meta:
           $ref: "#/components/schemas/Meta"
+    DataSchemaEnvelope:
+      description: "DataSchema in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DataSchema"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DataSchemaListEnvelope:
+      description: "DataSchemaList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DataSchemaList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DataRevisionEnvelope:
+      description: "DataRevision in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DataRevision"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DataRevisionListEnvelope:
+      description: "DataRevisionList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DataRevisionList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DataResourceListEnvelope:
+      description: "DataResourceList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DataResourceList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DataSchemaRef:
+      type: object
+      additionalProperties: false
+      required: [name, major]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,38}$"
+        major:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+    DataKey:
+      description: One config key of a schema. min and max are for int and double keys, enum for int and string keys, maxLength (UTF-8 bytes) for string keys.
+      type: object
+      additionalProperties: false
+      required: [key, type, default]
+      properties:
+        key:
+          type: string
+          pattern: "^[a-z][a-zA-Z0-9_.]{0,63}$"
+        type:
+          type: string
+          enum: [bool, int, double, string, json]
+        default:
+          description: A value of the key's type.
+        min:
+          type: number
+        max:
+          type: number
+        enum:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: {}
+        maxLength:
+          type: integer
+          minimum: 1
+          maximum: 4096
+        description:
+          type: string
+          maxLength: 500
+    CreateDataSchemaRequest:
+      type: object
+      additionalProperties: false
+      required: [name, major, keys]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,38}$"
+        major:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        keys:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/DataKey"
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+    DataSchema:
+      type: object
+      additionalProperties: false
+      required: [name, major, keys, createTime]
+      properties:
+        name:
+          type: string
+        major:
+          type: integer
+        keys:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/DataKey"
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+        createTime:
+          type: string
+          format: date-time
+    DataSchemaList:
+      type: object
+      additionalProperties: false
+      required: [schemas]
+      properties:
+        schemas:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DataSchema"
+    DataResourceRef:
+      type: object
+      additionalProperties: false
+      required: [path, artifactId]
+      properties:
+        path:
+          type: string
+          maxLength: 512
+        artifactId:
+          type: string
+          format: uuid
+    DraftDataRevisionRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, schema]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        schema:
+          $ref: "#/components/schemas/DataSchemaRef"
+        values:
+          description: Config key to plain JSON value. Keys left out take the schema's default.
+          type: object
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+        flags:
+          description: Feature flags in the data protocol v1 form (docs/spec/data-protocol-v1.md).
+          type: array
+          maxItems: 200
+          items:
+            type: object
+          x-go-type: json.RawMessage
+          x-go-type-import:
+            path: encoding/json
+        resources:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DataResourceRef"
+    DataRevision:
+      type: object
+      additionalProperties: false
+      required: [id, number, platform, schema, status, payloadSha256, createdBy, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          description: The revision number within the app, which people see as Revision 3.
+          type: integer
+        platform:
+          $ref: "#/components/schemas/Platform"
+        schema:
+          $ref: "#/components/schemas/DataSchemaRef"
+        status:
+          type: string
+          enum: [draft, signed]
+        payload:
+          description: Base64 of the exact manifest bytes to sign. Not in lists.
+          type: string
+          maxLength: 1048576
+        payloadSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        envelope:
+          $ref: "#/components/schemas/Envelope"
+        rootVersion:
+          type: integer
+          format: int64
+        signerKeyIds:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+        createdBy:
+          type: string
+          enum: [identity, api_token]
+        createTime:
+          type: string
+          format: date-time
+        signTime:
+          type: string
+          format: date-time
+    DataRevisionList:
+      type: object
+      additionalProperties: false
+      required: [revisions]
+      properties:
+        revisions:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/DataRevision"
+    DataResourceContentType:
+      type: string
+      enum: [application/json, text/plain, image/png, image/jpeg, image/webp, image/svg+xml]
+    CreateDataResourceUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [fileName, contentType, sha256, sizeBytes]
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 512
+        contentType:
+          $ref: "#/components/schemas/DataResourceContentType"
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+    DataResourceList:
+      type: object
+      additionalProperties: false
+      required: [resources]
+      properties:
+        resources:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/Artifact"
     TokenInfo:
       type: object
       additionalProperties: false
@@ -1531,7 +2224,7 @@ components:
           maxItems: 16
           items:
             type: string
-            enum: [org:read, apps:read, releases:write, artifacts:write, roots:write, updates:write, deployments:write]
+            enum: [org:read, apps:read, releases:write, artifacts:write, roots:write, updates:write, deployments:write, data:read, data:write]
     Platform:
       type: string
       enum: [android, ios]
@@ -1778,7 +2471,7 @@ components:
           maximum: 67108864
     ArtifactKind:
       type: string
-      enum: [hermes_bundle, asset]
+      enum: [hermes_bundle, asset, data_resource]
     Artifact:
       type: object
       additionalProperties: false
@@ -1805,6 +2498,8 @@ components:
           description: What the worker found the bytes to be. Set when verified.
           type: string
           maxLength: 100
+        contentType:
+          $ref: "#/components/schemas/DataResourceContentType"
         bytecodeVersion:
           description: Hermes bytecode version of a verified bundle.
           type: integer
@@ -2026,13 +2721,18 @@ components:
           items:
             $ref: "#/components/schemas/Update"
     CreateDeploymentRequest:
+      description: Exactly one of updateId (a signed update) and revisionNumber (a signed data revision, ADR-0028).
       type: object
       additionalProperties: false
-      required: [updateId, channel, maxBasisPoints]
+      required: [channel, maxBasisPoints]
       properties:
         updateId:
           type: string
           format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
         channel:
           type: string
           maxLength: 40
@@ -2103,11 +2803,19 @@ components:
     Deployment:
       type: object
       additionalProperties: false
-      required: [id, platform, runtimeId, channel, updateId, state, maxBasisPoints, currentBasisPoints, latestGeneration, approvalRequired, requestedBy, createTime]
+      required: [id, track, platform, channel, state, maxBasisPoints, currentBasisPoints, latestGeneration, approvalRequired, requestedBy, createTime]
       properties:
         id:
           type: string
           format: uuid
+        track:
+          description: code deploys an update (runtimeId, updateId); data deploys a data revision (revisionNumber, schema).
+          type: string
+          enum: [code, data]
+        revisionNumber:
+          type: integer
+        schema:
+          $ref: "#/components/schemas/DataSchemaRef"
         platform:
           $ref: "#/components/schemas/Platform"
         runtimeId:

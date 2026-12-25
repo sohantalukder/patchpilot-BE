@@ -115,7 +115,12 @@ func (w *verifyWorker) verify(ctx context.Context, a workerstore.GetArtifactRow)
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return artifacts.Content{}, "", err
 	}
-	content, err := artifacts.Check(artifacts.Kind(a.Kind), f)
+	var content artifacts.Content
+	if artifacts.Kind(a.Kind) == artifacts.DataResource {
+		content, err = artifacts.CheckResource(a.ContentType.String, f)
+	} else {
+		content, err = artifacts.Check(artifacts.Kind(a.Kind), f)
+	}
 	if errors.Is(err, artifacts.ErrRejected) {
 		return artifacts.Content{}, strings.TrimPrefix(err.Error(), artifacts.ErrRejected.Error()+": "), nil
 	}

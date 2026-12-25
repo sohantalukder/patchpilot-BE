@@ -114,7 +114,7 @@ message SupportDeployment {
   string channel_id = 3;
   // platform is android or ios.
   string platform = 4;
-  // update_number is the update's number for the app and platform.
+  // update_number is the update's number for the app and platform; 0 for a data deployment.
   int32 update_number = 5;
   // state is the deployment's state.
   string state = 6;
@@ -122,6 +122,8 @@ message SupportDeployment {
   int32 max_basis_points = 7;
   // create_time is when it was created.
   google.protobuf.Timestamp create_time = 8;
+  // revision_number is the data revision's number for the app (ADR-0028); 0 for a code deployment.
+  int32 revision_number = 9;
 }
 
 // SupportAuditEvent is an audit event without who did it.

@@ -611,16 +611,18 @@ type SupportDeployment struct {
 	ChannelId string `protobuf:"bytes,3,opt,name=channel_id,json=channelId,proto3" json:"channel_id,omitempty"`
 	// platform is android or ios.
 	Platform string `protobuf:"bytes,4,opt,name=platform,proto3" json:"platform,omitempty"`
-	// update_number is the update's number for the app and platform.
+	// update_number is the update's number for the app and platform; 0 for a data deployment.
 	UpdateNumber int32 `protobuf:"varint,5,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
 	// state is the deployment's state.
 	State string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
 	// max_basis_points is the approved rollout ceiling.
 	MaxBasisPoints int32 `protobuf:"varint,7,opt,name=max_basis_points,json=maxBasisPoints,proto3" json:"max_basis_points,omitempty"`
 	// create_time is when it was created.
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// revision_number is the data revision's number for the app (ADR-0028); 0 for a code deployment.
+	RevisionNumber int32 `protobuf:"varint,9,opt,name=revision_number,json=revisionNumber,proto3" json:"revision_number,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SupportDeployment) Reset() {
@@ -707,6 +709,13 @@ func (x *SupportDeployment) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *SupportDeployment) GetRevisionNumber() int32 {
+	if x != nil {
+		return x.RevisionNumber
+	}
+	return 0
 }
 
 // SupportAuditEvent is an audit event without who did it.
@@ -958,7 +967,7 @@ const file_admin_v1_support_proto_rawDesc = "" +
 	"\x0eSupportChannel\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12+\n" +
-	"\x11approval_required\x18\x03 \x01(\bR\x10approvalRequired\"\x97\x02\n" +
+	"\x11approval_required\x18\x03 \x01(\bR\x10approvalRequired\"\xc0\x02\n" +
 	"\x11SupportDeployment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1d\n" +
@@ -969,7 +978,8 @@ const file_admin_v1_support_proto_rawDesc = "" +
 	"\x05state\x18\x06 \x01(\tR\x05state\x12(\n" +
 	"\x10max_basis_points\x18\a \x01(\x05R\x0emaxBasisPoints\x12;\n" +
 	"\vcreate_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"\x9f\x01\n" +
+	"createTime\x12'\n" +
+	"\x0frevision_number\x18\t \x01(\x05R\x0erevisionNumber\"\x9f\x01\n" +
 	"\x11SupportAuditEvent\x129\n" +
 	"\n" +
 	"occur_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\toccurTime\x12\x16\n" +

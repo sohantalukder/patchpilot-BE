@@ -167,6 +167,13 @@ func (s *Service) SetDeploymentGuardrail(ctx context.Context, a Actor, orgID, ap
 	}
 	var out Deployment
 	err := s.as(ctx, a, orgID, needDeploymentsManage, "deployment.guardrail", func(q *tenantstore.Queries, m member) error {
+		cur, err := loadDeployment(ctx, q, orgID, appID, deploymentID)
+		if err != nil {
+			return err
+		}
+		if cur.Track == "data" {
+			return fmt.Errorf("%w: guardrails watch update rollbacks; data deployments send no device events", ErrInvalidArgument)
+		}
 		p := tenantstore.SetDeploymentGuardrailParams{OrgID: orgID, AppID: appID, ID: deploymentID, MinStarts: int32(g.MinStarts)}
 		if g.MaxRollbackBP > 0 {
 			p.MaxRollbackBp = pgtype.Int4{Int32: int32(g.MaxRollbackBP), Valid: true}

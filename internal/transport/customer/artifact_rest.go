@@ -90,6 +90,10 @@ func artifactJSON(a tenancy.Artifact) Artifact {
 	if a.MediaType != "" {
 		out.MediaType = &a.MediaType
 	}
+	if a.ContentType != "" {
+		ct := DataResourceContentType(a.ContentType)
+		out.ContentType = &ct
+	}
 	if a.VerifiedAt != nil {
 		t := utc(*a.VerifiedAt)
 		out.VerifyTime = &t

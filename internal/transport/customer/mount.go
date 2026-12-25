@@ -97,6 +97,8 @@ func Mount(r chi.Router, d Deps) {
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewDeploymentsHandler(deploymentRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewDataHandler(dataRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewAnalyticsHandler(analyticsRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewBillingHandler(billingRPC{orgs: d.Orgs, log: log}, opts...)

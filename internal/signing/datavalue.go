@@ -25,6 +25,9 @@ type TypedValue struct {
 // intPattern is a JSON integer literal: no fraction, no exponent.
 var intPattern = regexp.MustCompile(`^-?(0|[1-9][0-9]*)$`)
 
+// Check reports whether v is a valid typed value within the protocol's limits.
+func (v TypedValue) Check() error { return v.check() }
+
 func (v TypedValue) check() error {
 	raw := v.Value
 	if len(raw) == 0 {

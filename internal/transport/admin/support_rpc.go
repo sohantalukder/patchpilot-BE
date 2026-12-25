@@ -70,7 +70,7 @@ func (h supportRPC) GetSupportView(ctx context.Context, r *connect.Request[admin
 	}
 	for _, x := range v.Deployments {
 		d.Deployments = append(d.Deployments, &adminv1.SupportDeployment{Id: x.ID.String(), AppId: x.AppID.String(), ChannelId: x.ChannelID.String(),
-			Platform: x.Platform, UpdateNumber: x.UpdateNumber, State: x.State, MaxBasisPoints: x.MaxBasisPoints, CreateTime: timestamppb.New(x.CreatedAt)})
+			Platform: x.Platform, UpdateNumber: x.UpdateNumber, RevisionNumber: x.RevisionNumber, State: x.State, MaxBasisPoints: x.MaxBasisPoints, CreateTime: timestamppb.New(x.CreatedAt)})
 	}
 	for _, e := range v.Audit {
 		d.AuditEvents = append(d.AuditEvents, &adminv1.SupportAuditEvent{OccurTime: timestamppb.New(e.OccurredAt), Action: e.Action, Outcome: e.Outcome, ActorType: e.ActorType})

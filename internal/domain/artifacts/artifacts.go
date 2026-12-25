@@ -18,12 +18,15 @@ type Kind string
 const (
 	HermesBundle Kind = "hermes_bundle"
 	Asset        Kind = "asset"
+	// DataResource is a file of a data revision (ADR-0028 §4); it also has a declared content type.
+	DataResource Kind = "data_resource"
 )
 
 // Limits and quotas. shortcut: fixed values until plans and entitlements exist (P8).
 const (
 	MaxBundleBytes int64 = 64 << 20
 	MaxAssetBytes  int64 = 16 << 20
+	MaxDataBytes   int64 = 10 << 20
 	QuotaBytes     int64 = 5 << 30
 	MaxAwaiting          = 200
 	// UploadTTL is how long an upload URL and its intent stay valid.
@@ -38,7 +41,7 @@ var digestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 func Validate(kind Kind, sha256 string, size int64) error {
 	limit, ok := MaxBytes(kind)
 	if !ok {
-		return fmt.Errorf("kind must be %s or %s", HermesBundle, Asset)
+		return fmt.Errorf("kind must be %s, %s or %s", HermesBundle, Asset, DataResource)
 	}
 	if !digestPattern.MatchString(sha256) {
 		return errors.New("sha256 must be 64 lowercase hex characters")
@@ -56,6 +59,8 @@ func MaxBytes(kind Kind) (int64, bool) {
 		return MaxBundleBytes, true
 	case Asset:
 		return MaxAssetBytes, true
+	case DataResource:
+		return MaxDataBytes, true
 	}
 	return 0, false
 }

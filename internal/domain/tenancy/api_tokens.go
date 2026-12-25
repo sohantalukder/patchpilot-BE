@@ -28,9 +28,11 @@ const (
 	ScopeRootsWrite       = "roots:write"       // upload signed trust roots (ADR-0014)
 	ScopeUpdatesWrite     = "updates:write"     // draft updates and submit their signatures (ADR-0014)
 	ScopeDeploymentsWrite = "deployments:write" // create deployments, prepare and publish signed steps (ADR-0015)
+	ScopeDataRead         = "data:read"         // data schemas, revisions and resources (ADR-0028)
+	ScopeDataWrite        = "data:write"        // create schemas, draft and sign revisions, upload resources (ADR-0028)
 )
 
-var knownScopes = []string{ScopeOrgRead, ScopeAppsRead, ScopeReleasesWrite, ScopeArtifactsWrite, ScopeRootsWrite, ScopeUpdatesWrite, ScopeDeploymentsWrite}
+var knownScopes = []string{ScopeOrgRead, ScopeAppsRead, ScopeReleasesWrite, ScopeArtifactsWrite, ScopeRootsWrite, ScopeUpdatesWrite, ScopeDeploymentsWrite, ScopeDataRead, ScopeDataWrite}
 
 // ErrUnauthenticated means the API token is missing, malformed, unknown,
 // expired or revoked. The cases are not told apart.

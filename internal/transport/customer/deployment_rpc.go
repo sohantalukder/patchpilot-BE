@@ -64,12 +64,13 @@ func (h deploymentRPC) CreateDeployment(ctx context.Context, r *connect.Request[
 		if err != nil {
 			return nil, err
 		}
-		updateID, err := parseID(m.GetUpdateId())
-		if err != nil {
-			return nil, err
+		in := tenancy.NewDeployment{RevisionNumber: int(m.GetRevisionNumber()), Channel: m.GetChannel(), MaxBasisPoints: int(m.GetMaxBasisPoints())}
+		if m.GetUpdateId() != "" || in.RevisionNumber == 0 {
+			if in.UpdateID, err = parseID(m.GetUpdateId()); err != nil {
+				return nil, err
+			}
 		}
-		d, err := h.orgs.CreateDeployment(ctx, tenancy.IdentityActor(me), orgID, appID,
-			tenancy.NewDeployment{UpdateID: updateID, Channel: m.GetChannel(), MaxBasisPoints: int(m.GetMaxBasisPoints())})
+		d, err := h.orgs.CreateDeployment(ctx, tenancy.IdentityActor(me), orgID, appID, in)
 		if err != nil {
 			return nil, err
 		}
@@ -177,10 +178,16 @@ var deploymentStates = map[string]customerv1.DeploymentState{
 
 func deploymentProto(d tenancy.Deployment, me uuid.UUID) *customerv1.Deployment {
 	out := &customerv1.Deployment{
-		Id: d.ID.String(), Platform: platformProto(d.Platform), RuntimeId: d.RuntimeID.String(), Channel: d.Channel, UpdateId: d.UpdateID.String(), UpdateNumber: int32(d.UpdateNumber),
+		Id: d.ID.String(), Track: customerv1.DeploymentTrack_DEPLOYMENT_TRACK_CODE, Platform: platformProto(d.Platform), Channel: d.Channel,
 		State: deploymentStates[d.State], MaxBasisPoints: int32(d.MaxBasisPoints), CurrentBasisPoints: int32(d.CurrentBasisPoints),
 		LatestGeneration: d.LatestGeneration, ApprovalRequired: d.ApprovalRequired, ApprovalDigest: d.ApprovalDigest,
 		RequestedByToken: d.RequestedBy == "api_token", RequestedByMe: d.RequestedByIdentity == me, CreateTime: timestamppb.New(d.CreatedAt),
+	}
+	if d.Track == "data" {
+		out.Track, out.RevisionNumber = customerv1.DeploymentTrack_DEPLOYMENT_TRACK_DATA, int32(d.RevisionNumber)
+		out.Schema = &customerv1.DataSchemaRef{Name: d.Schema.Name, Major: int32(d.Schema.Major)}
+	} else {
+		out.RuntimeId, out.UpdateId, out.UpdateNumber = d.RuntimeID.String(), d.UpdateID.String(), int32(d.UpdateNumber)
 	}
 	if d.DecidedAt != nil {
 		out.DecideTime = timestamppb.New(*d.DecidedAt)

@@ -1,0 +1,378 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+import "customer/v1/app.proto";
+
+// Data shows and edits signed data (ADR-0028): schemas, revisions of config
+// values and feature flags, and resource files. Any member reads. Owners,
+// admins and developers create schemas, draft revisions and upload
+// resources. Revisions are signed with the customer's content key in the
+// CLI (`patchpilot data sign`), never here, and deployed with the
+// Deployments service (revision_number).
+service Data {
+  // ListSchemas lists an app's schemas by name, newest major first.
+  rpc ListSchemas(ListSchemasRequest) returns (ListSchemasResponse);
+  // GetSchema returns one schema major.
+  rpc GetSchema(GetSchemaRequest) returns (GetSchemaResponse);
+  // CreateSchema stores a new schema major. A schema never changes; to change its keys, create the next major.
+  rpc CreateSchema(CreateSchemaRequest) returns (CreateSchemaResponse);
+  // ListRevisions lists an app's revisions, newest first.
+  rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse);
+  // GetRevision returns one revision with its decoded config, flags and resources.
+  rpc GetRevision(GetRevisionRequest) returns (GetRevisionResponse);
+  // CreateRevisionDraft checks values and flags against the schema and the data protocol and stores a draft to sign.
+  rpc CreateRevisionDraft(CreateRevisionDraftRequest) returns (CreateRevisionDraftResponse);
+  // ListResources lists an app's data resources, newest first.
+  rpc ListResources(ListResourcesRequest) returns (ListResourcesResponse);
+  // CreateResourceUpload starts uploading one resource file and returns where to PUT it.
+  rpc CreateResourceUpload(CreateResourceUploadRequest) returns (CreateResourceUploadResponse);
+  // CompleteResourceUpload hands an uploaded resource to verification.
+  rpc CompleteResourceUpload(CompleteResourceUploadRequest) returns (CompleteResourceUploadResponse);
+}
+
+// DataSchemaRef names a schema major.
+message DataSchemaRef {
+  // name is the schema name.
+  string name = 1;
+  // major is the major version, 1 to 1000000.
+  int32 major = 2;
+}
+
+// DataSchema is one immutable schema major.
+message DataSchema {
+  // name is the schema name.
+  string name = 1;
+  // major is the major version.
+  int32 major = 2;
+  // keys_json is the JSON array of key definitions: key, type (bool, int, double, string, json), default,
+  // and optional min, max, enum, maxLength and description.
+  string keys_json = 3;
+  // create_time is when it was created.
+  google.protobuf.Timestamp create_time = 4;
+}
+
+// DataRevisionStatus is where a revision is in signing.
+enum DataRevisionStatus {
+  DATA_REVISION_STATUS_UNSPECIFIED = 0;
+  // DATA_REVISION_STATUS_DRAFT waits for the CLI's signature.
+  DATA_REVISION_STATUS_DRAFT = 1;
+  // DATA_REVISION_STATUS_SIGNED is signed and can be deployed; it never changes.
+  DATA_REVISION_STATUS_SIGNED = 2;
+}
+
+// DataRevision is a drafted or signed revision.
+message DataRevision {
+  // number is the revision's number within the app ("Revision 3").
+  int32 number = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // schema is the schema major it is for.
+  DataSchemaRef schema = 3;
+  // status is draft or signed.
+  DataRevisionStatus status = 4;
+  // payload_sha256 is the SHA-256 of the manifest bytes that are (or get) signed.
+  string payload_sha256 = 5;
+  // created_by_token is true when an API token (the CLI) drafted it.
+  bool created_by_token = 6;
+  // create_time is when it was drafted.
+  google.protobuf.Timestamp create_time = 7;
+  // sign_time is when it was signed.
+  google.protobuf.Timestamp sign_time = 8;
+  // signer_key_ids are the content keys that signed.
+  repeated string signer_key_ids = 9;
+}
+
+// DataConfigEntry is one config value of a revision.
+message DataConfigEntry {
+  // key is the config key.
+  string key = 1;
+  // type is bool, int, double, string or json.
+  string type = 2;
+  // value_json is the value as JSON text.
+  string value_json = 3;
+}
+
+// DataResource is one uploaded resource file.
+message DataResource {
+  // id is the resource's upload ID, used to place it in a revision.
+  string id = 1;
+  // content_type is the declared type.
+  string content_type = 2;
+  // sha256 is the file's SHA-256.
+  string sha256 = 3;
+  // size_bytes is its length.
+  int64 size_bytes = 4;
+  // status is awaiting_upload, verifying, verified, rejected or expired.
+  string status = 5;
+  // reject_reason says why the worker refused it.
+  string reject_reason = 6;
+  // create_time is when the upload started.
+  google.protobuf.Timestamp create_time = 7;
+}
+
+// DataRevisionResource places a resource at a path of a revision.
+message DataRevisionResource {
+  // path is the resource's path in the revision.
+  string path = 1;
+  // content_type is its type.
+  string content_type = 2;
+  // sha256 is its SHA-256.
+  string sha256 = 3;
+  // size_bytes is its length.
+  int64 size_bytes = 4;
+}
+
+// ListSchemasRequest names an app.
+message ListSchemasRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListSchemasData lists schemas.
+message ListSchemasData {
+  // schemas, by name, newest major first.
+  repeated DataSchema schemas = 1;
+}
+
+// ListSchemasResponse is ListSchemas's data and the response meta (ADR-0018).
+message ListSchemasResponse {
+  // data is the result.
+  ListSchemasData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetSchemaRequest names a schema major.
+message GetSchemaRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // schema is the schema major.
+  DataSchemaRef schema = 3;
+}
+
+// GetSchemaData is one schema.
+message GetSchemaData {
+  // schema is the schema.
+  DataSchema schema = 1;
+}
+
+// GetSchemaResponse is GetSchema's data and the response meta (ADR-0018).
+message GetSchemaResponse {
+  // data is the result.
+  GetSchemaData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CreateSchemaRequest asks for a new schema major.
+message CreateSchemaRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // schema is the new name and major.
+  DataSchemaRef schema = 3;
+  // keys_json is the JSON array of key definitions.
+  string keys_json = 4;
+}
+
+// CreateSchemaData is the new schema.
+message CreateSchemaData {
+  // schema is the schema.
+  DataSchema schema = 1;
+}
+
+// CreateSchemaResponse is CreateSchema's data and the response meta (ADR-0018).
+message CreateSchemaResponse {
+  // data is the result.
+  CreateSchemaData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListRevisionsRequest names an app.
+message ListRevisionsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListRevisionsData lists revisions.
+message ListRevisionsData {
+  // revisions, newest first, at most 200.
+  repeated DataRevision revisions = 1;
+}
+
+// ListRevisionsResponse is ListRevisions's data and the response meta (ADR-0018).
+message ListRevisionsResponse {
+  // data is the result.
+  ListRevisionsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetRevisionRequest names a revision by number.
+message GetRevisionRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // number is the revision's number within the app.
+  int32 number = 3;
+}
+
+// GetRevisionData is a revision with its decoded content.
+message GetRevisionData {
+  // revision is the revision.
+  DataRevision revision = 1;
+  // config is every config value, by key.
+  repeated DataConfigEntry config = 2;
+  // flags_json is the JSON array of feature flags (data protocol v1).
+  string flags_json = 3;
+  // resources are the revision's files, by path.
+  repeated DataRevisionResource resources = 4;
+}
+
+// GetRevisionResponse is GetRevision's data and the response meta (ADR-0018).
+message GetRevisionResponse {
+  // data is the result.
+  GetRevisionData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RevisionResourceRef places an uploaded, verified resource at a path.
+message RevisionResourceRef {
+  // path is where the revision puts it.
+  string path = 1;
+  // resource_id is the resource's upload ID (DataResource.id).
+  string resource_id = 2;
+}
+
+// CreateRevisionDraftRequest asks for a draft revision.
+message CreateRevisionDraftRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // platform is android or ios.
+  Platform platform = 3;
+  // schema is the schema major.
+  DataSchemaRef schema = 4;
+  // values_json is a JSON object of config key to plain value; keys left out take their defaults.
+  string values_json = 5;
+  // flags_json is a JSON array of feature flags (data protocol v1); empty means none.
+  string flags_json = 6;
+  // resources are verified resources at their paths.
+  repeated RevisionResourceRef resources = 7;
+}
+
+// CreateRevisionDraftData is the new draft.
+message CreateRevisionDraftData {
+  // revision is the draft, waiting for `patchpilot data sign <number>`.
+  DataRevision revision = 1;
+}
+
+// CreateRevisionDraftResponse is CreateRevisionDraft's data and the response meta (ADR-0018).
+message CreateRevisionDraftResponse {
+  // data is the result.
+  CreateRevisionDraftData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListResourcesRequest names an app.
+message ListResourcesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListResourcesData lists resources.
+message ListResourcesData {
+  // resources, newest first, at most 500.
+  repeated DataResource resources = 1;
+}
+
+// ListResourcesResponse is ListResources's data and the response meta (ADR-0018).
+message ListResourcesResponse {
+  // data is the result.
+  ListResourcesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CreateResourceUploadRequest declares one file to upload.
+message CreateResourceUploadRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // file_name is checked for an executable extension only.
+  string file_name = 3;
+  // content_type is application/json, text/plain, image/png, image/jpeg, image/webp or image/svg+xml.
+  string content_type = 4;
+  // sha256 is the file's lowercase hex SHA-256.
+  string sha256 = 5;
+  // size_bytes is its length, 1 to 10485760.
+  int64 size_bytes = 6;
+}
+
+// ResourceUpload is where to PUT a file.
+message ResourceUpload {
+  // url is a presigned PUT URL.
+  string url = 1;
+  // headers must be sent exactly.
+  map<string, string> headers = 2;
+  // expire_time is when the URL stops working.
+  google.protobuf.Timestamp expire_time = 3;
+}
+
+// CreateResourceUploadData is the resource and, unless its bytes are already verified, where to upload them.
+message CreateResourceUploadData {
+  // resource is the resource.
+  DataResource resource = 1;
+  // upload is unset when the same bytes are already verified.
+  ResourceUpload upload = 2;
+}
+
+// CreateResourceUploadResponse is CreateResourceUpload's data and the response meta (ADR-0018).
+message CreateResourceUploadResponse {
+  // data is the result.
+  CreateResourceUploadData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CompleteResourceUploadRequest names an uploaded resource.
+message CompleteResourceUploadRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // resource_id is the resource's upload ID.
+  string resource_id = 3;
+}
+
+// CompleteResourceUploadData is the resource, now verifying.
+message CompleteResourceUploadData {
+  // resource is the resource.
+  DataResource resource = 1;
+}
+
+// CompleteResourceUploadResponse is CompleteResourceUpload's data and the response meta (ADR-0018).
+message CompleteResourceUploadResponse {
+  // data is the result.
+  CompleteResourceUploadData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

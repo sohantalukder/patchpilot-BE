@@ -55,6 +55,7 @@ type SupportDeployment struct {
 	ID, AppID, ChannelID uuid.UUID
 	Platform, State      string
 	UpdateNumber         int32
+	RevisionNumber       int32 // a data deployment's revision (ADR-0028); 0 for code
 	MaxBasisPoints       int32
 	CreatedAt            time.Time
 }
@@ -184,7 +185,7 @@ func loadSupportView(ctx context.Context, q *staffstore.Queries, orgID uuid.UUID
 	}
 	for _, d := range deps {
 		v.Deployments = append(v.Deployments, SupportDeployment{ID: d.ID, AppID: d.AppID, ChannelID: d.ChannelID, Platform: d.Platform,
-			State: d.State, UpdateNumber: d.UpdateNumber, MaxBasisPoints: d.MaxBasisPoints, CreatedAt: d.CreatedAt.Time})
+			State: d.State, UpdateNumber: d.UpdateNumber, RevisionNumber: d.RevisionNumber, MaxBasisPoints: d.MaxBasisPoints, CreatedAt: d.CreatedAt.Time})
 	}
 	events, err := q.SupportViewAudit(ctx, orgID)
 	if err != nil {

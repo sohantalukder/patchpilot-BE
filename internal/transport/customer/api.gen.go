@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"compress/flate"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -66,6 +67,7 @@ func (e ArtifactStatus) Valid() bool {
 // Defines values for ArtifactKind.
 const (
 	Asset        ArtifactKind = "asset"
+	DataResource ArtifactKind = "data_resource"
 	HermesBundle ArtifactKind = "hermes_bundle"
 )
 
@@ -73,6 +75,8 @@ const (
 func (e ArtifactKind) Valid() bool {
 	switch e {
 	case Asset:
+		return true
+	case DataResource:
 		return true
 	case HermesBundle:
 		return true
@@ -114,6 +118,99 @@ func (e ClientErrorReportSource) Valid() bool {
 	case Browser:
 		return true
 	case NextServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataKeyType.
+const (
+	Bool   DataKeyType = "bool"
+	Double DataKeyType = "double"
+	Int    DataKeyType = "int"
+	Json   DataKeyType = "json"
+	String DataKeyType = "string"
+)
+
+// Valid indicates whether the value is a known member of the DataKeyType enum.
+func (e DataKeyType) Valid() bool {
+	switch e {
+	case Bool:
+		return true
+	case Double:
+		return true
+	case Int:
+		return true
+	case Json:
+		return true
+	case String:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataResourceContentType.
+const (
+	Applicationjson DataResourceContentType = "application/json"
+	Imagejpeg       DataResourceContentType = "image/jpeg"
+	Imagepng        DataResourceContentType = "image/png"
+	ImagesvgXml     DataResourceContentType = "image/svg+xml"
+	Imagewebp       DataResourceContentType = "image/webp"
+	Textplain       DataResourceContentType = "text/plain"
+)
+
+// Valid indicates whether the value is a known member of the DataResourceContentType enum.
+func (e DataResourceContentType) Valid() bool {
+	switch e {
+	case Applicationjson:
+		return true
+	case Imagejpeg:
+		return true
+	case Imagepng:
+		return true
+	case ImagesvgXml:
+		return true
+	case Imagewebp:
+		return true
+	case Textplain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataRevisionCreatedBy.
+const (
+	DataRevisionCreatedByApiToken DataRevisionCreatedBy = "api_token"
+	DataRevisionCreatedByIdentity DataRevisionCreatedBy = "identity"
+)
+
+// Valid indicates whether the value is a known member of the DataRevisionCreatedBy enum.
+func (e DataRevisionCreatedBy) Valid() bool {
+	switch e {
+	case DataRevisionCreatedByApiToken:
+		return true
+	case DataRevisionCreatedByIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataRevisionStatus.
+const (
+	DataRevisionStatusDraft  DataRevisionStatus = "draft"
+	DataRevisionStatusSigned DataRevisionStatus = "signed"
+)
+
+// Valid indicates whether the value is a known member of the DataRevisionStatus enum.
+func (e DataRevisionStatus) Valid() bool {
+	switch e {
+	case DataRevisionStatusDraft:
+		return true
+	case DataRevisionStatusSigned:
 		return true
 	default:
 		return false
@@ -165,6 +262,24 @@ func (e DeploymentState) Valid() bool {
 	case DeploymentStateSuperseded:
 		return true
 	case DeploymentStateWithdrawn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeploymentTrack.
+const (
+	Code DeploymentTrack = "code"
+	Data DeploymentTrack = "data"
+)
+
+// Valid indicates whether the value is a known member of the DeploymentTrack enum.
+func (e DeploymentTrack) Valid() bool {
+	switch e {
+	case Code:
+		return true
+	case Data:
 		return true
 	default:
 		return false
@@ -355,6 +470,8 @@ func (e RuntimeInputsSdkProtocol) Valid() bool {
 const (
 	AppsRead         TokenInfoScopes = "apps:read"
 	ArtifactsWrite   TokenInfoScopes = "artifacts:write"
+	DataRead         TokenInfoScopes = "data:read"
+	DataWrite        TokenInfoScopes = "data:write"
 	DeploymentsWrite TokenInfoScopes = "deployments:write"
 	OrgRead          TokenInfoScopes = "org:read"
 	ReleasesWrite    TokenInfoScopes = "releases:write"
@@ -368,6 +485,10 @@ func (e TokenInfoScopes) Valid() bool {
 	case AppsRead:
 		return true
 	case ArtifactsWrite:
+		return true
+	case DataRead:
+		return true
+	case DataWrite:
 		return true
 	case DeploymentsWrite:
 		return true
@@ -419,16 +540,16 @@ func (e UpdateFormat) Valid() bool {
 
 // Defines values for UpdateStatus.
 const (
-	Draft  UpdateStatus = "draft"
-	Signed UpdateStatus = "signed"
+	UpdateStatusDraft  UpdateStatus = "draft"
+	UpdateStatusSigned UpdateStatus = "signed"
 )
 
 // Valid indicates whether the value is a known member of the UpdateStatus enum.
 func (e UpdateStatus) Valid() bool {
 	switch e {
-	case Draft:
+	case UpdateStatusDraft:
 		return true
-	case Signed:
+	case UpdateStatusSigned:
 		return true
 	default:
 		return false
@@ -506,10 +627,11 @@ type AppListEnvelope struct {
 // Artifact defines model for Artifact.
 type Artifact struct {
 	// BytecodeVersion Hermes bytecode version of a verified bundle.
-	BytecodeVersion *int32             `json:"bytecodeVersion,omitempty"`
-	CreateTime      time.Time          `json:"createTime"`
-	Id              openapi_types.UUID `json:"id"`
-	Kind            ArtifactKind       `json:"kind"`
+	BytecodeVersion *int32                   `json:"bytecodeVersion,omitempty"`
+	ContentType     *DataResourceContentType `json:"contentType,omitempty"`
+	CreateTime      time.Time                `json:"createTime"`
+	Id              openapi_types.UUID       `json:"id"`
+	Kind            ArtifactKind             `json:"kind"`
 
 	// MediaType What the worker found the bytes to be. Set when verified.
 	MediaType    *string        `json:"mediaType,omitempty"`
@@ -588,13 +710,152 @@ type CreateArtifactUploadRequest struct {
 	SizeBytes int64        `json:"sizeBytes"`
 }
 
-// CreateDeploymentRequest defines model for CreateDeploymentRequest.
+// CreateDataResourceUploadRequest defines model for CreateDataResourceUploadRequest.
+type CreateDataResourceUploadRequest struct {
+	ContentType DataResourceContentType `json:"contentType"`
+	FileName    string                  `json:"fileName"`
+	Sha256      string                  `json:"sha256"`
+	SizeBytes   int64                   `json:"sizeBytes"`
+}
+
+// CreateDataSchemaRequest defines model for CreateDataSchemaRequest.
+type CreateDataSchemaRequest struct {
+	Keys  json.RawMessage `json:"keys"`
+	Major int             `json:"major"`
+	Name  string          `json:"name"`
+}
+
+// CreateDeploymentRequest Exactly one of updateId (a signed update) and revisionNumber (a signed data revision, ADR-0028).
 type CreateDeploymentRequest struct {
 	Channel string `json:"channel"`
 
 	// MaxBasisPoints The largest rollout this deployment may reach, in basis points (10000 = 100%).
-	MaxBasisPoints int                `json:"maxBasisPoints"`
-	UpdateId       openapi_types.UUID `json:"updateId"`
+	MaxBasisPoints int                 `json:"maxBasisPoints"`
+	RevisionNumber *int                `json:"revisionNumber,omitempty"`
+	UpdateId       *openapi_types.UUID `json:"updateId,omitempty"`
+}
+
+// DataKey One config key of a schema. min and max are for int and double keys, enum for int and string keys, maxLength (UTF-8 bytes) for string keys.
+type DataKey struct {
+	// Default A value of the key's type.
+	Default     any         `json:"default"`
+	Description *string     `json:"description,omitempty"`
+	Enum        *[]any      `json:"enum,omitempty"`
+	Key         string      `json:"key"`
+	Max         *float32    `json:"max,omitempty"`
+	MaxLength   *int        `json:"maxLength,omitempty"`
+	Min         *float32    `json:"min,omitempty"`
+	Type        DataKeyType `json:"type"`
+}
+
+// DataKeyType defines model for DataKey.Type.
+type DataKeyType string
+
+// DataResourceContentType defines model for DataResourceContentType.
+type DataResourceContentType string
+
+// DataResourceList defines model for DataResourceList.
+type DataResourceList struct {
+	Resources []Artifact `json:"resources"`
+}
+
+// DataResourceListEnvelope DataResourceList in the response model: data and meta (ADR-0018).
+type DataResourceListEnvelope struct {
+	Data DataResourceList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataResourceRef defines model for DataResourceRef.
+type DataResourceRef struct {
+	ArtifactId openapi_types.UUID `json:"artifactId"`
+	Path       string             `json:"path"`
+}
+
+// DataRevision defines model for DataRevision.
+type DataRevision struct {
+	CreateTime time.Time             `json:"createTime"`
+	CreatedBy  DataRevisionCreatedBy `json:"createdBy"`
+
+	// Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
+	Envelope *Envelope          `json:"envelope,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Number The revision number within the app, which people see as Revision 3.
+	Number int `json:"number"`
+
+	// Payload Base64 of the exact manifest bytes to sign. Not in lists.
+	Payload       *string            `json:"payload,omitempty"`
+	PayloadSha256 string             `json:"payloadSha256"`
+	Platform      Platform           `json:"platform"`
+	RootVersion   *int64             `json:"rootVersion,omitempty"`
+	Schema        DataSchemaRef      `json:"schema"`
+	SignTime      *time.Time         `json:"signTime,omitempty"`
+	SignerKeyIds  *[]string          `json:"signerKeyIds,omitempty"`
+	Status        DataRevisionStatus `json:"status"`
+}
+
+// DataRevisionCreatedBy defines model for DataRevision.CreatedBy.
+type DataRevisionCreatedBy string
+
+// DataRevisionStatus defines model for DataRevision.Status.
+type DataRevisionStatus string
+
+// DataRevisionEnvelope DataRevision in the response model: data and meta (ADR-0018).
+type DataRevisionEnvelope struct {
+	Data DataRevision `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataRevisionList defines model for DataRevisionList.
+type DataRevisionList struct {
+	Revisions []DataRevision `json:"revisions"`
+}
+
+// DataRevisionListEnvelope DataRevisionList in the response model: data and meta (ADR-0018).
+type DataRevisionListEnvelope struct {
+	Data DataRevisionList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataSchema defines model for DataSchema.
+type DataSchema struct {
+	CreateTime time.Time       `json:"createTime"`
+	Keys       json.RawMessage `json:"keys"`
+	Major      int             `json:"major"`
+	Name       string          `json:"name"`
+}
+
+// DataSchemaEnvelope DataSchema in the response model: data and meta (ADR-0018).
+type DataSchemaEnvelope struct {
+	Data DataSchema `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataSchemaList defines model for DataSchemaList.
+type DataSchemaList struct {
+	Schemas []DataSchema `json:"schemas"`
+}
+
+// DataSchemaListEnvelope DataSchemaList in the response model: data and meta (ADR-0018).
+type DataSchemaListEnvelope struct {
+	Data DataSchemaList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// DataSchemaRef defines model for DataSchemaRef.
+type DataSchemaRef struct {
+	Major int    `json:"major"`
+	Name  string `json:"name"`
 }
 
 // Deployment defines model for Deployment.
@@ -612,12 +873,17 @@ type Deployment struct {
 	MaxBasisPoints     int                   `json:"maxBasisPoints"`
 	Platform           Platform              `json:"platform"`
 	RequestedBy        DeploymentRequestedBy `json:"requestedBy"`
-	RuntimeId          openapi_types.UUID    `json:"runtimeId"`
+	RevisionNumber     *int                  `json:"revisionNumber,omitempty"`
+	RuntimeId          *openapi_types.UUID   `json:"runtimeId,omitempty"`
+	Schema             *DataSchemaRef        `json:"schema,omitempty"`
 	State              DeploymentState       `json:"state"`
 
 	// Steps Not in lists.
-	Steps    *[]DeploymentStep  `json:"steps,omitempty"`
-	UpdateId openapi_types.UUID `json:"updateId"`
+	Steps *[]DeploymentStep `json:"steps,omitempty"`
+
+	// Track code deploys an update (runtimeId, updateId); data deploys a data revision (revisionNumber, schema).
+	Track    DeploymentTrack     `json:"track"`
+	UpdateId *openapi_types.UUID `json:"updateId,omitempty"`
 }
 
 // DeploymentRequestedBy defines model for Deployment.RequestedBy.
@@ -625,6 +891,9 @@ type DeploymentRequestedBy string
 
 // DeploymentState defines model for Deployment.State.
 type DeploymentState string
+
+// DeploymentTrack code deploys an update (runtimeId, updateId); data deploys a data revision (revisionNumber, schema).
+type DeploymentTrack string
 
 // DeploymentEnvelope Deployment in the response model: data and meta (ADR-0018).
 type DeploymentEnvelope struct {
@@ -680,6 +949,18 @@ type DeploymentStepEnvelope struct {
 
 	// Meta Describes a response (ADR-0018).
 	Meta Meta `json:"meta"`
+}
+
+// DraftDataRevisionRequest defines model for DraftDataRevisionRequest.
+type DraftDataRevisionRequest struct {
+	// Flags Feature flags in the data protocol v1 form (docs/spec/data-protocol-v1.md).
+	Flags     *json.RawMessage   `json:"flags,omitempty"`
+	Platform  Platform           `json:"platform"`
+	Resources *[]DataResourceRef `json:"resources,omitempty"`
+	Schema    DataSchemaRef      `json:"schema"`
+
+	// Values Config key to plain JSON value. Keys left out take the schema's default.
+	Values *json.RawMessage `json:"values,omitempty"`
 }
 
 // DraftUpdateRequest defines model for DraftUpdateRequest.
@@ -1106,6 +1387,18 @@ type ReceivePaddleWebhookParams struct {
 // CreateArtifactUploadJSONRequestBody defines body for CreateArtifactUpload for application/json ContentType.
 type CreateArtifactUploadJSONRequestBody = CreateArtifactUploadRequest
 
+// CreateDataResourceUploadJSONRequestBody defines body for CreateDataResourceUpload for application/json ContentType.
+type CreateDataResourceUploadJSONRequestBody = CreateDataResourceUploadRequest
+
+// DraftDataRevisionJSONRequestBody defines body for DraftDataRevision for application/json ContentType.
+type DraftDataRevisionJSONRequestBody = DraftDataRevisionRequest
+
+// SignDataRevisionJSONRequestBody defines body for SignDataRevision for application/json ContentType.
+type SignDataRevisionJSONRequestBody = Envelope
+
+// CreateDataSchemaJSONRequestBody defines body for CreateDataSchema for application/json ContentType.
+type CreateDataSchemaJSONRequestBody = CreateDataSchemaRequest
+
 // CreateDeploymentJSONRequestBody defines body for CreateDeployment for application/json ContentType.
 type CreateDeploymentJSONRequestBody = CreateDeploymentRequest
 
@@ -1168,6 +1461,36 @@ type ServerInterface interface {
 	// CompleteArtifactUpload Hand an uploaded file to verification
 	// (POST /v1/apps/{appId}/artifacts/{artifactId}/complete)
 	CompleteArtifactUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID)
+	// ListDataResources List an app's data resources
+	// (GET /v1/apps/{appId}/data/resources)
+	ListDataResources(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// CreateDataResourceUpload Start uploading one data resource
+	// (POST /v1/apps/{appId}/data/resources)
+	CreateDataResourceUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// CompleteDataResourceUpload Hand an uploaded data resource to verification
+	// (POST /v1/apps/{appId}/data/resources/{artifactId}/complete)
+	CompleteDataResourceUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID)
+	// ListDataRevisions List an app's data revisions
+	// (GET /v1/apps/{appId}/data/revisions)
+	ListDataRevisions(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// DraftDataRevision Draft a data revision
+	// (POST /v1/apps/{appId}/data/revisions)
+	DraftDataRevision(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// GetDataRevision Get a data revision with its payload
+	// (GET /v1/apps/{appId}/data/revisions/{number})
+	GetDataRevision(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, number int)
+	// SignDataRevision Submit the signature of a data revision
+	// (POST /v1/apps/{appId}/data/revisions/{number}/signature)
+	SignDataRevision(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, number int)
+	// ListDataSchemas List an app's data schemas
+	// (GET /v1/apps/{appId}/data/schemas)
+	ListDataSchemas(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// CreateDataSchema Create a data schema major
+	// (POST /v1/apps/{appId}/data/schemas)
+	CreateDataSchema(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// GetDataSchema Get one data schema major
+	// (GET /v1/apps/{appId}/data/schemas/{schemaName}/{major})
+	GetDataSchema(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, schemaName string, major int)
 	// ListDeployments List an app's deployments
 	// (GET /v1/apps/{appId}/deployments)
 	ListDeployments(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
@@ -1296,6 +1619,66 @@ func (_ Unimplemented) GetArtifact(w http.ResponseWriter, r *http.Request, appId
 // CompleteArtifactUpload Hand an uploaded file to verification
 // (POST /v1/apps/{appId}/artifacts/{artifactId}/complete)
 func (_ Unimplemented) CompleteArtifactUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDataResources List an app's data resources
+// (GET /v1/apps/{appId}/data/resources)
+func (_ Unimplemented) ListDataResources(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDataResourceUpload Start uploading one data resource
+// (POST /v1/apps/{appId}/data/resources)
+func (_ Unimplemented) CreateDataResourceUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CompleteDataResourceUpload Hand an uploaded data resource to verification
+// (POST /v1/apps/{appId}/data/resources/{artifactId}/complete)
+func (_ Unimplemented) CompleteDataResourceUpload(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, artifactId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDataRevisions List an app's data revisions
+// (GET /v1/apps/{appId}/data/revisions)
+func (_ Unimplemented) ListDataRevisions(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DraftDataRevision Draft a data revision
+// (POST /v1/apps/{appId}/data/revisions)
+func (_ Unimplemented) DraftDataRevision(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDataRevision Get a data revision with its payload
+// (GET /v1/apps/{appId}/data/revisions/{number})
+func (_ Unimplemented) GetDataRevision(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, number int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignDataRevision Submit the signature of a data revision
+// (POST /v1/apps/{appId}/data/revisions/{number}/signature)
+func (_ Unimplemented) SignDataRevision(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, number int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDataSchemas List an app's data schemas
+// (GET /v1/apps/{appId}/data/schemas)
+func (_ Unimplemented) ListDataSchemas(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDataSchema Create a data schema major
+// (POST /v1/apps/{appId}/data/schemas)
+func (_ Unimplemented) CreateDataSchema(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetDataSchema Get one data schema major
+// (GET /v1/apps/{appId}/data/schemas/{schemaName}/{major})
+func (_ Unimplemented) GetDataSchema(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID, schemaName string, major int) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1635,6 +2018,311 @@ func (siw *ServerInterfaceWrapper) CompleteArtifactUpload(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteArtifactUpload(w, r, appId, artifactId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataResources operation middleware
+func (siw *ServerInterfaceWrapper) ListDataResources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataResources(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDataResourceUpload operation middleware
+func (siw *ServerInterfaceWrapper) CreateDataResourceUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDataResourceUpload(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteDataResourceUpload operation middleware
+func (siw *ServerInterfaceWrapper) CompleteDataResourceUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "artifactId" -------------
+	var artifactId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "artifactId", chi.URLParam(r, "artifactId"), &artifactId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "artifactId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteDataResourceUpload(w, r, appId, artifactId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListDataRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataRevisions(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DraftDataRevision operation middleware
+func (siw *ServerInterfaceWrapper) DraftDataRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DraftDataRevision(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDataRevision operation middleware
+func (siw *ServerInterfaceWrapper) GetDataRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "number" -------------
+	var number int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataRevision(w, r, appId, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignDataRevision operation middleware
+func (siw *ServerInterfaceWrapper) SignDataRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "number" -------------
+	var number int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignDataRevision(w, r, appId, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataSchemas operation middleware
+func (siw *ServerInterfaceWrapper) ListDataSchemas(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataSchemas(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDataSchema operation middleware
+func (siw *ServerInterfaceWrapper) CreateDataSchema(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDataSchema(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDataSchema operation middleware
+func (siw *ServerInterfaceWrapper) GetDataSchema(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "schemaName" -------------
+	var schemaName string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "schemaName", chi.URLParam(r, "schemaName"), &schemaName, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "schemaName", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "major" -------------
+	var major int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "major", chi.URLParam(r, "major"), &major, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "major", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataSchema(w, r, appId, schemaName, major)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2597,6 +3285,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/apps/{appId}/deployments/{deploymentId}/resume", wrapper.ResumeDeployment)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/data/schemas", wrapper.ListDataSchemas)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/data/schemas", wrapper.CreateDataSchema)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/data/schemas/{schemaName}/{major}", wrapper.GetDataSchema)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/data/revisions", wrapper.ListDataRevisions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/data/revisions", wrapper.DraftDataRevision)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/data/revisions/{number}", wrapper.GetDataRevision)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/data/revisions/{number}/signature", wrapper.SignDataRevision)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/apps/{appId}/data/resources", wrapper.ListDataResources)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/data/resources", wrapper.CreateDataResourceUpload)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/apps/{appId}/data/resources/{artifactId}/complete", wrapper.CompleteDataResourceUpload)
+	})
 
 	return r
 }
@@ -2606,161 +3324,193 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"p0PeYbqpDb3UQjJo0gVrC3EYPdL3n+7/ZwA=",
+	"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",
+	"VPMwMWGqa6uSJBrYv376+v8GAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

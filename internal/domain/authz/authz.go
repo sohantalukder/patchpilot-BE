@@ -46,17 +46,21 @@ const (
 	OrgExport Permission = "org.export"
 	// WebhooksManage adds, rotates, tests and deletes alert webhook endpoints and reads their deliveries (P9, ADR-0026).
 	WebhooksManage Permission = "webhooks.manage"
+	// DataRead shows data schemas, revisions and resources (P10, ADR-0028).
+	DataRead Permission = "data.read"
+	// DataWrite creates data schemas, revision drafts and resource uploads; signing stays in the CLI (P10, ADR-0028).
+	DataWrite Permission = "data.write"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage},
-	Developer:      {OrgRead, MembersRead, AppsRead},
-	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage},
-	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove},
-	QA:             {OrgRead, MembersRead, AppsRead},
-	Viewer:         {OrgRead, MembersRead, AppsRead},
-	Billing:        {OrgRead, MembersRead, AppsRead, BillingRead, BillingManage},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite},
+	Developer:      {OrgRead, MembersRead, AppsRead, DataRead, DataWrite},
+	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage, DataRead},
+	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove, DataRead},
+	QA:             {OrgRead, MembersRead, AppsRead, DataRead},
+	Viewer:         {OrgRead, MembersRead, AppsRead, DataRead},
+	Billing:        {OrgRead, MembersRead, AppsRead, BillingRead, BillingManage, DataRead},
 }
 
 // Can reports whether role r grants p. Unknown roles and permissions are denied.

@@ -5,6 +5,7 @@ package customer.v1;
 import "common/v1/meta.proto";
 import "google/protobuf/timestamp.proto";
 import "customer/v1/app.proto";
+import "customer/v1/data.proto";
 
 // Deployments shows and manages deployments of signed updates
 // (ADR-0015). Any member reads. Owners, admins and release managers create
@@ -91,6 +92,21 @@ message Deployment {
   int32 update_number = 18;
   // hold is set while PatchPilot staff hold the deployment paused (ADR-0021); it can't be resumed until released.
   DeploymentHold hold = 19;
+  // track is code (an update; runtime_id, update_id, update_number) or data (a data revision; revision_number, schema).
+  DeploymentTrack track = 20;
+  // revision_number is the data revision's number within the app (data only).
+  int32 revision_number = 21;
+  // schema is the data schema major (data only).
+  DataSchemaRef schema = 22;
+}
+
+// DeploymentTrack is what a deployment puts on a channel (ADR-0028).
+enum DeploymentTrack {
+  DEPLOYMENT_TRACK_UNSPECIFIED = 0;
+  // DEPLOYMENT_TRACK_CODE deploys a signed update to one runtime.
+  DEPLOYMENT_TRACK_CODE = 1;
+  // DEPLOYMENT_TRACK_DATA deploys a signed data revision to one schema major.
+  DEPLOYMENT_TRACK_DATA = 2;
 }
 
 // DeploymentHold is an open staff incident hold.
@@ -188,12 +204,14 @@ message CreateDeploymentRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
-  // update_id is a signed update of the app.
+  // update_id is a signed update of the app; leave it empty to deploy a data revision.
   string update_id = 3;
   // channel is the channel name.
   string channel = 4;
   // max_basis_points is the largest rollout it may reach, 1 to 10000.
   int32 max_basis_points = 5;
+  // revision_number is a signed data revision of the app (ADR-0028); set it instead of update_id.
+  int32 revision_number = 6;
 }
 
 // CreateDeploymentData is the new deployment.
