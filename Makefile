@@ -20,10 +20,10 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test dev-staff-otp deploy-config deploy-up deploy-check deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test sdk-data-test dev-staff-otp deploy-config deploy-up deploy-check deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-14s %s\n", $$1, $$2}'
 
 dev: ## Start local Postgres, Valkey, Keycloak and SeaweedFS, wait until healthy, create the buckets
 	$(COMPOSE) up -d --wait
@@ -122,8 +122,8 @@ PP_TEST_VALKEY_URL='redis://:valkey-local-dev-only@127.0.0.1:56379/0' \
 	go test -race -count=1 -tags integration ./tests/integration/...
 
 VECTORS := docs/spec/vectors/update-protocol-v1.json
-vectors: ## Check the protocol test vectors in Go, Kotlin (JVM java.security) and Swift (CryptoKit); needs kotlinc and macOS
-	go test -count=1 -run 'TestVectors' ./internal/signing
+vectors: ## Check the update and data protocol vectors in Go, and the update vectors in Kotlin (JVM java.security) and Swift (CryptoKit); needs kotlinc and macOS
+	go test -count=1 -run 'TestVectors|TestDataVectors' ./internal/signing
 	mkdir -p bin/crosslang
 	kotlinc -nowarn tests/crosslang/kotlin/Verify.kt -include-runtime -d bin/crosslang/verify.jar 2>/dev/null
 	set -o pipefail; java -jar bin/crosslang/verify.jar $(VECTORS) | tail -1
@@ -138,6 +138,18 @@ sdk-test: ## React Native SDK cores: every protocol vector and the engine scenar
 	set -o pipefail; java -cp bin/sdk/android-core.jar dev.patchpilot.rn.core.VectorCheckKt $(VECTORS) | tail -1
 	set -o pipefail; java -cp bin/sdk/android-core.jar dev.patchpilot.rn.core.EngineCheckKt | tail -1
 	cd sdk/react-native/ios && swift test 2>&1 | grep -E "Executed .* tests|error" | tail -2
+
+# The user's shell may only have flutter as an fvm wrapper function, which make can't see.
+FLUTTER := $(shell command -v flutter >/dev/null 2>&1 && echo flutter || echo fvm flutter)
+ANDROID_HOME ?= $(HOME)/Library/Android/sdk
+sdk-data-test: ## Data SDKs: Go data vectors, Kotlin (JVM, iOS simulator), Swift, Flutter test and analyze; needs a booted iPhone 18 Pro simulator
+	go test -count=1 -run 'TestDataVectors' ./internal/signing
+	cd sdk/kotlin && ANDROID_HOME=$(ANDROID_HOME) ./gradlew --console=plain -q jvmTest --rerun iosSimulatorArm64Test --rerun assemble
+	@for t in jvmTest iosSimulatorArm64Test; do cat sdk/kotlin/build/test-results/$$t/*.xml | grep '<testsuite ' | \
+	  sed -E 's/.* tests="([0-9]+)".* failures="([0-9]+)".*/\1 \2/' | awk -v t=$$t '{n+=$$1; f+=$$2} END {printf "sdk/kotlin %s: %d tests, %d failures\n", t, n, f}'; done
+	set -o pipefail; cd sdk/swift && swift test 2>&1 | grep -E "Executed .* tests|error:" | tail -2
+	set -o pipefail; cd sdk/flutter/patchpilot_data && $(FLUTTER) test --reporter=compact 2>&1 | tail -1
+	cd sdk/flutter/patchpilot_data && $(FLUTTER) analyze
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit
