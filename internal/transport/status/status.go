@@ -1,4 +1,4 @@
-// Package status implements patchpilot.common.v1.StatusService over Connect RPC
+// Package status implements common.v1.Status over Connect RPC
 // for the dashboard-facing APIs. The delivery API never mounts it (ADR-0010).
 package status
 
@@ -10,8 +10,8 @@ import (
 	"connectrpc.com/connect"
 	"github.com/go-chi/chi/v5"
 
-	commonv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/common/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/common/v1/commonv1connect"
+	commonv1 "github.com/sohantalukder/patchpilot/internal/gen/common/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/common/v1/commonv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/rpcx"
 )
@@ -22,7 +22,7 @@ type Server struct {
 	Log   *slog.Logger
 }
 
-var _ commonv1connect.StatusServiceHandler = Server{}
+var _ commonv1connect.StatusHandler = Server{}
 
 // GetStatus returns ready=false, never an internal error message, when a
 // dependency is unreachable.
@@ -34,11 +34,11 @@ func (s Server) GetStatus(ctx context.Context, _ *connect.Request[commonv1.GetSt
 		s.Log.WarnContext(ctx, "status check failed", "error", err)
 		ready = false
 	}
-	return connect.NewResponse(&commonv1.GetStatusResponse{Ready: ready}), nil
+	return connect.NewResponse(&commonv1.GetStatusResponse{Data: &commonv1.GetStatusData{Ready: ready}}), nil
 }
 
 // Mount registers StatusService on r.
 func Mount(r chi.Router, h httpx.Health) {
-	path, handler := commonv1connect.NewStatusServiceHandler(Server{Ready: h.Ready, Log: h.Log}, rpcx.HandlerOptions()...)
+	path, handler := commonv1connect.NewStatusHandler(Server{Ready: h.Ready, Log: h.Log}, rpcx.HandlerOptions()...)
 	rpcx.Mount(r, path, handler)
 }

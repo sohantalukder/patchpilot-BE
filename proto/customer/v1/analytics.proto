@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+import "customer/v1/app.proto";
+
+// Analytics shows what devices report about an app and its updates
+// (ADR-0017). Numbers come from daily rollups of opt-in device events and
+// count installations (a random app-scoped ID that changes on reinstall),
+// not people. Any member reads. Owners and admins delete an installation's data.
+service Analytics {
+  // GetAppUsage returns an app's installations per day, platform and update.
+  rpc GetAppUsage(GetAppUsageRequest) returns (GetAppUsageResponse);
+  // GetUpdateHealth returns one update's daily funnel: downloaded, started, healthy, rolled back.
+  rpc GetUpdateHealth(GetUpdateHealthRequest) returns (GetUpdateHealthResponse);
+  // DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
+  rpc DeleteInstallationData(DeleteInstallationDataRequest) returns (DeleteInstallationDataResponse);
+}
+
+// UsagePoint counts each installation once a day, under the update its last session that day ran.
+message UsagePoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // update_id is the update; empty means the bundle built into the app.
+  string update_id = 3;
+  // installations is how many installations ran it that day.
+  int32 installations = 4;
+}
+
+// FunnelPoint is one day's distinct installations at each stage of one update on one platform.
+message FunnelPoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // downloaded installations verified and stored the update.
+  int32 downloaded = 3;
+  // download_failed installations reported a failed download (one installation may report on several days).
+  int32 download_failed = 4;
+  // started installations ran the update for the first time.
+  int32 started = 5;
+  // healthy installations confirmed it and kept it.
+  int32 healthy = 6;
+  // rolled_back installations set it aside and went back to the last good bundle.
+  int32 rolled_back = 7;
+}
+
+// GetAppUsageRequest names an app and a period.
+message GetAppUsageRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // days is how many UTC days back, today included, 1 to 90.
+  int32 days = 3;
+}
+
+// GetAppUsageData is the app's daily usage.
+message GetAppUsageData {
+  // points, by day; days without reports are absent.
+  repeated UsagePoint points = 1;
+  // compute_time is when the rollups were last recomputed; unset before the first report.
+  google.protobuf.Timestamp compute_time = 2;
+}
+
+// GetAppUsageResponse is GetAppUsage's data and the response meta (ADR-0018).
+message GetAppUsageResponse {
+  // data is the result.
+  GetAppUsageData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetUpdateHealthRequest names an update.
+message GetUpdateHealthRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // update_id is the update ID.
+  string update_id = 3;
+}
+
+// GetUpdateHealthData is the update's funnel over the last 90 days of raw events and the rollups kept since.
+message GetUpdateHealthData {
+  // points, by day.
+  repeated FunnelPoint points = 1;
+  // compute_time is when the app's rollups were last recomputed.
+  google.protobuf.Timestamp compute_time = 2;
+  // min_sample is how many started installations a rate needs before it means anything.
+  int32 min_sample = 3;
+}
+
+// GetUpdateHealthResponse is GetUpdateHealth's data and the response meta (ADR-0018).
+message GetUpdateHealthResponse {
+  // data is the result.
+  GetUpdateHealthData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DeleteInstallationDataRequest names one installation of an app.
+message DeleteInstallationDataRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // installation_id is the ID the SDK shows in getStatus().
+  string installation_id = 3;
+}
+
+// DeleteInstallationDataData says how much went.
+message DeleteInstallationDataData {
+  // deleted_events is how many raw events were deleted.
+  int64 deleted_events = 1;
+}
+
+// DeleteInstallationDataResponse is DeleteInstallationData's data and the response meta (ADR-0018).
+message DeleteInstallationDataResponse {
+  // data is the result.
+  DeleteInstallationDataData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

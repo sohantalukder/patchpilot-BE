@@ -11,19 +11,19 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
-	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
+	adminv1 "github.com/sohantalukder/patchpilot/internal/gen/admin/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
-// staffRPC implements patchpilot.admin.v1.StaffService. staffroles.Service
+// staffRPC implements admin.v1.Staff. staffroles.Service
 // authorizes every call.
 type staffRPC struct {
 	roles *staffroles.Service
 	log   *slog.Logger
 }
 
-var _ adminv1connect.StaffServiceHandler = staffRPC{}
+var _ adminv1connect.StaffHandler = staffRPC{}
 
 var staffRoleToProto = map[staffroles.Role]adminv1.StaffRole{
 	staffroles.Support:    adminv1.StaffRole_STAFF_ROLE_SUPPORT,
@@ -59,9 +59,9 @@ func (h staffRPC) ListStaff(ctx context.Context, _ *connect.Request[adminv1.List
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	res := &adminv1.ListStaffResponse{}
+	res := &adminv1.ListStaffResponse{Data: &adminv1.ListStaffData{}}
 	for _, s := range staff {
-		res.Staff = append(res.Staff, &adminv1.StaffMember{
+		res.Data.Staff = append(res.Data.Staff, &adminv1.StaffMember{
 			IdentityId: s.ID.String(), Email: s.Email, DisplayName: s.DisplayName,
 			LastLoginTime: timestamppb.New(s.LastLoginAt), Roles: rolesToProto(s.Roles),
 		})
@@ -77,7 +77,7 @@ func (h staffRPC) GrantStaffRole(ctx context.Context, r *connect.Request[adminv1
 	if err := h.roles.Grant(ctx, me.ID, me.AuthTime, target, staffRoleFromProto(r.Msg.GetRole())); err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	return connect.NewResponse(&adminv1.GrantStaffRoleResponse{}), nil
+	return connect.NewResponse(&adminv1.GrantStaffRoleResponse{Data: &adminv1.GrantStaffRoleData{}}), nil
 }
 
 func (h staffRPC) RevokeStaffRole(ctx context.Context, r *connect.Request[adminv1.RevokeStaffRoleRequest]) (*connect.Response[adminv1.RevokeStaffRoleResponse], error) {
@@ -88,7 +88,7 @@ func (h staffRPC) RevokeStaffRole(ctx context.Context, r *connect.Request[adminv
 	if err := h.roles.Revoke(ctx, me.ID, me.AuthTime, target, staffRoleFromProto(r.Msg.GetRole())); err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	return connect.NewResponse(&adminv1.RevokeStaffRoleResponse{}), nil
+	return connect.NewResponse(&adminv1.RevokeStaffRoleResponse{Data: &adminv1.RevokeStaffRoleData{}}), nil
 }
 
 func callerID(ctx context.Context) (uuid.UUID, error) {

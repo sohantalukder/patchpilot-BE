@@ -1,0 +1,323 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Apps manages an organization's apps and shows their runtimes and
+// store releases (ADR-0012). Same access rules as Organizations: any
+// member reads; owners and admins register apps. Runtimes and releases are
+// registered by the CLI over REST with an API token, never here.
+service Apps {
+  // CreateApp registers an app with its platforms; production (protected) and staging channels are created with it.
+  rpc CreateApp(CreateAppRequest) returns (CreateAppResponse);
+  // ListApps lists the organization's apps with their platforms.
+  rpc ListApps(ListAppsRequest) returns (ListAppsResponse);
+  // GetApp returns one app with its platforms and channels.
+  rpc GetApp(GetAppRequest) returns (GetAppResponse);
+  // ListRuntimes lists an app's registered runtimes, newest first.
+  rpc ListRuntimes(ListRuntimesRequest) returns (ListRuntimesResponse);
+  // ListReleases lists an app's store releases, newest first.
+  rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse);
+  // ListUpdates lists an app's updates, newest first (ADR-0014). Drafting and signing happen in the CLI.
+  rpc ListUpdates(ListUpdatesRequest) returns (ListUpdatesResponse);
+  // GetUpdate returns one update with its files and each file's verification status.
+  rpc GetUpdate(GetUpdateRequest) returns (GetUpdateResponse);
+}
+
+// Platform is a mobile platform.
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  PLATFORM_ANDROID = 1;
+  PLATFORM_IOS = 2;
+}
+
+// AppPlatform is the app on one platform.
+message AppPlatform {
+  // platform is android or ios.
+  Platform platform = 1;
+  // store_id is the Android application ID or the iOS bundle ID.
+  string store_id = 2;
+}
+
+// Channel is where updates for an app go.
+message Channel {
+  // id is the channel ID.
+  string id = 1;
+  // name, e.g. "production".
+  string name = 2;
+  // protected channels can't be deleted; deployments to them need approval (P5).
+  bool protected = 3;
+  // create_time is when it was created.
+  google.protobuf.Timestamp create_time = 4;
+}
+
+// App is one product.
+message App {
+  // id is the app ID.
+  string id = 1;
+  // name is the display name.
+  string name = 2;
+  // slug is unique in the organization; the CLI uses it.
+  string slug = 3;
+  // platforms the app is registered for.
+  repeated AppPlatform platforms = 4;
+  // channels, set by GetApp only.
+  repeated Channel channels = 5;
+  // create_time is when it was registered.
+  google.protobuf.Timestamp create_time = 6;
+}
+
+// Runtime is a registered native runtime. Immutable.
+message Runtime {
+  // id is the runtime ID.
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // fingerprint identifies the runtime (rn1-...).
+  string fingerprint = 3;
+  // framework_version is the React Native version.
+  string framework_version = 4;
+  // engine_version is the Hermes compiler version.
+  string engine_version = 5;
+  // build_variant, e.g. release or Release.
+  string build_variant = 6;
+  // release_count is how many releases use it.
+  int32 release_count = 7;
+  // create_time is when it was registered.
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// Release is a registered store build. Immutable.
+message Release {
+  // id is the release ID.
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // version is the store version, e.g. 1.4.0.
+  string version = 3;
+  // build is the store build number.
+  string build = 4;
+  // runtime_id is the runtime the build was made with.
+  string runtime_id = 5;
+  // fingerprint is that runtime's fingerprint.
+  string fingerprint = 6;
+  // registered_by_token is true when an API token (the CLI) registered it.
+  bool registered_by_token = 7;
+  // create_time is when it was registered.
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// CreateAppRequest describes the new app.
+message CreateAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // name is 1 to 100 characters.
+  string name = 2;
+  // slug is 3 to 40 lowercase letters, digits or '-'.
+  string slug = 3;
+  // platforms, at least one, each platform once.
+  repeated AppPlatform platforms = 4;
+}
+
+// CreateAppData returns the app.
+message CreateAppData {
+  // app is the registered app.
+  App app = 1;
+}
+
+// CreateAppResponse is CreateApp's data and the response meta (ADR-0018).
+message CreateAppResponse {
+  // data is the result.
+  CreateAppData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListAppsRequest names an organization.
+message ListAppsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// ListAppsData lists apps.
+message ListAppsData {
+  // apps, by name.
+  repeated App apps = 1;
+}
+
+// ListAppsResponse is ListApps's data and the response meta (ADR-0018).
+message ListAppsResponse {
+  // data is the result.
+  ListAppsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetAppRequest names an app.
+message GetAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// GetAppData returns the app.
+message GetAppData {
+  // app with platforms and channels.
+  App app = 1;
+}
+
+// GetAppResponse is GetApp's data and the response meta (ADR-0018).
+message GetAppResponse {
+  // data is the result.
+  GetAppData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListRuntimesRequest names an app.
+message ListRuntimesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListRuntimesData lists runtimes.
+message ListRuntimesData {
+  // runtimes, newest first, at most 200.
+  repeated Runtime runtimes = 1;
+}
+
+// ListRuntimesResponse is ListRuntimes's data and the response meta (ADR-0018).
+message ListRuntimesResponse {
+  // data is the result.
+  ListRuntimesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListReleasesRequest names an app.
+message ListReleasesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListReleasesData lists releases.
+message ListReleasesData {
+  // releases, newest first, at most 200.
+  repeated Release releases = 1;
+}
+
+// ListReleasesResponse is ListReleases's data and the response meta (ADR-0018).
+message ListReleasesResponse {
+  // data is the result.
+  ListReleasesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// UpdateStatus is where an update is in signing.
+enum UpdateStatus {
+  UPDATE_STATUS_UNSPECIFIED = 0;
+  // UPDATE_STATUS_DRAFT has a server-built manifest that is not signed yet.
+  UPDATE_STATUS_DRAFT = 1;
+  // UPDATE_STATUS_SIGNED was signed by the app's content keys and never changes.
+  UPDATE_STATUS_SIGNED = 2;
+}
+
+// Update is a drafted or signed update.
+message Update {
+  // id is the update ID (also in the signed manifest).
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // runtime_id is the native runtime the update runs on.
+  string runtime_id = 3;
+  // format is the content format, rn-hermes-bundle-v1.
+  string format = 4;
+  // status is draft or signed.
+  UpdateStatus status = 5;
+  // manifest_sha256 is the SHA-256 of the manifest bytes that are (or get) signed.
+  string manifest_sha256 = 6;
+  // artifact_count is the number of files.
+  int32 artifact_count = 7;
+  // root_version is the trust root whose content keys verified the signature; 0 while a draft.
+  int64 root_version = 8;
+  // signer_key_ids are the content keys that signed.
+  repeated string signer_key_ids = 9;
+  // created_by_token is true when an API token (the CLI) drafted it.
+  bool created_by_token = 10;
+  // create_time is when it was drafted.
+  google.protobuf.Timestamp create_time = 11;
+  // sign_time is when it was signed; unset while a draft.
+  google.protobuf.Timestamp sign_time = 12;
+}
+
+// UpdateFile is one file of an update.
+message UpdateFile {
+  // path is where the file goes in the update.
+  string path = 1;
+  // artifact_id is the uploaded artifact.
+  string artifact_id = 2;
+  // kind is hermes_bundle or asset.
+  string kind = 3;
+  // sha256 is the file's digest.
+  string sha256 = 4;
+  // size_bytes is the file's size.
+  int64 size_bytes = 5;
+  // status is the artifact's verification status (verified for every file of a stored update).
+  string status = 6;
+}
+
+// ListUpdatesRequest names an app.
+message ListUpdatesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListUpdatesData lists updates.
+message ListUpdatesData {
+  // updates, newest first, at most 200.
+  repeated Update updates = 1;
+}
+
+// ListUpdatesResponse is ListUpdates's data and the response meta (ADR-0018).
+message ListUpdatesResponse {
+  // data is the result.
+  ListUpdatesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetUpdateRequest names an update.
+message GetUpdateRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // update_id is the update ID.
+  string update_id = 3;
+}
+
+// GetUpdateData is one update with its files.
+message GetUpdateData {
+  // update is the update.
+  Update update = 1;
+  // files, sorted by path.
+  repeated UpdateFile files = 2;
+}
+
+// GetUpdateResponse is GetUpdate's data and the response meta (ADR-0018).
+message GetUpdateResponse {
+  // data is the result.
+  GetUpdateData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -22,9 +23,10 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 )
 
-// rpcRoutePrefix marks Connect RPC routes (ADR-0010). Their contract is the
-// proto files, so they are excluded from the OpenAPI route comparison.
-const rpcRoutePrefix = "/patchpilot."
+// rpcRoute matches Connect RPC routes such as /customer.v1.Apps/ListApps
+// (ADR-0010, ADR-0018). Their contract is the proto files, so they are
+// excluded from the OpenAPI route comparison.
+var rpcRoute = regexp.MustCompile(`^/[a-z]+\.v[0-9]+\.[A-Z][A-Za-z]*/`)
 
 type pinger struct{ err error }
 
@@ -68,7 +70,7 @@ func Check(t *testing.T, spec *openapi3.T, mount Mount, fixtures map[string]Fixt
 
 		served := map[string]bool{}
 		_ = chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-			if !strings.HasPrefix(route, rpcRoutePrefix) {
+			if !rpcRoute.MatchString(route) {
 				served[method+" "+route] = true
 			}
 			return nil

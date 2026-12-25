@@ -4,6 +4,9 @@ modules:
 lint:
   use:
     - STANDARD
+  except:
+    # Services are named for their resource (ADR-0018): /customer.v1.Apps/ListApps.
+    - SERVICE_SUFFIX
 breaking:
   use:
     - FILE

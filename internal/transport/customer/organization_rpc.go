@@ -10,12 +10,12 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
-// organizationRPC implements patchpilot.customer.v1.OrganizationService. The
+// organizationRPC implements customer.v1.Organizations. The
 // session interceptor has authenticated the caller; tenancy.Service authorizes
 // every organization access.
 type organizationRPC struct {
@@ -23,7 +23,7 @@ type organizationRPC struct {
 	log  *slog.Logger
 }
 
-var _ customerv1connect.OrganizationServiceHandler = organizationRPC{}
+var _ customerv1connect.OrganizationsHandler = organizationRPC{}
 
 // call resolves the caller and maps errors, so each method is just its domain call.
 func call[Req, Res any](ctx context.Context, h organizationRPC, req *Req, fn func(me uuid.UUID, req *Req) (*Res, error)) (*connect.Response[Res], error) {
@@ -47,7 +47,7 @@ func (h organizationRPC) CreateOrganization(ctx context.Context, r *connect.Requ
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.CreateOrganizationResponse{Organization: orgToProto(tenancy.MyOrganization{Organization: org, Role: authz.Owner})}, nil
+		return &customerv1.CreateOrganizationResponse{Data: &customerv1.CreateOrganizationData{Organization: orgToProto(tenancy.MyOrganization{Organization: org, Role: authz.Owner})}}, nil
 	})
 }
 
@@ -57,9 +57,9 @@ func (h organizationRPC) ListOrganizations(ctx context.Context, r *connect.Reque
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListOrganizationsResponse{}
+		res := &customerv1.ListOrganizationsResponse{Data: &customerv1.ListOrganizationsData{}}
 		for _, o := range orgs {
-			res.Organizations = append(res.Organizations, orgToProto(o))
+			res.Data.Organizations = append(res.Data.Organizations, orgToProto(o))
 		}
 		return res, nil
 	})
@@ -75,7 +75,7 @@ func (h organizationRPC) GetOrganization(ctx context.Context, r *connect.Request
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.GetOrganizationResponse{Organization: orgToProto(org)}, nil
+		return &customerv1.GetOrganizationResponse{Data: &customerv1.GetOrganizationData{Organization: orgToProto(org)}}, nil
 	})
 }
 
@@ -92,7 +92,7 @@ func (h organizationRPC) RenameOrganization(ctx context.Context, r *connect.Requ
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.RenameOrganizationResponse{Organization: orgToProto(org)}, nil
+		return &customerv1.RenameOrganizationResponse{Data: &customerv1.RenameOrganizationData{Organization: orgToProto(org)}}, nil
 	})
 }
 
@@ -106,9 +106,9 @@ func (h organizationRPC) ListMembers(ctx context.Context, r *connect.Request[cus
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListMembersResponse{}
+		res := &customerv1.ListMembersResponse{Data: &customerv1.ListMembersData{}}
 		for _, x := range members {
-			res.Members = append(res.Members, memberToProto(x))
+			res.Data.Members = append(res.Data.Members, memberToProto(x))
 		}
 		return res, nil
 	})
@@ -124,7 +124,7 @@ func (h organizationRPC) ChangeMemberRole(ctx context.Context, r *connect.Reques
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.ChangeMemberRoleResponse{}, h.orgs.ChangeMemberRole(ctx, me, orgID, memberID, roleFromProto(m.GetRole()))
+		return &customerv1.ChangeMemberRoleResponse{Data: &customerv1.ChangeMemberRoleData{}}, h.orgs.ChangeMemberRole(ctx, me, orgID, memberID, roleFromProto(m.GetRole()))
 	})
 }
 
@@ -138,7 +138,7 @@ func (h organizationRPC) RemoveMember(ctx context.Context, r *connect.Request[cu
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.RemoveMemberResponse{}, h.orgs.RemoveMember(ctx, me, orgID, memberID)
+		return &customerv1.RemoveMemberResponse{Data: &customerv1.RemoveMemberData{}}, h.orgs.RemoveMember(ctx, me, orgID, memberID)
 	})
 }
 
@@ -152,7 +152,7 @@ func (h organizationRPC) CreateInvitation(ctx context.Context, r *connect.Reques
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.CreateInvitationResponse{Invitation: invitationToProto(inv.Invitation), Token: inv.Token}, nil
+		return &customerv1.CreateInvitationResponse{Data: &customerv1.CreateInvitationData{Invitation: invitationToProto(inv.Invitation), Token: inv.Token}}, nil
 	})
 }
 
@@ -166,9 +166,9 @@ func (h organizationRPC) ListInvitations(ctx context.Context, r *connect.Request
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListInvitationsResponse{}
+		res := &customerv1.ListInvitationsResponse{Data: &customerv1.ListInvitationsData{}}
 		for _, i := range invs {
-			res.Invitations = append(res.Invitations, invitationToProto(i))
+			res.Data.Invitations = append(res.Data.Invitations, invitationToProto(i))
 		}
 		return res, nil
 	})
@@ -184,7 +184,7 @@ func (h organizationRPC) RevokeInvitation(ctx context.Context, r *connect.Reques
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.RevokeInvitationResponse{}, h.orgs.RevokeInvitation(ctx, me, orgID, invID)
+		return &customerv1.RevokeInvitationResponse{Data: &customerv1.RevokeInvitationData{}}, h.orgs.RevokeInvitation(ctx, me, orgID, invID)
 	})
 }
 
@@ -194,7 +194,7 @@ func (h organizationRPC) AcceptInvitation(ctx context.Context, r *connect.Reques
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.AcceptInvitationResponse{Organization: orgToProto(org)}, nil
+		return &customerv1.AcceptInvitationResponse{Data: &customerv1.AcceptInvitationData{Organization: orgToProto(org)}}, nil
 	})
 }
 
@@ -208,9 +208,9 @@ func (h organizationRPC) ListAuditEvents(ctx context.Context, r *connect.Request
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListAuditEventsResponse{}
+		res := &customerv1.ListAuditEventsResponse{Data: &customerv1.ListAuditEventsData{}}
 		for _, e := range events {
-			res.Events = append(res.Events, auditToProto(e))
+			res.Data.Events = append(res.Data.Events, auditToProto(e))
 		}
 		return res, nil
 	})

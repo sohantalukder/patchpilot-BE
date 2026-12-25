@@ -12,7 +12,7 @@ import (
 	"github.com/sohantalukder/patchpilot/api"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/staffroles"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/admin/v1/adminv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/admin/v1/adminv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/rpcx"
@@ -69,8 +69,10 @@ func Mount(r chi.Router, d Deps) {
 		return c.Identity.ID.String()
 	}
 	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), rpcx.RateLimit(d.Limits, RPCLimit, byIdentity, d.Health.Log)))
-	path, handler := adminv1connect.NewSessionServiceHandler(sessionRPC{web: web, roles: d.Roles}, opts...)
+	path, handler := adminv1connect.NewSessionHandler(sessionRPC{web: web, roles: d.Roles}, opts...)
 	rpcx.Mount(r, path, handler)
-	path, handler = adminv1connect.NewStaffServiceHandler(staffRPC{roles: d.Roles, log: d.Health.Log}, opts...)
+	path, handler = adminv1connect.NewStaffHandler(staffRPC{roles: d.Roles, log: d.Health.Log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = adminv1connect.NewOperationsHandler(operationsRPC{roles: d.Roles, log: d.Health.Log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

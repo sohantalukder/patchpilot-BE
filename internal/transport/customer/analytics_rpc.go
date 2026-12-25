@@ -1,0 +1,91 @@
+package customer
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/google/uuid"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+)
+
+// analyticsRPC serves AnalyticsService (ADR-0017 §7, §9).
+type analyticsRPC struct {
+	orgs *tenancy.Service
+	log  *slog.Logger
+}
+
+func (h analyticsRPC) rpc() organizationRPC { return organizationRPC(h) }
+
+func (h analyticsRPC) GetAppUsage(ctx context.Context, r *connect.Request[customerv1.GetAppUsageRequest]) (*connect.Response[customerv1.GetAppUsageResponse], error) {
+	return call(ctx, h.rpc(), r.Msg, func(me uuid.UUID, m *customerv1.GetAppUsageRequest) (*customerv1.GetAppUsageResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		u, err := h.orgs.GetAppUsage(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()))
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.GetAppUsageResponse{Data: &customerv1.GetAppUsageData{ComputeTime: optTimestamp(u.ComputedAt)}}
+		for _, p := range u.Points {
+			pt := &customerv1.UsagePoint{Day: day(p.Day), Platform: platformProto(p.Platform), Installations: int32(p.Installs)}
+			if p.UpdateID != uuid.Nil {
+				pt.UpdateId = p.UpdateID.String()
+			}
+			out.Data.Points = append(out.Data.Points, pt)
+		}
+		return out, nil
+	})
+}
+
+func (h analyticsRPC) GetUpdateHealth(ctx context.Context, r *connect.Request[customerv1.GetUpdateHealthRequest]) (*connect.Response[customerv1.GetUpdateHealthResponse], error) {
+	return call(ctx, h.rpc(), r.Msg, func(me uuid.UUID, m *customerv1.GetUpdateHealthRequest) (*customerv1.GetUpdateHealthResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		updateID, err := parseID(m.GetUpdateId())
+		if err != nil {
+			return nil, err
+		}
+		hl, err := h.orgs.GetUpdateHealth(ctx, tenancy.IdentityActor(me), orgID, appID, updateID)
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.GetUpdateHealthResponse{Data: &customerv1.GetUpdateHealthData{ComputeTime: optTimestamp(hl.ComputedAt), MinSample: tenancy.MinHealthSample}}
+		for _, p := range hl.Points {
+			out.Data.Points = append(out.Data.Points, &customerv1.FunnelPoint{Day: day(p.Day), Platform: platformProto(p.Platform),
+				Downloaded: int32(p.Downloaded), DownloadFailed: int32(p.DownloadFailed), Started: int32(p.Started),
+				Healthy: int32(p.Healthy), RolledBack: int32(p.RolledBack)})
+		}
+		return out, nil
+	})
+}
+
+func (h analyticsRPC) DeleteInstallationData(ctx context.Context, r *connect.Request[customerv1.DeleteInstallationDataRequest]) (*connect.Response[customerv1.DeleteInstallationDataResponse], error) {
+	return call(ctx, h.rpc(), r.Msg, func(me uuid.UUID, m *customerv1.DeleteInstallationDataRequest) (*customerv1.DeleteInstallationDataResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		n, err := h.orgs.DeleteInstallationData(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetInstallationId())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteInstallationDataResponse{Data: &customerv1.DeleteInstallationDataData{DeletedEvents: n}}, nil
+	})
+}
+
+func day(t time.Time) string { return t.UTC().Format(time.DateOnly) }
+
+func optTimestamp(t time.Time) *timestamppb.Timestamp {
+	if t.IsZero() {
+		return nil
+	}
+	return timestamppb.New(t)
+}

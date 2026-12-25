@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
@@ -32,9 +32,9 @@ func (h deploymentRPC) ListDeployments(ctx context.Context, r *connect.Request[c
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListDeploymentsResponse{}
+		out := &customerv1.ListDeploymentsResponse{Data: &customerv1.ListDeploymentsData{}}
 		for _, d := range list {
-			out.Deployments = append(out.Deployments, deploymentProto(d, me))
+			out.Data.Deployments = append(out.Data.Deployments, deploymentProto(d, me))
 		}
 		return out, nil
 	})
@@ -50,9 +50,9 @@ func (h deploymentRPC) GetDeployment(ctx context.Context, r *connect.Request[cus
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.GetDeploymentResponse{Deployment: deploymentProto(d, me), ApprovalRequest: string(d.ApprovalRequest)}
+		out := &customerv1.GetDeploymentResponse{Data: &customerv1.GetDeploymentData{Deployment: deploymentProto(d, me), ApprovalRequest: string(d.ApprovalRequest)}}
 		for _, st := range d.Steps {
-			out.Steps = append(out.Steps, stepProto(st))
+			out.Data.Steps = append(out.Data.Steps, stepProto(st))
 		}
 		return out, nil
 	})
@@ -73,7 +73,7 @@ func (h deploymentRPC) CreateDeployment(ctx context.Context, r *connect.Request[
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.CreateDeploymentResponse{Deployment: deploymentProto(d, me)}, nil
+		return &customerv1.CreateDeploymentResponse{Data: &customerv1.CreateDeploymentData{Deployment: deploymentProto(d, me)}}, nil
 	})
 }
 
@@ -91,7 +91,7 @@ func (h deploymentRPC) DecideDeployment(ctx context.Context, r *connect.Request[
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.DecideDeploymentResponse{Deployment: deploymentProto(d, me)}, nil
+		return &customerv1.DecideDeploymentResponse{Data: &customerv1.DecideDeploymentData{Deployment: deploymentProto(d, me)}}, nil
 	})
 }
 
@@ -109,7 +109,7 @@ func (h deploymentRPC) PrepareStep(ctx context.Context, r *connect.Request[custo
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.PrepareStepResponse{Step: stepProto(st)}, nil
+		return &customerv1.PrepareStepResponse{Data: &customerv1.PrepareStepData{Step: stepProto(st)}}, nil
 	})
 }
 
@@ -123,7 +123,7 @@ func (h deploymentRPC) PauseDeployment(ctx context.Context, r *connect.Request[c
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.PauseDeploymentResponse{Deployment: deploymentProto(d, me)}, nil
+		return &customerv1.PauseDeploymentResponse{Data: &customerv1.PauseDeploymentData{Deployment: deploymentProto(d, me)}}, nil
 	})
 }
 
@@ -137,7 +137,22 @@ func (h deploymentRPC) ResumeDeployment(ctx context.Context, r *connect.Request[
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.ResumeDeploymentResponse{Deployment: deploymentProto(d, me)}, nil
+		return &customerv1.ResumeDeploymentResponse{Data: &customerv1.ResumeDeploymentData{Deployment: deploymentProto(d, me)}}, nil
+	})
+}
+
+func (h deploymentRPC) SetDeploymentGuardrail(ctx context.Context, r *connect.Request[customerv1.SetDeploymentGuardrailRequest]) (*connect.Response[customerv1.SetDeploymentGuardrailResponse], error) {
+	return call(ctx, h.rpc(), r.Msg, func(me uuid.UUID, m *customerv1.SetDeploymentGuardrailRequest) (*customerv1.SetDeploymentGuardrailResponse, error) {
+		orgID, appID, id, err := deploymentIDs(m.GetOrganizationId(), m.GetAppId(), m.GetDeploymentId())
+		if err != nil {
+			return nil, err
+		}
+		g := tenancy.Guardrail{MaxRollbackBP: int(m.GetGuardrail().GetMaxRollbackBasisPoints()), MinStarts: int(m.GetGuardrail().GetMinStarts())}
+		d, err := h.orgs.SetDeploymentGuardrail(ctx, tenancy.IdentityActor(me), orgID, appID, id, g)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetDeploymentGuardrailResponse{Data: &customerv1.SetDeploymentGuardrailData{Deployment: deploymentProto(d, me)}}, nil
 	})
 }
 
@@ -172,6 +187,9 @@ func deploymentProto(d tenancy.Deployment, me uuid.UUID) *customerv1.Deployment 
 	}
 	if d.ApprovalExpiresAt != nil {
 		out.ApprovalExpireTime = timestamppb.New(*d.ApprovalExpiresAt)
+	}
+	if d.Guardrail.MinStarts > 0 {
+		out.Guardrail = &customerv1.Guardrail{MaxRollbackBasisPoints: int32(d.Guardrail.MaxRollbackBP), MinStarts: int32(d.Guardrail.MinStarts)}
 	}
 	return out
 }

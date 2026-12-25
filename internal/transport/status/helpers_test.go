@@ -9,7 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/common/v1/commonv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/common/v1/commonv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 )
 
@@ -28,6 +28,6 @@ func newServer(t *testing.T, ready httpx.Pinger) *httptest.Server {
 	return srv
 }
 
-func newClient(srv *httptest.Server, opts ...connect.ClientOption) commonv1connect.StatusServiceClient {
-	return commonv1connect.NewStatusServiceClient(srv.Client(), srv.URL, append([]connect.ClientOption{connect.WithProtoJSON()}, opts...)...)
+func newClient(srv *httptest.Server, opts ...connect.ClientOption) commonv1connect.StatusClient {
+	return commonv1connect.NewStatusClient(srv.Client(), srv.URL, append([]connect.ClientOption{connect.WithProtoJSON()}, opts...)...)
 }

@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+
+// Session is the signed-in customer's own session. Every method needs
+// a valid session cookie and the customer app's Origin; sign-in itself is the
+// REST redirect flow under /v1/auth (browsers can't redirect through RPC).
+service Session {
+  // GetMe returns the signed-in identity.
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+  // Logout revokes the current session and clears its cookie.
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+}
+
+// GetMeRequest has no fields.
+message GetMeRequest {}
+
+// GetMeData describes the signed-in identity.
+message GetMeData {
+  // identity_id is the stable PatchPilot identity ID.
+  string identity_id = 1;
+  // email is set only when the IdP reports it as verified.
+  string email = 2;
+  // display_name comes from the IdP profile.
+  string display_name = 3;
+}
+
+// GetMeResponse is GetMe's data and the response meta (ADR-0018).
+message GetMeResponse {
+  // data is the result.
+  GetMeData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// LogoutRequest has no fields.
+message LogoutRequest {}
+
+// LogoutData has no fields.
+message LogoutData {}
+
+// LogoutResponse is Logout's data and the response meta (ADR-0018).
+message LogoutResponse {
+  // data is the result.
+  LogoutData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

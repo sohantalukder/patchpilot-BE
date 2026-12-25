@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Operations shows platform-wide totals to staff with the operations,
+// security or staff admin role (ADR-0017 §10); otherwise PERMISSION_DENIED and
+// the attempt is audited. Totals name no organization or app, and nothing here
+// reads a tenant's events or rollups.
+service Operations {
+  // GetPlatformUsage returns daily totals across every tenant.
+  rpc GetPlatformUsage(GetPlatformUsageRequest) returns (GetPlatformUsageResponse);
+}
+
+// PlatformDay is one UTC day across every tenant.
+message PlatformDay {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // active_installations is the sum of each app's active installations that day.
+  int64 active_installations = 2;
+  // apps is how many apps reported that day.
+  int32 apps = 3;
+  // organizations is how many organizations had an app reporting that day.
+  int32 organizations = 4;
+  // compute_time is when the day was last recomputed.
+  google.protobuf.Timestamp compute_time = 5;
+}
+
+// GetPlatformUsageRequest names a period.
+message GetPlatformUsageRequest {
+  // days is how many UTC days back, today included, 1 to 90.
+  int32 days = 1;
+}
+
+// GetPlatformUsageData is the daily totals.
+message GetPlatformUsageData {
+  // days, oldest first; days without reports are absent.
+  repeated PlatformDay days = 1;
+}
+
+// GetPlatformUsageResponse is GetPlatformUsage's data and the response meta (ADR-0018).
+message GetPlatformUsageResponse {
+  // data is the result.
+  GetPlatformUsageData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

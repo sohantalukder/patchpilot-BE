@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package common.v1;
+
+import "common/v1/meta.proto";
+
+// Status reports whether an API can serve requests. The customer and
+// admin APIs mount it for their dashboards; the delivery API never does.
+service Status {
+  // GetStatus reports readiness without revealing internal details.
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+}
+
+// GetStatusRequest has no fields.
+message GetStatusRequest {}
+
+// GetStatusData is the API's readiness.
+message GetStatusData {
+  // ready is true when every dependency the API needs is reachable.
+  bool ready = 1;
+}
+
+// GetStatusResponse is GetStatus's data and the response meta (ADR-0018).
+message GetStatusResponse {
+  // data is the result.
+  GetStatusData data = 1;
+  // meta describes the response.
+  Meta meta = 2;
+}

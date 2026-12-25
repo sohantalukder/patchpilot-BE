@@ -10,17 +10,17 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 )
 
-// apiTokenRPC implements patchpilot.customer.v1.ApiTokenService.
+// apiTokenRPC implements customer.v1.ApiTokens.
 type apiTokenRPC struct {
 	orgs *tenancy.Service
 	log  *slog.Logger
 }
 
-var _ customerv1connect.ApiTokenServiceHandler = apiTokenRPC{}
+var _ customerv1connect.ApiTokensHandler = apiTokenRPC{}
 
 func (h apiTokenRPC) rpc() organizationRPC { return organizationRPC(h) }
 
@@ -39,7 +39,7 @@ func (h apiTokenRPC) CreateApiToken(ctx context.Context, r *connect.Request[cust
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.CreateApiTokenResponse{ApiToken: apiTokenToProto(tok.APIToken), Secret: tok.Token}, nil
+		return &customerv1.CreateApiTokenResponse{Data: &customerv1.CreateApiTokenData{ApiToken: apiTokenToProto(tok.APIToken), Secret: tok.Token}}, nil
 	})
 }
 
@@ -53,9 +53,9 @@ func (h apiTokenRPC) ListApiTokens(ctx context.Context, r *connect.Request[custo
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListApiTokensResponse{}
+		res := &customerv1.ListApiTokensResponse{Data: &customerv1.ListApiTokensData{}}
 		for _, t := range toks {
-			res.ApiTokens = append(res.ApiTokens, apiTokenToProto(t))
+			res.Data.ApiTokens = append(res.Data.ApiTokens, apiTokenToProto(t))
 		}
 		return res, nil
 	})
@@ -71,7 +71,7 @@ func (h apiTokenRPC) RevokeApiToken(ctx context.Context, r *connect.Request[cust
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.RevokeApiTokenResponse{}, h.orgs.RevokeAPIToken(ctx, me, orgID, tokenID)
+		return &customerv1.RevokeApiTokenResponse{Data: &customerv1.RevokeApiTokenData{}}, h.orgs.RevokeAPIToken(ctx, me, orgID, tokenID)
 	})
 }
 

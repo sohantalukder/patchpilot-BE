@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Staff manages staff roles (ADR-0003). Every call needs a valid staff
+// session and the staff app's Origin, and the caller must hold
+// STAFF_ROLE_STAFF_ADMIN; otherwise PERMISSION_DENIED and the attempt is
+// audited. Nobody changes their own roles, so a staff admin always remains.
+// There is deliberately no method that reads customer data or acts as a customer.
+service Staff {
+  // ListStaff lists staff identities and their roles.
+  rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
+  // GrantStaffRole gives another staff identity a role.
+  rpc GrantStaffRole(GrantStaffRoleRequest) returns (GrantStaffRoleResponse);
+  // RevokeStaffRole removes a role from another staff identity.
+  rpc RevokeStaffRole(RevokeStaffRoleRequest) returns (RevokeStaffRoleResponse);
+}
+
+// StaffRole is a staff role.
+enum StaffRole {
+  STAFF_ROLE_UNSPECIFIED = 0;
+  STAFF_ROLE_SUPPORT = 1;
+  STAFF_ROLE_BILLING = 2;
+  STAFF_ROLE_OPERATIONS = 3;
+  STAFF_ROLE_SECURITY = 4;
+  STAFF_ROLE_STAFF_ADMIN = 5;
+}
+
+// StaffMember is a staff identity and its roles.
+message StaffMember {
+  // identity_id is the staff identity ID.
+  string identity_id = 1;
+  // email is the verified staff email.
+  string email = 2;
+  // display_name comes from the IdP profile.
+  string display_name = 3;
+  // last_login_time is the last sign-in.
+  google.protobuf.Timestamp last_login_time = 4;
+  // roles held.
+  repeated StaffRole roles = 5;
+}
+
+// ListStaffRequest has no fields.
+message ListStaffRequest {}
+
+// ListStaffData lists staff.
+message ListStaffData {
+  // staff identities, by email.
+  repeated StaffMember staff = 1;
+}
+
+// ListStaffResponse is ListStaff's data and the response meta (ADR-0018).
+message ListStaffResponse {
+  // data is the result.
+  ListStaffData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GrantStaffRoleRequest grants a role.
+message GrantStaffRoleRequest {
+  // identity_id of another staff member (they must have signed in once).
+  string identity_id = 1;
+  // role to grant.
+  StaffRole role = 2;
+}
+
+// GrantStaffRoleData has no fields.
+message GrantStaffRoleData {}
+
+// GrantStaffRoleResponse is GrantStaffRole's data and the response meta (ADR-0018).
+message GrantStaffRoleResponse {
+  // data is the result.
+  GrantStaffRoleData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RevokeStaffRoleRequest revokes a role.
+message RevokeStaffRoleRequest {
+  // identity_id of another staff member.
+  string identity_id = 1;
+  // role to revoke.
+  StaffRole role = 2;
+}
+
+// RevokeStaffRoleData has no fields.
+message RevokeStaffRoleData {}
+
+// RevokeStaffRoleResponse is RevokeStaffRole's data and the response meta (ADR-0018).
+message RevokeStaffRoleResponse {
+  // data is the result.
+  RevokeStaffRoleData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 // appRPC serves AppService for the customer dashboard. It shares
@@ -44,7 +44,7 @@ func (h appRPC) CreateApp(ctx context.Context, r *connect.Request[customerv1.Cre
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.CreateAppResponse{App: appProto(app)}, nil
+		return &customerv1.CreateAppResponse{Data: &customerv1.CreateAppData{App: appProto(app)}}, nil
 	})
 }
 
@@ -58,9 +58,9 @@ func (h appRPC) ListApps(ctx context.Context, r *connect.Request[customerv1.List
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListAppsResponse{}
+		out := &customerv1.ListAppsResponse{Data: &customerv1.ListAppsData{}}
 		for _, a := range apps {
-			out.Apps = append(out.Apps, appProto(a))
+			out.Data.Apps = append(out.Data.Apps, appProto(a))
 		}
 		return out, nil
 	})
@@ -76,7 +76,7 @@ func (h appRPC) GetApp(ctx context.Context, r *connect.Request[customerv1.GetApp
 		if err != nil {
 			return nil, err
 		}
-		return &customerv1.GetAppResponse{App: appProto(app)}, nil
+		return &customerv1.GetAppResponse{Data: &customerv1.GetAppData{App: appProto(app)}}, nil
 	})
 }
 
@@ -90,9 +90,9 @@ func (h appRPC) ListRuntimes(ctx context.Context, r *connect.Request[customerv1.
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListRuntimesResponse{}
+		out := &customerv1.ListRuntimesResponse{Data: &customerv1.ListRuntimesData{}}
 		for _, rt := range runtimes {
-			out.Runtimes = append(out.Runtimes, &customerv1.Runtime{
+			out.Data.Runtimes = append(out.Data.Runtimes, &customerv1.Runtime{
 				Id: rt.ID.String(), Platform: platformProto(rt.Platform), Fingerprint: rt.Fingerprint, FrameworkVersion: rt.FrameworkVersion,
 				EngineVersion: rt.EngineVersion, BuildVariant: rt.BuildVariant, ReleaseCount: int32(rt.ReleaseCount), CreateTime: timestamppb.New(rt.CreatedAt),
 			})
@@ -111,9 +111,9 @@ func (h appRPC) ListReleases(ctx context.Context, r *connect.Request[customerv1.
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListReleasesResponse{}
+		out := &customerv1.ListReleasesResponse{Data: &customerv1.ListReleasesData{}}
 		for _, rel := range releases {
-			out.Releases = append(out.Releases, &customerv1.Release{
+			out.Data.Releases = append(out.Data.Releases, &customerv1.Release{
 				Id: rel.ID.String(), Platform: platformProto(rel.Platform), Version: rel.Version, Build: rel.Build,
 				RuntimeId: rel.RuntimeID.String(), Fingerprint: rel.Fingerprint, RegisteredByToken: rel.CreatedBy == "api_token",
 				CreateTime: timestamppb.New(rel.CreatedAt),

@@ -56,7 +56,8 @@ type Deployment struct {
 	DecidedAt           *time.Time
 	ApprovalExpiresAt   *time.Time
 	CreatedAt           time.Time
-	Steps               []Step // only from GetDeployment
+	Guardrail           Guardrail // only from GetDeployment
+	Steps               []Step    // only from GetDeployment
 }
 
 // NewDeployment asks to put a signed update on a channel, up to a maximum rollout.
@@ -276,7 +277,8 @@ func loadDeployment(ctx context.Context, q *tenantstore.Queries, orgID, appID, i
 	}
 	d := Deployment{ID: r.ID, Platform: r.Platform, RuntimeID: r.RuntimeID, Channel: r.ChannelName, UpdateID: r.UpdateID, State: r.State,
 		MaxBasisPoints: int(r.MaxBasisPoints), RolloutSeed: r.RolloutSeed, ApprovalRequired: r.ApprovalRequired, ApprovalDigest: r.ApprovalDigest,
-		ApprovalRequest: r.ApprovalRequest, RequestedBy: r.RequestedByType, RequestedByIdentity: r.RequestedByIdentity, CreatedAt: r.CreatedAt.Time}
+		ApprovalRequest: r.ApprovalRequest, RequestedBy: r.RequestedByType, RequestedByIdentity: r.RequestedByIdentity, CreatedAt: r.CreatedAt.Time,
+		Guardrail: Guardrail{MaxRollbackBP: int(r.GuardrailMaxRollbackBp.Int32), MinStarts: int(r.GuardrailMinStarts)}}
 	if r.DecidedBy.Valid {
 		d.DecidedBy = &r.DecidedBy.UUID
 	}

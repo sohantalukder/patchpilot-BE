@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1"
+	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 )
 
 // ListUpdates lists an app's updates for any member.
@@ -22,9 +22,9 @@ func (h appRPC) ListUpdates(ctx context.Context, r *connect.Request[customerv1.L
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListUpdatesResponse{}
+		out := &customerv1.ListUpdatesResponse{Data: &customerv1.ListUpdatesData{}}
 		for _, u := range list {
-			out.Updates = append(out.Updates, updateProto(u))
+			out.Data.Updates = append(out.Data.Updates, updateProto(u))
 		}
 		return out, nil
 	})
@@ -45,9 +45,9 @@ func (h appRPC) GetUpdate(ctx context.Context, r *connect.Request[customerv1.Get
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.GetUpdateResponse{Update: updateProto(u)}
+		out := &customerv1.GetUpdateResponse{Data: &customerv1.GetUpdateData{Update: updateProto(u)}}
 		for _, f := range u.Files {
-			out.Files = append(out.Files, &customerv1.UpdateFile{Path: f.Path, ArtifactId: f.ArtifactID.String(), Kind: string(f.Kind),
+			out.Data.Files = append(out.Data.Files, &customerv1.UpdateFile{Path: f.Path, ArtifactId: f.ArtifactID.String(), Kind: string(f.Kind),
 				Sha256: f.SHA256, SizeBytes: f.SizeBytes, Status: f.Status})
 		}
 		return out, nil

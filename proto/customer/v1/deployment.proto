@@ -1,0 +1,327 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+import "customer/v1/app.proto";
+
+// Deployments shows and manages deployments of signed updates
+// (ADR-0015). Any member reads. Owners, admins and release managers create
+// deployments, prepare steps, pause and resume. Owners, admins and approvers
+// approve on protected channels: a different person from the requester,
+// signed in within the last 10 minutes (else FAILED_PRECONDITION). Steps are
+// published with the customer's deployment key in the CLI, never here.
+service Deployments {
+  // ListDeployments lists an app's deployments, newest first.
+  rpc ListDeployments(ListDeploymentsRequest) returns (ListDeploymentsResponse);
+  // GetDeployment returns one deployment with its steps and approval request.
+  rpc GetDeployment(GetDeploymentRequest) returns (GetDeploymentResponse);
+  // CreateDeployment requests that a signed update go to a channel, up to a maximum rollout.
+  rpc CreateDeployment(CreateDeploymentRequest) returns (CreateDeploymentResponse);
+  // DecideDeployment approves or rejects a deployment waiting for approval.
+  rpc DecideDeployment(DecideDeploymentRequest) returns (DecideDeploymentResponse);
+  // PrepareStep builds the next document for the CLI to sign: a rollout percentage or a withdrawal.
+  rpc PrepareStep(PrepareStepRequest) returns (PrepareStepResponse);
+  // PauseDeployment stops offering an active deployment to installations that don't have it yet.
+  rpc PauseDeployment(PauseDeploymentRequest) returns (PauseDeploymentResponse);
+  // ResumeDeployment offers a paused deployment again.
+  rpc ResumeDeployment(ResumeDeploymentRequest) returns (ResumeDeploymentResponse);
+  // SetDeploymentGuardrail sets or clears the rollback-rate guardrail (ADR-0017 §8). When it trips, the worker
+  // pauses the deployment; it never rolls back.
+  rpc SetDeploymentGuardrail(SetDeploymentGuardrailRequest) returns (SetDeploymentGuardrailResponse);
+}
+
+// DeploymentState is where a deployment is in its life.
+enum DeploymentState {
+  DEPLOYMENT_STATE_UNSPECIFIED = 0;
+  // DEPLOYMENT_STATE_AWAITING_APPROVAL waits for a different member to approve (protected channels).
+  DEPLOYMENT_STATE_AWAITING_APPROVAL = 1;
+  // DEPLOYMENT_STATE_APPROVED may publish its first step.
+  DEPLOYMENT_STATE_APPROVED = 2;
+  // DEPLOYMENT_STATE_REJECTED was refused by an approver.
+  DEPLOYMENT_STATE_REJECTED = 3;
+  // DEPLOYMENT_STATE_ACTIVE is offered to installations in its rollout.
+  DEPLOYMENT_STATE_ACTIVE = 4;
+  // DEPLOYMENT_STATE_PAUSED is not offered to installations that don't have it yet.
+  DEPLOYMENT_STATE_PAUSED = 5;
+  // DEPLOYMENT_STATE_SUPERSEDED was replaced by a newer deployment on the same target.
+  DEPLOYMENT_STATE_SUPERSEDED = 6;
+  // DEPLOYMENT_STATE_WITHDRAWN was withdrawn by a signed withdrawal.
+  DEPLOYMENT_STATE_WITHDRAWN = 7;
+}
+
+// Deployment puts one signed update on one channel of its runtime.
+message Deployment {
+  // id is the deployment ID.
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // runtime_id is the runtime of the update.
+  string runtime_id = 3;
+  // channel is the channel name.
+  string channel = 4;
+  // update_id is the signed update.
+  string update_id = 5;
+  // state is the deployment's state.
+  DeploymentState state = 6;
+  // max_basis_points is the largest approved rollout (10000 = 100%).
+  int32 max_basis_points = 7;
+  // current_basis_points is the rollout of the latest published step; 0 before the first.
+  int32 current_basis_points = 8;
+  // latest_generation is the generation of the latest published step; 0 before the first.
+  int64 latest_generation = 9;
+  // approval_required is true on protected channels.
+  bool approval_required = 10;
+  // approval_digest is the SHA-256 of the approval request; approvers send it back to approve exactly this.
+  string approval_digest = 11;
+  // requested_by_token is true when an API token (the CLI) requested it.
+  bool requested_by_token = 12;
+  // requested_by_me is true when the caller requested it (they can't decide it).
+  bool requested_by_me = 13;
+  // create_time is when it was requested.
+  google.protobuf.Timestamp create_time = 14;
+  // decide_time is when it was approved or rejected.
+  google.protobuf.Timestamp decide_time = 15;
+  // approval_expire_time is when an approval stops allowing the first step.
+  google.protobuf.Timestamp approval_expire_time = 16;
+  // guardrail is the rollback-rate guardrail (GetDeployment and the mutating calls only).
+  Guardrail guardrail = 17;
+}
+
+// Guardrail pauses a deployment once min_starts installations started its update and more than
+// max_rollback_basis_points of them rolled it back.
+message Guardrail {
+  // max_rollback_basis_points is the highest acceptable rollback rate, 1 to 10000; 0 means off.
+  int32 max_rollback_basis_points = 1;
+  // min_starts is the sample needed before it acts, 100 to 1000000 (default 500).
+  int32 min_starts = 2;
+}
+
+// DeploymentStep is one signed (or to-be-signed) deployment document.
+message DeploymentStep {
+  // id is the step ID.
+  string id = 1;
+  // generation is the target generation it carries.
+  int64 generation = 2;
+  // action is activate or withdraw.
+  string action = 3;
+  // basis_points is the rollout (10000 for a withdrawal).
+  int32 basis_points = 4;
+  // published is false while the step waits for the CLI's signature.
+  bool published = 5;
+  // expire_time is when the signed document stops being valid.
+  google.protobuf.Timestamp expire_time = 6;
+  // publish_time is when it was published.
+  google.protobuf.Timestamp publish_time = 7;
+  // signer_key_ids are the deployment keys that signed.
+  repeated string signer_key_ids = 8;
+}
+
+// ListDeploymentsRequest names an app.
+message ListDeploymentsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListDeploymentsData lists deployments.
+message ListDeploymentsData {
+  // deployments, newest first, at most 200.
+  repeated Deployment deployments = 1;
+}
+
+// ListDeploymentsResponse is ListDeployments's data and the response meta (ADR-0018).
+message ListDeploymentsResponse {
+  // data is the result.
+  ListDeploymentsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetDeploymentRequest names a deployment.
+message GetDeploymentRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // deployment_id is the deployment ID.
+  string deployment_id = 3;
+}
+
+// GetDeploymentData is a deployment with its steps.
+message GetDeploymentData {
+  // deployment is the deployment.
+  Deployment deployment = 1;
+  // steps, newest first.
+  repeated DeploymentStep steps = 2;
+  // approval_request is the canonical JSON the approval digest covers, for review.
+  string approval_request = 3;
+}
+
+// GetDeploymentResponse is GetDeployment's data and the response meta (ADR-0018).
+message GetDeploymentResponse {
+  // data is the result.
+  GetDeploymentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CreateDeploymentRequest asks for a deployment.
+message CreateDeploymentRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // update_id is a signed update of the app.
+  string update_id = 3;
+  // channel is the channel name.
+  string channel = 4;
+  // max_basis_points is the largest rollout it may reach, 1 to 10000.
+  int32 max_basis_points = 5;
+}
+
+// CreateDeploymentData is the new deployment.
+message CreateDeploymentData {
+  // deployment is the deployment.
+  Deployment deployment = 1;
+}
+
+// CreateDeploymentResponse is CreateDeployment's data and the response meta (ADR-0018).
+message CreateDeploymentResponse {
+  // data is the result.
+  CreateDeploymentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DecideDeploymentRequest approves or rejects exactly one approval request.
+message DecideDeploymentRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // deployment_id is the deployment ID.
+  string deployment_id = 3;
+  // approval_digest must equal the deployment's approval digest.
+  string approval_digest = 4;
+  // approve is true to approve, false to reject.
+  bool approve = 5;
+}
+
+// DecideDeploymentData is the decided deployment.
+message DecideDeploymentData {
+  // deployment is the deployment.
+  Deployment deployment = 1;
+}
+
+// DecideDeploymentResponse is DecideDeployment's data and the response meta (ADR-0018).
+message DecideDeploymentResponse {
+  // data is the result.
+  DecideDeploymentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// PrepareStepRequest asks for the next document to sign.
+message PrepareStepRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // deployment_id is the deployment ID.
+  string deployment_id = 3;
+  // withdraw prepares a withdrawal instead of a rollout.
+  bool withdraw = 4;
+  // basis_points is the rollout for an activation, 1 to the approved maximum.
+  int32 basis_points = 5;
+}
+
+// PrepareStepData is the prepared step.
+message PrepareStepData {
+  // step is the prepared step.
+  DeploymentStep step = 1;
+}
+
+// PrepareStepResponse is PrepareStep's data and the response meta (ADR-0018).
+message PrepareStepResponse {
+  // data is the result.
+  PrepareStepData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// PauseDeploymentRequest names a deployment.
+message PauseDeploymentRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // deployment_id is the deployment ID.
+  string deployment_id = 3;
+}
+
+// PauseDeploymentData is the paused deployment.
+message PauseDeploymentData {
+  // deployment is the deployment.
+  Deployment deployment = 1;
+}
+
+// PauseDeploymentResponse is PauseDeployment's data and the response meta (ADR-0018).
+message PauseDeploymentResponse {
+  // data is the result.
+  PauseDeploymentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ResumeDeploymentRequest names a deployment.
+message ResumeDeploymentRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // deployment_id is the deployment ID.
+  string deployment_id = 3;
+}
+
+// ResumeDeploymentData is the resumed deployment.
+message ResumeDeploymentData {
+  // deployment is the deployment.
+  Deployment deployment = 1;
+}
+
+// ResumeDeploymentResponse is ResumeDeployment's data and the response meta (ADR-0018).
+message ResumeDeploymentResponse {
+  // data is the result.
+  ResumeDeploymentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetDeploymentGuardrailRequest sets a deployment's guardrail.
+message SetDeploymentGuardrailRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // deployment_id is the deployment ID.
+  string deployment_id = 3;
+  // guardrail is the new guardrail; max_rollback_basis_points 0 turns it off, min_starts 0 means 500.
+  Guardrail guardrail = 4;
+}
+
+// SetDeploymentGuardrailData is the deployment with its guardrail.
+message SetDeploymentGuardrailData {
+  // deployment is the deployment.
+  Deployment deployment = 1;
+}
+
+// SetDeploymentGuardrailResponse is SetDeploymentGuardrail's data and the response meta (ADR-0018).
+message SetDeploymentGuardrailResponse {
+  // data is the result.
+  SetDeploymentGuardrailData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

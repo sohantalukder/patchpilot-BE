@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package common.v1;
+
+// Meta describes a response (ADR-0018). The server fills it; handlers never do.
+message Meta {
+  // request_id matches the server's logs for this request; quote it to support.
+  string request_id = 1;
+}
+
+// Problem is an RFC 9457 problem, carried as a Connect error detail so RPC
+// and REST errors read the same (ADR-0018). The HTTP status is the one Connect
+// maps from the error code.
+message Problem {
+  // type is a URI for the problem kind; about:blank when the status says it all.
+  string type = 1;
+  // title is the HTTP status text.
+  string title = 2;
+  // status is the HTTP status code.
+  int32 status = 3;
+  // code is the machine-readable error code, e.g. not_found or permission_denied.
+  string code = 4;
+  // detail is a human-readable explanation that never contains internal error text.
+  string detail = 5;
+  // request_id matches the server's logs for this request.
+  string request_id = 6;
+}

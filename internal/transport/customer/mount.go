@@ -12,7 +12,7 @@ import (
 	"github.com/sohantalukder/patchpilot/api"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
-	"github.com/sohantalukder/patchpilot/internal/gen/patchpilot/customer/v1/customerv1connect"
+	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/rpcx"
@@ -74,14 +74,16 @@ func Mount(r chi.Router, d Deps) {
 		return c.Identity.ID.String()
 	}
 	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), rpcx.RateLimit(d.Limits, RPCLimit, byIdentity, log)))
-	path, handler := customerv1connect.NewSessionServiceHandler(sessionRPC{web: web}, opts...)
+	path, handler := customerv1connect.NewSessionHandler(sessionRPC{web: web}, opts...)
 	rpcx.Mount(r, path, handler)
-	path, handler = customerv1connect.NewOrganizationServiceHandler(organizationRPC{orgs: d.Orgs, log: log}, opts...)
+	path, handler = customerv1connect.NewOrganizationsHandler(organizationRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
-	path, handler = customerv1connect.NewApiTokenServiceHandler(apiTokenRPC{orgs: d.Orgs, log: log}, opts...)
+	path, handler = customerv1connect.NewApiTokensHandler(apiTokenRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
-	path, handler = customerv1connect.NewAppServiceHandler(appRPC{orgs: d.Orgs, log: log}, opts...)
+	path, handler = customerv1connect.NewAppsHandler(appRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
-	path, handler = customerv1connect.NewDeploymentServiceHandler(deploymentRPC{orgs: d.Orgs, log: log}, opts...)
+	path, handler = customerv1connect.NewDeploymentsHandler(deploymentRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewAnalyticsHandler(analyticsRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 }
