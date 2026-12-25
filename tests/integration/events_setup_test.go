@@ -75,15 +75,25 @@ func analyticsClient(srv *httptest.Server, p person) customerv1connect.Analytics
 }
 
 // rollup runs the worker's rollup now, as pp_worker, until nothing is dirty.
+// A running worker (startWorker) may hold a day it claimed with SKIP LOCKED,
+// which Rollup can't see; waiting on those row locks and counting again
+// makes sure its recompute has committed before the test reads rollups.
 func rollup(t *testing.T) {
 	t.Helper()
-	p := pool(t, workerURL)
+	ctx, p := context.Background(), pool(t, workerURL)
 	for {
-		n, err := worker.Rollup(context.Background(), p, slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
+		n, err := worker.Rollup(ctx, p, slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
 		if err != nil {
 			t.Fatalf("rollup: %v", err)
 		}
-		if n == 0 {
+		if n > 0 {
+			continue
+		}
+		var left int
+		if err := p.QueryRow(ctx, "SELECT count(*) FROM (SELECT 1 FROM telemetry_dirty_days FOR UPDATE) d").Scan(&left); err != nil {
+			t.Fatalf("wait for claimed days: %v", err)
+		}
+		if left == 0 {
 			return
 		}
 	}
