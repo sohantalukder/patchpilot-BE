@@ -16,7 +16,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
-| P10 Native/KMP/Flutter data SDKs | IN PROGRESS | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
+| P10 Native/KMP/Flutter data SDKs | GATE REVIEW | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
@@ -1059,7 +1059,7 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 ## P10
 
 Milestone: P10 Signed data (config, flags, resources) and Kotlin, Swift, KMP and Flutter SDKs
-Status: IN PROGRESS. Started 2026-12-26 (founder: "start p10"; plan approved).
+Status: READY FOR GATE REVIEW (2026-12-26). All slices built and verified; awaiting founder approval. Started 2026-12-26 (founder: "start p10"; plan approved).
 Dependencies: P6 (verified; physical iOS deferred).
 
 Founder decisions (2026-12-26): all four SDKs; config, flags and resources; store release adapters deferred (need store credentials), with Android in-app updates and the Swift store link; console edits are signed by the customer's CLI (`patchpilot data sign`), PatchPilot holds no key.
@@ -1079,9 +1079,12 @@ Slices:
   Evidence (2026-12-26): `flutter test` 10 tests pass, `flutter analyze` clean, example `flutter build apk --debug` and `flutter build ios --simulator --no-codesign` build; the example shows the signed embedded defaults on the Android emulator and the iOS simulator, and Refresh with no server reports a network error and keeps them. Fix at review: Android getters now read one snapshot (they used to read twice and could mix revisions). Not run against a real backend yet (slice 8); no native host unit tests.
 - [x] 7. Demo apps (`examples/android-kotlin`, `examples/ios-swift`, `examples/kmp`, `examples/flutter`) and local scripts `examples/data-demo/{setup,change,withdraw}.sh` (local URLs only, test keys in a gitignored folder); new CLI `patchpilot data embed` writes `PatchPilotData.embedded.json` from the schema defaults and the latest root.
   Evidence (2026-12-26): six apps (Kotlin, KMP and Flutter on the Android emulator; Swift, KMP and Flutter on the iOS 27 simulator) each showed the embedded defaults, revision 1 after setup (values, 50/50 flag split by installation, image and JSON resources), the changed revision, and the defaults again after a withdraw. Tamper run: the stored promo image was changed in place in SeaweedFS (same size, two bytes flipped); all six refused the next revision with `digest` and kept the previous values, then took it once the original bytes were restored. Screenshots checked. `make lint`, `make test` (new `TestDataEmbedWritesDefaultsAndTheRoot`) pass. iOS refreshes were triggered by a launch hook (no tap tool on this simulator). Fix found here: the Kotlin SDK reported `updated` where Swift reports `data_available`; both now say `data_available` (Kotlin jvmTest 17/17). Open: new apps' production channel needs approval for data deployments too (the demo turns it off as owner); the plugin's own example has no network config for local http.
-- [ ] 8. Gate suite, device run on the Android emulator and iOS simulator (founder 2026-12-26: emulator instead of a physical phone), compatibility matrix.
+- [x] 8. Gate suite (ADR-0029, security note `docs/security/p10-data-sdks.md`, `docs/sdk/compatibility.md`, `docs/compatibility-matrix.md` updated): `make sdk-data-test` runs the Go data vectors and every data SDK suite; organization export now includes data schemas and revisions (exact manifest text, no envelopes, as for updates); the sidebar live dot and apps table chips count code deployments only; the Flutter plugin example allows loopback http in Android debug builds.
+  Fixes found at gate review (2026-12-26): the worker's SVG check now refuses event handlers, external and `javascript:`/`data:` references, style and embedding elements, href animations and entity DTDs (it was only refusing `script` and `foreignObject`); the Kotlin SDK no longer follows redirects (the https rule was only checked on the first URL), like the Swift SDK.
+  Evidence (2026-12-26): `make lint`, `make test` (28 packages), `make vectors`, `make sdk-data-test` (Kotlin jvmTest 18, iosSimulatorArm64Test 17, Swift 8, Flutter 10, analyze clean), `make integration` whole suite (133.0 s) pass; FE `pnpm turbo run lint typecheck test` 17/17, build 8/8, `pnpm e2e` 26/26; Kotlin Android demo on the emulator picked up a new revision after the SDK status change (`data_available`, then `no_update`). customer-api and worker restarted on the final code.
 
-Open: Maven Central and pub.dev publishing accounts; billing for data deliveries.
+Open for the founder: Maven Central and pub.dev publishing accounts; billing for data deliveries; whether exports should include signed envelopes.
+Known limits (not blocking): no physical-device runs (Android emulator and iOS simulator only); KMP on iOS reads a whole response before the size check; the strict JSON reader and codec are copied from the RN cores; SVG check is a blocklist, so apps should not show resource SVG in a web view; no native unit tests for the Flutter plugin hosts; schemas are immutable (new keys need a new major); no resource removal; a new app's protected production channel needs a second approver for data deployments too.
 
 ## Decisions needing founder approval
 
