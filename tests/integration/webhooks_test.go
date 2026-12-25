@@ -225,7 +225,7 @@ func TestAlertWebhooks(t *testing.T) {
 	if _, err := deploymentClient(srv, owner).ResumeDeployment(ctx, req(&customerv1.ResumeDeploymentRequest{OrganizationId: org, AppId: s.app, DeploymentId: depID})); err != nil {
 		t.Fatal(err)
 	}
-	if n := countInOrg(t, org, "SELECT count(*) FROM webhook_deliveries"); n != 0 {
+	if n := countInOrg(t, org, "SELECT count(*) FROM webhook_deliveries WHERE org_id = $1", org); n != 0 {
 		t.Fatalf("%d deliveries left after delete", n)
 	}
 
