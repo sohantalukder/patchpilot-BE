@@ -167,6 +167,16 @@ func VerifyRoot(trusted *Root, env *Envelope, now time.Time) (*Root, error) {
 	return next, nil
 }
 
+// SelfSigned checks that a threshold of r's own root keys signed env. A device
+// does this for the root embedded in its store build, whose version may be above 1
+// because the binary's signature vouches for it (ADR-0016 §3).
+func SelfSigned(r *Root, env *Envelope) error {
+	if env.PayloadType != RootType {
+		return fail(ErrPayloadType, "want %s", RootType)
+	}
+	return threshold(env, r, r.Roles.Root)
+}
+
 // threshold checks that role's threshold of r's keys signed env. Every
 // signature by a key the role lists must verify: a bad one means tampering.
 func threshold(env *Envelope, r *Root, role Role) error {

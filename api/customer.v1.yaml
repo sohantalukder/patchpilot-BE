@@ -314,6 +314,55 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: registerRuntime
+      summary: Register a native runtime before its store build exists
+      description: |
+        Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+        The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+        when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+        same runtime.
+      tags: [apps]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuntimeInputs"
+      responses:
+        "200":
+          description: The runtime was already registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredRuntime"
+        "201":
+          description: The runtime was registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredRuntime"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /v1/apps/{appId}/releases:
     get:
       operationId: listReleases
@@ -1243,6 +1292,16 @@ components:
         releaseCount:
           type: integer
           minimum: 0
+    RegisteredRuntime:
+      type: object
+      additionalProperties: false
+      required: [runtime, newRuntime]
+      properties:
+        runtime:
+          $ref: "#/components/schemas/Runtime"
+        newRuntime:
+          description: True when this call registered the runtime.
+          type: boolean
     RuntimeList:
       type: object
       additionalProperties: false

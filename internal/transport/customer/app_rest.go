@@ -110,15 +110,8 @@ func (s server) RegisterRelease(w http.ResponseWriter, r *http.Request, appID op
 		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a RegisterReleaseRequest JSON object with no unknown fields.")
 		return
 	}
-	in := body.Runtime
 	reg, err := s.orgs.RegisterRelease(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, tenancy.NewRelease{
-		Platform: string(body.Platform), Version: body.Version, Build: body.Build,
-		Runtime: fingerprint.Inputs{
-			Schema: int(in.Schema), SDKProtocol: int(in.SdkProtocol), Platform: string(in.Platform), BuildVariant: in.BuildVariant,
-			Framework: in.Framework, FrameworkVersion: in.FrameworkVersion, Engine: in.Engine, EngineVersion: in.EngineVersion,
-			NewArchitecture: in.NewArchitecture, NativeModules: in.NativeModules, NativeLockDigest: in.NativeLockDigest,
-			NativeSourceDigest: in.NativeSourceDigest, ABIs: in.Abis,
-		},
+		Platform: string(body.Platform), Version: body.Version, Build: body.Build, Runtime: runtimeInputs(body.Runtime),
 	})
 	switch {
 	case errors.Is(err, tenancy.ErrInvalidArgument):
@@ -129,6 +122,47 @@ func (s server) RegisterRelease(w http.ResponseWriter, r *http.Request, appID op
 		s.tokenError(w, r, err)
 	default:
 		writeJSON(w, http.StatusCreated, RegisteredRelease{Release: releaseJSON(reg.Release), NewRuntime: reg.NewRuntime})
+	}
+}
+
+// RegisterRuntime registers a runtime at build time (releases:write, ADR-0016).
+func (s server) RegisterRuntime(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID) {
+	p, ok := s.token(w, r)
+	if !ok {
+		return
+	}
+	var in RuntimeInputs
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil {
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a RuntimeInputs JSON object with no unknown fields.")
+		return
+	}
+	rt, created, err := s.orgs.RegisterRuntime(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, runtimeInputs(in))
+	switch {
+	case errors.Is(err, tenancy.ErrInvalidArgument):
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", err.Error())
+	case err != nil:
+		s.tokenError(w, r, err)
+	default:
+		status := http.StatusOK
+		if created {
+			status = http.StatusCreated
+		}
+		writeJSON(w, status, RegisteredRuntime{NewRuntime: created, Runtime: Runtime{
+			Id: rt.ID, Platform: Platform(rt.Platform), Fingerprint: rt.Fingerprint, FrameworkVersion: rt.FrameworkVersion,
+			EngineVersion: rt.EngineVersion, BuildVariant: rt.BuildVariant, CreateTime: utc(rt.CreatedAt), ReleaseCount: rt.ReleaseCount,
+		}})
+	}
+}
+
+// runtimeInputs maps the contract's runtime inputs to the fingerprint package's.
+func runtimeInputs(in RuntimeInputs) fingerprint.Inputs {
+	return fingerprint.Inputs{
+		Schema: int(in.Schema), SDKProtocol: int(in.SdkProtocol), Platform: string(in.Platform), BuildVariant: in.BuildVariant,
+		Framework: in.Framework, FrameworkVersion: in.FrameworkVersion, Engine: in.Engine, EngineVersion: in.EngineVersion,
+		NewArchitecture: in.NewArchitecture, NativeModules: in.NativeModules, NativeLockDigest: in.NativeLockDigest,
+		NativeSourceDigest: in.NativeSourceDigest, ABIs: in.Abis,
 	}
 }
 

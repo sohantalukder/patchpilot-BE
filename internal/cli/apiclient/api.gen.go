@@ -670,6 +670,13 @@ type RegisteredRelease struct {
 	Release    Release `json:"release"`
 }
 
+// RegisteredRuntime defines model for RegisteredRuntime.
+type RegisteredRuntime struct {
+	// NewRuntime True when this call registered the runtime.
+	NewRuntime bool    `json:"newRuntime"`
+	Runtime    Runtime `json:"runtime"`
+}
+
 // Release defines model for Release.
 type Release struct {
 	Build       string             `json:"build"`
@@ -880,6 +887,9 @@ type RegisterReleaseJSONRequestBody = RegisterReleaseRequest
 
 // PushRootJSONRequestBody defines body for PushRoot for application/json ContentType.
 type PushRootJSONRequestBody = Envelope
+
+// RegisterRuntimeJSONRequestBody defines body for RegisterRuntime for application/json ContentType.
+type RegisterRuntimeJSONRequestBody = RuntimeInputs
 
 // DraftUpdateJSONRequestBody defines body for DraftUpdate for application/json ContentType.
 type DraftUpdateJSONRequestBody = DraftUpdateRequest
@@ -1196,6 +1206,30 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/apps/{appId}/runtimes (the `ListRuntimes` operationId).
 	ListRuntimes(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RegisterRuntimeWithBody Register a native runtime before its store build exists
+	//
+	// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+	// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+	// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+	// same runtime.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+	RegisterRuntimeWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RegisterRuntime Register a native runtime before its store build exists
+	//
+	// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+	// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+	// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+	// same runtime.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+	RegisterRuntime(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUpdates List an app's updates
 	//
@@ -1797,6 +1831,50 @@ func (c *Client) GetLatestRoot(ctx context.Context, appId openapi_types.UUID, re
 // Corresponds with GET /v1/apps/{appId}/runtimes (the `ListRuntimes` operationId).
 func (c *Client) ListRuntimes(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListRuntimesRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RegisterRuntimeWithBody Register a native runtime before its store build exists
+//
+// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+// same runtime.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+func (c *Client) RegisterRuntimeWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRegisterRuntimeRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RegisterRuntime Register a native runtime before its store build exists
+//
+// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+// same runtime.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+func (c *Client) RegisterRuntime(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRegisterRuntimeRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2846,6 +2924,53 @@ func NewListRuntimesRequest(server string, appId openapi_types.UUID) (*http.Requ
 	return req, nil
 }
 
+// NewRegisterRuntimeRequest calls the generic RegisterRuntime builder with application/json body
+func NewRegisterRuntimeRequest(server string, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRegisterRuntimeRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewRegisterRuntimeRequestWithBody constructs an http.Request for the RegisterRuntime method, with any body, and a specified content type
+func NewRegisterRuntimeRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/runtimes"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListUpdatesRequest constructs an http.Request for the ListUpdates method
 func NewListUpdatesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -3580,6 +3705,30 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/apps/{appId}/runtimes (the `ListRuntimes` operationId).
 	ListRuntimesWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListRuntimesResponse, error)
+
+	// RegisterRuntimeWithBodyWithResponse Register a native runtime before its store build exists
+	//
+	// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+	// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+	// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+	// same runtime.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+	RegisterRuntimeWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RegisterRuntimeResponse, error)
+
+	// RegisterRuntimeWithResponse Register a native runtime before its store build exists
+	//
+	// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+	// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+	// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+	// same runtime.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+	RegisterRuntimeWithResponse(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterRuntimeResponse, error)
 
 	// ListUpdatesWithResponse List an app's updates
 	//
@@ -5569,6 +5718,110 @@ func (r ListRuntimesResponse) ContentType() string {
 	return ""
 }
 
+// RegisterRuntimeResponse401Headers the declared response headers of an HTTP 401 response for RegisterRuntime
+type RegisterRuntimeResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// RegisterRuntimeResponse429Headers the declared response headers of an HTTP 429 response for RegisterRuntime
+type RegisterRuntimeResponse429Headers struct {
+	RetryAfter *int
+}
+
+type RegisterRuntimeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RegisteredRuntime
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *RegisteredRuntime
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *RegisterRuntimeResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *RegisterRuntimeResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RegisterRuntimeResponse) GetJSON200() *RegisteredRuntime {
+	return r.JSON200
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r RegisterRuntimeResponse) GetJSON201() *RegisteredRuntime {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r RegisterRuntimeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RegisterRuntimeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RegisterRuntimeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RegisterRuntimeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListUpdatesResponse401Headers the declared response headers of an HTTP 401 response for ListUpdates
 type ListUpdatesResponse401Headers struct {
 	WWWAuthenticate *string
@@ -6803,6 +7056,42 @@ func (c *ClientWithResponses) ListRuntimesWithResponse(ctx context.Context, appI
 		return nil, err
 	}
 	return ParseListRuntimesResponse(rsp)
+}
+
+// RegisterRuntimeWithBodyWithResponse Register a native runtime before its store build exists
+//
+// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+// same runtime.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+func (c *ClientWithResponses) RegisterRuntimeWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RegisterRuntimeResponse, error) {
+	rsp, err := c.RegisterRuntimeWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRegisterRuntimeResponse(rsp)
+}
+
+// RegisterRuntimeWithResponse Register a native runtime before its store build exists
+//
+// Needs releases:write. Used at build time (`patchpilot embed`) so the store build can carry its runtime ID.
+// The server validates the inputs (ADR-0012), computes the fingerprint itself and returns the existing runtime
+// when that fingerprint is already registered (200), or registers it (201). Registering a release later finds the
+// same runtime.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
+func (c *ClientWithResponses) RegisterRuntimeWithResponse(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterRuntimeResponse, error) {
+	rsp, err := c.RegisterRuntime(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRegisterRuntimeResponse(rsp)
 }
 
 // ListUpdatesWithResponse List an app's updates
@@ -8686,6 +8975,104 @@ func ParseListRuntimesResponse(rsp *http.Response) (*ListRuntimesResponse, error
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers ListRuntimesResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRegisterRuntimeResponse parses an HTTP response from a RegisterRuntimeWithResponse call
+func ParseRegisterRuntimeResponse(rsp *http.Response) (*RegisterRuntimeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RegisterRuntimeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RegisteredRuntime
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest RegisteredRuntime
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers RegisterRuntimeResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers RegisterRuntimeResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

@@ -111,6 +111,40 @@ func (s *Service) RegisterRelease(ctx context.Context, a Actor, orgID, appID uui
 	return out, err
 }
 
+// RegisterRuntime registers a native runtime on its own, before its store build
+// exists, so the build can embed the runtime ID (ADR-0016 §3). Registering an
+// already known fingerprint returns the existing runtime with created false.
+func (s *Service) RegisterRuntime(ctx context.Context, a Actor, orgID, appID uuid.UUID, in fingerprint.Inputs) (Runtime, bool, error) {
+	if err := in.Validate(); err != nil {
+		return Runtime{}, false, fmt.Errorf("%w: %v", ErrInvalidArgument, err)
+	}
+	fp := fingerprint.Of(in)
+	var out Runtime
+	var created bool
+	err := s.as(ctx, a, orgID, needReleasesWrite, "runtime.register", func(q *tenantstore.Queries, m member) error {
+		app, err := loadApp(ctx, q, orgID, appID)
+		if err != nil {
+			return err
+		}
+		if _, ok := app.Platforms[in.Platform]; !ok {
+			return fmt.Errorf("%w: app %q has no %s platform", ErrInvalidArgument, app.Slug, in.Platform)
+		}
+		id, isNew, err := ensureRuntime(ctx, q, m, orgID, appID, fp, in)
+		if err != nil {
+			return err
+		}
+		row, err := q.FindRuntime(ctx, tenantstore.FindRuntimeParams{OrgID: orgID, AppID: appID, Platform: in.Platform, Fingerprint: fp})
+		if err != nil {
+			return fmt.Errorf("find runtime: %w", err)
+		}
+		created = isNew
+		out = Runtime{ID: id, Platform: in.Platform, Fingerprint: fp, FrameworkVersion: in.FrameworkVersion, EngineVersion: in.EngineVersion,
+			BuildVariant: in.BuildVariant, CreatedAt: row.CreatedAt.Time}
+		return nil
+	})
+	return out, created, err
+}
+
 // ensureRuntime returns the runtime with fingerprint fp, registering it if new.
 func ensureRuntime(ctx context.Context, q *tenantstore.Queries, m member, orgID, appID uuid.UUID, fp string, in fingerprint.Inputs) (uuid.UUID, bool, error) {
 	found, err := q.FindRuntime(ctx, tenantstore.FindRuntimeParams{OrgID: orgID, AppID: appID, Platform: in.Platform, Fingerprint: fp})
