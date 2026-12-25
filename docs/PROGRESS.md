@@ -1065,7 +1065,8 @@ Dependencies: P6 (verified; physical iOS deferred).
 Founder decisions (2026-12-26): all four SDKs; config, flags and resources; store release adapters deferred (need store credentials), with Android in-app updates and the Swift store link; console edits are signed by the customer's CLI (`patchpilot data sign`), PatchPilot holds no key.
 
 Slices:
-- [ ] 1. Data protocol and vectors (ADR-0027, `docs/spec/data-protocol-v1.md`): data manifest signed by content keys, data deployment step signed by deployment keys, resource type allowlist, deterministic flag evaluation, Go verifier and vectors.
+- [x] 1. Data protocol and vectors (ADR-0027, `docs/spec/data-protocol-v1.md`): data manifest signed by content keys, data deployment step signed by deployment keys, resource type allowlist, deterministic flag evaluation, Go verifier and vectors.
+  Evidence (2026-12-26): `make lint`, `make test` (27 packages), `make vectors` (Go; Kotlin and Swift still 37 crypto vectors, 7 buckets, 0 failures for the update vectors) pass; `TestDataVectors` passes 95 data vectors and 34 flag cases (`docs/spec/vectors/data-protocol-v1.json`). Security note `docs/security/p10-data-protocol.md`. Founder-side choice made during the slice: appVersion conditions accept one to three numeric parts (`1.2` = `1.2.0`). Data vectors run only in Go until slices 4 and 5.
 - [ ] 2. Backend: schemas, revisions, resources, data deployments on the existing deployment machinery, `/v1/data/check`, CLI `data pull/push/sign` (migration 00023).
 - [ ] 3. Console Data pages and public docs.
 - [ ] 4. Kotlin Multiplatform core (`sdk/kotlin`): Android/JVM and iOS targets.
