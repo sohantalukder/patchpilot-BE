@@ -1,7 +1,8 @@
 {
   "realm": "patchpilot-staff",
   "enabled": true,
-  "displayName": "PatchPilot staff (local dev)",
+  "displayName": "PatchPilot Staff",
+  "loginTheme": "patchpilot-staff",
   "sslRequired": "external",
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
@@ -41,6 +42,7 @@
   ],
   "users": [
     {
+      "id": "0602b920-26fb-4cf9-99da-afb48bfc4395",
       "username": "dev-staff",
       "enabled": true,
       "email": "dev-staff@example.test",

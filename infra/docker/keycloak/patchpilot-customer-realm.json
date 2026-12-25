@@ -1,7 +1,8 @@
 {
   "realm": "patchpilot-customer",
   "enabled": true,
-  "displayName": "PatchPilot customers (local dev)",
+  "displayName": "PatchPilot",
+  "loginTheme": "patchpilot",
   "sslRequired": "external",
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
@@ -39,6 +40,7 @@
   ],
   "users": [
     {
+      "id": "1a8a0ce7-a674-497f-9ce2-a40eb72c1cf2",
       "username": "dev-customer",
       "enabled": true,
       "email": "dev-customer@example.test",

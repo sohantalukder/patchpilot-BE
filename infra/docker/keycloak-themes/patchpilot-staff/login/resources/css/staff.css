@@ -1,0 +1,28 @@
+/* Staff realm marker: a teal badge under the brand and a teal top edge, as in the staff console. */
+:root {
+  --pp-staff: #0f766e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pp-staff: #2dd4bf;
+  }
+}
+body#keycloak-bg {
+  border-top: 3px solid var(--pp-staff);
+}
+#kc-header-wrapper::after {
+  content: "Staff only";
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--pp-staff);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (prefers-color-scheme: dark) {
+  #kc-header-wrapper::after {
+    color: #000;
+  }
+}

@@ -10,3 +10,9 @@ Two realms with separate issuers, clients and users, as ADR-0003 requires: `patc
 Both clients are confidential, require PKCE S256, allow only the authorization code flow (no password grant, no implicit flow), and accept exactly one redirect URI. Brute-force protection is on. Staff sessions are shorter (15 min idle, 8 h max).
 
 Every secret and password here contains `local-dev-only`; the Go config refuses such values outside development and test. Production uses a separately provisioned IdP (decision pending, ADR-0003) with no seeded users. Keycloak admin console: http://127.0.0.1:58080 (admin / `keycloak-admin-local-dev-only`).
+
+## Login theme
+
+Both realms use a PatchPilot login theme from `../keycloak-themes` (mounted read-only into the container): `patchpilot` for customers and `patchpilot-staff`, which adds a teal "Staff only" marker. It keeps Keycloak's `keycloak.v2` templates and only restyles them. `start-dev` doesn't cache themes, so CSS edits show on reload, while realm changes still need `make down dev`. The theme exists for local development only; production uses its own IdP.
+
+The dev users have fixed IDs in the realm files, so the OIDC subject stays the same across restarts and the API keeps recognising the same person (and their organizations and staff roles). Without a fixed ID, every re-import would create a new identity.
