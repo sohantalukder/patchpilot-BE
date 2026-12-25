@@ -9,7 +9,6 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
-	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
 // appRPC serves AppService for the customer dashboard. It shares
@@ -147,10 +146,6 @@ func appProto(a tenancy.App) *customerv1.App {
 }
 
 func (h appRPC) SetChannelApproval(ctx context.Context, r *connect.Request[customerv1.SetChannelApprovalRequest]) (*connect.Response[customerv1.SetChannelApprovalResponse], error) {
-	caller, err := websession.CallerFrom(ctx)
-	if err != nil {
-		return nil, err
-	}
 	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetChannelApprovalRequest) (*customerv1.SetChannelApprovalResponse, error) {
 		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
 		if err != nil {
@@ -160,7 +155,7 @@ func (h appRPC) SetChannelApproval(ctx context.Context, r *connect.Request[custo
 		if err != nil {
 			return nil, err
 		}
-		a, err := h.orgs.SetChannelApproval(ctx, me, caller.Identity.AuthTime, orgID, appID, channelID, m.GetApprovalRequired())
+		a, err := h.orgs.SetChannelApproval(ctx, me, orgID, appID, channelID, m.GetApprovalRequired())
 		if err != nil {
 			return nil, err
 		}

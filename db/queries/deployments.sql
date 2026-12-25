@@ -102,3 +102,11 @@ ORDER BY created_at DESC, id DESC LIMIT 200;
 SELECT * FROM deployment_steps
 WHERE org_id = sqlc.arg(org_id) AND deployment_id = sqlc.arg(deployment_id) AND status = 'published'
 ORDER BY generation DESC LIMIT 1;
+
+-- name: WaiveWaitingOnChannel :many
+-- An owner turning a channel's approval off waives it for what is waiting on
+-- the channel: approved without approval, like a deployment created with it off.
+UPDATE deployments
+SET state = 'approved', approval_required = false
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND channel_id = sqlc.arg(channel_id) AND state = 'awaiting_approval'
+RETURNING id;

@@ -18,7 +18,7 @@ service Apps {
   rpc GetApp(GetAppRequest) returns (GetAppResponse);
   // ListRuntimes lists an app's registered runtimes, newest first.
   rpc ListRuntimes(ListRuntimesRequest) returns (ListRuntimesResponse);
-  // SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+  // SetChannelApproval turns a channel's two-person approval on or off (owners only, audited). Turning it off also waives approval for the deployments waiting on the channel.
   rpc SetChannelApproval(SetChannelApprovalRequest) returns (SetChannelApprovalResponse);
   // ListReleases lists an app's store releases, newest first.
   rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse);

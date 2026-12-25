@@ -172,17 +172,15 @@ func loadApp(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID
 	return app, nil
 }
 
-// SetChannelApproval turns a channel's two-person approval on or off. Only
-// owners may, after a sign-in within StepUpWindow; the change is audited.
-// Deployments already waiting keep waiting; new ones follow the setting.
-func (s *Service) SetChannelApproval(ctx context.Context, identityID uuid.UUID, authTime time.Time, orgID, appID, channelID uuid.UUID, required bool) (App, error) {
+// SetChannelApproval turns a channel's two-person approval on or off (owners
+// only, audited). The console confirms turning it off in a dialog. Turning it
+// off also waives approval for the deployments waiting on the channel (each
+// audited as deployment.approval_waived), so they can roll out.
+func (s *Service) SetChannelApproval(ctx context.Context, identityID, orgID, appID, channelID uuid.UUID, required bool) (App, error) {
 	var out App
 	err := s.withMember(ctx, identityID, orgID, authz.AppsManage, "channel.approval", func(q *tenantstore.Queries, m member) error {
 		if m.role != authz.Owner {
 			return ErrPermissionDenied
-		}
-		if authTime.IsZero() || time.Since(authTime) > StepUpWindow {
-			return ErrStepUpRequired
 		}
 		n, err := q.SetChannelProtection(ctx, tenantstore.SetChannelProtectionParams{OrgID: orgID, AppID: appID, ID: channelID, Protected: required})
 		if err != nil {
@@ -193,6 +191,17 @@ func (s *Service) SetChannelApproval(ctx context.Context, identityID uuid.UUID, 
 		}
 		if err := audit(ctx, q, m, "channel.approval", "success", "channel", channelID); err != nil {
 			return err
+		}
+		if !required {
+			waived, err := q.WaiveWaitingOnChannel(ctx, tenantstore.WaiveWaitingOnChannelParams{OrgID: orgID, AppID: appID, ChannelID: channelID})
+			if err != nil {
+				return fmt.Errorf("waive waiting deployments: %w", err)
+			}
+			for _, id := range waived {
+				if err := audit(ctx, q, m, "deployment.approval_waived", "success", "deployment", id); err != nil {
+					return err
+				}
+			}
 		}
 		out, err = loadApp(ctx, q, orgID, appID)
 		return err

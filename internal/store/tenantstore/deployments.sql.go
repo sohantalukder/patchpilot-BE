@@ -712,3 +712,38 @@ func (q *Queries) PublishStep(ctx context.Context, arg PublishStepParams) (int64
 	}
 	return result.RowsAffected(), nil
 }
+
+const waiveWaitingOnChannel = `-- name: WaiveWaitingOnChannel :many
+UPDATE deployments
+SET state = 'approved', approval_required = false
+WHERE org_id = $1 AND app_id = $2 AND channel_id = $3 AND state = 'awaiting_approval'
+RETURNING id
+`
+
+type WaiveWaitingOnChannelParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	ChannelID uuid.UUID
+}
+
+// An owner turning a channel's approval off waives it for what is waiting on
+// the channel: approved without approval, like a deployment created with it off.
+func (q *Queries) WaiveWaitingOnChannel(ctx context.Context, arg WaiveWaitingOnChannelParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, waiveWaitingOnChannel, arg.OrgID, arg.AppID, arg.ChannelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -53,15 +53,26 @@ func TestUpdatesAreNumberedAndOwnersChooseChannelApproval(t *testing.T) {
 		_, err := appClient(srv, p).SetChannelApproval(ctx, req(&customerv1.SetChannelApprovalRequest{OrganizationId: org, AppId: s.app, ChannelId: production, ApprovalRequired: required}))
 		return err
 	}
+	waiting := createDeployment(t, srv, s, s.update, "production", 10000)
+	if waiting["state"] != "awaiting_approval" {
+		t.Fatalf("production deployment with approval on = %v, want awaiting_approval", waiting["state"])
+	}
 	wantCode(t, "admin turning approval off", set(admin, false), connect.CodePermissionDenied)
-	stale := staleCustomerSession(t, owner)
-	wantCode(t, "owner with an old sign-in", set(stale, false), connect.CodeFailedPrecondition)
-	if err := set(owner, false); err != nil {
+	// No fresh sign-in needed (founder, 2026-12-25): the console confirms in a dialog.
+	if err := set(staleCustomerSession(t, owner), false); err != nil {
 		t.Fatalf("owner turning approval off: %v", err)
 	}
 	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = 'channel.approval' AND outcome = 'success'"); n != 1 {
 		t.Fatalf("channel approval audit events = %d, want 1", n)
 	}
+	got, err := deploymentClient(srv, owner).GetDeployment(ctx, req(&customerv1.GetDeploymentRequest{OrganizationId: org, AppId: s.app, DeploymentId: waiting["id"].(string)}))
+	if err != nil || got.Msg.GetData().GetDeployment().GetState() != customerv1.DeploymentState_DEPLOYMENT_STATE_APPROVED {
+		t.Fatalf("waiting deployment after approval off = %v, %v; want approved", got, err)
+	}
+	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = 'deployment.approval_waived' AND outcome = 'success' AND target_id = $1", waiting["id"]); n != 1 {
+		t.Fatalf("approval waived audit events = %d, want 1", n)
+	}
+	rollout(t, srv, s, waiting["id"].(string), 10000)
 
 	d := createDeployment(t, srv, s, second, "production", 10000)
 	if d["state"] != "approved" || d["approvalRequired"] == true {

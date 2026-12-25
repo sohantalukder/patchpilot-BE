@@ -1204,7 +1204,7 @@ export const Apps: GenService<{
     output: typeof ListRuntimesResponseSchema;
   },
   /**
-   * SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+   * SetChannelApproval turns a channel's two-person approval on or off (owners only, audited). Turning it off also waives approval for the deployments waiting on the channel.
    *
    * @generated from rpc customer.v1.Apps.SetChannelApproval
    */

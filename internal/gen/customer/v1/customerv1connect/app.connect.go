@@ -61,7 +61,7 @@ type AppsClient interface {
 	GetApp(context.Context, *connect.Request[v1.GetAppRequest]) (*connect.Response[v1.GetAppResponse], error)
 	// ListRuntimes lists an app's registered runtimes, newest first.
 	ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error)
-	// SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+	// SetChannelApproval turns a channel's two-person approval on or off (owners only, audited). Turning it off also waives approval for the deployments waiting on the channel.
 	SetChannelApproval(context.Context, *connect.Request[v1.SetChannelApprovalRequest]) (*connect.Response[v1.SetChannelApprovalResponse], error)
 	// ListReleases lists an app's store releases, newest first.
 	ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error)
@@ -195,7 +195,7 @@ type AppsHandler interface {
 	GetApp(context.Context, *connect.Request[v1.GetAppRequest]) (*connect.Response[v1.GetAppResponse], error)
 	// ListRuntimes lists an app's registered runtimes, newest first.
 	ListRuntimes(context.Context, *connect.Request[v1.ListRuntimesRequest]) (*connect.Response[v1.ListRuntimesResponse], error)
-	// SetChannelApproval turns a channel's two-person approval on or off (owners only, sign-in within 10 minutes, audited).
+	// SetChannelApproval turns a channel's two-person approval on or off (owners only, audited). Turning it off also waives approval for the deployments waiting on the channel.
 	SetChannelApproval(context.Context, *connect.Request[v1.SetChannelApprovalRequest]) (*connect.Response[v1.SetChannelApprovalResponse], error)
 	// ListReleases lists an app's store releases, newest first.
 	ListReleases(context.Context, *connect.Request[v1.ListReleasesRequest]) (*connect.Response[v1.ListReleasesResponse], error)
