@@ -83,4 +83,6 @@ func Mount(r chi.Router, d Deps) {
 	rpcx.Mount(r, path, handler)
 	path, handler = adminv1connect.NewAuditHandler(auditRPC{roles: d.Roles, log: d.Health.Log}, opts...)
 	rpcx.Mount(r, path, handler)
+	path, handler = adminv1connect.NewJobsHandler(jobsRPC{roles: d.Roles, log: d.Health.Log}, opts...)
+	rpcx.Mount(r, path, handler)
 }

@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Jobs shows failed worker jobs to operations, security and staff admins, and
+// lets operations retry one whose kind is safe to run again (P9.4). Job
+// arguments are never shown. Retries and refusals are audited.
+service Jobs {
+  // ListFailedJobs returns the latest 100 failed, retrying or cancelled jobs.
+  rpc ListFailedJobs(ListFailedJobsRequest) returns (ListFailedJobsResponse);
+  // RetryJob runs a failed job again now; NOT_FOUND if it isn't failed or its kind isn't retryable.
+  rpc RetryJob(RetryJobRequest) returns (RetryJobResponse);
+}
+
+// FailedJob is a job without its arguments.
+message FailedJob {
+  // id is River's job ID.
+  int64 id = 1;
+  // kind, e.g. "telemetry_rollup".
+  string kind = 2;
+  // state is discarded, retryable or cancelled.
+  string state = 3;
+  // attempt is how many times it ran.
+  int32 attempt = 4;
+  // max_attempts is how many it may run.
+  int32 max_attempts = 5;
+  // last_error is the latest error, at most 300 characters.
+  string last_error = 6;
+  // create_time is when it was queued.
+  google.protobuf.Timestamp create_time = 7;
+  // finish_time is when it stopped; unset while retrying.
+  google.protobuf.Timestamp finish_time = 8;
+}
+
+// ListFailedJobsRequest is empty.
+message ListFailedJobsRequest {}
+
+// ListFailedJobsData is the jobs.
+message ListFailedJobsData {
+  // jobs, newest first.
+  repeated FailedJob jobs = 1;
+}
+
+// ListFailedJobsResponse is ListFailedJobs's data and the response meta (ADR-0018).
+message ListFailedJobsResponse {
+  // data is the result.
+  ListFailedJobsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RetryJobRequest names the job.
+message RetryJobRequest {
+  // id is River's job ID.
+  int64 id = 1;
+}
+
+// RetryJobData is empty.
+message RetryJobData {}
+
+// RetryJobResponse is RetryJob's data and the response meta (ADR-0018).
+message RetryJobResponse {
+  // data is the result.
+  RetryJobData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
