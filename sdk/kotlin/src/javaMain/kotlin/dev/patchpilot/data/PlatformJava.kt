@@ -60,13 +60,17 @@ internal actual object Fs {
     actual fun rename(from: String, to: String): Boolean = File(from).renameTo(File(to))
 }
 
-/** HttpURLConnection with 30 second timeouts. Certificate validation is the platform's; nothing here relaxes it. */
+/**
+ * HttpURLConnection with 30 second timeouts and no redirects (a redirect target never passed the URL check; the
+ * engine treats the 3xx status as an error). Certificate validation is the platform's; nothing here relaxes it.
+ */
 public class UrlConnectionHttp : DataHttp {
     override fun post(url: String, body: ByteArray, maxBytes: Int): HttpResult {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 30_000
             c.readTimeout = 30_000
+            c.instanceFollowRedirects = false
             c.requestMethod = "POST"
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
@@ -84,6 +88,7 @@ public class UrlConnectionHttp : DataHttp {
         try {
             c.connectTimeout = 30_000
             c.readTimeout = 30_000
+            c.instanceFollowRedirects = false
             if (c.responseCode != 200) throw Fail("http_${c.responseCode}")
             return c.inputStream.use { readCapped(it, maxBytes) }
         } finally {

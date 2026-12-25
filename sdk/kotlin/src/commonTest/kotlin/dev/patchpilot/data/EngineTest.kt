@@ -251,6 +251,9 @@ class EngineTest {
         assertEquals(RefreshResult("error", error = "signature"), p.refresh())
         http.status = 500
         assertEquals(RefreshResult("error", error = "http_500"), p.refresh())
+        // A redirect is never followed; the SDK's HTTP clients hand it back as a status.
+        http.status = 302
+        assertEquals(RefreshResult("error", error = "http_302"), p.refresh())
         http.status = 200
         http.body = "{\"status\":\"data_available\"".encodeToByteArray()
         assertEquals(RefreshResult("error", error = "parse"), p.refresh())

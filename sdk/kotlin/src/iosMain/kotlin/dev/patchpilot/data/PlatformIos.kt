@@ -25,7 +25,12 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequest
 import platform.Foundation.NSURLSession
+import platform.Foundation.NSURLSessionConfiguration
+import platform.Foundation.NSURLSessionTask
+import platform.Foundation.NSURLSessionTaskDelegateProtocol
+import platform.darwin.NSObject
 import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.dataWithContentsOfFile
@@ -154,8 +159,26 @@ internal actual object Fs {
     actual fun rename(from: String, to: String): Boolean = platform.posix.rename(from, to) == 0
 }
 
-/** NSURLSession with 30 second timeouts. Certificate validation is the system's; nothing here relaxes it. */
+/** Refuses every redirect, so the task finishes with the 3xx response and the engine treats it as an error. */
+private class NoRedirects : NSObject(), NSURLSessionTaskDelegateProtocol {
+    override fun URLSession(
+        session: NSURLSession,
+        task: NSURLSessionTask,
+        willPerformHTTPRedirection: NSHTTPURLResponse,
+        newRequest: NSURLRequest,
+        completionHandler: (NSURLRequest?) -> Unit,
+    ) = completionHandler(null)
+}
+
+/**
+ * An ephemeral NSURLSession (no cache, no cookies) with 30 second timeouts and no redirects, like the Swift SDK.
+ * Certificate validation is the system's; nothing here relaxes it.
+ */
 public class UrlSessionHttp : DataHttp {
+    private val session = NSURLSession.sessionWithConfiguration(
+        NSURLSessionConfiguration.ephemeralSessionConfiguration, NoRedirects(), delegateQueue = null,
+    )
+
     override fun post(url: String, body: ByteArray, maxBytes: Int): HttpResult {
         val req = request(url)
         req.setHTTPMethod("POST")
@@ -182,7 +205,7 @@ public class UrlSessionHttp : DataHttp {
     private fun send(req: NSMutableURLRequest): Pair<Int, ByteArray> {
         val done = dispatch_semaphore_create(0)
         var result: Pair<Int, ByteArray>? = null
-        NSURLSession.sharedSession.dataTaskWithRequest(req) { data, response, error ->
+        session.dataTaskWithRequest(req) { data, response, error ->
             if (error == null) result = ((response as? NSHTTPURLResponse)?.statusCode?.toInt() ?: 0) to (data?.bytesCopy() ?: ByteArray(0))
             dispatch_semaphore_signal(done)
         }.resume()
