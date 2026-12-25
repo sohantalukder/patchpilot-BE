@@ -184,27 +184,29 @@ type Channel struct {
 }
 
 type Deployment struct {
-	ID                  uuid.UUID
-	OrgID               uuid.UUID
-	AppID               uuid.UUID
-	Platform            string
-	RuntimeID           uuid.UUID
-	ChannelID           uuid.UUID
-	UpdateID            uuid.UUID
-	State               string
-	MaxBasisPoints      int32
-	RolloutSeed         string
-	PolicyVersion       int32
-	ApprovalRequest     []byte
-	ApprovalDigest      string
-	ApprovalRequired    bool
-	RequestedByType     string
-	RequestedBy         uuid.UUID
-	RequestedByIdentity uuid.UUID
-	DecidedBy           uuid.NullUUID
-	DecidedAt           pgtype.Timestamptz
-	ApprovalExpiresAt   pgtype.Timestamptz
-	CreatedAt           pgtype.Timestamptz
+	ID                     uuid.UUID
+	OrgID                  uuid.UUID
+	AppID                  uuid.UUID
+	Platform               string
+	RuntimeID              uuid.UUID
+	ChannelID              uuid.UUID
+	UpdateID               uuid.UUID
+	State                  string
+	MaxBasisPoints         int32
+	RolloutSeed            string
+	PolicyVersion          int32
+	ApprovalRequest        []byte
+	ApprovalDigest         string
+	ApprovalRequired       bool
+	RequestedByType        string
+	RequestedBy            uuid.UUID
+	RequestedByIdentity    uuid.UUID
+	DecidedBy              uuid.NullUUID
+	DecidedAt              pgtype.Timestamptz
+	ApprovalExpiresAt      pgtype.Timestamptz
+	CreatedAt              pgtype.Timestamptz
+	GuardrailMaxRollbackBp pgtype.Int4
+	GuardrailMinStarts     int32
 }
 
 type DeploymentStep struct {
@@ -239,6 +241,21 @@ type DeploymentTarget struct {
 	ChannelID          uuid.UUID
 	Generation         int64
 	ActiveDeploymentID uuid.NullUUID
+}
+
+type DeviceEvent struct {
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	EventID        uuid.UUID
+	InstallationID string
+	Platform       string
+	RuntimeID      uuid.UUID
+	Channel        string
+	Type           string
+	UpdateID       uuid.NullUUID
+	Error          pgtype.Text
+	OccurredAt     pgtype.Timestamptz
+	ReceivedAt     pgtype.Timestamptz
 }
 
 type Invitation struct {
@@ -386,6 +403,49 @@ type StaffSession struct {
 	AbsoluteExpiresAt pgtype.Timestamptz
 	RevokedAt         pgtype.Timestamptz
 	AuthTime          pgtype.Timestamptz
+}
+
+type TelemetryAppStatus struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	ComputedAt pgtype.Timestamptz
+}
+
+type TelemetryDailyFunnel struct {
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	UpdateID       uuid.UUID
+	Day            pgtype.Date
+	Platform       string
+	Downloaded     int32
+	DownloadFailed int32
+	Started        int32
+	Healthy        int32
+	RolledBack     int32
+}
+
+type TelemetryDailyInstall struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Day      pgtype.Date
+	Platform string
+	UpdateID uuid.NullUUID
+	Installs int32
+}
+
+type TelemetryDirtyDay struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Day      pgtype.Date
+	MarkedAt pgtype.Timestamptz
+}
+
+type TelemetryPlatformDaily struct {
+	Day            pgtype.Date
+	ActiveInstalls int64
+	Apps           int32
+	Orgs           int32
+	ComputedAt     pgtype.Timestamptz
 }
 
 type Update struct {

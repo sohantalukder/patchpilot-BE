@@ -32,6 +32,68 @@ func (q *Queries) FindChannel(ctx context.Context, arg FindChannelParams) (uuid.
 	return id, err
 }
 
+const insertEvents = `-- name: InsertEvents :one
+WITH batch AS (
+    -- Set-returning functions in one select list advance together, row by row.
+    SELECT unnest($1::uuid[]) AS event_id, unnest($2::text[]) AS type,
+           NULLIF(unnest($3::text[]), '')::uuid AS update_id, NULLIF(unnest($4::text[]), '') AS error,
+           unnest($5::timestamptz[]) AS occurred_at
+), ins AS (
+    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at)
+    SELECT $6, $7, b.event_id, $8, $9, $10,
+           $11, b.type, b.update_id, b.error, b.occurred_at
+    FROM batch b
+    WHERE b.update_id IS NULL OR EXISTS (
+        SELECT 1 FROM updates u
+        WHERE u.org_id = $6 AND u.app_id = $7 AND u.id = b.update_id AND u.status = 'signed'
+    )
+    ON CONFLICT DO NOTHING
+    RETURNING occurred_at
+), marked AS (
+    INSERT INTO telemetry_dirty_days (org_id, app_id, day)
+    SELECT DISTINCT $6::uuid, $7::uuid, (occurred_at AT TIME ZONE 'UTC')::date FROM ins
+    ON CONFLICT DO NOTHING
+)
+SELECT count(*) FROM ins
+`
+
+type InsertEventsParams struct {
+	EventIds       []uuid.UUID
+	Types          []string
+	UpdateIds      []string
+	Errors         []string
+	Occurred       []pgtype.Timestamptz
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	InstallationID string
+	Platform       string
+	RuntimeID      uuid.UUID
+	Channel        string
+}
+
+// InsertEvents stores one batch (ADR-0017 §2–§3). Events naming anything but
+// one of the app's signed updates are dropped; event IDs already stored are
+// skipped. Every UTC day that gained an event is marked for the rollup worker
+// in the same statement. Empty strings in update_ids and errors mean NULL.
+func (q *Queries) InsertEvents(ctx context.Context, arg InsertEventsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, insertEvents,
+		arg.EventIds,
+		arg.Types,
+		arg.UpdateIds,
+		arg.Errors,
+		arg.Occurred,
+		arg.OrgID,
+		arg.AppID,
+		arg.InstallationID,
+		arg.Platform,
+		arg.RuntimeID,
+		arg.Channel,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const latestPublished = `-- name: LatestPublished :one
 SELECT s.deployment_id, s.generation, s.action, s.basis_points, s.envelope, s.expires_at,
        d.state, d.update_id, d.rollout_seed
@@ -139,6 +201,32 @@ func (q *Queries) RootsAfter(ctx context.Context, arg RootsAfterParams) ([]Roots
 		return nil, err
 	}
 	return items, nil
+}
+
+const runtimeExists = `-- name: RuntimeExists :one
+SELECT EXISTS (
+    SELECT 1 FROM runtimes
+    WHERE org_id = $1 AND app_id = $2 AND platform = $3 AND id = $4
+)
+`
+
+type RuntimeExistsParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Platform  string
+	RuntimeID uuid.UUID
+}
+
+func (q *Queries) RuntimeExists(ctx context.Context, arg RuntimeExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, runtimeExists,
+		arg.OrgID,
+		arg.AppID,
+		arg.Platform,
+		arg.RuntimeID,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const signedUpdate = `-- name: SignedUpdate :one

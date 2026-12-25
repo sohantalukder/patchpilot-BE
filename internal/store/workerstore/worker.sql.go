@@ -12,6 +12,86 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimDirtyDay = `-- name: ClaimDirtyDay :one
+
+SELECT org_id, app_id, day FROM telemetry_dirty_days ORDER BY marked_at LIMIT 1 FOR UPDATE SKIP LOCKED
+`
+
+type ClaimDirtyDayRow struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// Telemetry rollups (ADR-0017 §5). ClaimDirtyDay and the platform totals use
+// the worker's cross-tenant policies; everything else runs in the tenant
+// context of the claimed day's organization. Days are UTC.
+func (q *Queries) ClaimDirtyDay(ctx context.Context) (ClaimDirtyDayRow, error) {
+	row := q.db.QueryRow(ctx, claimDirtyDay)
+	var i ClaimDirtyDayRow
+	err := row.Scan(&i.OrgID, &i.AppID, &i.Day)
+	return i, err
+}
+
+const deleteDayFunnel = `-- name: DeleteDayFunnel :exec
+DELETE FROM telemetry_daily_funnel WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDayFunnelParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDayFunnel(ctx context.Context, arg DeleteDayFunnelParams) error {
+	_, err := q.db.Exec(ctx, deleteDayFunnel, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const deleteDayInstalls = `-- name: DeleteDayInstalls :exec
+DELETE FROM telemetry_daily_installs WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDayInstallsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDayInstalls(ctx context.Context, arg DeleteDayInstallsParams) error {
+	_, err := q.db.Exec(ctx, deleteDayInstalls, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const deleteDirtyDay = `-- name: DeleteDirtyDay :exec
+DELETE FROM telemetry_dirty_days WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDirtyDayParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDirtyDay(ctx context.Context, arg DeleteDirtyDayParams) error {
+	_, err := q.db.Exec(ctx, deleteDirtyDay, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const deleteExpiredEvents = `-- name: DeleteExpiredEvents :execrows
+DELETE FROM device_events
+WHERE ctid = ANY (ARRAY(SELECT ctid FROM device_events WHERE received_at < now() - interval '90 days' LIMIT 5000))
+`
+
+// Retention (ADR-0017 §9): the worker's delete policy only reaches events received over 90 days ago.
+func (q *Queries) DeleteExpiredEvents(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredEvents)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const expireArtifact = `-- name: ExpireArtifact :execrows
 UPDATE artifacts SET status = 'expired'
 WHERE org_id = $1 AND id = $2 AND status = 'awaiting_upload' AND upload_expires_at <= now()
@@ -68,6 +148,160 @@ func (q *Queries) GetArtifact(ctx context.Context, arg GetArtifactParams) (GetAr
 		&i.UploadExpiresAt,
 	)
 	return i, err
+}
+
+const guardedDeployments = `-- name: GuardedDeployments :many
+
+SELECT d.id, d.update_id, d.guardrail_max_rollback_bp::integer AS max_rollback_bp, d.guardrail_min_starts AS min_starts,
+       (SELECT min(s.published_at) FROM deployment_steps s
+        WHERE s.org_id = d.org_id AND s.deployment_id = d.id AND s.status = 'published')::timestamptz AS since
+FROM deployments d
+WHERE d.org_id = $1 AND d.app_id = $2 AND d.state = 'active' AND d.guardrail_max_rollback_bp IS NOT NULL
+`
+
+type GuardedDeploymentsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type GuardedDeploymentsRow struct {
+	ID            uuid.UUID
+	UpdateID      uuid.UUID
+	MaxRollbackBp int32
+	MinStarts     int32
+	Since         pgtype.Timestamptz
+}
+
+// Guardrails (ADR-0017 §8).
+func (q *Queries) GuardedDeployments(ctx context.Context, arg GuardedDeploymentsParams) ([]GuardedDeploymentsRow, error) {
+	rows, err := q.db.Query(ctx, guardedDeployments, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GuardedDeploymentsRow
+	for rows.Next() {
+		var i GuardedDeploymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UpdateID,
+			&i.MaxRollbackBp,
+			&i.MinStarts,
+			&i.Since,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const guardrailCounts = `-- name: GuardrailCounts :one
+SELECT coalesce(sum(started), 0)::bigint AS started, coalesce(sum(rolled_back), 0)::bigint AS rolled_back
+FROM telemetry_daily_funnel
+WHERE org_id = $1 AND app_id = $2 AND update_id = $3
+  AND day >= ($4::timestamptz AT TIME ZONE 'UTC')::date
+`
+
+type GuardrailCountsParams struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	UpdateID uuid.UUID
+	Since    pgtype.Timestamptz
+}
+
+type GuardrailCountsRow struct {
+	Started    int64
+	RolledBack int64
+}
+
+func (q *Queries) GuardrailCounts(ctx context.Context, arg GuardrailCountsParams) (GuardrailCountsRow, error) {
+	row := q.db.QueryRow(ctx, guardrailCounts,
+		arg.OrgID,
+		arg.AppID,
+		arg.UpdateID,
+		arg.Since,
+	)
+	var i GuardrailCountsRow
+	err := row.Scan(&i.Started, &i.RolledBack)
+	return i, err
+}
+
+const insertDayFunnel = `-- name: InsertDayFunnel :exec
+INSERT INTO telemetry_daily_funnel (org_id, app_id, update_id, day, platform, downloaded, download_failed, started, healthy, rolled_back)
+SELECT $1, $2, update_id, $3, platform,
+       count(DISTINCT installation_id) FILTER (WHERE type = 'update_downloaded'),
+       count(DISTINCT installation_id) FILTER (WHERE type = 'update_download_failed'),
+       count(DISTINCT installation_id) FILTER (WHERE type = 'update_started'),
+       count(DISTINCT installation_id) FILTER (WHERE type = 'update_healthy'),
+       count(DISTINCT installation_id) FILTER (WHERE type = 'update_rolled_back')
+FROM device_events
+WHERE org_id = $1 AND app_id = $2 AND type <> 'session_start'
+  AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY update_id, platform
+`
+
+type InsertDayFunnelParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) InsertDayFunnel(ctx context.Context, arg InsertDayFunnelParams) error {
+	_, err := q.db.Exec(ctx, insertDayFunnel, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const insertDayInstalls = `-- name: InsertDayInstalls :exec
+INSERT INTO telemetry_daily_installs (org_id, app_id, day, platform, update_id, installs)
+SELECT $1, $2, $3, last.platform, last.update_id, count(*)
+FROM (
+    SELECT DISTINCT ON (installation_id) installation_id, platform, update_id
+    FROM device_events
+    WHERE org_id = $1 AND app_id = $2 AND type = 'session_start'
+      AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+      AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+    ORDER BY installation_id, occurred_at DESC, event_id DESC
+) last
+GROUP BY last.platform, last.update_id
+`
+
+type InsertDayInstallsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// InsertDayInstalls counts each installation once, under the update its last session of the day ran.
+func (q *Queries) InsertDayInstalls(ctx context.Context, arg InsertDayInstallsParams) error {
+	_, err := q.db.Exec(ctx, insertDayInstalls, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const insertDeploymentAuditEvent = `-- name: InsertDeploymentAuditEvent :exec
+INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
+VALUES ($1, $2, 'success', $3, 'system', 'deployment', $4::uuid)
+`
+
+type InsertDeploymentAuditEventParams struct {
+	OrgID        uuid.UUID
+	Action       string
+	RequestID    string
+	DeploymentID uuid.UUID
+}
+
+func (q *Queries) InsertDeploymentAuditEvent(ctx context.Context, arg InsertDeploymentAuditEventParams) error {
+	_, err := q.db.Exec(ctx, insertDeploymentAuditEvent,
+		arg.OrgID,
+		arg.Action,
+		arg.RequestID,
+		arg.DeploymentID,
+	)
+	return err
 }
 
 const insertSystemAuditEvent = `-- name: InsertSystemAuditEvent :exec
@@ -137,4 +371,50 @@ func (q *Queries) MarkVerified(ctx context.Context, arg MarkVerifiedParams) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const pauseGuardedDeployment = `-- name: PauseGuardedDeployment :execrows
+UPDATE deployments SET state = 'paused'
+WHERE org_id = $1 AND id = $2 AND state = 'active' AND guardrail_max_rollback_bp IS NOT NULL
+`
+
+type PauseGuardedDeploymentParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+func (q *Queries) PauseGuardedDeployment(ctx context.Context, arg PauseGuardedDeploymentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pauseGuardedDeployment, arg.OrgID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const touchAppStatus = `-- name: TouchAppStatus :exec
+INSERT INTO telemetry_app_status (org_id, app_id, computed_at) VALUES ($1, $2, now())
+ON CONFLICT (org_id, app_id) DO UPDATE SET computed_at = excluded.computed_at
+`
+
+type TouchAppStatusParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+func (q *Queries) TouchAppStatus(ctx context.Context, arg TouchAppStatusParams) error {
+	_, err := q.db.Exec(ctx, touchAppStatus, arg.OrgID, arg.AppID)
+	return err
+}
+
+const upsertPlatformDay = `-- name: UpsertPlatformDay :exec
+INSERT INTO telemetry_platform_daily (day, active_installs, apps, orgs, computed_at)
+SELECT $1::date, coalesce(sum(installs), 0), count(DISTINCT (org_id, app_id)), count(DISTINCT org_id), now()
+FROM telemetry_daily_installs WHERE day = $1::date
+ON CONFLICT (day) DO UPDATE
+SET active_installs = excluded.active_installs, apps = excluded.apps, orgs = excluded.orgs, computed_at = excluded.computed_at
+`
+
+func (q *Queries) UpsertPlatformDay(ctx context.Context, day pgtype.Date) error {
+	_, err := q.db.Exec(ctx, upsertPlatformDay, day)
+	return err
 }

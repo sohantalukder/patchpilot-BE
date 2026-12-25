@@ -85,3 +85,8 @@ DELETE FROM staff.role_assignments WHERE identity_id = sqlc.arg(identity_id) AND
 -- name: InsertStaffAuditEvent :exec
 INSERT INTO staff.audit_events (actor_id, action, outcome, target_type, target_id, request_id)
 VALUES (sqlc.narg(actor_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.narg(target_type), sqlc.narg(target_id), sqlc.arg(request_id));
+
+-- Platform telemetry totals (ADR-0017 §10): no tenant identifiers exist in this table.
+-- name: PlatformUsage :many
+SELECT day, active_installs, apps, orgs, computed_at FROM telemetry_platform_daily
+WHERE day >= sqlc.arg(since)::date ORDER BY day;

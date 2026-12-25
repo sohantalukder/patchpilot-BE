@@ -233,6 +233,38 @@ func (q *Queries) ListStaffRoles(ctx context.Context, identityID uuid.UUID) ([]s
 	return items, nil
 }
 
+const platformUsage = `-- name: PlatformUsage :many
+SELECT day, active_installs, apps, orgs, computed_at FROM telemetry_platform_daily
+WHERE day >= $1::date ORDER BY day
+`
+
+// Platform telemetry totals (ADR-0017 §10): no tenant identifiers exist in this table.
+func (q *Queries) PlatformUsage(ctx context.Context, since pgtype.Date) ([]TelemetryPlatformDaily, error) {
+	rows, err := q.db.Query(ctx, platformUsage, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TelemetryPlatformDaily
+	for rows.Next() {
+		var i TelemetryPlatformDaily
+		if err := rows.Scan(
+			&i.Day,
+			&i.ActiveInstalls,
+			&i.Apps,
+			&i.Orgs,
+			&i.ComputedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const revokeSession = `-- name: RevokeSession :exec
 UPDATE staff.sessions SET revoked_at = now()
 WHERE token_hash = $1 AND revoked_at IS NULL

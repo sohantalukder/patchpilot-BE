@@ -168,7 +168,7 @@ func (q *Queries) GetChannelByName(ctx context.Context, arg GetChannelByNamePara
 }
 
 const getDeployment = `-- name: GetDeployment :one
-SELECT d.id, d.org_id, d.app_id, d.platform, d.runtime_id, d.channel_id, d.update_id, d.state, d.max_basis_points, d.rollout_seed, d.policy_version, d.approval_request, d.approval_digest, d.approval_required, d.requested_by_type, d.requested_by, d.requested_by_identity, d.decided_by, d.decided_at, d.approval_expires_at, d.created_at, c.name AS channel_name, c.protected AS channel_protected,
+SELECT d.id, d.org_id, d.app_id, d.platform, d.runtime_id, d.channel_id, d.update_id, d.state, d.max_basis_points, d.rollout_seed, d.policy_version, d.approval_request, d.approval_digest, d.approval_required, d.requested_by_type, d.requested_by, d.requested_by_identity, d.decided_by, d.decided_at, d.approval_expires_at, d.created_at, d.guardrail_max_rollback_bp, d.guardrail_min_starts, c.name AS channel_name, c.protected AS channel_protected,
        t.generation AS target_generation, t.active_deployment_id AS target_active
 FROM deployments d
 JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
@@ -183,31 +183,33 @@ type GetDeploymentParams struct {
 }
 
 type GetDeploymentRow struct {
-	ID                  uuid.UUID
-	OrgID               uuid.UUID
-	AppID               uuid.UUID
-	Platform            string
-	RuntimeID           uuid.UUID
-	ChannelID           uuid.UUID
-	UpdateID            uuid.UUID
-	State               string
-	MaxBasisPoints      int32
-	RolloutSeed         string
-	PolicyVersion       int32
-	ApprovalRequest     []byte
-	ApprovalDigest      string
-	ApprovalRequired    bool
-	RequestedByType     string
-	RequestedBy         uuid.UUID
-	RequestedByIdentity uuid.UUID
-	DecidedBy           uuid.NullUUID
-	DecidedAt           pgtype.Timestamptz
-	ApprovalExpiresAt   pgtype.Timestamptz
-	CreatedAt           pgtype.Timestamptz
-	ChannelName         string
-	ChannelProtected    bool
-	TargetGeneration    int64
-	TargetActive        uuid.NullUUID
+	ID                     uuid.UUID
+	OrgID                  uuid.UUID
+	AppID                  uuid.UUID
+	Platform               string
+	RuntimeID              uuid.UUID
+	ChannelID              uuid.UUID
+	UpdateID               uuid.UUID
+	State                  string
+	MaxBasisPoints         int32
+	RolloutSeed            string
+	PolicyVersion          int32
+	ApprovalRequest        []byte
+	ApprovalDigest         string
+	ApprovalRequired       bool
+	RequestedByType        string
+	RequestedBy            uuid.UUID
+	RequestedByIdentity    uuid.UUID
+	DecidedBy              uuid.NullUUID
+	DecidedAt              pgtype.Timestamptz
+	ApprovalExpiresAt      pgtype.Timestamptz
+	CreatedAt              pgtype.Timestamptz
+	GuardrailMaxRollbackBp pgtype.Int4
+	GuardrailMinStarts     int32
+	ChannelName            string
+	ChannelProtected       bool
+	TargetGeneration       int64
+	TargetActive           uuid.NullUUID
 }
 
 func (q *Queries) GetDeployment(ctx context.Context, arg GetDeploymentParams) (GetDeploymentRow, error) {
@@ -235,6 +237,8 @@ func (q *Queries) GetDeployment(ctx context.Context, arg GetDeploymentParams) (G
 		&i.DecidedAt,
 		&i.ApprovalExpiresAt,
 		&i.CreatedAt,
+		&i.GuardrailMaxRollbackBp,
+		&i.GuardrailMinStarts,
 		&i.ChannelName,
 		&i.ChannelProtected,
 		&i.TargetGeneration,
