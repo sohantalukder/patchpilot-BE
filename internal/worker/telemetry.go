@@ -98,6 +98,9 @@ func (w *rollupWorker) rollupOne(ctx context.Context, ref string) (pgtype.Date, 
 			if err := w.guard(ctx, q, claimed, ref); err != nil {
 				return err
 			}
+			if err := quotaAlerts(ctx, q, claimed.OrgID, w.now()); err != nil {
+				return err
+			}
 		}
 		return q.DeleteDirtyDay(ctx, workerstore.DeleteDirtyDayParams(claimed))
 	})

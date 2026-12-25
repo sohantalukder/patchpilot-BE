@@ -44,11 +44,13 @@ const (
 	SupportGrants Permission = "support.grants"
 	// OrgExport downloads the organization's data as an archive (P9, ADR-0025).
 	OrgExport Permission = "org.export"
+	// WebhooksManage adds, rotates, tests and deletes alert webhook endpoints and reads their deliveries (P9, ADR-0026).
+	WebhooksManage Permission = "webhooks.manage"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage},
 	Developer:      {OrgRead, MembersRead, AppsRead},
 	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage},
 	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove},

@@ -27,7 +27,7 @@ var headerAllowlist = []string{
 var secretKeyParts = []string{"token", "secret", "password", "passwd", "signature", "private_key", "privatekey", "api_key", "apikey", "cookie", "session", "otp", "authorization", "credential"}
 
 // secretValues are secret-shaped strings masked wherever they appear.
-var secretValues = regexp.MustCompile(`ppat_[A-Za-z0-9_\-]{8,}|pdl_[A-Za-z0-9_]{8,}|-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----|eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}`)
+var secretValues = regexp.MustCompile(`ppat_[A-Za-z0-9_\-]{8,}|ppwh_[A-Za-z0-9_\-]{8,}|pdl_[A-Za-z0-9_]{8,}|-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----|eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}`)
 
 // Headers keeps the allowlisted request headers.
 func Headers(h http.Header) map[string]string {

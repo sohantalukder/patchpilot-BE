@@ -10,6 +10,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
+	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
@@ -55,6 +56,17 @@ func mount(r chi.Router, rt service.Runtime) error {
 	}
 	orgs := tenancy.NewService(rt.Pool, objstore.Open(storage), inserter, pay)
 	orgs.SetMailer(notify.Log{Logger: rt.Health.Log})
+	hooks, err := config.LoadWebhooks(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return fmt.Errorf("invalid webhook configuration: %w", err)
+	}
+	if hooks.Enabled {
+		secrets, err := webhooks.NewSealer(hooks.SecretKey)
+		if err != nil {
+			return err
+		}
+		orgs.SetWebhooks(secrets, webhooks.Guard{AllowLoopback: hooks.AllowLoopback})
+	}
 	customer.Mount(r, customer.Deps{Ops: rt.Ops,
 		Health: rt.Health, Auth: auth, Orgs: orgs, Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,

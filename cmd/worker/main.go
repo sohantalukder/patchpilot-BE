@@ -1,6 +1,7 @@
 // Command worker: background jobs on River (ADR-0006): artifact verification
 // and upload expiry (ADR-0013), telemetry rollups, guardrails and retention
-// (ADR-0017), the usage ledger, billing events and reconciliation (ADR-0019).
+// (ADR-0017), the usage ledger, billing events and reconciliation (ADR-0019),
+// alert webhooks (ADR-0026).
 // Private health endpoints only.
 package main
 
@@ -11,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
@@ -30,7 +32,11 @@ func main() {
 			if err != nil {
 				return err
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, rt.Log, rt.Ops)
+			hooks, err := openWebhooks(rt)
+			if err != nil {
+				return err
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, rt.Log, rt.Ops)
 			if err != nil {
 				return err
 			}
@@ -39,4 +45,18 @@ func main() {
 			rt.Background(func(ctx context.Context) error { return client.Start(context.WithoutCancel(ctx)) }, client.Stop)
 			return nil
 		})
+}
+
+// openWebhooks reads the webhook settings; without WEBHOOK_SECRET_KEY nothing is delivered.
+func openWebhooks(rt service.Runtime) (worker.Webhooks, error) {
+	cfg, err := config.LoadWebhooks(rt.Getenv, rt.Config.Env)
+	if err != nil || !cfg.Enabled {
+		return worker.Webhooks{}, err
+	}
+	secrets, err := webhooks.NewSealer(cfg.SecretKey)
+	if err != nil {
+		return worker.Webhooks{}, err
+	}
+	guard := webhooks.Guard{AllowLoopback: cfg.AllowLoopback}
+	return worker.Webhooks{Secrets: secrets, Guard: guard, Client: webhooks.NewClient(webhooks.ClientConfig{Guard: guard, Proxy: cfg.Proxy})}, nil
 }

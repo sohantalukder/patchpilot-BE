@@ -12,6 +12,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
@@ -25,6 +26,9 @@ type Service struct {
 	jobs    *river.Client[pgx.Tx]
 	pay     *billing.Paddle
 	mail    notify.Mailer
+	// Alert webhooks (ADR-0026); nil hookSecrets means off.
+	hookSecrets *webhooks.Sealer
+	hookGuard   webhooks.Guard
 }
 
 // NewService uses pool, which must connect as pp_customer_api; staging,

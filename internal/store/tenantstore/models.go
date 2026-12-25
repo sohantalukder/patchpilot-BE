@@ -678,3 +678,40 @@ type UsageLedger struct {
 	Month          pgtype.Date
 	RecordedAt     pgtype.Timestamptz
 }
+
+type WebhookDelivery struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	EndpointID      uuid.UUID
+	EventID         uuid.UUID
+	State           string
+	Attempts        int32
+	NextAttemptAt   pgtype.Timestamptz
+	LastAttemptAt   pgtype.Timestamptz
+	StatusCode      pgtype.Int4
+	DurationMs      pgtype.Int4
+	Error           pgtype.Text
+	ResponseSnippet pgtype.Text
+	CreatedAt       pgtype.Timestamptz
+}
+
+type WebhookEndpoint struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	Url             string
+	EventTypes      []string
+	SecretSealed    []byte
+	SecretHint      string
+	CreatedBy       uuid.UUID
+	CreatedAt       pgtype.Timestamptz
+	SecretRotatedAt pgtype.Timestamptz
+}
+
+type WebhookEvent struct {
+	ID        uuid.UUID
+	OrgID     uuid.UUID
+	Type      string
+	Data      []byte
+	DedupeKey pgtype.Text
+	CreatedAt pgtype.Timestamptz
+}

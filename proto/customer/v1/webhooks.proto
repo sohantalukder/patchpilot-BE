@@ -1,0 +1,216 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Webhooks lets owners and admins send alerts to their own HTTPS endpoints
+// (ADR-0026): deployment state changes, guardrail pauses and quota
+// thresholds. Each request is signed with the endpoint's secret in the
+// PatchPilot-Signature header ("t=<unix>,v1=<hex HMAC-SHA256 of t.body>").
+// URLs must be https on port 443 and resolve to public addresses. Every
+// change is audited as webhook.<action>.
+service Webhooks {
+  // ListWebhooks lists the organization's endpoints, oldest first, without secrets.
+  rpc ListWebhooks(ListWebhooksRequest) returns (ListWebhooksResponse);
+  // CreateWebhook adds an endpoint and returns its signing secret once. At most 10 per organization.
+  rpc CreateWebhook(CreateWebhookRequest) returns (CreateWebhookResponse);
+  // RotateWebhookSecret replaces the secret at once and returns the new one once.
+  rpc RotateWebhookSecret(RotateWebhookSecretRequest) returns (RotateWebhookSecretResponse);
+  // DeleteWebhook removes an endpoint and its delivery log.
+  rpc DeleteWebhook(DeleteWebhookRequest) returns (DeleteWebhookResponse);
+  // ListWebhookDeliveries returns an endpoint's 25 newest deliveries.
+  rpc ListWebhookDeliveries(ListWebhookDeliveriesRequest) returns (ListWebhookDeliveriesResponse);
+  // SendTestWebhook queues a webhook.test event for one endpoint.
+  rpc SendTestWebhook(SendTestWebhookRequest) returns (SendTestWebhookResponse);
+  // RedeliverWebhook queues a delivery's event again, with the same event ID.
+  rpc RedeliverWebhook(RedeliverWebhookRequest) returns (RedeliverWebhookResponse);
+}
+
+// Webhook is an endpoint without its secret.
+message Webhook {
+  // id is the endpoint ID.
+  string id = 1;
+  // url is where events are posted.
+  string url = 2;
+  // event_types are the subscribed types, e.g. "deployment.paused".
+  repeated string event_types = 3;
+  // secret_hint is the secret's first characters, to recognise it.
+  string secret_hint = 4;
+  // create_time is when the endpoint was added.
+  google.protobuf.Timestamp create_time = 5;
+  // rotate_time is when the secret was last replaced; unset if never.
+  google.protobuf.Timestamp rotate_time = 6;
+}
+
+// WebhookDelivery is one row of the delivery log.
+message WebhookDelivery {
+  // id is the delivery ID, for RedeliverWebhook.
+  string id = 1;
+  // event_type is the event's type.
+  string event_type = 2;
+  // state is pending, sending, succeeded or failed.
+  string state = 3;
+  // attempts made so far (at most 8).
+  int32 attempts = 4;
+  // status_code is the last HTTP status; 0 if no answer.
+  int32 status_code = 5;
+  // duration_ms is how long the last attempt took.
+  int32 duration_ms = 6;
+  // error says why the last attempt failed; empty on success.
+  string error = 7;
+  // response_snippet is the first 256 bytes of the last answer.
+  string response_snippet = 8;
+  // create_time is when the delivery was queued.
+  google.protobuf.Timestamp create_time = 9;
+  // last_attempt_time is when it was last tried; unset if never.
+  google.protobuf.Timestamp last_attempt_time = 10;
+  // next_attempt_time is the next try while pending; unset once finished.
+  google.protobuf.Timestamp next_attempt_time = 11;
+}
+
+// ListWebhooksRequest names the organization.
+message ListWebhooksRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+
+// ListWebhooksData is the endpoint list.
+message ListWebhooksData {
+  // webhooks are the endpoints.
+  repeated Webhook webhooks = 1;
+  // event_types are the types an endpoint can subscribe to, in display order.
+  repeated string event_types = 2;
+  // enabled is false when the server can't deliver webhooks (no secret key configured).
+  bool enabled = 3;
+}
+
+// ListWebhooksResponse is ListWebhooks's data and the response meta (ADR-0018).
+message ListWebhooksResponse {
+  // data is the result.
+  ListWebhooksData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CreateWebhookRequest describes the endpoint.
+message CreateWebhookRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // url is an https URL on port 443 with a public host.
+  string url = 2;
+  // event_types to subscribe to; at least one.
+  repeated string event_types = 3;
+}
+
+// WebhookSecretData is an endpoint and its secret, shown once.
+message WebhookSecretData {
+  // webhook is the endpoint.
+  Webhook webhook = 1;
+  // secret signs every request; store it, it is not shown again.
+  string secret = 2;
+}
+
+// CreateWebhookResponse is CreateWebhook's data and the response meta (ADR-0018).
+message CreateWebhookResponse {
+  // data is the result.
+  WebhookSecretData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RotateWebhookSecretRequest names the endpoint.
+message RotateWebhookSecretRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // webhook_id is the endpoint.
+  string webhook_id = 2;
+}
+
+// RotateWebhookSecretResponse is RotateWebhookSecret's data and the response meta (ADR-0018).
+message RotateWebhookSecretResponse {
+  // data is the result.
+  WebhookSecretData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DeleteWebhookRequest names the endpoint.
+message DeleteWebhookRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // webhook_id is the endpoint.
+  string webhook_id = 2;
+}
+
+// DeleteWebhookData is empty.
+message DeleteWebhookData {}
+
+// DeleteWebhookResponse is DeleteWebhook's data and the response meta (ADR-0018).
+message DeleteWebhookResponse {
+  // data is the result.
+  DeleteWebhookData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListWebhookDeliveriesRequest names the endpoint.
+message ListWebhookDeliveriesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // webhook_id is the endpoint.
+  string webhook_id = 2;
+}
+
+// ListWebhookDeliveriesData is the delivery log.
+message ListWebhookDeliveriesData {
+  // deliveries, newest first.
+  repeated WebhookDelivery deliveries = 1;
+}
+
+// ListWebhookDeliveriesResponse is ListWebhookDeliveries's data and the response meta (ADR-0018).
+message ListWebhookDeliveriesResponse {
+  // data is the result.
+  ListWebhookDeliveriesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SendTestWebhookRequest names the endpoint.
+message SendTestWebhookRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // webhook_id is the endpoint.
+  string webhook_id = 2;
+}
+
+// SendTestWebhookData is empty; the delivery shows in the log.
+message SendTestWebhookData {}
+
+// SendTestWebhookResponse is SendTestWebhook's data and the response meta (ADR-0018).
+message SendTestWebhookResponse {
+  // data is the result.
+  SendTestWebhookData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RedeliverWebhookRequest names the delivery.
+message RedeliverWebhookRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // delivery_id is the delivery to send again.
+  string delivery_id = 2;
+}
+
+// RedeliverWebhookData is empty; the new delivery shows in the log.
+message RedeliverWebhookData {}
+
+// RedeliverWebhookResponse is RedeliverWebhook's data and the response meta (ADR-0018).
+message RedeliverWebhookResponse {
+  // data is the result.
+  RedeliverWebhookData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

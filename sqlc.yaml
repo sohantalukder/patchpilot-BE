@@ -34,7 +34,7 @@ sql:
               type: NullUUID
   - engine: postgresql
     schema: db/migrations
-    queries: [db/queries/tenancy.sql, db/queries/catalog.sql, db/queries/artifacts.sql, db/queries/signing.sql, db/queries/deployments.sql, db/queries/analytics.sql, db/queries/billing.sql, db/queries/support.sql, db/queries/holds.sql, db/queries/tickets.sql, db/queries/export.sql]
+    queries: [db/queries/tenancy.sql, db/queries/catalog.sql, db/queries/artifacts.sql, db/queries/signing.sql, db/queries/deployments.sql, db/queries/analytics.sql, db/queries/billing.sql, db/queries/support.sql, db/queries/holds.sql, db/queries/tickets.sql, db/queries/export.sql, db/queries/webhooks.sql]
     gen:
       go:
         package: tenantstore
@@ -50,7 +50,7 @@ sql:
               type: NullUUID
   - engine: postgresql
     schema: db/migrations
-    queries: db/queries/worker.sql
+    queries: [db/queries/worker.sql, db/queries/webhooks_worker.sql]
     gen:
       go:
         package: workerstore

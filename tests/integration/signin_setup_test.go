@@ -61,6 +61,7 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server
 	r := httpx.NewRouter(log, sink)
 	orgs := tenancy.NewService(p, testStore(t, "pp-customer-api"), inserter(t, p), testPaddle(t))
 	orgs.SetMailer(notify.Log{Logger: log})
+	orgs.SetWebhooks(testSealer(t), testWebhookGuard(t))
 	customer.Mount(r, customer.Deps{Ops: sink, Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: orgs, Paddle: testPaddle(t), PublicOrigin: customerOrigin, Limits: limits})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)

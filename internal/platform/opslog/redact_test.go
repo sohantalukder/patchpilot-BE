@@ -23,9 +23,9 @@ func TestHeadersKeepOnlyTheAllowlist(t *testing.T) {
 }
 
 func TestBodyRedactsSecretsAtAnyDepth(t *testing.T) {
-	in := `{"organizationId":"o1","token":"ppat_secretvalue123","nested":{"clientSecret":"s","list":[{"password":"p"},{"note":"key pdl_sdbx_apikey_abcdefgh in text"}]},"n":12}`
+	in := `{"organizationId":"o1","token":"ppat_secretvalue123","nested":{"clientSecret":"s","list":[{"password":"p"},{"note":"key pdl_sdbx_apikey_abcdefgh in text"},{"note":"ppwh_webhooksecretvalue"}]},"n":12}`
 	out, truncated := Body("application/json", []byte(in), int64(len(in)))
-	for _, leak := range []string{"ppat_secretvalue123", `"s"`, `"p"`, "pdl_sdbx_apikey_abcdefgh"} {
+	for _, leak := range []string{"ppat_secretvalue123", `"s"`, `"p"`, "pdl_sdbx_apikey_abcdefgh", "ppwh_webhooksecretvalue"} {
 		if strings.Contains(out, leak) {
 			t.Fatalf("leaked %s: %s", leak, out)
 		}
