@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import dev.patchpilot.rn.core.CheckResult
 import dev.patchpilot.rn.core.Embedded
@@ -30,7 +31,12 @@ object PatchPilot {
      * React instance is created. It never throws.
      */
     @JvmStatic
-    fun bundleFile(context: Context): String? = engine(context)?.launchBundle()?.absolutePath
+    fun bundleFile(context: Context): String? {
+        val t0 = SystemClock.elapsedRealtime()
+        val path = engine(context)?.launchBundle()?.absolutePath
+        Log.i(TAG, "start: ${if (path == null) "embedded bundle" else "update"} chosen in ${SystemClock.elapsedRealtime() - t0} ms")
+        return path
+    }
 
     internal fun engine(context: Context): Engine? {
         engine?.let { return it }

@@ -15,7 +15,12 @@ public final class PatchPilot: NSObject {
     private lazy var engine: Engine? = makeEngine()
 
     /// The verified bundle to start, or nil for the embedded one. Call it once, before React starts. Never throws.
-    @objc public func bundleURL() -> URL? { engine?.launchBundle() }
+    @objc public func bundleURL() -> URL? {
+        let t0 = Date()
+        let url = engine?.launchBundle()
+        NSLog("PatchPilot: start: %@ chosen in %.0f ms", url == nil ? "embedded bundle" : "update", Date().timeIntervalSince(t0) * 1000)
+        return url
+    }
 
     private func makeEngine() -> Engine? {
         guard let url = Bundle.main.url(forResource: PatchPilot.embeddedResource, withExtension: "json") else {

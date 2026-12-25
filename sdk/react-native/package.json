@@ -7,7 +7,17 @@
   "main": "src/index.ts",
   "react-native": "src/index.ts",
   "types": "src/index.ts",
-  "files": ["src", "android/build.gradle", "android/src/main", "ios", "PatchPilotReactNative.podspec", "README.md"],
+  "files": [
+    "src",
+    "android/build.gradle",
+    "android/src/main",
+    "ios/Core",
+    "ios/PatchPilot.swift",
+    "ios/URLSessionHTTP.swift",
+    "ios/RNPatchPilot.mm",
+    "PatchPilotReactNative.podspec",
+    "README.md"
+  ],
   "peerDependencies": {
     "react-native": "0.89.x"
   },
@@ -17,6 +27,11 @@
     "jsSrcsDir": "src",
     "android": {
       "javaPackageName": "dev.patchpilot.rn"
+    },
+    "ios": {
+      "modulesProvider": {
+        "PatchPilot": "RNPatchPilot"
+      }
     }
   }
 }
