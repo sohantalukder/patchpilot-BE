@@ -13,11 +13,13 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 )
 
-// Rate limits for device checks (ADR-0015 §8): per client address before the
-// body is read, per installation after.
+// Rate limits for device checks (ADR-0015 §8) and events (ADR-0017 §2): per
+// client address before the body is read, per installation after.
 var (
-	AddressLimit      = ratelimit.Rule{Name: "delivery_address", Limit: 600, Window: time.Minute}
-	InstallationLimit = ratelimit.Rule{Name: "delivery_installation", Limit: 30, Window: time.Minute}
+	AddressLimit            = ratelimit.Rule{Name: "delivery_address", Limit: 600, Window: time.Minute}
+	InstallationLimit       = ratelimit.Rule{Name: "delivery_installation", Limit: 30, Window: time.Minute}
+	EventsAddressLimit      = ratelimit.Rule{Name: "events_address", Limit: 600, Window: time.Minute}
+	EventsInstallationLimit = ratelimit.Rule{Name: "events_installation", Limit: 10, Window: time.Minute}
 )
 
 // Deps is what the delivery surface needs. Checks and Limits may be nil only
@@ -35,6 +37,7 @@ func Mount(r chi.Router, d Deps) {
 	if d.Limits != nil {
 		clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
 		r.Use(ratelimit.HTTP(d.Limits, AddressLimit, []string{"/v1/check"}, clientIP, d.Health.Log))
+		r.Use(ratelimit.HTTP(d.Limits, EventsAddressLimit, []string{"/v1/events"}, clientIP, d.Health.Log))
 	}
 	s := server{Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Delivery API", Spec: api.Delivery}}, checks: d.Checks, limits: d.Limits}
 	HandlerWithOptions(s, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})

@@ -22,6 +22,10 @@ tags:
       The device's update check (ADR-0015). Only the signed documents in an answer carry authority; a device verifies
       them against its embedded root before using anything, and treats every other answer or error as "keep running what
       you run". Anyone with an app's organization and app IDs can call it; content is integrity-protected, not secret.
+  - name: events
+    description: |
+      Device telemetry (ADR-0017): update lifecycle and app sessions, sent only when the app has telemetry on. Events
+      are untrusted input. They feed charts and guardrail pauses, never billing or anything that widens a rollout.
 paths:
   /v1/check:
     post:
@@ -64,6 +68,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CheckResponse"
+  /v1/events:
+    post:
+      operationId: recordEvents
+      summary: Record device events
+      description: |
+        At most 100 events and 64 KiB per batch. Events are deduplicated by their ID, so a device retries a whole batch
+        safely. Events naming anything but one of the app's signed updates, and events older than 7 days, are dropped;
+        device times ahead of the server's are set to the server's. A batch for a runtime that isn't this app's on this
+        platform is accepted with nothing stored. Rate limited per installation and per client address. The client
+        address is not stored.
+      tags: [events]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventBatch"
+      responses:
+        "202":
+          description: Stored. accepted counts the events that were new; the device can drop the batch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsAccepted"
+        "400":
+          description: The batch is malformed; sending it again won't help, so the device drops it.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "413":
+          description: The body is over 64 KiB.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Too many batches; keep the events and retry after the Retry-After header.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Not stored; keep the events and retry later.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /healthz:
     get:
       operationId: getHealthz
@@ -137,8 +190,7 @@ components:
           type: string
           format: uuid
         platform:
-          type: string
-          enum: [android, ios]
+          $ref: "#/components/schemas/Platform"
         runtimeId:
           type: string
           format: uuid
@@ -233,6 +285,80 @@ components:
           maxItems: 2000
           items:
             $ref: "#/components/schemas/Download"
+    Platform:
+      type: string
+      enum: [android, ios]
+    EventBatch:
+      type: object
+      additionalProperties: false
+      required: [protocol, organizationId, appId, platform, runtimeId, channel, installationId, events]
+      properties:
+        protocol:
+          description: Event protocol version; only 1.
+          type: integer
+          minimum: 1
+          maximum: 1
+        organizationId:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        runtimeId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,38}$"
+        installationId:
+          description: Random, app-scoped and stable for the installation; not an account or device identifier.
+          type: string
+          pattern: "^[A-Za-z0-9_-]{8,128}$"
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/DeviceEvent"
+    DeviceEvent:
+      type: object
+      additionalProperties: false
+      required: [id, type, time]
+      properties:
+        id:
+          description: Random UUID made on the device; the deduplication key.
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [session_start, update_downloaded, update_download_failed, update_started, update_healthy, update_rolled_back]
+        time:
+          description: When it happened on the device, in Unix seconds.
+          type: integer
+          format: int64
+          minimum: 0
+        updateId:
+          description: The update the event is about. Required except on session_start, where absent means the embedded bundle.
+          type: string
+          format: uuid
+        error:
+          description: |
+            Required on update_download_failed (digest, storage, url, parse, network) and update_rolled_back (unhealthy,
+            files_changed); not allowed on other types.
+          type: string
+          enum: [digest, storage, url, parse, network, unhealthy, files_changed]
+    EventsAccepted:
+      type: object
+      additionalProperties: false
+      required: [accepted]
+      properties:
+        accepted:
+          description: Events stored by this request; duplicates and dropped events aren't counted.
+          type: integer
+          minimum: 0
+          maximum: 100
     Liveness:
       type: object
       additionalProperties: false
