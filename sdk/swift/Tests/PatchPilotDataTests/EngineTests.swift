@@ -73,11 +73,11 @@ final class EngineTests: XCTestCase {
         ]), rootKey)
     }
 
-    func embedded(major: Int64 = 2) -> Data {
+    func embedded(major: Int64 = 2, title: String = "Default title") -> Data {
         JSONWriter.write([
             ("format", Int64(1)), ("deliveryUrl", "https://data.test/"), ("organizationId", org), ("appId", app), ("platform", "ios"),
             ("channel", "production"), ("schema", [("name", "main"), ("major", major)] as [(String, Any?)]),
-            ("defaults", [("title", [("type", "string"), ("value", "Default title")] as [(String, Any?)]),
+            ("defaults", [("title", [("type", "string"), ("value", title)] as [(String, Any?)]),
                           ("limit", [("type", "int"), ("value", Int64(5))] as [(String, Any?)])] as [(String, Any?)]),
             ("root", root),
         ] as [(String, Any?)])
@@ -138,10 +138,10 @@ final class EngineTests: XCTestCase {
         http.check = { (200, body) }
     }
 
-    func sdk(major: Int64 = 2) throws -> PatchPilotData {
+    func sdk(major: Int64 = 2, title: String = "Default title") throws -> PatchPilotData {
         let s = PatchPilotData()
         let t = now
-        try s.configure(embeddedFile: embedded(major: major), directory: base, http: http, now: { t })
+        try s.configure(embeddedFile: embedded(major: major, title: title), directory: base, http: http, now: { t })
         return s
     }
 
@@ -279,11 +279,30 @@ final class EngineTests: XCTestCase {
         let inside = await s.refresh()
         XCTAssertEqual(inside.revisionId, r1.id)
 
-        let upgraded = try sdk(major: 3)
-        XCTAssertNil(upgraded.revisionId, "a new embedded file starts from the defaults")
-        _ = await upgraded.refresh()
+        let replayBody = http.check
+
+        let updated = try sdk(title: "New default")
+        XCTAssertEqual(updated.revisionId, r1.id, "a new embedded file for the same target keeps the active revision")
+        XCTAssertEqual(updated.int("limit"), 5)
+        _ = await updated.refresh()
         XCTAssertTrue(http.lastBody.contains(#""installationId":"\#(id)""#), "the installation ID survives")
-        XCTAssertTrue(http.lastBody.contains(#""generation":0"#))
+        XCTAssertTrue(http.lastBody.contains(#""generation":1"#), "the generation survives")
+        http.check = replayBody
+        let replay = await updated.refresh()
+        XCTAssertEqual(replay.error, "generation", "the old step can't replay after an embedded change")
+
+        let major3 = try sdk(major: 3)
+        XCTAssertNil(major3.revisionId, "a new schema major drops the active revision")
+        XCTAssertEqual(major3.string("title"), "Default title")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.appendingPathComponent("\(app)/revisions/\(r1.id)").path))
+        _ = await major3.refresh()
+        XCTAssertTrue(http.lastBody.contains(#""generation":0"#), "the new major is its own data target")
+        var r3 = r2
+        r3.major = 3
+        offer(r3, gen: 1)
+        let next = await major3.refresh()
+        XCTAssertEqual(next.revisionId, r3.id, "a step for the new major works")
+        XCTAssertEqual(major3.string("title"), "Second")
     }
 
     func testEmbeddedFileChecks() throws {

@@ -15,8 +15,9 @@ struct Embedded {
     let schema: DataSpec.SchemaRef
     let defaults: [String: DataSpec.TypedValue]
     let root: UpdateProtocol.Envelope
-    /// SHA-256 of the file: a new file (new root, schema or defaults) starts from a fresh state.
-    let digest: String
+
+    /// The data target this build reads: app, platform, channel, schema name and major.
+    var target: String { [appId, platform, channel, schema.name, String(schema.major)].joined(separator: "|") }
 
     static func parse(_ data: Data) throws -> Embedded {
         let (tree, raws) = try JSONReader.parseKeepingValues(data, maxDepth: 64)
@@ -39,7 +40,7 @@ struct Embedded {
         let root = try UpdateProtocol.envelope(try o["root"].need(), limit: UpdateProtocol.rootEnvelopeLimit)
         _ = try UpdateProtocol.embeddedRoot(root, appId: app)
         return Embedded(deliveryUrl: url, organizationId: org, appId: app, platform: platform, channel: channel, schema: schema,
-                        defaults: defaults, root: root, digest: Codec.hex(Codec.sha256(data)))
+                        defaults: defaults, root: root)
     }
 }
 
@@ -62,38 +63,51 @@ public struct RefreshResult: Equatable, Sendable {
     public var error: String? = nil
 }
 
-/// Everything the SDK remembers for one installation.
+/// Everything the SDK remembers for one installation. Generations are kept per data target and survive a new embedded
+/// file, because data targets aren't tied to the binary: resetting them would let older unexpired steps replay.
 struct State {
-    struct Active: Equatable { let revisionId: String, contentDigest: String }
+    struct Active: Equatable { let revisionId: String, contentDigest: String, target: String }
 
-    let binary: String
     let installationId: String
-    var generation: Int64 = 0
-    /// Roots newer than the embedded one, oldest first; re-verified from the embedded root on every check.
+    /// The embedded file's data target; not stored, set on load.
+    var target: String
+    var generations: [String: Int64] = [:]
+    /// Roots newer than the embedded one, oldest first; re-verified from the embedded root on every load and check.
     var roots: [UpdateProtocol.Envelope] = []
     var active: Active?
 
+    /// The highest accepted generation for the current target.
+    var generation: Int64 {
+        get { generations[target] ?? 0 }
+        set { generations[target] = newValue }
+    }
+
     var data: Data {
         JSONWriter.write([
-            ("format", Int64(1)), ("binary", binary), ("installationId", installationId), ("generation", generation),
+            ("format", Int64(1)), ("installationId", installationId),
+            ("generations", generations.keys.sorted().map { [("target", $0), ("generation", generations[$0]!)] as [(String, Any?)] } as [Any?]),
             ("roots", roots.map { $0.json } as [Any?]),
-            ("active", active.map { [("revisionId", $0.revisionId), ("contentDigest", $0.contentDigest)] as [(String, Any?)] }),
+            ("active", active.map { [("revisionId", $0.revisionId), ("contentDigest", $0.contentDigest), ("target", $0.target)] as [(String, Any?)] }),
         ] as [(String, Any?)])
     }
 
-    static func parse(_ data: Data) throws -> State {
-        let o = try JSONReader.parse(data).fields(["format", "binary", "installationId", "generation", "roots", "active"],
-                                                  required: ["format", "binary", "installationId", "generation", "roots"])
+    static func parse(_ data: Data, target: String) throws -> State {
+        let o = try JSONReader.parse(data).fields(["format", "installationId", "generations", "roots", "active"],
+                                                  required: ["format", "installationId", "generations", "roots"])
         guard try o["format"].need().int() == 1 else { throw Fail("parse") }
         let active = try JSON.optional(o["active"]).map { a -> Active in
-            let f = try a.fields(["revisionId", "contentDigest"])
+            let f = try a.fields(["revisionId", "contentDigest", "target"])
             let id = try f["revisionId"].need().str(), digest = try f["contentDigest"].need().str()
             // The revision ID names a directory, so a tampered state file must not point anywhere else.
             guard Codec.isUUID(id), Codec.isHex64(digest) else { throw Fail("parse") }
-            return Active(revisionId: id, contentDigest: digest)
+            return Active(revisionId: id, contentDigest: digest, target: try f["target"].need().str())
         }
-        return State(binary: try o["binary"].need().str(), installationId: try o["installationId"].need().str(),
-                     generation: try o["generation"].need().int(),
+        var generations: [String: Int64] = [:]
+        for g in try o["generations"].need().list() {
+            let f = try g.fields(["target", "generation"])
+            generations[try f["target"].need().str()] = try f["generation"].need().int()
+        }
+        return State(installationId: try o["installationId"].need().str(), target: target, generations: generations,
                      roots: try o["roots"].need().list().map { try UpdateProtocol.envelope($0, limit: UpdateProtocol.rootEnvelopeLimit) },
                      active: active)
     }
@@ -130,7 +144,7 @@ actor Engine {
         self.embedded = embedded
         self.http = http
         self.now = now
-        (state, initial) = Engine.load(base: base, embedded: embedded)
+        (state, initial) = Engine.load(base: base, embedded: embedded, now: now())
         installationId = state.installationId
     }
 
@@ -140,19 +154,18 @@ actor Engine {
 
     // MARK: startup
 
-    /// Reads the state and the active revision. Anything missing, unreadable or from another embedded file gives a
-    /// fresh state (keeping a readable installation ID) and the defaults.
-    private static func load(base: URL, embedded: Embedded) -> (State, Snapshot) {
+    /// Reads the state and the active revision. A missing or unreadable state starts fresh. A new embedded file keeps
+    /// the installation ID and every target's generation, keeps the active revision only if it is for the new target,
+    /// and keeps only the stored roots that still verify from the new embedded root.
+    private static func load(base: URL, embedded: Embedded, now: Int64) -> (State, Snapshot) {
         let fm = FileManager.default
         let revisions = base.appendingPathComponent("revisions", isDirectory: true)
         try? fm.removeItem(at: base.appendingPathComponent("tmp"))
-        let old = (try? Data(contentsOf: base.appendingPathComponent("state.json"))).flatMap { try? State.parse($0) }
-        var st: State
-        if let o = old, o.binary == embedded.digest {
-            st = o
-        } else {
-            st = State(binary: embedded.digest, installationId: old?.installationId ?? newInstallationId())
-        }
+        let raw = try? Data(contentsOf: base.appendingPathComponent("state.json"))
+        var st = raw.flatMap { try? State.parse($0, target: embedded.target) }
+            ?? State(installationId: newInstallationId(), target: embedded.target)
+        st.roots = verifiedRoots(embedded, st.roots, now: now).1
+        if st.active?.target != embedded.target { st.active = nil }
         var snap = Snapshot(config: embedded.defaults)
         if let a = st.active {
             if let s = try? activeSnapshot(revisions.appendingPathComponent(a.revisionId, isDirectory: true), a, embedded) {
@@ -166,8 +179,20 @@ actor Engine {
         for d in (try? fm.contentsOfDirectory(atPath: revisions.path)) ?? [] where d != st.active?.revisionId {
             try? fm.removeItem(at: revisions.appendingPathComponent(d))
         }
-        if st.active != old?.active || old?.binary != embedded.digest { try? save(st, base: base) }
+        if raw != st.data { try? save(st, base: base) }
         return (st, snap)
+    }
+
+    /// The embedded root, then the longest prefix of `roots` that still verifies from it.
+    private static func verifiedRoots(_ e: Embedded, _ roots: [UpdateProtocol.Envelope], now: Int64) -> (UpdateProtocol.Root?, [UpdateProtocol.Envelope]) {
+        guard var root = try? UpdateProtocol.embeddedRoot(e.root, appId: e.appId) else { return (nil, []) }
+        var kept: [UpdateProtocol.Envelope] = []
+        for env in roots {
+            guard let next = try? UpdateProtocol.verifyRoot(root, env, now: now) else { break }
+            root = next
+            kept.append(env)
+        }
+        return (root, kept)
     }
 
     /// The stored payload must still be the one the step named, for this target, and every file the signed size.
@@ -214,16 +239,11 @@ actor Engine {
         }
     }
 
-    /// The embedded root and the stored newer ones; a stored chain that no longer verifies is dropped (as in the RN SDK).
+    /// The embedded root and the stored newer ones that still verify.
     private func trustedRoot() throws -> UpdateProtocol.Root {
-        let embeddedRoot = try UpdateProtocol.embeddedRoot(embedded.root, appId: embedded.appId)
-        var root = embeddedRoot
-        do {
-            for env in state.roots { root = try UpdateProtocol.verifyRoot(root, env, now: now()) }
-        } catch {
-            state.roots = []
-            return embeddedRoot
-        }
+        let (root, kept) = Engine.verifiedRoots(embedded, state.roots, now: now())
+        guard let root else { throw Fail("root") }
+        state.roots = kept
         return root
     }
 
@@ -284,7 +304,7 @@ actor Engine {
         var st = state
         // Another refresh can't run meanwhile, but check again: the stored generation is what stops a replay.
         guard d.generation > st.generation else { throw Fail("generation") }
-        st.active = State.Active(revisionId: m.revisionId, contentDigest: d.contentDigest)
+        st.active = State.Active(revisionId: m.revisionId, contentDigest: d.contentDigest, target: embedded.target)
         st.generation = d.generation
         st.roots += newRoots
         try commit(st)
