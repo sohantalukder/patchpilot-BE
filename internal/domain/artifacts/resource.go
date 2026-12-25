@@ -14,9 +14,8 @@ import (
 
 // CheckResource reports whether r holds a file of the declared data resource
 // content type (ADR-0028 §4): image signatures for PNG, JPEG and WebP, UTF-8
-// JSON that parses, UTF-8 text, or SVG text whose root element is svg and
-// that has no script or foreignObject element. The caller has already
-// checked length (at most MaxDataBytes) and digest.
+// JSON that parses, UTF-8 text, or SVG text that safeSVG accepts. The caller
+// has already checked length (at most MaxDataBytes) and digest.
 func CheckResource(contentType string, r io.Reader) (Content, error) {
 	br := bufio.NewReaderSize(r, 64<<10)
 	head, _ := br.Peek(12)
@@ -49,8 +48,24 @@ func CheckResource(contentType string, r io.Reader) (Content, error) {
 	return Content{}, fmt.Errorf("%w: content type %q is not allowed for data resources", ErrRejected, contentType)
 }
 
-// safeSVG reports whether b is well-formed XML whose root element is svg,
-// with no script or foreignObject element anywhere.
+// svgBanned are elements that run script, load other documents or carry CSS
+// (which can fetch URLs); lower-cased local names, any namespace.
+var svgBanned = map[string]bool{
+	"script": true, "foreignobject": true, "style": true, "iframe": true, "embed": true, "object": true,
+}
+
+// svgAnimations can change another attribute over time; one aimed at href
+// could point a link at a script URL after the check.
+var svgAnimations = map[string]bool{"animate": true, "set": true, "animatetransform": true, "animatemotion": true}
+
+// safeSVG reports whether b is well-formed XML whose root element is svg and
+// that can't run script or reach outside the file: no element in svgBanned,
+// no event-handler attribute (on*), every href or src a same-document
+// fragment ("#id"), every url(...) in any attribute a fragment, no
+// javascript:, data: or vbscript: anywhere in an attribute value, no
+// animation of href, no processing instruction but the XML declaration and
+// no DTD beyond a plain DOCTYPE (no internal subset, no entities). It reads
+// encoding/xml tokens, never the raw text.
 func safeSVG(b []byte) bool {
 	dec := xml.NewDecoder(bytes.NewReader(b))
 	root := ""
@@ -62,13 +77,57 @@ func safeSVG(b []byte) bool {
 		if err != nil {
 			return false
 		}
-		if el, ok := tok.(xml.StartElement); ok {
-			if root == "" {
-				root = el.Name.Local
+		switch t := tok.(type) {
+		case xml.ProcInst:
+			if t.Target != "xml" {
+				return false
 			}
-			if name := strings.ToLower(el.Name.Local); name == "script" || name == "foreignobject" {
+		case xml.Directive:
+			d := strings.ToUpper(string(t))
+			if !strings.HasPrefix(d, "DOCTYPE") || strings.ContainsAny(d, "[<") || strings.Contains(d, "ENTITY") {
+				return false
+			}
+		case xml.StartElement:
+			name := strings.ToLower(t.Name.Local)
+			if root == "" {
+				root = t.Name.Local
+			}
+			if svgBanned[name] || !safeSVGAttrs(name, t.Attr) {
 				return false
 			}
 		}
 	}
+}
+
+func safeSVGAttrs(element string, attrs []xml.Attr) bool {
+	for _, a := range attrs {
+		name := strings.ToLower(a.Name.Local)
+		v := strings.ToLower(strings.Map(func(r rune) rune {
+			if r <= ' ' {
+				return -1
+			}
+			return r
+		}, a.Value))
+		switch {
+		case strings.HasPrefix(name, "on"):
+			return false
+		case (name == "href" || name == "src") && !strings.HasPrefix(v, "#"):
+			return false
+		case svgAnimations[element] && name == "attributename" && strings.HasSuffix(v, "href"):
+			return false
+		case strings.Contains(v, "javascript:") || strings.Contains(v, "data:") || strings.Contains(v, "vbscript:"):
+			return false
+		}
+		for rest := v; ; {
+			i := strings.Index(rest, "url(")
+			if i < 0 {
+				break
+			}
+			rest = strings.TrimLeft(rest[i+4:], `"'`)
+			if !strings.HasPrefix(rest, "#") {
+				return false
+			}
+		}
+	}
+	return true
 }

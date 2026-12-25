@@ -46,6 +46,10 @@ func TestDataResourcesAreCheckedBeforeUse(t *testing.T) {
 	if script["status"] != "rejected" {
 		t.Fatalf("SVG with a script = %v", script)
 	}
+	handler := dataResource(t, srv, s, "badge.svg", "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><rect onclick="alert(1)"/></svg>`))
+	if handler["status"] != "rejected" {
+		t.Fatalf("SVG with an event handler = %v", handler)
+	}
 	copyText := []byte(`{"copy":"hello"}`)
 	copyRes := dataResource(t, srv, s, "strings.json", "application/json", copyText)
 	if copyRes["status"] != "verified" {
@@ -77,15 +81,15 @@ func TestDataResourcesAreCheckedBeforeUse(t *testing.T) {
 		t.Fatalf("manifest resources = %+v, %v", m.Resources, err)
 	}
 	code, list := rest(t, srv, "GET", "/v1/apps/"+s.app+"/data/resources", s.token, nil)
-	if code != 200 || len(list["resources"].([]any)) != 4 {
+	if code != 200 || len(list["resources"].([]any)) != 5 {
 		t.Fatalf("resource list = %d %v", code, list)
 	}
-	for action, want := range map[string]int{"data.resource.intent": 4, "data.resource.complete": 4} {
+	for action, want := range map[string]int{"data.resource.intent": 5, "data.resource.complete": 5} {
 		if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = $1 AND outcome = 'success'", action); n != want {
 			t.Errorf("audit %s = %d, want %d", action, n, want)
 		}
 	}
-	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = 'artifact.reject'"); n != 2 {
-		t.Errorf("worker rejections audited %d times, want 2", n)
+	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = 'artifact.reject'"); n != 3 {
+		t.Errorf("worker rejections audited %d times, want 3", n)
 	}
 }
