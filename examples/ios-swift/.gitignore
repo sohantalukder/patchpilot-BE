@@ -1,0 +1,4 @@
+build/
+xcuserdata/
+# Written by examples/data-demo/setup.sh (local IDs and root).
+DataDemo/PatchPilotData.embedded.json
