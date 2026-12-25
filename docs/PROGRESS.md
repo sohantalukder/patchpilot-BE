@@ -16,7 +16,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
-| P10 Native/KMP/Flutter data SDKs | NOT STARTED | P6 | Conditional |
+| P10 Native/KMP/Flutter data SDKs | IN PROGRESS | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
@@ -1055,6 +1055,26 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 | R13 | Dev-only placeholder passwords committed in compose/init/.env.example | Low | Low | All contain `local-dev-only`, ports bound to loopback, config refuses them outside dev/test | dev | Accepted |
 | R14 | Telemetry volume outgrows one PostgreSQL table, or faked installations trip guardrails | Medium | Medium | Batch and rate limits, 90-day retention, measured load test; guardrails only pause; partition or move to ClickHouse on measured need | dev | Open |
 | R15 | Billing counts come from self-reported device events: under-reporting apps are under-billed; forged installations inflate a count | Medium | Medium | Count only updates with a published step, once per installation; quota only holds new deployments after a 7-day grace; review before paid launch | founder + dev | Open |
+
+## P10
+
+Milestone: P10 Signed data (config, flags, resources) and Kotlin, Swift, KMP and Flutter SDKs
+Status: IN PROGRESS. Started 2026-12-26 (founder: "start p10"; plan approved).
+Dependencies: P6 (verified; physical iOS deferred).
+
+Founder decisions (2026-12-26): all four SDKs; config, flags and resources; store release adapters deferred (need store credentials), with Android in-app updates and the Swift store link; console edits are signed by the customer's CLI (`patchpilot data sign`), PatchPilot holds no key.
+
+Slices:
+- [ ] 1. Data protocol and vectors (ADR-0027, `docs/spec/data-protocol-v1.md`): data manifest signed by content keys, data deployment step signed by deployment keys, resource type allowlist, deterministic flag evaluation, Go verifier and vectors.
+- [ ] 2. Backend: schemas, revisions, resources, data deployments on the existing deployment machinery, `/v1/data/check`, CLI `data pull/push/sign` (migration 00023).
+- [ ] 3. Console Data pages and public docs.
+- [ ] 4. Kotlin Multiplatform core (`sdk/kotlin`): Android/JVM and iOS targets.
+- [ ] 5. Swift SDK (`sdk/swift`).
+- [ ] 6. Flutter plugin (`sdk/flutter`) on the Kotlin and Swift SDKs.
+- [ ] 7. Demo apps (Kotlin, Swift, KMP, Flutter).
+- [ ] 8. Gate suite, device run (physical Android needed), compatibility matrix.
+
+Open: physical Android phone for slice 8; Maven Central and pub.dev publishing accounts; billing for data deliveries.
 
 ## Decisions needing founder approval
 
