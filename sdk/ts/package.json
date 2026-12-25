@@ -92,6 +92,14 @@
     "./admin/v1/debug": {
       "types": "./dist/gen/admin/v1/debug_pb.d.ts",
       "import": "./dist/gen/admin/v1/debug_pb.js"
+    },
+    "./customer/v1/tickets": {
+      "types": "./dist/gen/customer/v1/tickets_pb.d.ts",
+      "import": "./dist/gen/customer/v1/tickets_pb.js"
+    },
+    "./admin/v1/tickets": {
+      "types": "./dist/gen/admin/v1/tickets_pb.d.ts",
+      "import": "./dist/gen/admin/v1/tickets_pb.js"
     }
   },
   "scripts": {
