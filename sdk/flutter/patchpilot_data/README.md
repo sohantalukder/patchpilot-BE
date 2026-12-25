@@ -104,4 +104,4 @@ flutter build apk --debug
 flutter build ios --simulator --no-codesign
 ```
 
-`example/` is a minimal app with an embedded file signed by the test root from `docs/spec/vectors/data-protocol-v1.json` (test keys only). It shows the embedded defaults and a refresh against `http://127.0.0.1:8080`.
+`example/` is a minimal app with an embedded file signed by the test root from `docs/spec/vectors/data-protocol-v1.json` (test keys only). It shows the embedded defaults and a refresh against `http://127.0.0.1:8080`. Android debug builds allow plain http to `127.0.0.1` only (`android/app/src/debug/res/xml/network_security_config.xml`); release builds keep Android's default.
