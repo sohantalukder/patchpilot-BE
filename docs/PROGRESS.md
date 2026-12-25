@@ -1070,7 +1070,8 @@ Slices:
 - [ ] 2. Backend: schemas, revisions, resources, data deployments on the existing deployment machinery, `/v1/data/check`, CLI `data pull/push/sign` (migration 00023).
 - [ ] 3. Console Data pages and public docs.
 - [ ] 4. Kotlin Multiplatform core (`sdk/kotlin`): Android/JVM and iOS targets.
-- [ ] 5. Swift SDK (`sdk/swift`).
+- [x] 5. Swift SDK (`sdk/swift`, SwiftPM `PatchPilotData`, iOS 16+ and macOS 13+, CryptoKit, no dependencies): strict parser, roots, data and datadeploy checks in Go's order, flag evaluator, actor engine with atomic state, typed getters, `refresh()`, change stream and an `@Observable` model.
+  Evidence (2026-12-26): `swift test` 8 tests, 0 failures (95 data vectors, 34 flag cases, 10 root vectors, 7 buckets; engine: tampered or oversized resource, interrupted download, expired step, replayed generation, schema mismatch, plain http, 5xx and offline all keep the last good values; withdraw returns to defaults); the same 8 pass on the iOS 27 simulator via `xcodebuild test`. Not yet run against a real `/v1/data/check` (slice 8).
 - [ ] 6. Flutter plugin (`sdk/flutter`) on the Kotlin and Swift SDKs.
 - [ ] 7. Demo apps (Kotlin, Swift, KMP, Flutter).
 - [ ] 8. Gate suite, device run on the Android emulator and iOS simulator (founder 2026-12-26: emulator instead of a physical phone), compatibility matrix.
