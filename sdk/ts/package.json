@@ -1,6 +1,6 @@
 {
   "name": "@sohantalukder/patchpilot-rpc",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Generated Connect RPC types for the PatchPilot dashboards. Built from proto/ in patchpilot-BE; never edit src/gen by hand.",
   "license": "UNLICENSED",
   "repository": {
@@ -18,36 +18,48 @@
   ],
   "exports": {
     "./admin/v1": {
-      "types": "./dist/gen/patchpilot/admin/v1/session_pb.d.ts",
-      "import": "./dist/gen/patchpilot/admin/v1/session_pb.js"
+      "types": "./dist/gen/admin/v1/session_pb.d.ts",
+      "import": "./dist/gen/admin/v1/session_pb.js"
     },
     "./admin/v1/staff": {
-      "types": "./dist/gen/patchpilot/admin/v1/staff_pb.d.ts",
-      "import": "./dist/gen/patchpilot/admin/v1/staff_pb.js"
+      "types": "./dist/gen/admin/v1/staff_pb.d.ts",
+      "import": "./dist/gen/admin/v1/staff_pb.js"
+    },
+    "./admin/v1/operations": {
+      "types": "./dist/gen/admin/v1/operations_pb.d.ts",
+      "import": "./dist/gen/admin/v1/operations_pb.js"
     },
     "./common/v1": {
-      "types": "./dist/gen/patchpilot/common/v1/status_pb.d.ts",
-      "import": "./dist/gen/patchpilot/common/v1/status_pb.js"
+      "types": "./dist/gen/common/v1/status_pb.d.ts",
+      "import": "./dist/gen/common/v1/status_pb.js"
     },
     "./customer/v1": {
-      "types": "./dist/gen/patchpilot/customer/v1/session_pb.d.ts",
-      "import": "./dist/gen/patchpilot/customer/v1/session_pb.js"
+      "types": "./dist/gen/customer/v1/session_pb.d.ts",
+      "import": "./dist/gen/customer/v1/session_pb.js"
     },
     "./customer/v1/deployment": {
-      "types": "./dist/gen/patchpilot/customer/v1/deployment_pb.d.ts",
-      "import": "./dist/gen/patchpilot/customer/v1/deployment_pb.js"
+      "types": "./dist/gen/customer/v1/deployment_pb.d.ts",
+      "import": "./dist/gen/customer/v1/deployment_pb.js"
+    },
+    "./customer/v1/analytics": {
+      "types": "./dist/gen/customer/v1/analytics_pb.d.ts",
+      "import": "./dist/gen/customer/v1/analytics_pb.js"
     },
     "./customer/v1/api_token": {
-      "types": "./dist/gen/patchpilot/customer/v1/api_token_pb.d.ts",
-      "import": "./dist/gen/patchpilot/customer/v1/api_token_pb.js"
+      "types": "./dist/gen/customer/v1/api_token_pb.d.ts",
+      "import": "./dist/gen/customer/v1/api_token_pb.js"
     },
     "./customer/v1/app": {
-      "types": "./dist/gen/patchpilot/customer/v1/app_pb.d.ts",
-      "import": "./dist/gen/patchpilot/customer/v1/app_pb.js"
+      "types": "./dist/gen/customer/v1/app_pb.d.ts",
+      "import": "./dist/gen/customer/v1/app_pb.js"
     },
     "./customer/v1/organization": {
-      "types": "./dist/gen/patchpilot/customer/v1/organization_pb.d.ts",
-      "import": "./dist/gen/patchpilot/customer/v1/organization_pb.js"
+      "types": "./dist/gen/customer/v1/organization_pb.d.ts",
+      "import": "./dist/gen/customer/v1/organization_pb.js"
+    },
+    "./common/v1/meta": {
+      "types": "./dist/gen/common/v1/meta_pb.d.ts",
+      "import": "./dist/gen/common/v1/meta_pb.js"
     }
   },
   "scripts": {
