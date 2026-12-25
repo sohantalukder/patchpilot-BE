@@ -1,0 +1,120 @@
+# Runbook: operating the single-unit deployment
+
+For whoever runs the `patchpilot-unit` stack (ADR-0011, ADR-0024). How it is built and what is still undecided for production: `docs/ops/deploy.md`. Signing keys belong to customers and have their own guide: `docs/ops/key-rotation.md`.
+
+Commands below assume the backend checkout as the working directory and `DEPLOY_ENV` set to the env file in use (local: `infra/deploy/local.env`, the default). `u` is shorthand for:
+
+```sh
+u() { docker compose -f infra/deploy/compose.yaml --env-file "${DEPLOY_ENV:-infra/deploy/local.env}" "$@"; }
+```
+
+Nothing in this runbook has been run against a production host; there isn't one yet.
+
+## Start and stop
+
+```sh
+NPM_TOKEN=$(gh auth token) make deploy-up DEPLOY_ENV=<env file>   # build and start everything
+make deploy-down DEPLOY_ENV=<env file>                            # stop; volumes (database, certificates) stay
+u up -d --no-deps customer-api                                    # restart one service with its current env
+u restart egress                                                  # after an allowlist change
+```
+
+`migrate` runs on every start and exits; the APIs and worker wait for it. If it fails, nothing else starts: `u logs migrate`.
+
+`make deploy-down` keeps the `pgdata` volume. `docker volume rm patchpilot-unit_pgdata` deletes every customer's data. Don't, unless you are about to restore.
+
+## Health
+
+- `u ps`: every service `Up`, Postgres and Valkey `healthy`, `migrate` `Exited (0)`. A service in `Restarting` is failing its config check; its log says which value.
+- The Go and web images have no shell, so probe from a throwaway container in the service's network namespace. Ports: customer-api 8080, admin-api 8081, delivery-api 8082, worker 8083.
+
+  ```sh
+  docker run --rm --network container:patchpilot-unit-customer-api-1 curlimages/curl:8.17.0 -s http://127.0.0.1:8080/readyz
+  ```
+
+  The edge answers 404 for `/healthz` and `/readyz` on every public host on purpose.
+- Local unit only: `make deploy-check` runs the staff-ingress and egress checks (42 of them). Run it after any change to the compose file, the Caddyfile or the egress config.
+
+## Where the logs are
+
+- **Request, app and crash logs** are in Postgres (ADR-0022): `ops.request_logs` (every HTTP request, redacted bodies), `ops.app_logs` (every log line at the configured level) and `ops.crashes` (server panics, job panics, browser and Next.js errors). Staff with the security or operations role read them in the staff console under Logs and Crashes; each read is audited. Request and app logs are kept 14 days, crashes 90. Follow one request ID from a customer's error message through all three.
+- **Container output**: `u logs -f <service>`. Every Go service also writes JSON logs to stdout. When Postgres is down, this is the only place they go, and the capture queue reports dropped records on stderr.
+- **Egress decisions**: `u logs egress`. One Squid access-log line per tunnel: `TCP_TUNNEL/200` allowed, `TCP_DENIED/403` refused, with the source address and the host.
+- **Edge**: `u logs edge`.
+
+## Rotating secrets
+
+Every runtime secret is in the env file, which lives outside the repo. The pattern is the same for each: change it at the source, update the env file, recreate the services that use it with `u up -d --no-deps <services>`, and check their logs.
+
+| Secret | Change it at | Services to recreate |
+|---|---|---|
+| Postgres role password (`pp_customer_api`, `pp_admin_api`, `pp_delivery_api`, `pp_worker`, `pp_owner`) | `ALTER ROLE <role> PASSWORD '<new>'` as `postgres` (`u exec postgres psql -U postgres -d patchpilot`) | the one service using that role; `migrate` for `pp_owner` |
+| `VALKEY_PASSWORD` | env file only (Valkey reads it at start) | valkey, then customer-api, admin-api, delivery-api, worker |
+| OIDC client secrets | the IdP's client settings | customer-api (customer client) or admin-api (staff client) |
+| S3/R2 access keys | create the new token in the storage console, then delete the old one after the restart | customer-api, worker or delivery-api: each has its own key |
+| `PADDLE_API_KEY` | Paddle dashboard, Developer tools | customer-api, worker |
+| `PADDLE_WEBHOOK_SECRET` | Paddle notification settings | customer-api, worker. Paddle signs with the new secret at once; events that fail during the swap are retried by Paddle |
+| `NPM_TOKEN` | GitHub; build time only, never in an image | none |
+
+Rotating the Valkey password signs nobody out, because sessions live in Postgres. It does reset rate-limit counters.
+
+## Adding an egress allowlist entry
+
+The services that call out (customer-api, admin-api, worker) can reach only the hosts in the allowlist file. Everything else is refused by the proxy. Before adding a host, check that the code really calls it and which service does.
+
+1. Edit the allowlist file that `EGRESS_ALLOWLIST` names (local: `infra/deploy/egress-allowlist.txt`). One exact host per line. Don't use a leading dot for a shared provider: `.r2.cloudflarestorage.com` would allow every R2 account, an attacker's included.
+2. `make deploy-config` (runs `squid -k parse`).
+3. `u restart egress`.
+4. Watch `u logs egress` for a `TCP_TUNNEL/200` to the new host when the feature runs.
+5. Record the change with the reason. A new outbound dependency is a security review item (ADR-0024), the same as a change to the ingress map.
+
+Alert webhooks (P9.6) don't use the allowlist. They go through the worker-only port 3129, which allows any public address on 443 and refuses private, loopback and link-local ones.
+
+## Incidents
+
+Write down what happened as you go: time, who, what you saw, what you did. Every staff action below is audited on both sides; the notes cover what the audit log doesn't.
+
+### A bad or suspicious update is rolling out: hold the deployment
+
+1. In the staff console, Incidents: hold the deployment with a reason (10 to 500 characters). Needs the security or operations role. The deployment pauses at once and no new installation gets the update.
+2. The customer sees the hold and who placed it, and can't resume until security releases it. They can still withdraw, which is the only way to pull the update from installations that already have it. Contact them and ask for a withdraw if the update itself is the problem.
+3. When it's resolved, someone with the security role releases the hold with a note. The deployment stays paused until the customer resumes it.
+
+### A customer API token leaked
+
+- The customer revokes it: API tokens page in the customer console (owner or admin). It stops working on the next request.
+- Staff have no tool to revoke a customer's token. If the customer can't be reached and the token is being abused, the fallback is an operator session as the migration role that sets `revoked_at` on that one row in `api_tokens`. RLS is forced on that table, so the session has to set `app.org_id` to the organization first. Record it in the incident notes. This path has not been tested.
+
+### A staff account may be compromised
+
+1. A staff admin removes the person's roles in the staff console (Staff page). Every staff RPC checks roles on each call, so this takes effect at once, including support views under an active grant.
+2. Disable the account at the staff IdP so they can't sign in again.
+3. Review `staff.audit_events` for the account (staff console, Audit).
+
+### Ending support access early
+
+- The customer: any owner or admin revokes the grant in the customer console. It ends immediately.
+- Our side: removing the staff member's support role ends their access too, because every support view checks the role.
+
+### The egress proxy is down
+
+Sign-in, Paddle calls and artifact verification fail; delivery to devices keeps working. `u logs egress`, then `u up -d egress`. Don't work around it by putting a service on the `internet` network.
+
+## Backup and restore
+
+**There is no backup yet.** Postgres keeps everything (customers, audit, billing records, ops logs) in the `pgdata` volume on one host. Choosing and testing a backup is an open founder decision (`docs/ops/deploy.md`, item 5) and must be done before customer data goes in. Until then, a lost host or volume means lost data.
+
+What a restore will need once backups exist:
+
+- a dump or snapshot taken with the `postgres` superuser, so roles, grants, RLS policies and the `ops` schema come back;
+- the role passwords that match the env file;
+- the object store (staging and verified buckets) restored to the same point. Verified artifacts are content-addressed and immutable, so a newer bucket with an older database is safe, the other way round is not;
+- Valkey needs nothing: it holds only rate-limit counters and is started without persistence.
+
+A manual dump for a local unit, which is not a backup plan:
+
+```sh
+u exec -T postgres pg_dump -U postgres -d patchpilot -Fc > patchpilot.dump
+```
+
+No restore drill has been run.

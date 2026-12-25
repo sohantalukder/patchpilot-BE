@@ -1,6 +1,6 @@
 # Runbook: deploy the whole product as one unit
 
-ADR-0011. Security notes: `docs/security/deploy-single-unit.md`. Routing rules: `docs/ops/ingress-map.md`.
+ADR-0011, ADR-0024. Security notes: `docs/security/deploy-single-unit.md`, `docs/security/p9-egress.md`. Day-to-day operations: `docs/ops/runbook.md`. Routing rules: `docs/ops/ingress-map.md`.
 
 ## What runs
 
@@ -14,6 +14,7 @@ One `docker compose` project, `patchpilot-unit`, from `infra/deploy/compose.yaml
 | delivery-api | patchpilot-BE | `updates.`, `events.` |
 | public-web | patchpilot-FE | `www.` |
 | worker, migrate, postgres, valkey | patchpilot-BE / pinned images | internal network only |
+| egress (Squid) | `ubuntu/squid` pinned by digest | internal `outbound` network; the only way out for customer-api, admin-api and the worker (ADR-0024) |
 
 Each web app shares its API's network namespace and proxies `/api` to loopback.
 
@@ -23,7 +24,8 @@ Needs both repos checked out side by side and a token that can read the private 
 
 ```sh
 NPM_TOKEN=$(gh auth token) make deploy-up      # builds and starts everything
-make deploy-config                              # validates compose and Caddy config
+make deploy-config                              # validates compose, Caddy and Squid config
+make deploy-check                               # live staff-ingress and egress checks
 make deploy-down                                # stops it, keeps volumes
 ```
 
