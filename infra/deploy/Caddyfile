@@ -22,7 +22,7 @@ app.{$DOMAIN} {
 
 api.{$DOMAIN} {
 	import edge
-	@customer path /v1/* /patchpilot.common.v1.* /patchpilot.customer.v1.* /openapi.yaml /docs /docs/*
+	@customer path /v1/* /common.v1.* /customer.v1.* /openapi.yaml /docs /docs/*
 	handle @customer {
 		reverse_proxy customer-api:8080
 	}
