@@ -1,6 +1,7 @@
 // Command worker: background jobs on River (ADR-0006): artifact verification
 // and upload expiry (ADR-0013), telemetry rollups, guardrails and retention
-// (ADR-0017). Private health endpoints only.
+// (ADR-0017), the usage ledger, billing events and reconciliation (ADR-0019).
+// Private health endpoints only.
 package main
 
 import (
@@ -9,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
@@ -24,7 +26,11 @@ func main() {
 			if err != nil {
 				return fmt.Errorf("invalid storage configuration: %w", err)
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), rt.Log)
+			pay, err := billing.Open(rt.Getenv, rt.Config.Env)
+			if err != nil {
+				return err
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, rt.Log)
 			if err != nil {
 				return err
 			}

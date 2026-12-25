@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"github.com/google/uuid"
 	"net/http/httptest"
 	"slices"
 	"testing"
@@ -14,8 +15,17 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 )
 
-// newOrgFor creates an organization owned by the client's caller.
+// newOrgFor creates an organization owned by the client's caller, on the
+// Business plan so tests about other things aren't stopped by Free limits.
 func newOrgFor(t *testing.T, c customerv1connect.OrganizationsClient, name string) *customerv1.Organization {
+	t.Helper()
+	org := newFreeOrgFor(t, c, name)
+	onPlan(t, uuid.MustParse(org.GetId()), "business")
+	return org
+}
+
+// newFreeOrgFor creates an organization on the Free plan.
+func newFreeOrgFor(t *testing.T, c customerv1connect.OrganizationsClient, name string) *customerv1.Organization {
 	t.Helper()
 	res, err := c.CreateOrganization(context.Background(), req(&customerv1.CreateOrganizationRequest{Name: name}))
 	if err != nil {

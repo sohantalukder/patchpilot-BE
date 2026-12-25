@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/api"
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
@@ -26,6 +27,7 @@ var (
 	SignInLimit   = ratelimit.Rule{Name: "customer_sign_in", Limit: 20, Window: time.Minute}
 	APITokenLimit = ratelimit.Rule{Name: "customer_api", Limit: 120, Window: time.Minute}
 	RPCLimit      = ratelimit.Rule{Name: "customer_rpc", Limit: 300, Window: time.Minute}
+	WebhookLimit  = ratelimit.Rule{Name: "customer_webhook", Limit: 600, Window: time.Minute}
 )
 
 // Deps is what the customer surface needs.
@@ -33,6 +35,8 @@ type Deps struct {
 	Health httpx.Health
 	Auth   *identity.Service
 	Orgs   *tenancy.Service
+	// Paddle verifies billing webhooks; nil answers them 503 (billing off).
+	Paddle *billing.Paddle
 	// PublicOrigin is the customer app origin; every session RPC must carry it as Origin.
 	PublicOrigin string
 	// Limits counts requests; when it cannot answer, requests are refused.
@@ -53,6 +57,7 @@ func Mount(r chi.Router, d Deps) {
 	r.Use(
 		ratelimit.HTTP(d.Limits, SignInLimit, []string{"/v1/auth/"}, clientIP, log),
 		ratelimit.HTTP(d.Limits, APITokenLimit, []string{"/v1/organizations/", "/v1/apps", "/v1/token"}, clientIP, log),
+		ratelimit.HTTP(d.Limits, WebhookLimit, []string{"/v1/billing/"}, clientIP, log),
 	)
 
 	cookie := websession.CustomerCookie
@@ -64,6 +69,7 @@ func Mount(r chi.Router, d Deps) {
 		Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Customer API", Spec: api.Customer}},
 		web:      web,
 		orgs:     d.Orgs,
+		pay:      d.Paddle,
 	}
 	HandlerWithOptions(rest, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 
@@ -85,5 +91,7 @@ func Mount(r chi.Router, d Deps) {
 	path, handler = customerv1connect.NewDeploymentsHandler(deploymentRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewAnalyticsHandler(analyticsRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewBillingHandler(billingRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
 }

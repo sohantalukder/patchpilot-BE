@@ -41,6 +41,11 @@ func (s *Service) ChangeMemberRole(ctx context.Context, identityID, orgID, membe
 		if !m.role.CanAssign(target.role) || !m.role.CanAssign(newRole) {
 			return ErrPermissionDenied
 		}
+		if target.role == authz.Approver && newRole != authz.Approver {
+			if err := allowSeat(ctx, q, orgID, newRole, true); err != nil {
+				return err
+			}
+		}
 		if target.role == authz.Owner && newRole != authz.Owner {
 			if err := keepAnOwner(ctx, q, orgID); err != nil {
 				return err

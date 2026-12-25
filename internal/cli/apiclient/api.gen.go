@@ -677,6 +677,14 @@ type OrganizationEnvelope struct {
 	Meta Meta `json:"meta"`
 }
 
+// PaddleEvent A Paddle notification. Only these fields are read; the rest is kept as received.
+type PaddleEvent struct {
+	Data       map[string]any `json:"data"`
+	EventId    string         `json:"event_id"`
+	EventType  string         `json:"event_type"`
+	OccurredAt time.Time      `json:"occurred_at"`
+}
+
 // Platform defines model for Platform.
 type Platform string
 
@@ -961,6 +969,20 @@ type UpdateValidationEnvelope struct {
 	Meta Meta `json:"meta"`
 }
 
+// WebhookReceipt The stored event's ID.
+type WebhookReceipt struct {
+	EventId string `json:"eventId"`
+}
+
+// WebhookReceiptEnvelope WebhookReceipt in the response model: data and meta (ADR-0018).
+type WebhookReceiptEnvelope struct {
+	// Data The stored event's ID.
+	Data WebhookReceipt `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // Conflict RFC 9457 problem details. Never contains internal error text.
 type Conflict = Problem
 
@@ -1012,6 +1034,12 @@ type StartLoginParams struct {
 	Reauth *bool `form:"reauth,omitempty" json:"reauth,omitempty"`
 }
 
+// ReceivePaddleWebhookParams defines parameters for ReceivePaddleWebhook.
+type ReceivePaddleWebhookParams struct {
+	// PaddleSignature ts=<unix seconds>;h1=<hex HMAC-SHA256 of ts:body>. A request without it gets 401, like a wrong one.
+	PaddleSignature *string `json:"Paddle-Signature,omitempty"`
+}
+
 // CreateArtifactUploadJSONRequestBody defines body for CreateArtifactUpload for application/json ContentType.
 type CreateArtifactUploadJSONRequestBody = CreateArtifactUploadRequest
 
@@ -1041,6 +1069,9 @@ type ValidateUpdateJSONRequestBody = DraftUpdateRequest
 
 // SignUpdateJSONRequestBody defines body for SignUpdate for application/json ContentType.
 type SignUpdateJSONRequestBody = Envelope
+
+// ReceivePaddleWebhookJSONRequestBody defines body for ReceivePaddleWebhook for application/json ContentType.
+type ReceivePaddleWebhookJSONRequestBody = PaddleEvent
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -1464,6 +1495,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/auth/login (the `StartLogin` operationId).
 	StartLogin(ctx context.Context, params *StartLoginParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReceivePaddleWebhookWithBody Receive a Paddle webhook
+	//
+	// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+	// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+	// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+	ReceivePaddleWebhookWithBody(ctx context.Context, params *ReceivePaddleWebhookParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReceivePaddleWebhook Receive a Paddle webhook
+	//
+	// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+	// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+	// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+	ReceivePaddleWebhook(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOrganization Get the token's organization
 	//
@@ -2209,6 +2262,48 @@ func (c *Client) CompleteLogin(ctx context.Context, params *CompleteLoginParams,
 // Corresponds with GET /v1/auth/login (the `StartLogin` operationId).
 func (c *Client) StartLogin(ctx context.Context, params *StartLoginParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewStartLoginRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReceivePaddleWebhookWithBody Receive a Paddle webhook
+//
+// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+func (c *Client) ReceivePaddleWebhookWithBody(ctx context.Context, params *ReceivePaddleWebhookParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceivePaddleWebhookRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReceivePaddleWebhook Receive a Paddle webhook
+//
+// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+func (c *Client) ReceivePaddleWebhook(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceivePaddleWebhookRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3480,6 +3575,61 @@ func NewStartLoginRequest(server string, params *StartLoginParams) (*http.Reques
 	return req, nil
 }
 
+// NewReceivePaddleWebhookRequest calls the generic ReceivePaddleWebhook builder with application/json body
+func NewReceivePaddleWebhookRequest(server string, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReceivePaddleWebhookRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewReceivePaddleWebhookRequestWithBody constructs an http.Request for the ReceivePaddleWebhook method, with any body, and a specified content type
+func NewReceivePaddleWebhookRequestWithBody(server string, params *ReceivePaddleWebhookParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/billing/paddle/webhook"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.PaddleSignature != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Paddle-Signature", *params.PaddleSignature, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Paddle-Signature", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewGetOrganizationRequest constructs an http.Request for the GetOrganization method
 func NewGetOrganizationRequest(server string, orgId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -3971,6 +4121,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/auth/login (the `StartLogin` operationId).
 	StartLoginWithResponse(ctx context.Context, params *StartLoginParams, reqEditors ...RequestEditorFn) (*StartLoginResponse, error)
+
+	// ReceivePaddleWebhookWithBodyWithResponse Receive a Paddle webhook
+	//
+	// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+	// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+	// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+	ReceivePaddleWebhookWithBodyWithResponse(ctx context.Context, params *ReceivePaddleWebhookParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceivePaddleWebhookResponse, error)
+
+	// ReceivePaddleWebhookWithResponse Receive a Paddle webhook
+	//
+	// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+	// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+	// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+	ReceivePaddleWebhookWithResponse(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceivePaddleWebhookResponse, error)
 
 	// GetOrganizationWithResponse Get the token's organization
 	//
@@ -6588,6 +6760,89 @@ func (r StartLoginResponse) ContentType() string {
 	return ""
 }
 
+// ReceivePaddleWebhookResponse429Headers the declared response headers of an HTTP 429 response for ReceivePaddleWebhook
+type ReceivePaddleWebhookResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ReceivePaddleWebhookResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WebhookReceiptEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON413 the response for an HTTP 413 `application/problem+json` response
+	ApplicationproblemJSON413 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Problem
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ReceivePaddleWebhookResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReceivePaddleWebhookResponse) GetJSON200() *WebhookReceiptEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ReceivePaddleWebhookResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ReceivePaddleWebhookResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON413 returns the response for an HTTP 413 `application/problem+json` response
+func (r ReceivePaddleWebhookResponse) GetApplicationproblemJSON413() *Problem {
+	return r.ApplicationproblemJSON413
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ReceivePaddleWebhookResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ReceivePaddleWebhookResponse) GetApplicationproblemJSON503() *Problem {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ReceivePaddleWebhookResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReceivePaddleWebhookResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReceivePaddleWebhookResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReceivePaddleWebhookResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetOrganizationResponse401Headers the declared response headers of an HTTP 401 response for GetOrganization
 type GetOrganizationResponse401Headers struct {
 	WWWAuthenticate *string
@@ -7394,6 +7649,40 @@ func (c *ClientWithResponses) StartLoginWithResponse(ctx context.Context, params
 		return nil, err
 	}
 	return ParseStartLoginResponse(rsp)
+}
+
+// ReceivePaddleWebhookWithBodyWithResponse Receive a Paddle webhook
+//
+// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+func (c *ClientWithResponses) ReceivePaddleWebhookWithBodyWithResponse(ctx context.Context, params *ReceivePaddleWebhookParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceivePaddleWebhookResponse, error) {
+	rsp, err := c.ReceivePaddleWebhookWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceivePaddleWebhookResponse(rsp)
+}
+
+// ReceivePaddleWebhookWithResponse Receive a Paddle webhook
+//
+// Paddle calls this for subscription, transaction and adjustment events. The Paddle-Signature header
+// must verify over the raw body with the webhook secret and carry a timestamp within 5 minutes. Each
+// event is stored once by its ID and applied by the worker; a repeat answers 200 and changes nothing.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/billing/paddle/webhook (the `ReceivePaddleWebhook` operationId).
+func (c *ClientWithResponses) ReceivePaddleWebhookWithResponse(ctx context.Context, params *ReceivePaddleWebhookParams, body ReceivePaddleWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceivePaddleWebhookResponse, error) {
+	rsp, err := c.ReceivePaddleWebhook(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceivePaddleWebhookResponse(rsp)
 }
 
 // GetOrganizationWithResponse Get the token's organization
@@ -9809,6 +10098,80 @@ func ParseStartLoginResponse(rsp *http.Response) (*StartLoginResponse, error) {
 		response.Headers302 = &headers
 	case rsp.StatusCode == 429:
 		var headers StartLoginResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReceivePaddleWebhookResponse parses an HTTP response from a ReceivePaddleWebhookWithResponse call
+func ParseReceivePaddleWebhookResponse(rsp *http.Response) (*ReceivePaddleWebhookResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReceivePaddleWebhookResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WebhookReceiptEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ReceivePaddleWebhookResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

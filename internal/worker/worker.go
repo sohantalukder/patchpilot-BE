@@ -1,6 +1,6 @@
 // Package worker runs PatchPilot's background jobs on River (ADR-0006):
-// artifact verification (ADR-0013) and telemetry rollups, guardrails and
-// retention (ADR-0017). Jobs are idempotent: each one re-reads the current
+// artifact verification (ADR-0013), telemetry rollups, guardrails and
+// retention (ADR-0017), the usage ledger and billing events (ADR-0019). Jobs are idempotent: each one re-reads the current
 // state and only acts when that state still calls for it. Nothing here runs
 // customer code.
 package worker
@@ -18,6 +18,7 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivertype"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
@@ -25,8 +26,9 @@ import (
 )
 
 // New returns a River client that runs every PatchPilot job. pool must
-// connect as pp_worker; store holds the worker's storage credential.
-func New(pool *pgxpool.Pool, store *objstore.Store, log *slog.Logger) (*river.Client[pgx.Tx], error) {
+// connect as pp_worker; store holds the worker's storage credential; pay is
+// the Paddle adapter for reconciliation (nil: reconciliation is skipped).
+func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, log *slog.Logger) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
@@ -34,11 +36,17 @@ func New(pool *pgxpool.Pool, store *objstore.Store, log *slog.Logger) (*river.Cl
 	tj := telemetryJobs{pool: pool, log: log, now: time.Now}
 	river.AddWorker(workers, &rollupWorker{telemetryJobs: tj})
 	river.AddWorker(workers, &retentionWorker{telemetryJobs: tj})
+	bj := billingJobs{pool: pool, pay: pay, log: log}
+	river.AddWorker(workers, &eventWorker{billingJobs: bj})
+	river.AddWorker(workers, &sweepWorker{billingJobs: bj})
+	river.AddWorker(workers, &reconcileWorker{billingJobs: bj})
 	c, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema: jobs.Schema, Logger: log, MaxAttempts: jobs.MaxAttempts, Workers: workers,
 		PeriodicJobs: []*river.PeriodicJob{
 			periodic(time.Minute, RollupArgs{}),
 			periodic(24*time.Hour, RetentionArgs{}),
+			periodic(time.Minute, BillingSweepArgs{}),
+			periodic(24*time.Hour, BillingReconcileArgs{}),
 		},
 		// Each running verification spools up to artifacts.MaxBundleBytes to a
 		// temp file; deployments size /tmp for MaxWorkers of them (160 MiB).

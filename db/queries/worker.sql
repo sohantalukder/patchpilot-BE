@@ -104,3 +104,90 @@ VALUES (sqlc.arg(org_id), sqlc.arg(action), 'success', sqlc.arg(request_id), 'sy
 -- name: DeleteExpiredEvents :execrows
 DELETE FROM device_events
 WHERE ctid = ANY (ARRAY(SELECT ctid FROM device_events WHERE received_at < now() - interval '90 days' LIMIT 5000));
+
+-- Usage ledger (ADR-0019 §2), in the tenant context of a claimed telemetry day:
+-- one row per installation and update that reported healthy that day, for
+-- updates with a published activate step in the app. A row never changes.
+-- name: InsertDayLedger :exec
+INSERT INTO usage_ledger (org_id, app_id, installation_id, update_id, month, recorded_at)
+SELECT e.org_id, e.app_id, e.installation_id, e.update_id,
+       date_trunc('month', min(e.received_at) AT TIME ZONE 'UTC')::date, min(e.received_at)
+FROM device_events e
+WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND e.type = 'update_healthy'
+  AND e.occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
+  AND e.occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
+  AND EXISTS (
+      SELECT 1 FROM deployments d
+      JOIN deployment_steps s ON s.org_id = d.org_id AND s.deployment_id = d.id
+      WHERE d.org_id = e.org_id AND d.app_id = e.app_id AND d.update_id = e.update_id
+        AND s.status = 'published' AND s.action = 'activate'
+  )
+GROUP BY e.org_id, e.app_id, e.installation_id, e.update_id
+ON CONFLICT DO NOTHING;
+
+-- Billing events (ADR-0019 §6). These use the worker's cross-tenant billing policies.
+
+-- name: LockBillingEvent :one
+SELECT event_id, event_type, occurred_at, payload, status FROM billing_events WHERE event_id = sqlc.arg(event_id) FOR UPDATE;
+
+-- name: FinishBillingEvent :exec
+UPDATE billing_events SET status = sqlc.arg(status), error = sqlc.narg(error), attempts = attempts + 1, processed_at = now()
+WHERE event_id = sqlc.arg(event_id);
+
+-- name: PendingBillingEvents :many
+SELECT event_id FROM billing_events WHERE status = 'pending' AND received_at < now() - interval '1 minute'
+ORDER BY received_at LIMIT 100;
+
+-- name: PlanByPrice :one
+SELECT id, code, version FROM plans WHERE provider_price_id = sqlc.arg(price_id) AND status = 'published';
+
+-- UpsertSubscription keeps the newest state Paddle reported. Another
+-- subscription of the same organization replaces it only while live, so a
+-- late cancel of an old subscription can't undo a new one. A subscription
+-- never moves between organizations (unique provider ID).
+-- name: UpsertSubscription :execrows
+INSERT INTO subscriptions (org_id, plan_id, status, provider_subscription_id, provider_customer_id, period_start, period_end,
+                           past_due_since, cancel_at, provider_updated_at)
+VALUES (sqlc.arg(org_id), sqlc.arg(plan_id), sqlc.arg(status), sqlc.arg(provider_subscription_id), sqlc.arg(provider_customer_id),
+        sqlc.narg(period_start), sqlc.narg(period_end),
+        CASE WHEN sqlc.arg(status)::text = 'past_due' THEN sqlc.arg(provider_updated_at)::timestamptz END,
+        sqlc.narg(cancel_at), sqlc.arg(provider_updated_at))
+ON CONFLICT (org_id) DO UPDATE SET
+    plan_id = EXCLUDED.plan_id, status = EXCLUDED.status, provider_subscription_id = EXCLUDED.provider_subscription_id,
+    provider_customer_id = EXCLUDED.provider_customer_id, period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end,
+    past_due_since = CASE WHEN EXCLUDED.status = 'past_due' THEN coalesce(subscriptions.past_due_since, EXCLUDED.past_due_since) END,
+    cancel_at = EXCLUDED.cancel_at, provider_updated_at = EXCLUDED.provider_updated_at, updated_at = now()
+WHERE subscriptions.provider_updated_at < EXCLUDED.provider_updated_at
+  AND (subscriptions.provider_subscription_id = EXCLUDED.provider_subscription_id OR EXCLUDED.status IN ('active', 'trialing', 'past_due'));
+
+-- name: OrgOfSubscription :one
+SELECT org_id FROM subscriptions WHERE provider_subscription_id = sqlc.arg(provider_subscription_id);
+
+-- name: OrgOfTransaction :one
+SELECT org_id FROM billing_transactions WHERE provider_transaction_id = sqlc.arg(provider_transaction_id);
+
+-- name: UpsertTransaction :execrows
+INSERT INTO billing_transactions (provider_transaction_id, org_id, provider_subscription_id, status, currency, total_minor,
+                                  invoice_number, billed_at, provider_updated_at)
+VALUES (sqlc.arg(provider_transaction_id), sqlc.arg(org_id), sqlc.narg(provider_subscription_id), sqlc.arg(status), sqlc.arg(currency),
+        sqlc.arg(total_minor), sqlc.narg(invoice_number), sqlc.narg(billed_at), sqlc.arg(provider_updated_at))
+ON CONFLICT (provider_transaction_id) DO UPDATE SET
+    status = EXCLUDED.status, currency = EXCLUDED.currency, total_minor = EXCLUDED.total_minor,
+    provider_subscription_id = EXCLUDED.provider_subscription_id, invoice_number = EXCLUDED.invoice_number,
+    billed_at = EXCLUDED.billed_at, provider_updated_at = EXCLUDED.provider_updated_at
+WHERE billing_transactions.provider_updated_at < EXCLUDED.provider_updated_at AND billing_transactions.org_id = EXCLUDED.org_id;
+
+-- name: UpsertAdjustment :execrows
+INSERT INTO billing_adjustments (provider_adjustment_id, org_id, provider_transaction_id, action, status, currency, total_minor, provider_updated_at)
+VALUES (sqlc.arg(provider_adjustment_id), sqlc.arg(org_id), sqlc.arg(provider_transaction_id), sqlc.arg(action), sqlc.arg(status),
+        sqlc.arg(currency), sqlc.arg(total_minor), sqlc.arg(provider_updated_at))
+ON CONFLICT (provider_adjustment_id) DO UPDATE SET
+    status = EXCLUDED.status, total_minor = EXCLUDED.total_minor, provider_updated_at = EXCLUDED.provider_updated_at
+WHERE billing_adjustments.provider_updated_at < EXCLUDED.provider_updated_at;
+
+-- name: InsertBillingAuditEvent :exec
+INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
+VALUES (sqlc.arg(org_id), sqlc.arg(action), 'success', sqlc.arg(request_id), 'system', 'organization', sqlc.arg(org_id)::uuid);
+
+-- name: LiveSubscriptions :many
+SELECT provider_subscription_id FROM subscriptions WHERE status <> 'canceled' ORDER BY provider_updated_at LIMIT 1000;

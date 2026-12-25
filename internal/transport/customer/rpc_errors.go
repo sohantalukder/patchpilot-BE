@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 )
 
@@ -29,6 +30,10 @@ func rpcError(ctx context.Context, log *slog.Logger, err error) error {
 		code = connect.CodeFailedPrecondition
 	case errors.Is(err, tenancy.ErrConflict), errors.Is(err, tenancy.ErrNoRoot), errors.Is(err, tenancy.ErrQuotaExceeded):
 		code = connect.CodeAborted // the resource's state changed or doesn't allow this now
+	case errors.Is(err, billing.ErrUnavailable):
+		// The cause names the payment provider and its setup; operators read it in the log, customers get the plain message.
+		log.WarnContext(ctx, "billing unavailable", "error", err)
+		return connect.NewError(connect.CodeUnavailable, billing.ErrUnavailable)
 	}
 	if code == connect.CodeInternal {
 		log.ErrorContext(ctx, "rpc failed", "error", err)

@@ -266,7 +266,9 @@ type GetAppUsageData struct {
 	// points, by day; days without reports are absent.
 	Points []*UsagePoint `protobuf:"bytes,1,rep,name=points,proto3" json:"points,omitempty"`
 	// compute_time is when the rollups were last recomputed; unset before the first report.
-	ComputeTime   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=compute_time,json=computeTime,proto3" json:"compute_time,omitempty"`
+	ComputeTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=compute_time,json=computeTime,proto3" json:"compute_time,omitempty"`
+	// retained_days is the plan's analytics window; days before it are left out even if asked for.
+	RetainedDays  int32 `protobuf:"varint,3,opt,name=retained_days,json=retainedDays,proto3" json:"retained_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -313,6 +315,13 @@ func (x *GetAppUsageData) GetComputeTime() *timestamppb.Timestamp {
 		return x.ComputeTime
 	}
 	return nil
+}
+
+func (x *GetAppUsageData) GetRetainedDays() int32 {
+	if x != nil {
+		return x.RetainedDays
+	}
+	return 0
 }
 
 // GetAppUsageResponse is GetAppUsage's data and the response meta (ADR-0018).
@@ -442,7 +451,8 @@ type GetUpdateHealthData struct {
 	// compute_time is when the app's rollups were last recomputed.
 	ComputeTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=compute_time,json=computeTime,proto3" json:"compute_time,omitempty"`
 	// min_sample is how many started installations a rate needs before it means anything.
-	MinSample     int32 `protobuf:"varint,3,opt,name=min_sample,json=minSample,proto3" json:"min_sample,omitempty"`
+	MinSample     int32 `protobuf:"varint,3,opt,name=min_sample,json=minSample,proto3" json:"min_sample,omitempty"` // retained_days is the plan's analytics window; days before it are left out.
+	RetainedDays  int32 `protobuf:"varint,4,opt,name=retained_days,json=retainedDays,proto3" json:"retained_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -494,6 +504,13 @@ func (x *GetUpdateHealthData) GetComputeTime() *timestamppb.Timestamp {
 func (x *GetUpdateHealthData) GetMinSample() int32 {
 	if x != nil {
 		return x.MinSample
+	}
+	return 0
+}
+
+func (x *GetUpdateHealthData) GetRetainedDays() int32 {
+	if x != nil {
+		return x.RetainedDays
 	}
 	return 0
 }
@@ -743,22 +760,24 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\x12GetAppUsageRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x12\n" +
-	"\x04days\x18\x03 \x01(\x05R\x04days\"\x81\x01\n" +
+	"\x04days\x18\x03 \x01(\x05R\x04days\"\xa6\x01\n" +
 	"\x0fGetAppUsageData\x12/\n" +
 	"\x06points\x18\x01 \x03(\v2\x17.customer.v1.UsagePointR\x06points\x12=\n" +
-	"\fcompute_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\"l\n" +
+	"\fcompute_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x12#\n" +
+	"\rretained_days\x18\x03 \x01(\x05R\fretainedDays\"l\n" +
 	"\x13GetAppUsageResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.customer.v1.GetAppUsageDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"u\n" +
 	"\x16GetUpdateHealthRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
-	"\tupdate_id\x18\x03 \x01(\tR\bupdateId\"\xa5\x01\n" +
+	"\tupdate_id\x18\x03 \x01(\tR\bupdateId\"\xca\x01\n" +
 	"\x13GetUpdateHealthData\x120\n" +
 	"\x06points\x18\x01 \x03(\v2\x18.customer.v1.FunnelPointR\x06points\x12=\n" +
 	"\fcompute_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x12\x1d\n" +
 	"\n" +
-	"min_sample\x18\x03 \x01(\x05R\tminSample\"t\n" +
+	"min_sample\x18\x03 \x01(\x05R\tminSample\x12#\n" +
+	"\rretained_days\x18\x04 \x01(\x05R\fretainedDays\"t\n" +
 	"\x17GetUpdateHealthResponse\x124\n" +
 	"\x04data\x18\x01 \x01(\v2 .customer.v1.GetUpdateHealthDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x88\x01\n" +

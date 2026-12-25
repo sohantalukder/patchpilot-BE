@@ -31,7 +31,7 @@ func (h analyticsRPC) GetAppUsage(ctx context.Context, r *connect.Request[custom
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.GetAppUsageResponse{Data: &customerv1.GetAppUsageData{ComputeTime: optTimestamp(u.ComputedAt)}}
+		out := &customerv1.GetAppUsageResponse{Data: &customerv1.GetAppUsageData{ComputeTime: optTimestamp(u.ComputedAt), RetainedDays: int32(u.RetainedDays)}}
 		for _, p := range u.Points {
 			pt := &customerv1.UsagePoint{Day: day(p.Day), Platform: platformProto(p.Platform), Installations: int32(p.Installs)}
 			if p.UpdateID != uuid.Nil {
@@ -57,7 +57,7 @@ func (h analyticsRPC) GetUpdateHealth(ctx context.Context, r *connect.Request[cu
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.GetUpdateHealthResponse{Data: &customerv1.GetUpdateHealthData{ComputeTime: optTimestamp(hl.ComputedAt), MinSample: tenancy.MinHealthSample}}
+		out := &customerv1.GetUpdateHealthResponse{Data: &customerv1.GetUpdateHealthData{ComputeTime: optTimestamp(hl.ComputedAt), MinSample: tenancy.MinHealthSample, RetainedDays: int32(hl.RetainedDays)}}
 		for _, p := range hl.Points {
 			out.Data.Points = append(out.Data.Points, &customerv1.FunnelPoint{Day: day(p.Day), Platform: platformProto(p.Platform),
 				Downloaded: int32(p.Downloaded), DownloadFailed: int32(p.DownloadFailed), Started: int32(p.Started),

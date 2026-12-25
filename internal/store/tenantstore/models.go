@@ -174,6 +174,41 @@ type AuthSession struct {
 	AuthTime          pgtype.Timestamptz
 }
 
+type BillingAdjustment struct {
+	ProviderAdjustmentID  string
+	OrgID                 uuid.UUID
+	ProviderTransactionID string
+	Action                string
+	Status                string
+	Currency              string
+	TotalMinor            int64
+	ProviderUpdatedAt     pgtype.Timestamptz
+}
+
+type BillingEvent struct {
+	EventID     string
+	EventType   string
+	OccurredAt  pgtype.Timestamptz
+	Payload     []byte
+	ReceivedAt  pgtype.Timestamptz
+	Status      string
+	Error       pgtype.Text
+	Attempts    int32
+	ProcessedAt pgtype.Timestamptz
+}
+
+type BillingTransaction struct {
+	ProviderTransactionID  string
+	OrgID                  uuid.UUID
+	ProviderSubscriptionID pgtype.Text
+	Status                 string
+	Currency               string
+	TotalMinor             int64
+	InvoiceNumber          pgtype.Text
+	BilledAt               pgtype.Timestamptz
+	ProviderUpdatedAt      pgtype.Timestamptz
+}
+
 type Channel struct {
 	ID        uuid.UUID
 	OrgID     uuid.UUID
@@ -284,6 +319,24 @@ type Organization struct {
 	ID        uuid.UUID
 	Name      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type Plan struct {
+	ID                 uuid.UUID
+	Code               string
+	Version            int32
+	Name               string
+	PriceCents         int32
+	MaxApps            int32
+	MonthlyActivations int32
+	Seats              int32
+	RetentionDays      int32
+	ProviderPriceID    pgtype.Text
+	Status             string
+	ProposedBy         uuid.NullUUID
+	ApprovedBy         uuid.NullUUID
+	CreatedAt          pgtype.Timestamptz
+	PublishedAt        pgtype.Timestamptz
 }
 
 type Release struct {
@@ -405,6 +458,20 @@ type StaffSession struct {
 	AuthTime          pgtype.Timestamptz
 }
 
+type Subscription struct {
+	OrgID                  uuid.UUID
+	PlanID                 uuid.UUID
+	Status                 string
+	ProviderSubscriptionID string
+	ProviderCustomerID     string
+	PeriodStart            pgtype.Timestamptz
+	PeriodEnd              pgtype.Timestamptz
+	PastDueSince           pgtype.Timestamptz
+	CancelAt               pgtype.Timestamptz
+	ProviderUpdatedAt      pgtype.Timestamptz
+	UpdatedAt              pgtype.Timestamptz
+}
+
 type TelemetryAppStatus struct {
 	OrgID      uuid.UUID
 	AppID      uuid.UUID
@@ -466,6 +533,7 @@ type Update struct {
 	CreatedByType string
 	CreatedBy     uuid.UUID
 	CreatedAt     pgtype.Timestamptz
+	Number        int32
 }
 
 type UpdateArtifact struct {
@@ -474,4 +542,13 @@ type UpdateArtifact struct {
 	UpdateID   uuid.UUID
 	Path       string
 	ArtifactID uuid.UUID
+}
+
+type UsageLedger struct {
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	InstallationID string
+	UpdateID       uuid.UUID
+	Month          pgtype.Date
+	RecordedAt     pgtype.Timestamptz
 }

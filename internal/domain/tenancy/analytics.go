@@ -44,16 +44,29 @@ type FunnelPoint struct {
 	Downloaded, DownloadFailed, Started, Healthy, RolledBack int
 }
 
-// AppUsage is an app's daily installations. ComputedAt is zero before the first rollup.
+// AppUsage is an app's daily installations. ComputedAt is zero before the
+// first rollup. RetainedDays is the plan's analytics window (ADR-0019 §4);
+// days before it are left out.
 type AppUsage struct {
-	Points     []UsagePoint
-	ComputedAt time.Time
+	Points       []UsagePoint
+	ComputedAt   time.Time
+	RetainedDays int
 }
 
-// UpdateHealth is one update's daily funnel.
+// UpdateHealth is one update's daily funnel within the plan's analytics window.
 type UpdateHealth struct {
-	Points     []FunnelPoint
-	ComputedAt time.Time
+	Points       []FunnelPoint
+	ComputedAt   time.Time
+	RetainedDays int
+}
+
+// retainedSince is the first UTC day the organization's plan shows, and the plan's window in days.
+func retainedSince(ctx context.Context, q *tenantstore.Queries, orgID uuid.UUID) (time.Time, int, error) {
+	plan, _, err := entitlement(ctx, q, orgID, time.Now())
+	if err != nil {
+		return time.Time{}, 0, err
+	}
+	return time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, 1-plan.RetentionDays), plan.RetentionDays, nil
 }
 
 // GetAppUsage returns an app's daily installations for the last days days (1 to 90), today included.
@@ -66,6 +79,14 @@ func (s *Service) GetAppUsage(ctx context.Context, a Actor, orgID, appID uuid.UU
 	err := s.as(ctx, a, orgID, needAppsRead, "analytics.usage", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
+		}
+		kept, days, err := retainedSince(ctx, q, orgID)
+		if err != nil {
+			return err
+		}
+		out.RetainedDays = days
+		if kept.After(since) {
+			since = kept
 		}
 		rows, err := q.AppUsage(ctx, tenantstore.AppUsageParams{OrgID: orgID, AppID: appID, Since: pgtype.Date{Time: since, Valid: true}})
 		if err != nil {
@@ -91,11 +112,19 @@ func (s *Service) GetUpdateHealth(ctx context.Context, a Actor, orgID, appID, up
 		if !ok {
 			return ErrNotFound
 		}
+		kept, days, err := retainedSince(ctx, q, orgID)
+		if err != nil {
+			return err
+		}
+		out.RetainedDays = days
 		rows, err := q.UpdateFunnel(ctx, tenantstore.UpdateFunnelParams{OrgID: orgID, AppID: appID, UpdateID: updateID})
 		if err != nil {
 			return fmt.Errorf("update funnel: %w", err)
 		}
 		for _, r := range rows {
+			if r.Day.Time.Before(kept) {
+				continue
+			}
 			out.Points = append(out.Points, FunnelPoint{Day: r.Day.Time, Platform: r.Platform, Downloaded: int(r.Downloaded),
 				DownloadFailed: int(r.DownloadFailed), Started: int(r.Started), Healthy: int(r.Healthy), RolledBack: int(r.RolledBack)})
 		}

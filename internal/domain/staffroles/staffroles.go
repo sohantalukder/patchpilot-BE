@@ -38,6 +38,7 @@ var (
 	ErrNotFound         = errors.New("not found")
 	ErrInvalidArgument  = errors.New("invalid argument")
 	ErrSelfChange       = errors.New("staff cannot change their own roles")
+	ErrSelfApproval     = errors.New("someone other than the proposer must approve a plan version")
 	// ErrReauthRequired asks the caller to sign in again (login with reauth=true).
 	ErrReauthRequired = errors.New("sign in again to confirm this change")
 )
@@ -205,11 +206,16 @@ func changeable(ctx context.Context, q *staffstore.Queries, actor, target uuid.U
 }
 
 func audit(ctx context.Context, q *staffstore.Queries, actor uuid.UUID, action, outcome string, target uuid.UUID) error {
+	return auditOn(ctx, q, actor, action, outcome, "staff_identity", target)
+}
+
+// auditOn records a staff action on a target of targetType (none when target is uuid.Nil).
+func auditOn(ctx context.Context, q *staffstore.Queries, actor uuid.UUID, action, outcome, targetType string, target uuid.UUID) error {
 	p := staffstore.InsertStaffAuditEventParams{
 		ActorID: uuid.NullUUID{UUID: actor, Valid: actor != uuid.Nil}, Action: action, Outcome: outcome, RequestID: requestID(ctx),
 	}
 	if target != uuid.Nil {
-		p.TargetType = pgtype.Text{String: "staff_identity", Valid: true}
+		p.TargetType = pgtype.Text{String: targetType, Valid: true}
 		p.TargetID = uuid.NullUUID{UUID: target, Valid: true}
 	}
 	if err := q.InsertStaffAuditEvent(ctx, p); err != nil {

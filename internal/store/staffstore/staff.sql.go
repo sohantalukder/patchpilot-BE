@@ -292,6 +292,33 @@ func (q *Queries) RevokeStaffRole(ctx context.Context, arg RevokeStaffRoleParams
 	return result.RowsAffected(), nil
 }
 
+const staffGetPlan = `-- name: StaffGetPlan :one
+SELECT id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at FROM plans WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) StaffGetPlan(ctx context.Context, id uuid.UUID) (Plan, error) {
+	row := q.db.QueryRow(ctx, staffGetPlan, id)
+	var i Plan
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Version,
+		&i.Name,
+		&i.PriceCents,
+		&i.MaxApps,
+		&i.MonthlyActivations,
+		&i.Seats,
+		&i.RetentionDays,
+		&i.ProviderPriceID,
+		&i.Status,
+		&i.ProposedBy,
+		&i.ApprovedBy,
+		&i.CreatedAt,
+		&i.PublishedAt,
+	)
+	return i, err
+}
+
 const staffIdentityExists = `-- name: StaffIdentityExists :one
 SELECT EXISTS (SELECT 1 FROM staff.identities WHERE id = $1)
 `
@@ -301,6 +328,289 @@ func (q *Queries) StaffIdentityExists(ctx context.Context, identityID uuid.UUID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const staffInsertPlan = `-- name: StaffInsertPlan :one
+INSERT INTO plans (code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, proposed_by)
+SELECT $1, coalesce(max(version), 0) + 1, $2, $3, $4,
+       $5, $6, $7, $8, $9
+FROM plans WHERE code = $1
+RETURNING id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at
+`
+
+type StaffInsertPlanParams struct {
+	Code               string
+	Name               string
+	PriceCents         int32
+	MaxApps            int32
+	MonthlyActivations int32
+	Seats              int32
+	RetentionDays      int32
+	ProviderPriceID    pgtype.Text
+	ProposedBy         uuid.NullUUID
+}
+
+func (q *Queries) StaffInsertPlan(ctx context.Context, arg StaffInsertPlanParams) (Plan, error) {
+	row := q.db.QueryRow(ctx, staffInsertPlan,
+		arg.Code,
+		arg.Name,
+		arg.PriceCents,
+		arg.MaxApps,
+		arg.MonthlyActivations,
+		arg.Seats,
+		arg.RetentionDays,
+		arg.ProviderPriceID,
+		arg.ProposedBy,
+	)
+	var i Plan
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Version,
+		&i.Name,
+		&i.PriceCents,
+		&i.MaxApps,
+		&i.MonthlyActivations,
+		&i.Seats,
+		&i.RetentionDays,
+		&i.ProviderPriceID,
+		&i.Status,
+		&i.ProposedBy,
+		&i.ApprovedBy,
+		&i.CreatedAt,
+		&i.PublishedAt,
+	)
+	return i, err
+}
+
+const staffListBillingEvents = `-- name: StaffListBillingEvents :many
+SELECT event_id, event_type, occurred_at, received_at, status, error, attempts, processed_at FROM billing_events
+WHERE $1::text = '' OR status = $1
+ORDER BY received_at DESC LIMIT 100
+`
+
+type StaffListBillingEventsRow struct {
+	EventID     string
+	EventType   string
+	OccurredAt  pgtype.Timestamptz
+	ReceivedAt  pgtype.Timestamptz
+	Status      string
+	Error       pgtype.Text
+	Attempts    int32
+	ProcessedAt pgtype.Timestamptz
+}
+
+func (q *Queries) StaffListBillingEvents(ctx context.Context, status string) ([]StaffListBillingEventsRow, error) {
+	rows, err := q.db.Query(ctx, staffListBillingEvents, status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StaffListBillingEventsRow
+	for rows.Next() {
+		var i StaffListBillingEventsRow
+		if err := rows.Scan(
+			&i.EventID,
+			&i.EventType,
+			&i.OccurredAt,
+			&i.ReceivedAt,
+			&i.Status,
+			&i.Error,
+			&i.Attempts,
+			&i.ProcessedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const staffListPlans = `-- name: StaffListPlans :many
+
+SELECT id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at FROM plans ORDER BY code, version DESC
+`
+
+// Staff finance (ADR-0019 §7): plans, subscription states and webhook status.
+// No customer names, emails, payloads or payment data are read here.
+func (q *Queries) StaffListPlans(ctx context.Context) ([]Plan, error) {
+	rows, err := q.db.Query(ctx, staffListPlans)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Plan
+	for rows.Next() {
+		var i Plan
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.Version,
+			&i.Name,
+			&i.PriceCents,
+			&i.MaxApps,
+			&i.MonthlyActivations,
+			&i.Seats,
+			&i.RetentionDays,
+			&i.ProviderPriceID,
+			&i.Status,
+			&i.ProposedBy,
+			&i.ApprovedBy,
+			&i.CreatedAt,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const staffListSubscriptions = `-- name: StaffListSubscriptions :many
+SELECT s.org_id, p.code, p.version, p.price_cents, s.status, s.period_end, s.past_due_since, s.cancel_at, s.updated_at
+FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+ORDER BY s.updated_at DESC LIMIT 200
+`
+
+type StaffListSubscriptionsRow struct {
+	OrgID        uuid.UUID
+	Code         string
+	Version      int32
+	PriceCents   int32
+	Status       string
+	PeriodEnd    pgtype.Timestamptz
+	PastDueSince pgtype.Timestamptz
+	CancelAt     pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+func (q *Queries) StaffListSubscriptions(ctx context.Context) ([]StaffListSubscriptionsRow, error) {
+	rows, err := q.db.Query(ctx, staffListSubscriptions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StaffListSubscriptionsRow
+	for rows.Next() {
+		var i StaffListSubscriptionsRow
+		if err := rows.Scan(
+			&i.OrgID,
+			&i.Code,
+			&i.Version,
+			&i.PriceCents,
+			&i.Status,
+			&i.PeriodEnd,
+			&i.PastDueSince,
+			&i.CancelAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const staffPublishPlan = `-- name: StaffPublishPlan :execrows
+UPDATE plans SET status = 'published', approved_by = $1, published_at = now()
+WHERE id = $2 AND status = 'draft' AND proposed_by IS DISTINCT FROM $1
+`
+
+type StaffPublishPlanParams struct {
+	ApprovedBy uuid.NullUUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) StaffPublishPlan(ctx context.Context, arg StaffPublishPlanParams) (int64, error) {
+	result, err := q.db.Exec(ctx, staffPublishPlan, arg.ApprovedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const staffRecentAdjustments = `-- name: StaffRecentAdjustments :many
+SELECT org_id, provider_adjustment_id, provider_transaction_id, action, status, currency, total_minor, provider_updated_at
+FROM billing_adjustments ORDER BY provider_updated_at DESC LIMIT 50
+`
+
+type StaffRecentAdjustmentsRow struct {
+	OrgID                 uuid.UUID
+	ProviderAdjustmentID  string
+	ProviderTransactionID string
+	Action                string
+	Status                string
+	Currency              string
+	TotalMinor            int64
+	ProviderUpdatedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) StaffRecentAdjustments(ctx context.Context) ([]StaffRecentAdjustmentsRow, error) {
+	rows, err := q.db.Query(ctx, staffRecentAdjustments)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StaffRecentAdjustmentsRow
+	for rows.Next() {
+		var i StaffRecentAdjustmentsRow
+		if err := rows.Scan(
+			&i.OrgID,
+			&i.ProviderAdjustmentID,
+			&i.ProviderTransactionID,
+			&i.Action,
+			&i.Status,
+			&i.Currency,
+			&i.TotalMinor,
+			&i.ProviderUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const staffRetryBillingEvent = `-- name: StaffRetryBillingEvent :execrows
+UPDATE billing_events SET status = 'pending' WHERE event_id = $1 AND status = 'failed'
+`
+
+func (q *Queries) StaffRetryBillingEvent(ctx context.Context, eventID string) (int64, error) {
+	result, err := q.db.Exec(ctx, staffRetryBillingEvent, eventID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const staffSetPlanPrice = `-- name: StaffSetPlanPrice :execrows
+UPDATE plans SET provider_price_id = $1
+WHERE id = $2 AND provider_price_id IS NULL AND price_cents > 0
+`
+
+type StaffSetPlanPriceParams struct {
+	ProviderPriceID pgtype.Text
+	ID              uuid.UUID
+}
+
+func (q *Queries) StaffSetPlanPrice(ctx context.Context, arg StaffSetPlanPriceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, staffSetPlanPrice, arg.ProviderPriceID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const takeLoginFlow = `-- name: TakeLoginFlow :one

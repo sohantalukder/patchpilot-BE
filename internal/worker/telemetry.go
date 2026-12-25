@@ -117,6 +117,10 @@ func recompute(ctx context.Context, q *workerstore.Queries, d workerstore.ClaimD
 	if err := q.InsertDayInstalls(ctx, workerstore.InsertDayInstallsParams(d)); err != nil {
 		return fmt.Errorf("insert installs: %w", err)
 	}
+	// The ledger only grows: a recompute adds activations not seen before and never removes one.
+	if err := q.InsertDayLedger(ctx, workerstore.InsertDayLedgerParams(d)); err != nil {
+		return fmt.Errorf("insert ledger: %w", err)
+	}
 	if err := q.DeleteDayFunnel(ctx, workerstore.DeleteDayFunnelParams(d)); err != nil {
 		return fmt.Errorf("delete funnel: %w", err)
 	}

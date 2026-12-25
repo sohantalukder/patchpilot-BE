@@ -55,7 +55,7 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := identity.NewService(authstore.NewIdentityStore(p), identity.NewOIDCProvider(cfg), identity.CustomerTimeouts)
 	r := httpx.NewRouter(log)
-	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p, testStore(t, "pp-customer-api"), inserter(t, p)), PublicOrigin: customerOrigin, Limits: limits})
+	customer.Mount(r, customer.Deps{Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: tenancy.NewService(p, testStore(t, "pp-customer-api"), inserter(t, p), testPaddle(t)), Paddle: testPaddle(t), PublicOrigin: customerOrigin, Limits: limits})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv

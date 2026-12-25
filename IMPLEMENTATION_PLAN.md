@@ -467,7 +467,7 @@ Go worker computes aggregates from durable events with incremental checkpoints, 
 Launch pricing hypotheses (USD/month), validate with actual cost and customer interviews before marketing:
 | Tier | Price | Apps | Included healthy OTA activations/month | Seats | Analytics retention |
 |---|---:|---:|---:|---:|---|
-| Free | 0 | 2 | 5,000 | 1 | 7 days |
+| Free | 0 | 2 | 500 | 1 | 7 days |
 | Starter | 9 | 5 | 25,000 | 3 | 30 days |
 | Pro | 29 | 20 | 100,000 | 10 | 90 days |
 | Business | 99 | 50 | 500,000 | 25 | 365 days |

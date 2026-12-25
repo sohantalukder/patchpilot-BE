@@ -1,0 +1,270 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Finance is the staff billing view (ADR-0019 §7). Billing staff and staff
+// admins read; only billing staff propose, approve and price plan versions
+// and retry events. A version needs a second billing staff member, signed in
+// within 10 minutes, to approve it. Refusals are audited. Nothing here
+// changes a subscription, moves money, or shows names, emails, webhook
+// payloads or payment data.
+service Finance {
+  // ListPlans returns every plan version, drafts included.
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+  // ProposePlan adds a draft version of a plan code.
+  rpc ProposePlan(ProposePlanRequest) returns (ProposePlanResponse);
+  // ApprovePlan publishes a draft someone else proposed (step-up: sign in again if older than 10 minutes).
+  rpc ApprovePlan(ApprovePlanRequest) returns (ApprovePlanResponse);
+  // SetPlanPrice attaches the Paddle price to a paid version that has none; it is set once.
+  rpc SetPlanPrice(SetPlanPriceRequest) returns (SetPlanPriceResponse);
+  // GetFinanceOverview returns subscription states, recent adjustments and a list-price revenue estimate.
+  rpc GetFinanceOverview(GetFinanceOverviewRequest) returns (GetFinanceOverviewResponse);
+  // ListBillingEvents returns the latest 100 webhook events' processing state.
+  rpc ListBillingEvents(ListBillingEventsRequest) returns (ListBillingEventsResponse);
+  // RetryBillingEvent sends a failed event back for processing.
+  rpc RetryBillingEvent(RetryBillingEventRequest) returns (RetryBillingEventResponse);
+}
+
+// PlanVersion is one plan version.
+message PlanVersion {
+  // id is the version's ID.
+  string id = 1;
+  // code names the plan.
+  string code = 2;
+  // version counts up per code.
+  int32 version = 3;
+  // name is the display name.
+  string name = 4;
+  // price_cents is the monthly list price in US cents.
+  int32 price_cents = 5;
+  // max_apps is the app limit.
+  int32 max_apps = 6;
+  // monthly_activations is the included healthy activations a month.
+  int32 monthly_activations = 7;
+  // seats is the seat limit (approvers left out).
+  int32 seats = 8;
+  // retention_days is the analytics window.
+  int32 retention_days = 9;
+  // provider_price_id is Paddle's price ID; empty until set.
+  string provider_price_id = 10;
+  // published is false for drafts.
+  bool published = 11;
+  // proposed_by is the staff identity who proposed it; empty for seeded versions.
+  string proposed_by = 12;
+  // approved_by is the staff identity who approved it.
+  string approved_by = 13;
+  // publish_time is when it was published.
+  google.protobuf.Timestamp publish_time = 14;
+}
+
+// SubscriptionState is one organization's subscription: IDs, plan and dates only.
+message SubscriptionState {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // plan_code and plan_version name the plan.
+  string plan_code = 2;
+  // plan_version is the version subscribed to.
+  int32 plan_version = 3;
+  // price_cents is that version's list price.
+  int32 price_cents = 4;
+  // status is active, trialing, past_due, paused or canceled.
+  string status = 5;
+  // period_end is when the current period ends.
+  google.protobuf.Timestamp period_end = 6;
+  // past_due_time is when it became past due.
+  google.protobuf.Timestamp past_due_time = 7;
+  // cancel_time is when a scheduled cancellation takes effect.
+  google.protobuf.Timestamp cancel_time = 8;
+  // update_time is when PatchPilot last stored a change.
+  google.protobuf.Timestamp update_time = 9;
+}
+
+// Adjustment is a refund, credit or chargeback Paddle reported.
+message Adjustment {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // id is Paddle's adjustment ID.
+  string id = 2;
+  // transaction_id is the adjusted transaction.
+  string transaction_id = 3;
+  // action is refund, credit, chargeback and so on, as Paddle names it.
+  string action = 4;
+  // status is Paddle's status, such as pending_approval or approved.
+  string status = 5;
+  // currency is the ISO 4217 code.
+  string currency = 6;
+  // total_minor is the amount in the currency's smallest unit.
+  int64 total_minor = 7;
+  // update_time is Paddle's last update.
+  google.protobuf.Timestamp update_time = 8;
+}
+
+// BillingEvent is a webhook event's processing state.
+message BillingEvent {
+  // id is Paddle's event ID.
+  string id = 1;
+  // type is Paddle's event type, such as subscription.updated.
+  string type = 2;
+  // status is pending, processed, ignored or failed.
+  string status = 3;
+  // error says why a failed event couldn't be applied.
+  string error = 4;
+  // attempts counts processing attempts.
+  int32 attempts = 5;
+  // occur_time is when Paddle says it happened.
+  google.protobuf.Timestamp occur_time = 6;
+  // receive_time is when the webhook arrived.
+  google.protobuf.Timestamp receive_time = 7;
+  // process_time is when it was last processed.
+  google.protobuf.Timestamp process_time = 8;
+}
+
+// ListPlansRequest is empty.
+message ListPlansRequest {}
+
+// ListPlansData is every version.
+message ListPlansData {
+  // plans by code, newest version first.
+  repeated PlanVersion plans = 1;
+}
+
+// ListPlansResponse is ListPlans's data and the response meta (ADR-0018).
+message ListPlansResponse {
+  // data is the result.
+  ListPlansData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ProposePlanRequest is a new version's terms.
+message ProposePlanRequest {
+  // code names the plan; a new code starts at version 1.
+  string code = 1;
+  // name is the display name.
+  string name = 2;
+  // price_cents is the monthly list price in US cents (0 only for free).
+  int32 price_cents = 3;
+  // max_apps is the app limit.
+  int32 max_apps = 4;
+  // monthly_activations is the included healthy activations a month.
+  int32 monthly_activations = 5;
+  // seats is the seat limit.
+  int32 seats = 6;
+  // retention_days is the analytics window.
+  int32 retention_days = 7;
+  // provider_price_id is Paddle's price ID, optional (set later with SetPlanPrice).
+  string provider_price_id = 8;
+}
+
+// ProposePlanData is the draft.
+message ProposePlanData {
+  // plan is the draft version.
+  PlanVersion plan = 1;
+}
+
+// ProposePlanResponse is ProposePlan's data and the response meta (ADR-0018).
+message ProposePlanResponse {
+  // data is the result.
+  ProposePlanData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ApprovePlanRequest names a draft.
+message ApprovePlanRequest {
+  // plan_id is the draft's ID.
+  string plan_id = 1;
+}
+
+// ApprovePlanData is empty.
+message ApprovePlanData {}
+
+// ApprovePlanResponse is ApprovePlan's data and the response meta (ADR-0018).
+message ApprovePlanResponse {
+  // data is the result.
+  ApprovePlanData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetPlanPriceRequest names a version and a Paddle price.
+message SetPlanPriceRequest {
+  // plan_id is the version's ID.
+  string plan_id = 1;
+  // provider_price_id is Paddle's price ID (pri_...).
+  string provider_price_id = 2;
+}
+
+// SetPlanPriceData is empty.
+message SetPlanPriceData {}
+
+// SetPlanPriceResponse is SetPlanPrice's data and the response meta (ADR-0018).
+message SetPlanPriceResponse {
+  // data is the result.
+  SetPlanPriceData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetFinanceOverviewRequest is empty.
+message GetFinanceOverviewRequest {}
+
+// GetFinanceOverviewData is the overview.
+message GetFinanceOverviewData {
+  // subscriptions, most recently changed first, at most 200.
+  repeated SubscriptionState subscriptions = 1;
+  // adjustments, newest first, at most 50.
+  repeated Adjustment adjustments = 2;
+  // list_price_mrr_cents adds the list prices of active and past-due subscriptions: an estimate without discounts, tax, fees, refunds or currency.
+  int64 list_price_mrr_cents = 3;
+  // failed_events counts webhook events that need a look (of the latest 100 failed).
+  int32 failed_events = 4;
+}
+
+// GetFinanceOverviewResponse is GetFinanceOverview's data and the response meta (ADR-0018).
+message GetFinanceOverviewResponse {
+  // data is the result.
+  GetFinanceOverviewData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListBillingEventsRequest filters by status.
+message ListBillingEventsRequest {
+  // status is pending, processed, ignored or failed; empty means all.
+  string status = 1;
+}
+
+// ListBillingEventsData is the events.
+message ListBillingEventsData {
+  // events, newest first.
+  repeated BillingEvent events = 1;
+}
+
+// ListBillingEventsResponse is ListBillingEvents's data and the response meta (ADR-0018).
+message ListBillingEventsResponse {
+  // data is the result.
+  ListBillingEventsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RetryBillingEventRequest names a failed event.
+message RetryBillingEventRequest {
+  // event_id is Paddle's event ID.
+  string event_id = 1;
+}
+
+// RetryBillingEventData is empty.
+message RetryBillingEventData {}
+
+// RetryBillingEventResponse is RetryBillingEvent's data and the response meta (ADR-0018).
+message RetryBillingEventResponse {
+  // data is the result.
+  RetryBillingEventData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

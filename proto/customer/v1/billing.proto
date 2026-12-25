@@ -1,0 +1,277 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Billing shows an organization's plan, usage and invoices and starts paid
+// actions on Paddle (ADR-0019). Owners, admins and billing members read;
+// owners and billing members manage. A plan changes only when Paddle's
+// signed webhook says so, never because a checkout page returned.
+// Paid actions answer UNAVAILABLE while billing isn't set up.
+service Billing {
+  // ListPlans returns the plans on sale now (any member).
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+  // GetUsage returns this month's usage against the plan to any member: no invoices or payment details.
+  rpc GetUsage(GetUsageRequest) returns (GetUsageResponse);
+  // GetBilling returns the plan in effect, the subscription, this month's usage and invoices.
+  rpc GetBilling(GetBillingRequest) returns (GetBillingResponse);
+  // StartCheckout returns a Paddle checkout link for an organization without a subscription.
+  rpc StartCheckout(StartCheckoutRequest) returns (StartCheckoutResponse);
+  // ChangePlan moves the subscription to another paid plan, prorated now.
+  rpc ChangePlan(ChangePlanRequest) returns (ChangePlanResponse);
+  // OpenBillingPortal returns a short-lived link to Paddle's customer portal (cancel, payment method, invoices).
+  rpc OpenBillingPortal(OpenBillingPortalRequest) returns (OpenBillingPortalResponse);
+  // GetInvoiceLink returns a short-lived link to one invoice PDF.
+  rpc GetInvoiceLink(GetInvoiceLinkRequest) returns (GetInvoiceLinkResponse);
+}
+
+// Plan is one immutable plan version.
+message Plan {
+  // code names the plan: free, starter, pro, business.
+  string code = 1;
+  // version is the plan's version; a subscription keeps the version it bought.
+  int32 version = 2;
+  // name is the display name.
+  string name = 3;
+  // price_cents is the monthly list price in US cents, before tax.
+  int32 price_cents = 4;
+  // max_apps is how many apps the organization may have.
+  int32 max_apps = 5;
+  // monthly_activations is how many healthy activations a month are included.
+  int32 monthly_activations = 6;
+  // seats is how many members and pending invitations, approvers left out.
+  int32 seats = 7;
+  // retention_days is how many days of analytics the dashboard shows.
+  int32 retention_days = 8;
+  // purchasable is true when the plan has a Paddle price.
+  bool purchasable = 9;
+}
+
+// Subscription is the organization's subscription as Paddle last reported it.
+message Subscription {
+  // plan is the plan version subscribed to.
+  Plan plan = 1;
+  // status is active, trialing, past_due, paused or canceled.
+  string status = 2;
+  // period_start and period_end bound the current billing period.
+  google.protobuf.Timestamp period_start = 3;
+  // period_end is when the current period ends.
+  google.protobuf.Timestamp period_end = 4;
+  // grace_end is when a past-due subscription stops giving its plan; unset unless past due.
+  google.protobuf.Timestamp grace_end = 5;
+  // cancel_time is when a scheduled cancellation takes effect; unset if none.
+  google.protobuf.Timestamp cancel_time = 6;
+}
+
+// Usage is one month's healthy activations: each installation counted once per update, ever.
+message Usage {
+  // month is the UTC month, YYYY-MM.
+  string month = 1;
+  // activations is how many were recorded.
+  int64 activations = 2;
+}
+
+// Invoice is a paid, completed or past-due Paddle transaction.
+message Invoice {
+  // id is Paddle's transaction ID.
+  string id = 1;
+  // status is paid, completed or past_due.
+  string status = 2;
+  // number is the invoice number, once issued.
+  string number = 3;
+  // currency is the ISO 4217 code.
+  string currency = 4;
+  // total_minor is the total in the currency's smallest unit (cents).
+  int64 total_minor = 5;
+  // bill_time is when it was billed.
+  google.protobuf.Timestamp bill_time = 6;
+}
+
+// ListPlansRequest names an organization.
+message ListPlansRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// ListPlansData is the plans on sale.
+message ListPlansData {
+  // plans, cheapest first.
+  repeated Plan plans = 1;
+}
+
+// ListPlansResponse is ListPlans's data and the response meta (ADR-0018).
+message ListPlansResponse {
+  // data is the result.
+  ListPlansData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetBillingRequest names an organization.
+message GetBillingRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// GetBillingData is the billing page.
+message GetBillingData {
+  // plan is the plan whose limits apply now.
+  Plan plan = 1;
+  // subscription is unset when the organization never subscribed.
+  Subscription subscription = 2;
+  // month is the current UTC month, YYYY-MM.
+  string month = 3;
+  // activations_used is this month's healthy activations.
+  int64 activations_used = 4;
+  // over_limit_time is when this month passed the plan's activations; unset while it hasn't.
+  google.protobuf.Timestamp over_limit_time = 5;
+  // restrict_time is when new deployments stop (7 days after over_limit_time); rollbacks and existing deployments keep working.
+  google.protobuf.Timestamp restrict_time = 6;
+  // apps_used is how many apps exist.
+  int32 apps_used = 7;
+  // seats_used is members and pending invitations, approvers left out.
+  int32 seats_used = 8;
+  // history is up to 12 months of activations, oldest first; months without any are absent.
+  repeated Usage history = 9;
+  // invoices, newest first, at most 24.
+  repeated Invoice invoices = 10;
+  // checkout_available is false while paid plans can't be bought here.
+  bool checkout_available = 11;
+}
+
+// GetBillingResponse is GetBilling's data and the response meta (ADR-0018).
+message GetBillingResponse {
+  // data is the result.
+  GetBillingData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// StartCheckoutRequest names an organization and a paid plan code.
+message StartCheckoutRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // plan_code is the plan to buy: its current version is used.
+  string plan_code = 2;
+}
+
+// StartCheckoutData is where to pay.
+message StartCheckoutData {
+  // checkout_url is Paddle's hosted checkout.
+  string checkout_url = 1;
+}
+
+// StartCheckoutResponse is StartCheckout's data and the response meta (ADR-0018).
+message StartCheckoutResponse {
+  // data is the result.
+  StartCheckoutData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ChangePlanRequest names an organization and a paid plan code.
+message ChangePlanRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // plan_code is the plan to move to: its current version is used.
+  string plan_code = 2;
+}
+
+// ChangePlanData is empty: the new plan shows once Paddle confirms it.
+message ChangePlanData {}
+
+// ChangePlanResponse is ChangePlan's data and the response meta (ADR-0018).
+message ChangePlanResponse {
+  // data is the result.
+  ChangePlanData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// OpenBillingPortalRequest names an organization.
+message OpenBillingPortalRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// OpenBillingPortalData is the portal link.
+message OpenBillingPortalData {
+  // portal_url is short-lived; don't store it.
+  string portal_url = 1;
+}
+
+// OpenBillingPortalResponse is OpenBillingPortal's data and the response meta (ADR-0018).
+message OpenBillingPortalResponse {
+  // data is the result.
+  OpenBillingPortalData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetInvoiceLinkRequest names an invoice.
+message GetInvoiceLinkRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // invoice_id is the Invoice id.
+  string invoice_id = 2;
+}
+
+// GetInvoiceLinkData is the PDF link.
+message GetInvoiceLinkData {
+  // invoice_url is short-lived; don't store it.
+  string invoice_url = 1;
+}
+
+// GetInvoiceLinkResponse is GetInvoiceLink's data and the response meta (ADR-0018).
+message GetInvoiceLinkResponse {
+  // data is the result.
+  GetInvoiceLinkData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// AppActivations is one app's healthy activations this month.
+message AppActivations {
+  // app_id is the app ID.
+  string app_id = 1;
+  // activations counts each installation once per update.
+  int64 activations = 2;
+}
+
+// GetUsageRequest names an organization.
+message GetUsageRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// GetUsageData is this month's usage against the plan in effect.
+message GetUsageData {
+  // plan is the plan whose limits apply now.
+  Plan plan = 1;
+  // month is the current UTC month, YYYY-MM.
+  string month = 2;
+  // activations_used is this month's healthy activations.
+  int64 activations_used = 3;
+  // over_limit_time is when this month passed the plan's activations; unset while it hasn't.
+  google.protobuf.Timestamp over_limit_time = 4;
+  // restrict_time is when new deployments stop; unset while under the limit.
+  google.protobuf.Timestamp restrict_time = 5;
+  // apps_used is how many apps exist.
+  int32 apps_used = 6;
+  // seats_used is members and pending invitations, approvers left out.
+  int32 seats_used = 7;
+  // by_app is each app's activations this month, most first; apps without any are absent.
+  repeated AppActivations by_app = 8;
+  // reset_time is when activations count from zero again (the next UTC month).
+  google.protobuf.Timestamp reset_time = 9;
+}
+
+// GetUsageResponse is GetUsage's data and the response meta (ADR-0018).
+message GetUsageResponse {
+  // data is the result.
+  GetUsageData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

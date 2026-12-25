@@ -90,3 +90,44 @@ VALUES (sqlc.narg(actor_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.narg(targ
 -- name: PlatformUsage :many
 SELECT day, active_installs, apps, orgs, computed_at FROM telemetry_platform_daily
 WHERE day >= sqlc.arg(since)::date ORDER BY day;
+
+-- Staff finance (ADR-0019 §7): plans, subscription states and webhook status.
+-- No customer names, emails, payloads or payment data are read here.
+
+-- name: StaffListPlans :many
+SELECT * FROM plans ORDER BY code, version DESC;
+
+-- name: StaffGetPlan :one
+SELECT * FROM plans WHERE id = sqlc.arg(id) FOR UPDATE;
+
+-- name: StaffInsertPlan :one
+INSERT INTO plans (code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, proposed_by)
+SELECT sqlc.arg(code), coalesce(max(version), 0) + 1, sqlc.arg(name), sqlc.arg(price_cents), sqlc.arg(max_apps),
+       sqlc.arg(monthly_activations), sqlc.arg(seats), sqlc.arg(retention_days), sqlc.narg(provider_price_id), sqlc.arg(proposed_by)
+FROM plans WHERE code = sqlc.arg(code)
+RETURNING *;
+
+-- name: StaffPublishPlan :execrows
+UPDATE plans SET status = 'published', approved_by = sqlc.arg(approved_by), published_at = now()
+WHERE id = sqlc.arg(id) AND status = 'draft' AND proposed_by IS DISTINCT FROM sqlc.arg(approved_by);
+
+-- name: StaffSetPlanPrice :execrows
+UPDATE plans SET provider_price_id = sqlc.arg(provider_price_id)
+WHERE id = sqlc.arg(id) AND provider_price_id IS NULL AND price_cents > 0;
+
+-- name: StaffListSubscriptions :many
+SELECT s.org_id, p.code, p.version, p.price_cents, s.status, s.period_end, s.past_due_since, s.cancel_at, s.updated_at
+FROM subscriptions s JOIN plans p ON p.id = s.plan_id
+ORDER BY s.updated_at DESC LIMIT 200;
+
+-- name: StaffRecentAdjustments :many
+SELECT org_id, provider_adjustment_id, provider_transaction_id, action, status, currency, total_minor, provider_updated_at
+FROM billing_adjustments ORDER BY provider_updated_at DESC LIMIT 50;
+
+-- name: StaffListBillingEvents :many
+SELECT event_id, event_type, occurred_at, received_at, status, error, attempts, processed_at FROM billing_events
+WHERE sqlc.arg(status)::text = '' OR status = sqlc.arg(status)
+ORDER BY received_at DESC LIMIT 100;
+
+-- name: StaffRetryBillingEvent :execrows
+UPDATE billing_events SET status = 'pending' WHERE event_id = sqlc.arg(event_id) AND status = 'failed';

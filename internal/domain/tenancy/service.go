@@ -11,6 +11,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
@@ -21,13 +22,15 @@ type Service struct {
 	pool    *pgxpool.Pool
 	staging *objstore.Store
 	jobs    *river.Client[pgx.Tx]
+	pay     *billing.Paddle
 }
 
 // NewService uses pool, which must connect as pp_customer_api; staging,
 // which holds customer-api's storage credential (write to staging only);
-// and jobs, an insert-only River client for the worker's jobs.
-func NewService(pool *pgxpool.Pool, staging *objstore.Store, jobs *river.Client[pgx.Tx]) *Service {
-	return &Service{pool: pool, staging: staging, jobs: jobs}
+// jobs, an insert-only River client for the worker's jobs; and pay, the
+// Paddle adapter (nil: billing is off and paid actions are unavailable).
+func NewService(pool *pgxpool.Pool, staging *objstore.Store, jobs *river.Client[pgx.Tx], pay *billing.Paddle) *Service {
+	return &Service{pool: pool, staging: staging, jobs: jobs, pay: pay}
 }
 
 // member is the verified caller inside withMember.

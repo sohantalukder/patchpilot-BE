@@ -132,3 +132,29 @@ func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
 		}
 	}
 }
+
+// TestBillingTablesAreNarrow pins ADR-0019 §8: the customer role only adds
+// webhook events and reads its tenant's billing rows, delivery reaches no
+// billing table, nobody deletes plans, and the ledger only grows.
+func TestBillingTablesAreNarrow(t *testing.T) {
+	ctx := context.Background()
+	for env, stmts := range map[string][]string{
+		customerURL: {
+			"SELECT 1 FROM billing_events", "UPDATE billing_events SET status = 'processed'",
+			"INSERT INTO usage_ledger (org_id, app_id, installation_id, update_id, month) VALUES (gen_random_uuid(), gen_random_uuid(), 'install-x', gen_random_uuid(), '2026-12-01')",
+			"UPDATE subscriptions SET status = 'active'", "DELETE FROM usage_ledger", "UPDATE plans SET name = name", "SELECT 1 FROM billing_adjustments",
+		},
+		deliveryURL: {"SELECT 1 FROM plans", "SELECT 1 FROM subscriptions", "SELECT 1 FROM usage_ledger", "SELECT 1 FROM billing_events"},
+		workerURL:   {"DELETE FROM usage_ledger", "UPDATE usage_ledger SET month = month", "DELETE FROM plans", "UPDATE billing_events SET payload = payload"},
+		adminURL:    {"DELETE FROM plans", "SELECT 1 FROM usage_ledger", "SELECT 1 FROM billing_transactions", "UPDATE subscriptions SET status = status"},
+	} {
+		for _, stmt := range stmts {
+			if _, err := pool(t, env).Exec(ctx, stmt); sqlState(err) != insufficientPrivilege {
+				t.Errorf("%s %q: err = %v, want permission denied", env, stmt, err)
+			}
+		}
+	}
+	if _, err := pool(t, customerURL).Exec(ctx, "INSERT INTO billing_events (event_id, event_type, occurred_at, payload, status) VALUES ('evt_aaaaaaaaaaaaaaaaaaaaaaaaaa', 'a.b', now(), '{}', 'processed')"); sqlState(err) != insufficientPrivilege {
+		t.Errorf("customer role inserting a processed event: err = %v, want permission denied", err)
+	}
+}

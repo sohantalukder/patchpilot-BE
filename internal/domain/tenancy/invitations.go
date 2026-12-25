@@ -35,6 +35,9 @@ func (s *Service) CreateInvitation(ctx context.Context, identityID, orgID uuid.U
 		if !m.role.CanAssign(r) {
 			return ErrPermissionDenied
 		}
+		if err := allowSeat(ctx, q, orgID, r, true); err != nil {
+			return err
+		}
 		row, err := q.InsertInvitation(ctx, tenantstore.InsertInvitationParams{
 			OrgID: orgID, Email: email, Role: string(r), TokenHash: hashToken(token),
 			InvitedBy: identityID, TtlSeconds: InvitationTTL.Seconds(),
@@ -109,6 +112,9 @@ func (s *Service) AcceptInvitation(ctx context.Context, identityID uuid.UUID, to
 			return fmt.Errorf("get membership: %w", err)
 		}
 		if err := set(ctx, q, "app.org_id", inv.OrgID.String()); err != nil {
+			return err
+		}
+		if err := allowSeat(ctx, q, inv.OrgID, authz.Role(inv.Role), false); err != nil {
 			return err
 		}
 		n, err := q.MarkInvitationAccepted(ctx, tenantstore.MarkInvitationAcceptedParams{OrgID: inv.OrgID, InvitationID: inv.ID, IdentityID: uuid.NullUUID{UUID: identityID, Valid: true}})

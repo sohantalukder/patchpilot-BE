@@ -36,17 +36,21 @@ const (
 	DeploymentsManage Permission = "deployments.manage"
 	// DeploymentsApprove approves or rejects deployments on protected channels (P5).
 	DeploymentsApprove Permission = "deployments.approve"
+	// BillingRead shows the plan, usage and invoices (P8).
+	BillingRead Permission = "billing.read"
+	// BillingManage starts checkouts, changes plans and opens the provider portal (P8).
+	BillingManage Permission = "billing.manage"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead},
 	Developer:      {OrgRead, MembersRead, AppsRead},
 	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage},
 	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove},
 	QA:             {OrgRead, MembersRead, AppsRead},
 	Viewer:         {OrgRead, MembersRead, AppsRead},
-	Billing:        {OrgRead, MembersRead, AppsRead},
+	Billing:        {OrgRead, MembersRead, AppsRead, BillingRead, BillingManage},
 }
 
 // Can reports whether role r grants p. Unknown roles and permissions are denied.

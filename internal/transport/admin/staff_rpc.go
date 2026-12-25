@@ -120,7 +120,7 @@ func (h staffRPC) rpcError(ctx context.Context, err error) error {
 		code = connect.CodeNotFound
 	case errors.Is(err, staffroles.ErrInvalidArgument):
 		code = connect.CodeInvalidArgument
-	case errors.Is(err, staffroles.ErrSelfChange), errors.Is(err, staffroles.ErrReauthRequired):
+	case errors.Is(err, staffroles.ErrSelfChange), errors.Is(err, staffroles.ErrReauthRequired), errors.Is(err, staffroles.ErrSelfApproval):
 		code = connect.CodeFailedPrecondition
 	}
 	if code == connect.CodeInternal {

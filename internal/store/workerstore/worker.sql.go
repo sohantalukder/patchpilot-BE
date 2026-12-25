@@ -110,6 +110,22 @@ func (q *Queries) ExpireArtifact(ctx context.Context, arg ExpireArtifactParams) 
 	return result.RowsAffected(), nil
 }
 
+const finishBillingEvent = `-- name: FinishBillingEvent :exec
+UPDATE billing_events SET status = $1, error = $2, attempts = attempts + 1, processed_at = now()
+WHERE event_id = $3
+`
+
+type FinishBillingEventParams struct {
+	Status  string
+	Error   pgtype.Text
+	EventID string
+}
+
+func (q *Queries) FinishBillingEvent(ctx context.Context, arg FinishBillingEventParams) error {
+	_, err := q.db.Exec(ctx, finishBillingEvent, arg.Status, arg.Error, arg.EventID)
+	return err
+}
+
 const getArtifact = `-- name: GetArtifact :one
 
 SELECT id, org_id, app_id, kind, sha256, size_bytes, status, upload_expires_at
@@ -230,6 +246,22 @@ func (q *Queries) GuardrailCounts(ctx context.Context, arg GuardrailCountsParams
 	return i, err
 }
 
+const insertBillingAuditEvent = `-- name: InsertBillingAuditEvent :exec
+INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
+VALUES ($1, $2, 'success', $3, 'system', 'organization', $1::uuid)
+`
+
+type InsertBillingAuditEventParams struct {
+	OrgID     uuid.UUID
+	Action    string
+	RequestID string
+}
+
+func (q *Queries) InsertBillingAuditEvent(ctx context.Context, arg InsertBillingAuditEventParams) error {
+	_, err := q.db.Exec(ctx, insertBillingAuditEvent, arg.OrgID, arg.Action, arg.RequestID)
+	return err
+}
+
 const insertDayFunnel = `-- name: InsertDayFunnel :exec
 INSERT INTO telemetry_daily_funnel (org_id, app_id, update_id, day, platform, downloaded, download_failed, started, healthy, rolled_back)
 SELECT $1, $2, update_id, $3, platform,
@@ -282,6 +314,38 @@ func (q *Queries) InsertDayInstalls(ctx context.Context, arg InsertDayInstallsPa
 	return err
 }
 
+const insertDayLedger = `-- name: InsertDayLedger :exec
+INSERT INTO usage_ledger (org_id, app_id, installation_id, update_id, month, recorded_at)
+SELECT e.org_id, e.app_id, e.installation_id, e.update_id,
+       date_trunc('month', min(e.received_at) AT TIME ZONE 'UTC')::date, min(e.received_at)
+FROM device_events e
+WHERE e.org_id = $1 AND e.app_id = $2 AND e.type = 'update_healthy'
+  AND e.occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+  AND e.occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+  AND EXISTS (
+      SELECT 1 FROM deployments d
+      JOIN deployment_steps s ON s.org_id = d.org_id AND s.deployment_id = d.id
+      WHERE d.org_id = e.org_id AND d.app_id = e.app_id AND d.update_id = e.update_id
+        AND s.status = 'published' AND s.action = 'activate'
+  )
+GROUP BY e.org_id, e.app_id, e.installation_id, e.update_id
+ON CONFLICT DO NOTHING
+`
+
+type InsertDayLedgerParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// Usage ledger (ADR-0019 §2), in the tenant context of a claimed telemetry day:
+// one row per installation and update that reported healthy that day, for
+// updates with a published activate step in the app. A row never changes.
+func (q *Queries) InsertDayLedger(ctx context.Context, arg InsertDayLedgerParams) error {
+	_, err := q.db.Exec(ctx, insertDayLedger, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
 const insertDeploymentAuditEvent = `-- name: InsertDeploymentAuditEvent :exec
 INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
 VALUES ($1, $2, 'success', $3, 'system', 'deployment', $4::uuid)
@@ -326,6 +390,57 @@ func (q *Queries) InsertSystemAuditEvent(ctx context.Context, arg InsertSystemAu
 		arg.ArtifactID,
 	)
 	return err
+}
+
+const liveSubscriptions = `-- name: LiveSubscriptions :many
+SELECT provider_subscription_id FROM subscriptions WHERE status <> 'canceled' ORDER BY provider_updated_at LIMIT 1000
+`
+
+func (q *Queries) LiveSubscriptions(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, liveSubscriptions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var provider_subscription_id string
+		if err := rows.Scan(&provider_subscription_id); err != nil {
+			return nil, err
+		}
+		items = append(items, provider_subscription_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockBillingEvent = `-- name: LockBillingEvent :one
+
+SELECT event_id, event_type, occurred_at, payload, status FROM billing_events WHERE event_id = $1 FOR UPDATE
+`
+
+type LockBillingEventRow struct {
+	EventID    string
+	EventType  string
+	OccurredAt pgtype.Timestamptz
+	Payload    []byte
+	Status     string
+}
+
+// Billing events (ADR-0019 §6). These use the worker's cross-tenant billing policies.
+func (q *Queries) LockBillingEvent(ctx context.Context, eventID string) (LockBillingEventRow, error) {
+	row := q.db.QueryRow(ctx, lockBillingEvent, eventID)
+	var i LockBillingEventRow
+	err := row.Scan(
+		&i.EventID,
+		&i.EventType,
+		&i.OccurredAt,
+		&i.Payload,
+		&i.Status,
+	)
+	return i, err
 }
 
 const markRejected = `-- name: MarkRejected :execrows
@@ -373,6 +488,28 @@ func (q *Queries) MarkVerified(ctx context.Context, arg MarkVerifiedParams) (int
 	return result.RowsAffected(), nil
 }
 
+const orgOfSubscription = `-- name: OrgOfSubscription :one
+SELECT org_id FROM subscriptions WHERE provider_subscription_id = $1
+`
+
+func (q *Queries) OrgOfSubscription(ctx context.Context, providerSubscriptionID string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, orgOfSubscription, providerSubscriptionID)
+	var org_id uuid.UUID
+	err := row.Scan(&org_id)
+	return org_id, err
+}
+
+const orgOfTransaction = `-- name: OrgOfTransaction :one
+SELECT org_id FROM billing_transactions WHERE provider_transaction_id = $1
+`
+
+func (q *Queries) OrgOfTransaction(ctx context.Context, providerTransactionID string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, orgOfTransaction, providerTransactionID)
+	var org_id uuid.UUID
+	err := row.Scan(&org_id)
+	return org_id, err
+}
+
 const pauseGuardedDeployment = `-- name: PauseGuardedDeployment :execrows
 UPDATE deployments SET state = 'paused'
 WHERE org_id = $1 AND id = $2 AND state = 'active' AND guardrail_max_rollback_bp IS NOT NULL
@@ -391,6 +528,48 @@ func (q *Queries) PauseGuardedDeployment(ctx context.Context, arg PauseGuardedDe
 	return result.RowsAffected(), nil
 }
 
+const pendingBillingEvents = `-- name: PendingBillingEvents :many
+SELECT event_id FROM billing_events WHERE status = 'pending' AND received_at < now() - interval '1 minute'
+ORDER BY received_at LIMIT 100
+`
+
+func (q *Queries) PendingBillingEvents(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, pendingBillingEvents)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var event_id string
+		if err := rows.Scan(&event_id); err != nil {
+			return nil, err
+		}
+		items = append(items, event_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const planByPrice = `-- name: PlanByPrice :one
+SELECT id, code, version FROM plans WHERE provider_price_id = $1 AND status = 'published'
+`
+
+type PlanByPriceRow struct {
+	ID      uuid.UUID
+	Code    string
+	Version int32
+}
+
+func (q *Queries) PlanByPrice(ctx context.Context, priceID pgtype.Text) (PlanByPriceRow, error) {
+	row := q.db.QueryRow(ctx, planByPrice, priceID)
+	var i PlanByPriceRow
+	err := row.Scan(&i.ID, &i.Code, &i.Version)
+	return i, err
+}
+
 const touchAppStatus = `-- name: TouchAppStatus :exec
 INSERT INTO telemetry_app_status (org_id, app_id, computed_at) VALUES ($1, $2, now())
 ON CONFLICT (org_id, app_id) DO UPDATE SET computed_at = excluded.computed_at
@@ -406,6 +585,43 @@ func (q *Queries) TouchAppStatus(ctx context.Context, arg TouchAppStatusParams) 
 	return err
 }
 
+const upsertAdjustment = `-- name: UpsertAdjustment :execrows
+INSERT INTO billing_adjustments (provider_adjustment_id, org_id, provider_transaction_id, action, status, currency, total_minor, provider_updated_at)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7, $8)
+ON CONFLICT (provider_adjustment_id) DO UPDATE SET
+    status = EXCLUDED.status, total_minor = EXCLUDED.total_minor, provider_updated_at = EXCLUDED.provider_updated_at
+WHERE billing_adjustments.provider_updated_at < EXCLUDED.provider_updated_at
+`
+
+type UpsertAdjustmentParams struct {
+	ProviderAdjustmentID  string
+	OrgID                 uuid.UUID
+	ProviderTransactionID string
+	Action                string
+	Status                string
+	Currency              string
+	TotalMinor            int64
+	ProviderUpdatedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) UpsertAdjustment(ctx context.Context, arg UpsertAdjustmentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertAdjustment,
+		arg.ProviderAdjustmentID,
+		arg.OrgID,
+		arg.ProviderTransactionID,
+		arg.Action,
+		arg.Status,
+		arg.Currency,
+		arg.TotalMinor,
+		arg.ProviderUpdatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const upsertPlatformDay = `-- name: UpsertPlatformDay :exec
 INSERT INTO telemetry_platform_daily (day, active_installs, apps, orgs, computed_at)
 SELECT $1::date, coalesce(sum(installs), 0), count(DISTINCT (org_id, app_id)), count(DISTINCT org_id), now()
@@ -417,4 +633,96 @@ SET active_installs = excluded.active_installs, apps = excluded.apps, orgs = exc
 func (q *Queries) UpsertPlatformDay(ctx context.Context, day pgtype.Date) error {
 	_, err := q.db.Exec(ctx, upsertPlatformDay, day)
 	return err
+}
+
+const upsertSubscription = `-- name: UpsertSubscription :execrows
+INSERT INTO subscriptions (org_id, plan_id, status, provider_subscription_id, provider_customer_id, period_start, period_end,
+                           past_due_since, cancel_at, provider_updated_at)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7,
+        CASE WHEN $3::text = 'past_due' THEN $8::timestamptz END,
+        $9, $8)
+ON CONFLICT (org_id) DO UPDATE SET
+    plan_id = EXCLUDED.plan_id, status = EXCLUDED.status, provider_subscription_id = EXCLUDED.provider_subscription_id,
+    provider_customer_id = EXCLUDED.provider_customer_id, period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end,
+    past_due_since = CASE WHEN EXCLUDED.status = 'past_due' THEN coalesce(subscriptions.past_due_since, EXCLUDED.past_due_since) END,
+    cancel_at = EXCLUDED.cancel_at, provider_updated_at = EXCLUDED.provider_updated_at, updated_at = now()
+WHERE subscriptions.provider_updated_at < EXCLUDED.provider_updated_at
+  AND (subscriptions.provider_subscription_id = EXCLUDED.provider_subscription_id OR EXCLUDED.status IN ('active', 'trialing', 'past_due'))
+`
+
+type UpsertSubscriptionParams struct {
+	OrgID                  uuid.UUID
+	PlanID                 uuid.UUID
+	Status                 string
+	ProviderSubscriptionID string
+	ProviderCustomerID     string
+	PeriodStart            pgtype.Timestamptz
+	PeriodEnd              pgtype.Timestamptz
+	ProviderUpdatedAt      pgtype.Timestamptz
+	CancelAt               pgtype.Timestamptz
+}
+
+// UpsertSubscription keeps the newest state Paddle reported. Another
+// subscription of the same organization replaces it only while live, so a
+// late cancel of an old subscription can't undo a new one. A subscription
+// never moves between organizations (unique provider ID).
+func (q *Queries) UpsertSubscription(ctx context.Context, arg UpsertSubscriptionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertSubscription,
+		arg.OrgID,
+		arg.PlanID,
+		arg.Status,
+		arg.ProviderSubscriptionID,
+		arg.ProviderCustomerID,
+		arg.PeriodStart,
+		arg.PeriodEnd,
+		arg.ProviderUpdatedAt,
+		arg.CancelAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const upsertTransaction = `-- name: UpsertTransaction :execrows
+INSERT INTO billing_transactions (provider_transaction_id, org_id, provider_subscription_id, status, currency, total_minor,
+                                  invoice_number, billed_at, provider_updated_at)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7, $8, $9)
+ON CONFLICT (provider_transaction_id) DO UPDATE SET
+    status = EXCLUDED.status, currency = EXCLUDED.currency, total_minor = EXCLUDED.total_minor,
+    provider_subscription_id = EXCLUDED.provider_subscription_id, invoice_number = EXCLUDED.invoice_number,
+    billed_at = EXCLUDED.billed_at, provider_updated_at = EXCLUDED.provider_updated_at
+WHERE billing_transactions.provider_updated_at < EXCLUDED.provider_updated_at AND billing_transactions.org_id = EXCLUDED.org_id
+`
+
+type UpsertTransactionParams struct {
+	ProviderTransactionID  string
+	OrgID                  uuid.UUID
+	ProviderSubscriptionID pgtype.Text
+	Status                 string
+	Currency               string
+	TotalMinor             int64
+	InvoiceNumber          pgtype.Text
+	BilledAt               pgtype.Timestamptz
+	ProviderUpdatedAt      pgtype.Timestamptz
+}
+
+func (q *Queries) UpsertTransaction(ctx context.Context, arg UpsertTransactionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertTransaction,
+		arg.ProviderTransactionID,
+		arg.OrgID,
+		arg.ProviderSubscriptionID,
+		arg.Status,
+		arg.Currency,
+		arg.TotalMinor,
+		arg.InvoiceNumber,
+		arg.BilledAt,
+		arg.ProviderUpdatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

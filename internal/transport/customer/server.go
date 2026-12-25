@@ -1,6 +1,7 @@
 package customer
 
 import (
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
@@ -12,6 +13,7 @@ type server struct {
 	httpx.Handlers
 	web  websession.Surface
 	orgs *tenancy.Service
+	pay  *billing.Paddle
 }
 
 var _ ServerInterface = server{}

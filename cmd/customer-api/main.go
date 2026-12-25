@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
@@ -22,7 +23,7 @@ func main() {
 	service.Main("customer-api", config.Spec{DefaultHTTPAddr: "127.0.0.1:8080", DatabaseURLVar: "DATABASE_URL"}, mount)
 }
 
-// mount wires customer sign-in (P2.1), organizations (P2.3) and artifact uploads (P4.1) to the customer surface.
+// mount wires customer sign-in (P2.1), organizations (P2.3), artifact uploads (P4.1) and billing (P8) to the customer surface.
 func mount(r chi.Router, rt service.Runtime) error {
 	oidcCfg, err := config.LoadOIDC(rt.Getenv, rt.Config.Env)
 	if err != nil {
@@ -45,8 +46,12 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return err
 	}
+	pay, err := billing.Open(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return err
+	}
 	customer.Mount(r, customer.Deps{
-		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool, objstore.Open(storage), inserter), PublicOrigin: oidcCfg.PublicOrigin,
+		Health: rt.Health, Auth: auth, Orgs: tenancy.NewService(rt.Pool, objstore.Open(storage), inserter, pay), Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
 		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),

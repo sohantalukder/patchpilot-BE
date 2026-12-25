@@ -65,6 +65,8 @@ message GetAppUsageData {
   repeated UsagePoint points = 1;
   // compute_time is when the rollups were last recomputed; unset before the first report.
   google.protobuf.Timestamp compute_time = 2;
+  // retained_days is the plan's analytics window; days before it are left out even if asked for.
+  int32 retained_days = 3;
 }
 
 // GetAppUsageResponse is GetAppUsage's data and the response meta (ADR-0018).
@@ -92,7 +94,8 @@ message GetUpdateHealthData {
   // compute_time is when the app's rollups were last recomputed.
   google.protobuf.Timestamp compute_time = 2;
   // min_sample is how many started installations a rate needs before it means anything.
-  int32 min_sample = 3;
+  int32 min_sample = 3;  // retained_days is the plan's analytics window; days before it are left out.
+  int32 retained_days = 4;
 }
 
 // GetUpdateHealthResponse is GetUpdateHealth's data and the response meta (ADR-0018).
