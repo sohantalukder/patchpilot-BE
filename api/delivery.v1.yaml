@@ -22,6 +22,11 @@ tags:
       The device's update check (ADR-0015). Only the signed documents in an answer carry authority; a device verifies
       them against its embedded root before using anything, and treats every other answer or error as "keep running what
       you run". Anyone with an app's organization and app IDs can call it; content is integrity-protected, not secret.
+  - name: data
+    description: |
+      The device's data check (ADR-0028): signed config, feature flags and resource files for one schema major. As with
+      updates, only the signed documents carry authority, and any other answer means "keep the data you have". Flag
+      attributes are evaluated on the device and never sent.
   - name: events
     description: |
       Device telemetry (ADR-0017): update lifecycle and app sessions, sent only when the app has telemetry on. Events
@@ -68,6 +73,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CheckResponse"
+  /v1/data/check:
+    post:
+      operationId: checkForData
+      summary: Check for a data revision
+      description: |
+        The data target is (organization, app, platform, channel, schema name and major). Eligibility follows /v1/check:
+        a published, unexpired data deployment step and an unexpired root; the deployment isn't paused; the installation's
+        rollout bucket is inside the step's rollout; the step's generation is above the device's. Resource URLs work for
+        15 minutes. Rate limited like /v1/check, per installation and per client address. Data checks are not metered.
+      tags: [data]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataCheckRequest"
+      responses:
+        "200":
+          description: The answer. Responses are never cached (Cache-Control no-store).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataCheckResponse"
+        "400":
+          description: The request is malformed or uses an unsupported protocol version.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Too many checks; retry after the Retry-After header.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: temporarily_unavailable. Keep the current data and retry later.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataCheckResponse"
   /v1/events:
     post:
       operationId: recordEvents
@@ -288,6 +335,82 @@ components:
     Platform:
       type: string
       enum: [android, ios]
+    DataSchemaRef:
+      description: A data schema and the major version the store build understands.
+      type: object
+      additionalProperties: false
+      required: [name, major]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,38}$"
+        major:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+    DataCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol, organizationId, appId, platform, channel, schema, installationId, generation, rootVersion]
+      properties:
+        protocol:
+          description: Data protocol version; only 1.
+          type: integer
+          minimum: 1
+          maximum: 1
+        organizationId:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        channel:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,38}$"
+        schema:
+          $ref: "#/components/schemas/DataSchemaRef"
+        installationId:
+          description: Random, app-scoped and stable for the installation; not an account or device identifier.
+          type: string
+          pattern: "^[A-Za-z0-9_-]{8,128}$"
+        generation:
+          description: The highest data deployment generation this installation accepted for this data target (0 if none).
+          type: integer
+          format: int64
+          minimum: 0
+        rootVersion:
+          description: The newest root version the installation trusts.
+          type: integer
+          format: int64
+          minimum: 0
+    DataCheckResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [no_update, data_available, withdrawn, temporarily_unavailable]
+        deployment:
+          description: The signed data deployment step (data_available and withdrawn).
+          $ref: "#/components/schemas/CheckEnvelope"
+        data:
+          description: The signed data manifest (data_available).
+          $ref: "#/components/schemas/CheckEnvelope"
+        roots:
+          description: Roots newer than the installation's, oldest first, to verify in order.
+          type: array
+          maxItems: 32
+          items:
+            $ref: "#/components/schemas/CheckEnvelope"
+        resources:
+          description: One download per resource of the manifest (data_available).
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/Download"
     EventBatch:
       type: object
       additionalProperties: false

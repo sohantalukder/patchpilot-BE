@@ -83,55 +83,28 @@ func (s *Service) Check(ctx context.Context, r Request) (Answer, error) {
 }
 
 func (s *Service) check(ctx context.Context, q *deliverystore.Queries, r Request) (Answer, error) {
-	none := Answer{Status: NoUpdate}
 	ch, err := q.FindChannel(ctx, deliverystore.FindChannelParams{OrgID: r.OrgID, AppID: r.AppID, Name: r.Channel})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return none, nil
+		return Answer{Status: NoUpdate}, nil
 	}
 	if err != nil {
 		return Answer{}, fmt.Errorf("find channel: %w", err)
 	}
-	step, err := q.LatestPublished(ctx, deliverystore.LatestPublishedParams{OrgID: r.OrgID, AppID: r.AppID, Platform: r.Platform, RuntimeID: r.RuntimeID, ChannelID: ch})
+	row, err := q.LatestPublished(ctx, deliverystore.LatestPublishedParams{OrgID: r.OrgID, AppID: r.AppID, Platform: r.Platform,
+		RuntimeID: uuid.NullUUID{UUID: r.RuntimeID, Valid: true}, ChannelID: ch})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return none, nil
+		return Answer{Status: NoUpdate}, nil
 	}
 	if err != nil {
 		return Answer{}, fmt.Errorf("latest step: %w", err)
 	}
-	now := s.now()
-	if !now.Before(step.ExpiresAt.Time) {
-		s.log.WarnContext(ctx, "latest deployment step expired; serving no update", "deployment_id", step.DeploymentID, "generation", step.Generation)
-		return none, nil
+	step := published{DeploymentID: row.DeploymentID, Generation: row.Generation, Action: row.Action, BasisPoints: row.BasisPoints,
+		Envelope: row.Envelope, ExpiresAt: row.ExpiresAt.Time, State: row.State, RolloutSeed: row.RolloutSeed}
+	out, offer, err := s.decide(ctx, q, r.OrgID, r.AppID, r.Channel, r.InstallationID, r.Generation, r.RootVersion, step)
+	if err != nil || !offer {
+		return out, err
 	}
-	rootExpiry, err := q.LatestRootExpiry(ctx, deliverystore.LatestRootExpiryParams{OrgID: r.OrgID, AppID: r.AppID})
-	if err != nil {
-		return Answer{}, fmt.Errorf("root expiry: %w", err)
-	}
-	if !now.Before(rootExpiry.Time) {
-		s.log.WarnContext(ctx, "trust root expired; serving no update", "app_id", r.AppID)
-		return none, nil
-	}
-	if step.Generation <= r.Generation {
-		return none, nil
-	}
-	roots, err := q.RootsAfter(ctx, deliverystore.RootsAfterParams{OrgID: r.OrgID, AppID: r.AppID, Version: r.RootVersion})
-	if err != nil {
-		return Answer{}, fmt.Errorf("roots: %w", err)
-	}
-	var rootEnvs [][]byte
-	for _, root := range roots {
-		rootEnvs = append(rootEnvs, root.Envelope)
-	}
-	if step.Action == signing.ActionWithdraw {
-		return Answer{Status: Withdrawn, Deployment: step.Envelope, Roots: rootEnvs}, nil
-	}
-	if step.State != "active" {
-		return none, nil // paused: not offered to installations that don't have it yet
-	}
-	if !signing.Eligible(signing.Bucket(r.AppID.String(), r.Channel, step.RolloutSeed, r.InstallationID), int(step.BasisPoints)) {
-		return none, nil
-	}
-	upd, err := q.SignedUpdate(ctx, deliverystore.SignedUpdateParams{OrgID: r.OrgID, AppID: r.AppID, ID: step.UpdateID})
+	upd, err := q.SignedUpdate(ctx, deliverystore.SignedUpdateParams{OrgID: r.OrgID, AppID: r.AppID, ID: row.UpdateID.UUID})
 	if err != nil {
 		return Answer{}, fmt.Errorf("signed update: %w", err)
 	}
@@ -139,13 +112,74 @@ func (s *Service) check(ctx context.Context, q *deliverystore.Queries, r Request
 	if err != nil {
 		return Answer{}, fmt.Errorf("stored manifest: %w", err)
 	}
-	out := Answer{Status: UpdateAvailable, Deployment: step.Envelope, Content: upd.Envelope, Roots: rootEnvs}
+	out.Status, out.Content = UpdateAvailable, upd.Envelope
 	for _, a := range m.Artifacts {
-		url, exp, err := s.store.PresignDownload(ctx, artifacts.VerifiedKey(r.OrgID, a.SHA256), DownloadTTL)
-		if err != nil {
+		if out.Downloads, err = s.presign(ctx, out.Downloads, r.OrgID, a); err != nil {
 			return Answer{}, err
 		}
-		out.Downloads = append(out.Downloads, Download{Path: a.Path, URL: url, SHA256: a.SHA256, SizeBytes: a.SizeBytes, ExpiresAt: exp})
 	}
 	return out, nil
+}
+
+// published is the latest published step of a code or data target.
+type published struct {
+	DeploymentID uuid.UUID
+	Generation   int64
+	Action       string
+	BasisPoints  int32
+	Envelope     []byte
+	ExpiresAt    time.Time
+	State        string
+	RolloutSeed  string
+}
+
+// decide applies the checks of ADR-0015 §7 to a target's latest published
+// step, in order: step expiry, root expiry, generation, withdrawal, paused,
+// rollout bucket. offer means the step's content goes to this installation;
+// the answer then carries the step envelope and newer roots.
+func (s *Service) decide(ctx context.Context, q *deliverystore.Queries, orgID, appID uuid.UUID, channel, installationID string, generation, rootVersion int64, step published) (Answer, bool, error) {
+	none := Answer{Status: NoUpdate}
+	now := s.now()
+	if !now.Before(step.ExpiresAt) {
+		s.log.WarnContext(ctx, "latest deployment step expired; serving no update", "deployment_id", step.DeploymentID, "generation", step.Generation)
+		return none, false, nil
+	}
+	rootExpiry, err := q.LatestRootExpiry(ctx, deliverystore.LatestRootExpiryParams{OrgID: orgID, AppID: appID})
+	if err != nil {
+		return Answer{}, false, fmt.Errorf("root expiry: %w", err)
+	}
+	if !now.Before(rootExpiry.Time) {
+		s.log.WarnContext(ctx, "trust root expired; serving no update", "app_id", appID)
+		return none, false, nil
+	}
+	if step.Generation <= generation {
+		return none, false, nil
+	}
+	roots, err := q.RootsAfter(ctx, deliverystore.RootsAfterParams{OrgID: orgID, AppID: appID, Version: rootVersion})
+	if err != nil {
+		return Answer{}, false, fmt.Errorf("roots: %w", err)
+	}
+	var rootEnvs [][]byte
+	for _, root := range roots {
+		rootEnvs = append(rootEnvs, root.Envelope)
+	}
+	if step.Action == signing.ActionWithdraw {
+		return Answer{Status: Withdrawn, Deployment: step.Envelope, Roots: rootEnvs}, false, nil
+	}
+	if step.State != "active" {
+		return none, false, nil // paused: not offered to installations that don't have it yet
+	}
+	if !signing.Eligible(signing.Bucket(appID.String(), channel, step.RolloutSeed, installationID), int(step.BasisPoints)) {
+		return none, false, nil
+	}
+	return Answer{Deployment: step.Envelope, Roots: rootEnvs}, true, nil
+}
+
+// presign adds a 15-minute download URL for one verified, content-addressed file.
+func (s *Service) presign(ctx context.Context, dl []Download, orgID uuid.UUID, a signing.Artifact) ([]Download, error) {
+	url, exp, err := s.store.PresignDownload(ctx, artifacts.VerifiedKey(orgID, a.SHA256), DownloadTTL)
+	if err != nil {
+		return nil, err
+	}
+	return append(dl, Download{Path: a.Path, URL: url, SHA256: a.SHA256, SizeBytes: a.SizeBytes, ExpiresAt: exp}), nil
 }

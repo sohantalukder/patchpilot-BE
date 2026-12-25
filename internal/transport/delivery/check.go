@@ -31,12 +31,12 @@ func (s server) CheckForUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.checks == nil {
-		writeAnswer(w, http.StatusServiceUnavailable, CheckResponse{Status: TemporarilyUnavailable})
+		writeAnswer(w, http.StatusServiceUnavailable, CheckResponse{Status: CheckResponseStatusTemporarilyUnavailable})
 		return
 	}
 	d, err := s.limits.Allow(r.Context(), InstallationLimit, body.AppId.String()+":"+body.InstallationId)
 	if err != nil {
-		writeAnswer(w, http.StatusServiceUnavailable, CheckResponse{Status: TemporarilyUnavailable})
+		writeAnswer(w, http.StatusServiceUnavailable, CheckResponse{Status: CheckResponseStatusTemporarilyUnavailable})
 		return
 	}
 	if !d.Allowed {
@@ -50,7 +50,7 @@ func (s server) CheckForUpdate(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.Health.Log.ErrorContext(r.Context(), "update check failed", "error", err)
-		writeAnswer(w, http.StatusServiceUnavailable, CheckResponse{Status: TemporarilyUnavailable})
+		writeAnswer(w, http.StatusServiceUnavailable, CheckResponse{Status: CheckResponseStatusTemporarilyUnavailable})
 		return
 	}
 	out := CheckResponse{Status: CheckResponseStatus(a.Status), Deployment: envelope(a.Deployment), Content: envelope(a.Content)}
