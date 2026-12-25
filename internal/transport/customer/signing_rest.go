@@ -28,7 +28,7 @@ func (s server) PushRoot(w http.ResponseWriter, r *http.Request, appID openapi_t
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusCreated, rootJSON(root))
+	writeJSON(w, r, http.StatusCreated, rootJSON(root))
 }
 
 // GetLatestRoot returns the app's newest trust root (apps:read).
@@ -41,7 +41,7 @@ func (s server) GetLatestRoot(w http.ResponseWriter, r *http.Request, appID open
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, rootJSON(root))
+	writeJSON(w, r, http.StatusOK, rootJSON(root))
 }
 
 // ValidateUpdate runs the draft checks without storing anything (updates:write).
@@ -87,10 +87,10 @@ func (s server) draft(w http.ResponseWriter, r *http.Request, appID openapi_type
 				entry = f.Path
 			}
 		}
-		writeJSON(w, http.StatusOK, UpdateValidation{Entry: entry, ArtifactCount: u.ArtifactCount})
+		writeJSON(w, r, http.StatusOK, UpdateValidation{Entry: entry, ArtifactCount: u.ArtifactCount})
 		return
 	}
-	writeJSON(w, http.StatusCreated, updateJSON(u))
+	writeJSON(w, r, http.StatusCreated, updateJSON(u))
 }
 
 // ListUpdates lists an app's updates (apps:read).
@@ -107,7 +107,7 @@ func (s server) ListUpdates(w http.ResponseWriter, r *http.Request, appID openap
 	for _, u := range list {
 		out.Updates = append(out.Updates, updateJSON(u))
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, r, http.StatusOK, out)
 }
 
 // GetUpdate returns an update with its files (apps:read).
@@ -120,7 +120,7 @@ func (s server) GetUpdate(w http.ResponseWriter, r *http.Request, appID, updateI
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, updateJSON(u))
+	writeJSON(w, r, http.StatusOK, updateJSON(u))
 }
 
 // SignUpdate accepts the signature of a draft (updates:write).
@@ -137,7 +137,7 @@ func (s server) SignUpdate(w http.ResponseWriter, r *http.Request, appID, update
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, updateJSON(u))
+	writeJSON(w, r, http.StatusOK, updateJSON(u))
 }
 
 // rawBody reads at most limit bytes: envelopes are stored exactly as sent.

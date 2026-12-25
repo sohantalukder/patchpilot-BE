@@ -16,7 +16,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/signing"
 )
 
-const embedUsage = `usage: patchpilot embed --platform <android|ios> --delivery-url <url> [--channel production] [--variant <name>] [--dir <path>]
+const embedUsage = `usage: patchpilot embed --platform <android|ios> --delivery-url <url> [--channel production] [--telemetry] [--variant <name>] [--dir <path>]
 `
 
 var channelPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,38}$`)
@@ -31,6 +31,7 @@ type embeddedFile struct {
 	RuntimeID      string             `json:"runtimeId"`
 	Fingerprint    string             `json:"fingerprint"`
 	Channel        string             `json:"channel"`
+	Telemetry      bool               `json:"telemetry"`
 	Root           apiclient.Envelope `json:"root"`
 }
 
@@ -41,6 +42,7 @@ func embed(ctx context.Context, args []string, env Env) error {
 	platform := fs.String("platform", "", "android or ios")
 	delivery := fs.String("delivery-url", "", "the delivery API devices call, e.g. https://updates.example.com")
 	channel := fs.String("channel", "production", "the channel this build follows")
+	telemetry := fs.Bool("telemetry", false, "send update and session events (ADR-0017); the app can still turn them off")
 	variant := fs.String("variant", "", "the build variant (default: release on Android, Release on iOS)")
 	dir := fs.String("dir", env.WorkDir, "the React Native project root")
 	if err := parse(fs, args); err != nil {
@@ -101,14 +103,14 @@ func embed(ctx context.Context, args []string, env Env) error {
 	if root.JSON200 == nil {
 		return fmt.Errorf("the app has no trust root yet; run `patchpilot root create` and `root push` first: %w", apiError(root.StatusCode(), root.Body))
 	}
-	if err := checkEmbeddedRoot(root.JSON200.Envelope, project.AppID.String(), time.Now()); err != nil {
+	if err := checkEmbeddedRoot(root.JSON200.Data.Envelope, project.AppID.String(), time.Now()); err != nil {
 		return err
 	}
 
 	out := embeddedFile{
-		Schema: 1, DeliveryURL: *delivery, OrganizationID: tok.JSON200.OrganizationId.String(), AppID: project.AppID.String(),
-		Platform: *platform, RuntimeID: reg.Runtime.Id.String(), Fingerprint: reg.Runtime.Fingerprint, Channel: *channel,
-		Root: root.JSON200.Envelope,
+		Schema: 1, DeliveryURL: *delivery, OrganizationID: tok.JSON200.Data.OrganizationId.String(), AppID: project.AppID.String(),
+		Platform: *platform, RuntimeID: reg.Data.Runtime.Id.String(), Fingerprint: reg.Data.Runtime.Fingerprint, Channel: *channel,
+		Telemetry: *telemetry, Root: root.JSON200.Data.Envelope,
 	}
 	b, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
@@ -122,10 +124,11 @@ func embed(ctx context.Context, args []string, env Env) error {
 		return err
 	}
 	state := "existing runtime"
-	if reg.NewRuntime {
+	if reg.Data.NewRuntime {
 		state = "new runtime"
 	}
-	fmt.Fprintf(env.Stdout, "Wrote %s\nRuntime %s (%s, %s), root v%d, channel %s\n", path, reg.Runtime.Fingerprint, reg.Runtime.Id, state, root.JSON200.Version, *channel)
+	fmt.Fprintf(env.Stdout, "Wrote %s\nRuntime %s (%s, %s), root v%d, channel %s, telemetry %s\n", path, reg.Data.Runtime.Fingerprint, reg.Data.Runtime.Id, state,
+		root.JSON200.Data.Version, *channel, map[bool]string{true: "on", false: "off"}[*telemetry])
 	return nil
 }
 

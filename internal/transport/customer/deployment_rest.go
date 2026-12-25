@@ -26,7 +26,7 @@ func (s server) ListDeployments(w http.ResponseWriter, r *http.Request, appID op
 	for _, d := range list {
 		out.Deployments = append(out.Deployments, deploymentJSON(d))
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, r, http.StatusOK, out)
 }
 
 // CreateDeployment requests a deployment of a signed update (deployments:write).
@@ -44,7 +44,7 @@ func (s server) CreateDeployment(w http.ResponseWriter, r *http.Request, appID o
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusCreated, deploymentJSON(d))
+	writeJSON(w, r, http.StatusCreated, deploymentJSON(d))
 }
 
 // GetDeployment returns a deployment with its steps (apps:read).
@@ -57,7 +57,7 @@ func (s server) GetDeployment(w http.ResponseWriter, r *http.Request, appID, dep
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, deploymentJSON(d))
+	writeJSON(w, r, http.StatusOK, deploymentJSON(d))
 }
 
 // PrepareDeploymentStep builds the next document to sign (deployments:write).
@@ -78,7 +78,7 @@ func (s server) PrepareDeploymentStep(w http.ResponseWriter, r *http.Request, ap
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusCreated, stepJSON(st))
+	writeJSON(w, r, http.StatusCreated, stepJSON(st))
 }
 
 // PublishDeploymentStep publishes a prepared step with its signature (deployments:write).
@@ -95,7 +95,7 @@ func (s server) PublishDeploymentStep(w http.ResponseWriter, r *http.Request, ap
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, stepJSON(st))
+	writeJSON(w, r, http.StatusOK, stepJSON(st))
 }
 
 // PauseDeployment stops offering a deployment to new installations (deployments:write).
@@ -108,7 +108,7 @@ func (s server) PauseDeployment(w http.ResponseWriter, r *http.Request, appID, d
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, deploymentJSON(d))
+	writeJSON(w, r, http.StatusOK, deploymentJSON(d))
 }
 
 // ResumeDeployment offers a paused deployment again (deployments:write).
@@ -121,7 +121,7 @@ func (s server) ResumeDeployment(w http.ResponseWriter, r *http.Request, appID, 
 	if s.signingError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, deploymentJSON(d))
+	writeJSON(w, r, http.StatusOK, deploymentJSON(d))
 }
 
 // decodeStrict decodes a JSON body with no unknown fields, answering 400 itself on failure.

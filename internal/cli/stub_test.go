@@ -52,9 +52,13 @@ func newStubAPI(t *testing.T, routes map[string]stubReply) *stubAPI {
 		if !ok {
 			reply = stubReply{404, `{"type":"about:blank","title":"Not Found","status":404,"code":"not_found"}`}
 		}
+		body := reply.body
+		if reply.status >= 200 && reply.status < 300 && body != "" {
+			body = `{"data":` + body + `,"meta":{"requestId":"stub"}}` // the response model (ADR-0018)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(reply.status)
-		_, _ = io.WriteString(w, reply.body)
+		_, _ = io.WriteString(w, body)
 	}))
 	t.Cleanup(s.Close)
 	return s

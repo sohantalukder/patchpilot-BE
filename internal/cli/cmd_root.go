@@ -146,7 +146,7 @@ func rootPush(ctx context.Context, args []string, env Env) error {
 	if res.JSON201 == nil {
 		return apiError(res.StatusCode(), res.Body)
 	}
-	fmt.Fprintf(env.Stdout, "Root v%d is now the trust root of %s (expires %s).\n", res.JSON201.Version, project.AppSlug, res.JSON201.ExpireTime.Format(time.RFC3339))
+	fmt.Fprintf(env.Stdout, "Root v%d is now the trust root of %s (expires %s).\n", res.JSON201.Data.Version, project.AppSlug, res.JSON201.Data.ExpireTime.Format(time.RFC3339))
 	return nil
 }
 
@@ -171,14 +171,14 @@ func rootPull(ctx context.Context, args []string, env Env) error {
 	if res.JSON200 == nil {
 		return apiError(res.StatusCode(), res.Body)
 	}
-	b, err := json.Marshal(res.JSON200.Envelope)
+	b, err := json.Marshal(res.JSON200.Data.Envelope)
 	if err != nil {
 		return err
 	}
 	if err := writeNew(*out, b, 0o644); err != nil {
 		return err
 	}
-	fmt.Fprintf(env.Stdout, "Wrote root v%d of %s to %s.\n", res.JSON200.Version, project.AppSlug, *out)
+	fmt.Fprintf(env.Stdout, "Wrote root v%d of %s to %s.\n", res.JSON200.Data.Version, project.AppSlug, *out)
 	return nil
 }
 

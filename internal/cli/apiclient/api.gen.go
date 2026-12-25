@@ -440,9 +440,25 @@ type App struct {
 // AppFramework defines model for App.Framework.
 type AppFramework string
 
+// AppEnvelope App in the response model: data and meta (ADR-0018).
+type AppEnvelope struct {
+	Data App `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // AppList defines model for AppList.
 type AppList struct {
 	Apps []App `json:"apps"`
+}
+
+// AppListEnvelope AppList in the response model: data and meta (ADR-0018).
+type AppListEnvelope struct {
+	Data AppList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Artifact defines model for Artifact.
@@ -465,6 +481,14 @@ type Artifact struct {
 // ArtifactStatus defines model for Artifact.Status.
 type ArtifactStatus string
 
+// ArtifactEnvelope Artifact in the response model: data and meta (ADR-0018).
+type ArtifactEnvelope struct {
+	Data Artifact `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // ArtifactKind defines model for ArtifactKind.
 type ArtifactKind string
 
@@ -474,6 +498,14 @@ type ArtifactUpload struct {
 
 	// Upload A one-file PUT to staging storage. Send exactly these headers; any other length is refused.
 	Upload *PresignedUpload `json:"upload,omitempty"`
+}
+
+// ArtifactUploadEnvelope ArtifactUpload in the response model: data and meta (ADR-0018).
+type ArtifactUploadEnvelope struct {
+	Data ArtifactUpload `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Channel defines model for Channel.
@@ -531,9 +563,25 @@ type DeploymentRequestedBy string
 // DeploymentState defines model for Deployment.State.
 type DeploymentState string
 
+// DeploymentEnvelope Deployment in the response model: data and meta (ADR-0018).
+type DeploymentEnvelope struct {
+	Data Deployment `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // DeploymentList defines model for DeploymentList.
 type DeploymentList struct {
 	Deployments []Deployment `json:"deployments"`
+}
+
+// DeploymentListEnvelope DeploymentList in the response model: data and meta (ADR-0018).
+type DeploymentListEnvelope struct {
+	Data DeploymentList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // DeploymentStep defines model for DeploymentStep.
@@ -562,6 +610,14 @@ type DeploymentStepAction string
 
 // DeploymentStepStatus defines model for DeploymentStep.Status.
 type DeploymentStepStatus string
+
+// DeploymentStepEnvelope DeploymentStep in the response model: data and meta (ADR-0018).
+type DeploymentStepEnvelope struct {
+	Data DeploymentStep `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
 
 // DraftUpdateRequest defines model for DraftUpdateRequest.
 type DraftUpdateRequest struct {
@@ -600,11 +656,25 @@ type Liveness struct {
 // LivenessStatus defines model for Liveness.Status.
 type LivenessStatus string
 
+// Meta Describes a response (ADR-0018).
+type Meta struct {
+	// RequestId Matches the server's logs for this request; quote it to support.
+	RequestId string `json:"requestId"`
+}
+
 // Organization defines model for Organization.
 type Organization struct {
 	CreateTime time.Time          `json:"createTime"`
 	Id         openapi_types.UUID `json:"id"`
 	Name       string             `json:"name"`
+}
+
+// OrganizationEnvelope Organization in the response model: data and meta (ADR-0018).
+type OrganizationEnvelope struct {
+	Data Organization `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Platform defines model for Platform.
@@ -670,11 +740,27 @@ type RegisteredRelease struct {
 	Release    Release `json:"release"`
 }
 
+// RegisteredReleaseEnvelope RegisteredRelease in the response model: data and meta (ADR-0018).
+type RegisteredReleaseEnvelope struct {
+	Data RegisteredRelease `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // RegisteredRuntime defines model for RegisteredRuntime.
 type RegisteredRuntime struct {
 	// NewRuntime True when this call registered the runtime.
 	NewRuntime bool    `json:"newRuntime"`
 	Runtime    Runtime `json:"runtime"`
+}
+
+// RegisteredRuntimeEnvelope RegisteredRuntime in the response model: data and meta (ADR-0018).
+type RegisteredRuntimeEnvelope struct {
+	Data RegisteredRuntime `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Release defines model for Release.
@@ -695,6 +781,14 @@ type ReleaseCreatedBy string
 // ReleaseList defines model for ReleaseList.
 type ReleaseList struct {
 	Releases []Release `json:"releases"`
+}
+
+// ReleaseListEnvelope ReleaseList in the response model: data and meta (ADR-0018).
+type ReleaseListEnvelope struct {
+	Data ReleaseList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Runtime defines model for Runtime.
@@ -737,6 +831,14 @@ type RuntimeList struct {
 	Runtimes []Runtime `json:"runtimes"`
 }
 
+// RuntimeListEnvelope RuntimeList in the response model: data and meta (ADR-0018).
+type RuntimeListEnvelope struct {
+	Data RuntimeList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // TokenInfo defines model for TokenInfo.
 type TokenInfo struct {
 	OrganizationId openapi_types.UUID `json:"organizationId"`
@@ -747,6 +849,14 @@ type TokenInfo struct {
 // TokenInfoScopes defines model for TokenInfo.Scopes.
 type TokenInfoScopes string
 
+// TokenInfoEnvelope TokenInfo in the response model: data and meta (ADR-0018).
+type TokenInfoEnvelope struct {
+	Data TokenInfo `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // TrustRoot defines model for TrustRoot.
 type TrustRoot struct {
 	CreateTime time.Time `json:"createTime"`
@@ -755,6 +865,14 @@ type TrustRoot struct {
 	Envelope   Envelope  `json:"envelope"`
 	ExpireTime time.Time `json:"expireTime"`
 	Version    int64     `json:"version"`
+}
+
+// TrustRootEnvelope TrustRoot in the response model: data and meta (ADR-0018).
+type TrustRootEnvelope struct {
+	Data TrustRoot `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Update defines model for Update.
@@ -793,6 +911,14 @@ type UpdateFormat string
 // UpdateStatus defines model for Update.Status.
 type UpdateStatus string
 
+// UpdateEnvelope Update in the response model: data and meta (ADR-0018).
+type UpdateEnvelope struct {
+	Data Update `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // UpdateFile defines model for UpdateFile.
 type UpdateFile struct {
 	ArtifactId openapi_types.UUID `json:"artifactId"`
@@ -811,12 +937,28 @@ type UpdateList struct {
 	Updates []Update `json:"updates"`
 }
 
+// UpdateListEnvelope UpdateList in the response model: data and meta (ADR-0018).
+type UpdateListEnvelope struct {
+	Data UpdateList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // UpdateValidation defines model for UpdateValidation.
 type UpdateValidation struct {
 	ArtifactCount int `json:"artifactCount"`
 
 	// Entry Path of the Hermes bundle the update starts from.
 	Entry string `json:"entry"`
+}
+
+// UpdateValidationEnvelope UpdateValidation in the response model: data and meta (ADR-0018).
+type UpdateValidationEnvelope struct {
+	Data UpdateValidation `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
 }
 
 // Conflict RFC 9457 problem details. Never contains internal error text.
@@ -4027,7 +4169,7 @@ type ListAppsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *AppList
+	JSON200 *AppListEnvelope
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
 	ApplicationproblemJSON401 *Unauthenticated
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
@@ -4045,7 +4187,7 @@ type ListAppsResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListAppsResponse) GetJSON200() *AppList {
+func (r ListAppsResponse) GetJSON200() *AppListEnvelope {
 	return r.JSON200
 }
 
@@ -4117,7 +4259,7 @@ type GetAppResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *App
+	JSON200 *AppEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4137,7 +4279,7 @@ type GetAppResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetAppResponse) GetJSON200() *App {
+func (r GetAppResponse) GetJSON200() *AppEnvelope {
 	return r.JSON200
 }
 
@@ -4214,7 +4356,7 @@ type CreateArtifactUploadResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ArtifactUpload
+	JSON200 *ArtifactUploadEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4236,7 +4378,7 @@ type CreateArtifactUploadResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r CreateArtifactUploadResponse) GetJSON200() *ArtifactUpload {
+func (r CreateArtifactUploadResponse) GetJSON200() *ArtifactUploadEnvelope {
 	return r.JSON200
 }
 
@@ -4318,7 +4460,7 @@ type GetArtifactResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Artifact
+	JSON200 *ArtifactEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4338,7 +4480,7 @@ type GetArtifactResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetArtifactResponse) GetJSON200() *Artifact {
+func (r GetArtifactResponse) GetJSON200() *ArtifactEnvelope {
 	return r.JSON200
 }
 
@@ -4415,7 +4557,7 @@ type CompleteArtifactUploadResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Artifact
+	JSON200 *ArtifactEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4437,7 +4579,7 @@ type CompleteArtifactUploadResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r CompleteArtifactUploadResponse) GetJSON200() *Artifact {
+func (r CompleteArtifactUploadResponse) GetJSON200() *ArtifactEnvelope {
 	return r.JSON200
 }
 
@@ -4519,7 +4661,7 @@ type ListDeploymentsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *DeploymentList
+	JSON200 *DeploymentListEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4539,7 +4681,7 @@ type ListDeploymentsResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListDeploymentsResponse) GetJSON200() *DeploymentList {
+func (r ListDeploymentsResponse) GetJSON200() *DeploymentListEnvelope {
 	return r.JSON200
 }
 
@@ -4616,7 +4758,7 @@ type CreateDeploymentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *Deployment
+	JSON201 *DeploymentEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4636,7 +4778,7 @@ type CreateDeploymentResponse struct {
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r CreateDeploymentResponse) GetJSON201() *Deployment {
+func (r CreateDeploymentResponse) GetJSON201() *DeploymentEnvelope {
 	return r.JSON201
 }
 
@@ -4713,7 +4855,7 @@ type GetDeploymentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Deployment
+	JSON200 *DeploymentEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4733,7 +4875,7 @@ type GetDeploymentResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetDeploymentResponse) GetJSON200() *Deployment {
+func (r GetDeploymentResponse) GetJSON200() *DeploymentEnvelope {
 	return r.JSON200
 }
 
@@ -4810,7 +4952,7 @@ type PauseDeploymentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Deployment
+	JSON200 *DeploymentEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4832,7 +4974,7 @@ type PauseDeploymentResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r PauseDeploymentResponse) GetJSON200() *Deployment {
+func (r PauseDeploymentResponse) GetJSON200() *DeploymentEnvelope {
 	return r.JSON200
 }
 
@@ -4914,7 +5056,7 @@ type ResumeDeploymentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Deployment
+	JSON200 *DeploymentEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -4936,7 +5078,7 @@ type ResumeDeploymentResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ResumeDeploymentResponse) GetJSON200() *Deployment {
+func (r ResumeDeploymentResponse) GetJSON200() *DeploymentEnvelope {
 	return r.JSON200
 }
 
@@ -5018,7 +5160,7 @@ type PrepareDeploymentStepResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *DeploymentStep
+	JSON201 *DeploymentStepEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5040,7 +5182,7 @@ type PrepareDeploymentStepResponse struct {
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r PrepareDeploymentStepResponse) GetJSON201() *DeploymentStep {
+func (r PrepareDeploymentStepResponse) GetJSON201() *DeploymentStepEnvelope {
 	return r.JSON201
 }
 
@@ -5122,7 +5264,7 @@ type PublishDeploymentStepResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *DeploymentStep
+	JSON200 *DeploymentStepEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5144,7 +5286,7 @@ type PublishDeploymentStepResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r PublishDeploymentStepResponse) GetJSON200() *DeploymentStep {
+func (r PublishDeploymentStepResponse) GetJSON200() *DeploymentStepEnvelope {
 	return r.JSON200
 }
 
@@ -5226,7 +5368,7 @@ type ListReleasesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ReleaseList
+	JSON200 *ReleaseListEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5246,7 +5388,7 @@ type ListReleasesResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListReleasesResponse) GetJSON200() *ReleaseList {
+func (r ListReleasesResponse) GetJSON200() *ReleaseListEnvelope {
 	return r.JSON200
 }
 
@@ -5323,7 +5465,7 @@ type RegisterReleaseResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *RegisteredRelease
+	JSON201 *RegisteredReleaseEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5345,7 +5487,7 @@ type RegisterReleaseResponse struct {
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r RegisterReleaseResponse) GetJSON201() *RegisteredRelease {
+func (r RegisterReleaseResponse) GetJSON201() *RegisteredReleaseEnvelope {
 	return r.JSON201
 }
 
@@ -5427,7 +5569,7 @@ type PushRootResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *TrustRoot
+	JSON201 *TrustRootEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5449,7 +5591,7 @@ type PushRootResponse struct {
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r PushRootResponse) GetJSON201() *TrustRoot {
+func (r PushRootResponse) GetJSON201() *TrustRootEnvelope {
 	return r.JSON201
 }
 
@@ -5531,7 +5673,7 @@ type GetLatestRootResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *TrustRoot
+	JSON200 *TrustRootEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5553,7 +5695,7 @@ type GetLatestRootResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetLatestRootResponse) GetJSON200() *TrustRoot {
+func (r GetLatestRootResponse) GetJSON200() *TrustRootEnvelope {
 	return r.JSON200
 }
 
@@ -5635,7 +5777,7 @@ type ListRuntimesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *RuntimeList
+	JSON200 *RuntimeListEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5655,7 +5797,7 @@ type ListRuntimesResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListRuntimesResponse) GetJSON200() *RuntimeList {
+func (r ListRuntimesResponse) GetJSON200() *RuntimeListEnvelope {
 	return r.JSON200
 }
 
@@ -5732,9 +5874,9 @@ type RegisterRuntimeResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *RegisteredRuntime
+	JSON200 *RegisteredRuntimeEnvelope
 	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *RegisteredRuntime
+	JSON201 *RegisteredRuntimeEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5754,12 +5896,12 @@ type RegisterRuntimeResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r RegisterRuntimeResponse) GetJSON200() *RegisteredRuntime {
+func (r RegisterRuntimeResponse) GetJSON200() *RegisteredRuntimeEnvelope {
 	return r.JSON200
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r RegisterRuntimeResponse) GetJSON201() *RegisteredRuntime {
+func (r RegisterRuntimeResponse) GetJSON201() *RegisteredRuntimeEnvelope {
 	return r.JSON201
 }
 
@@ -5836,7 +5978,7 @@ type ListUpdatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *UpdateList
+	JSON200 *UpdateListEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5856,7 +5998,7 @@ type ListUpdatesResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListUpdatesResponse) GetJSON200() *UpdateList {
+func (r ListUpdatesResponse) GetJSON200() *UpdateListEnvelope {
 	return r.JSON200
 }
 
@@ -5933,7 +6075,7 @@ type DraftUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *Update
+	JSON201 *UpdateEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -5953,7 +6095,7 @@ type DraftUpdateResponse struct {
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r DraftUpdateResponse) GetJSON201() *Update {
+func (r DraftUpdateResponse) GetJSON201() *UpdateEnvelope {
 	return r.JSON201
 }
 
@@ -6030,7 +6172,7 @@ type ValidateUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *UpdateValidation
+	JSON200 *UpdateValidationEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -6050,7 +6192,7 @@ type ValidateUpdateResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ValidateUpdateResponse) GetJSON200() *UpdateValidation {
+func (r ValidateUpdateResponse) GetJSON200() *UpdateValidationEnvelope {
 	return r.JSON200
 }
 
@@ -6127,7 +6269,7 @@ type GetUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Update
+	JSON200 *UpdateEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -6147,7 +6289,7 @@ type GetUpdateResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetUpdateResponse) GetJSON200() *Update {
+func (r GetUpdateResponse) GetJSON200() *UpdateEnvelope {
 	return r.JSON200
 }
 
@@ -6224,7 +6366,7 @@ type SignUpdateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Update
+	JSON200 *UpdateEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidBody
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -6246,7 +6388,7 @@ type SignUpdateResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r SignUpdateResponse) GetJSON200() *Update {
+func (r SignUpdateResponse) GetJSON200() *UpdateEnvelope {
 	return r.JSON200
 }
 
@@ -6460,7 +6602,7 @@ type GetOrganizationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Organization
+	JSON200 *OrganizationEnvelope
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *InvalidRequest
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -6480,7 +6622,7 @@ type GetOrganizationResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetOrganizationResponse) GetJSON200() *Organization {
+func (r GetOrganizationResponse) GetJSON200() *OrganizationEnvelope {
 	return r.JSON200
 }
 
@@ -6557,7 +6699,7 @@ type GetTokenResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *TokenInfo
+	JSON200 *TokenInfoEnvelope
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
 	ApplicationproblemJSON401 *Unauthenticated
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
@@ -6575,7 +6717,7 @@ type GetTokenResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetTokenResponse) GetJSON200() *TokenInfo {
+func (r GetTokenResponse) GetJSON200() *TokenInfoEnvelope {
 	return r.JSON200
 }
 
@@ -7400,7 +7542,7 @@ func ParseListAppsResponse(rsp *http.Response) (*ListAppsResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest AppList
+		var dest AppListEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7484,7 +7626,7 @@ func ParseGetAppResponse(rsp *http.Response) (*GetAppResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest App
+		var dest AppEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7575,7 +7717,7 @@ func ParseCreateArtifactUploadResponse(rsp *http.Response) (*CreateArtifactUploa
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ArtifactUpload
+		var dest ArtifactUploadEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7673,7 +7815,7 @@ func ParseGetArtifactResponse(rsp *http.Response) (*GetArtifactResponse, error) 
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Artifact
+		var dest ArtifactEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7764,7 +7906,7 @@ func ParseCompleteArtifactUploadResponse(rsp *http.Response) (*CompleteArtifactU
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Artifact
+		var dest ArtifactEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7862,7 +8004,7 @@ func ParseListDeploymentsResponse(rsp *http.Response) (*ListDeploymentsResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest DeploymentList
+		var dest DeploymentListEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7953,7 +8095,7 @@ func ParseCreateDeploymentResponse(rsp *http.Response) (*CreateDeploymentRespons
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest Deployment
+		var dest DeploymentEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8044,7 +8186,7 @@ func ParseGetDeploymentResponse(rsp *http.Response) (*GetDeploymentResponse, err
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Deployment
+		var dest DeploymentEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8135,7 +8277,7 @@ func ParsePauseDeploymentResponse(rsp *http.Response) (*PauseDeploymentResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Deployment
+		var dest DeploymentEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8233,7 +8375,7 @@ func ParseResumeDeploymentResponse(rsp *http.Response) (*ResumeDeploymentRespons
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Deployment
+		var dest DeploymentEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8331,7 +8473,7 @@ func ParsePrepareDeploymentStepResponse(rsp *http.Response) (*PrepareDeploymentS
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest DeploymentStep
+		var dest DeploymentStepEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8429,7 +8571,7 @@ func ParsePublishDeploymentStepResponse(rsp *http.Response) (*PublishDeploymentS
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest DeploymentStep
+		var dest DeploymentStepEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8527,7 +8669,7 @@ func ParseListReleasesResponse(rsp *http.Response) (*ListReleasesResponse, error
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ReleaseList
+		var dest ReleaseListEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8618,7 +8760,7 @@ func ParseRegisterReleaseResponse(rsp *http.Response) (*RegisterReleaseResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest RegisteredRelease
+		var dest RegisteredReleaseEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8716,7 +8858,7 @@ func ParsePushRootResponse(rsp *http.Response) (*PushRootResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest TrustRoot
+		var dest TrustRootEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8814,7 +8956,7 @@ func ParseGetLatestRootResponse(rsp *http.Response) (*GetLatestRootResponse, err
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest TrustRoot
+		var dest TrustRootEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8912,7 +9054,7 @@ func ParseListRuntimesResponse(rsp *http.Response) (*ListRuntimesResponse, error
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest RuntimeList
+		var dest RuntimeListEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9003,14 +9145,14 @@ func ParseRegisterRuntimeResponse(rsp *http.Response) (*RegisterRuntimeResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest RegisteredRuntime
+		var dest RegisteredRuntimeEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest RegisteredRuntime
+		var dest RegisteredRuntimeEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9101,7 +9243,7 @@ func ParseListUpdatesResponse(rsp *http.Response) (*ListUpdatesResponse, error) 
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest UpdateList
+		var dest UpdateListEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9192,7 +9334,7 @@ func ParseDraftUpdateResponse(rsp *http.Response) (*DraftUpdateResponse, error) 
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest Update
+		var dest UpdateEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9283,7 +9425,7 @@ func ParseValidateUpdateResponse(rsp *http.Response) (*ValidateUpdateResponse, e
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest UpdateValidation
+		var dest UpdateValidationEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9374,7 +9516,7 @@ func ParseGetUpdateResponse(rsp *http.Response) (*GetUpdateResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Update
+		var dest UpdateEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9465,7 +9607,7 @@ func ParseSignUpdateResponse(rsp *http.Response) (*SignUpdateResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Update
+		var dest UpdateEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9695,7 +9837,7 @@ func ParseGetOrganizationResponse(rsp *http.Response) (*GetOrganizationResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Organization
+		var dest OrganizationEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9786,7 +9928,7 @@ func ParseGetTokenResponse(rsp *http.Response) (*GetTokenResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest TokenInfo
+		var dest TokenInfoEnvelope
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

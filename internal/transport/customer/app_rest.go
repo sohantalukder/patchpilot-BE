@@ -23,7 +23,7 @@ func (s server) GetToken(w http.ResponseWriter, r *http.Request) {
 	for _, sc := range p.Scopes {
 		info.Scopes = append(info.Scopes, TokenInfoScopes(sc))
 	}
-	writeJSON(w, http.StatusOK, info)
+	writeJSON(w, r, http.StatusOK, info)
 }
 
 // ListApps lists the token organization's apps (apps:read).
@@ -41,7 +41,7 @@ func (s server) ListApps(w http.ResponseWriter, r *http.Request) {
 	for _, a := range apps {
 		out.Apps = append(out.Apps, appJSON(a))
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, r, http.StatusOK, out)
 }
 
 // GetApp returns one app with its platforms and channels (apps:read).
@@ -55,7 +55,7 @@ func (s server) GetApp(w http.ResponseWriter, r *http.Request, appID openapi_typ
 		s.tokenError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, appJSON(a))
+	writeJSON(w, r, http.StatusOK, appJSON(a))
 }
 
 // ListRuntimes lists an app's runtimes (apps:read).
@@ -76,7 +76,7 @@ func (s server) ListRuntimes(w http.ResponseWriter, r *http.Request, appID opena
 			EngineVersion: rt.EngineVersion, BuildVariant: rt.BuildVariant, CreateTime: utc(rt.CreatedAt), ReleaseCount: rt.ReleaseCount,
 		})
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, r, http.StatusOK, out)
 }
 
 // ListReleases lists an app's releases (apps:read).
@@ -94,7 +94,7 @@ func (s server) ListReleases(w http.ResponseWriter, r *http.Request, appID opena
 	for _, rel := range releases {
 		out.Releases = append(out.Releases, releaseJSON(rel))
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, r, http.StatusOK, out)
 }
 
 // RegisterRelease registers a store build and its runtime (releases:write).
@@ -121,7 +121,7 @@ func (s server) RegisterRelease(w http.ResponseWriter, r *http.Request, appID op
 	case err != nil:
 		s.tokenError(w, r, err)
 	default:
-		writeJSON(w, http.StatusCreated, RegisteredRelease{Release: releaseJSON(reg.Release), NewRuntime: reg.NewRuntime})
+		writeJSON(w, r, http.StatusCreated, RegisteredRelease{Release: releaseJSON(reg.Release), NewRuntime: reg.NewRuntime})
 	}
 }
 
@@ -149,7 +149,7 @@ func (s server) RegisterRuntime(w http.ResponseWriter, r *http.Request, appID op
 		if created {
 			status = http.StatusCreated
 		}
-		writeJSON(w, status, RegisteredRuntime{NewRuntime: created, Runtime: Runtime{
+		writeJSON(w, r, status, RegisteredRuntime{NewRuntime: created, Runtime: Runtime{
 			Id: rt.ID, Platform: Platform(rt.Platform), Fingerprint: rt.Fingerprint, FrameworkVersion: rt.FrameworkVersion,
 			EngineVersion: rt.EngineVersion, BuildVariant: rt.BuildVariant, CreateTime: utc(rt.CreatedAt), ReleaseCount: rt.ReleaseCount,
 		}})
@@ -174,11 +174,4 @@ func (s server) token(w http.ResponseWriter, r *http.Request) (tenancy.TokenPrin
 		return p, false
 	}
 	return p, true
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }

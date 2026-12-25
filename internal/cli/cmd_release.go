@@ -62,10 +62,10 @@ func release(ctx context.Context, args []string, env Env) error {
 		return apiError(res.StatusCode(), res.Body)
 	}
 	runtime := "existing runtime"
-	if res.JSON201.NewRuntime {
+	if res.JSON201.Data.NewRuntime {
 		runtime = "new runtime"
 	}
-	r := res.JSON201.Release
+	r := res.JSON201.Data.Release
 	fmt.Fprintf(env.Stdout, "Registered %s %s (build %s) for %s\nRuntime %s (%s)\n", r.Platform, r.Version, r.Build, project.AppSlug, r.Fingerprint, runtime)
 	return nil
 }

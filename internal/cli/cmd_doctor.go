@@ -48,7 +48,7 @@ func doctor(ctx context.Context, args []string, env Env) error {
 		return errors.New("doctor found problems")
 	}
 	for _, scope := range []string{"apps:read", "releases:write"} {
-		has := slices.ContainsFunc(tok.JSON200.Scopes, func(s apiclient.TokenInfoScopes) bool { return string(s) == scope })
+		has := slices.ContainsFunc(tok.JSON200.Data.Scopes, func(s apiclient.TokenInfoScopes) bool { return string(s) == scope })
 		var missing error
 		if !has {
 			missing = fmt.Errorf("token lacks the %s scope", scope)
@@ -67,7 +67,7 @@ func doctor(ctx context.Context, args []string, env Env) error {
 	if !report(err, "app "+project.AppSlug+" found") {
 		return errors.New("doctor found problems")
 	}
-	platforms := map[string]*string{fingerprint.Android: app.JSON200.Platforms.Android, fingerprint.IOS: app.JSON200.Platforms.Ios}
+	platforms := map[string]*string{fingerprint.Android: app.JSON200.Data.Platforms.Android, fingerprint.IOS: app.JSON200.Data.Platforms.Ios}
 	for _, platform := range []string{fingerprint.Android, fingerprint.IOS} {
 		if platforms[platform] == nil {
 			continue

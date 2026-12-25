@@ -52,12 +52,12 @@ func login(ctx context.Context, args []string, env Env) error {
 	if err := saveConfig(env, userConfig{APIURL: normalizeAPIURL(*apiURL), Token: token}); err != nil {
 		return fmt.Errorf("could not save credentials: %w", err)
 	}
-	scopes := make([]string, len(res.JSON200.Scopes))
-	for i, s := range res.JSON200.Scopes {
+	scopes := make([]string, len(res.JSON200.Data.Scopes))
+	for i, s := range res.JSON200.Data.Scopes {
 		scopes[i] = string(s)
 	}
 	fmt.Fprintf(env.Stdout, "Logged in to %s with token %s\nOrganization: %s\nScopes: %s\nSaved to %s (readable only by you).\n",
-		normalizeAPIURL(*apiURL), mask(token), res.JSON200.OrganizationId, strings.Join(scopes, ", "), configPath(env))
+		normalizeAPIURL(*apiURL), mask(token), res.JSON200.Data.OrganizationId, strings.Join(scopes, ", "), configPath(env))
 	return nil
 }
 

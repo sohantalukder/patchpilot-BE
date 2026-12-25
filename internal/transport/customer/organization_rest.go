@@ -1,7 +1,6 @@
 package customer
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -25,9 +24,7 @@ func (s server) GetOrganization(w http.ResponseWriter, r *http.Request, orgID op
 		s.tokenError(w, r, err)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(Organization{Id: org.ID, Name: org.Name, CreateTime: org.CreatedAt.UTC().Truncate(time.Second)})
+	writeJSON(w, r, http.StatusOK, Organization{Id: org.ID, Name: org.Name, CreateTime: org.CreatedAt.UTC().Truncate(time.Second)})
 }
 
 // bearer returns the token from "Authorization: Bearer <token>" ("" otherwise).

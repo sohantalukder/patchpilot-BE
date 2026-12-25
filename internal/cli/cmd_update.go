@@ -96,19 +96,19 @@ func updateCreate(ctx context.Context, args []string, env Env) error {
 		return apiError(res.StatusCode(), res.Body)
 	}
 	u := res.JSON201
-	payload, err := base64.StdEncoding.DecodeString(deref(u.Payload))
+	payload, err := base64.StdEncoding.DecodeString(deref(u.Data.Payload))
 	if err != nil {
 		return errors.New("the API returned a draft without a payload")
 	}
 	if err := checkDraft(payload, project.AppID.String(), *platform, runtimeID.String(), files); err != nil {
 		return fmt.Errorf("the draft does not match what was uploaded, so it was not signed: %w", err)
 	}
-	fmt.Fprintf(env.Stdout, "Drafted update %s: %d files for runtime %s (manifest sha256 %s)\n", u.Id, len(files), runtimeID, u.PayloadSha256)
+	fmt.Fprintf(env.Stdout, "Drafted update %s: %d files for runtime %s (manifest sha256 %s)\n", u.Data.Id, len(files), runtimeID, u.Data.PayloadSha256)
 	if *keyFile == "" {
-		fmt.Fprintf(env.Stdout, "Sign it with: patchpilot update sign %s --key <content key>\n", u.Id)
+		fmt.Fprintf(env.Stdout, "Sign it with: patchpilot update sign %s --key <content key>\n", u.Data.Id)
 		return nil
 	}
-	return submitSignature(ctx, env, c, project.AppID, u.Id, payload, *keyFile)
+	return submitSignature(ctx, env, c, project.AppID, u.Data.Id, payload, *keyFile)
 }
 
 func updateSign(ctx context.Context, id string, args []string, env Env) error {
@@ -136,7 +136,7 @@ func updateSign(ctx context.Context, id string, args []string, env Env) error {
 	if res.JSON200 == nil {
 		return apiError(res.StatusCode(), res.Body)
 	}
-	payload, err := base64.StdEncoding.DecodeString(deref(res.JSON200.Payload))
+	payload, err := base64.StdEncoding.DecodeString(deref(res.JSON200.Data.Payload))
 	if err != nil {
 		return errors.New("the API returned an update without a payload")
 	}
@@ -172,7 +172,7 @@ func submitSignature(ctx context.Context, env Env, c *apiClient, appID, updateID
 	if res.JSON200 == nil {
 		return apiError(res.StatusCode(), res.Body)
 	}
-	fmt.Fprintf(env.Stdout, "Signed update %s (verified against root v%d).\n", updateID, deref(res.JSON200.RootVersion))
+	fmt.Fprintf(env.Stdout, "Signed update %s (verified against root v%d).\n", updateID, deref(res.JSON200.Data.RootVersion))
 	return nil
 }
 
@@ -238,7 +238,7 @@ func findRuntime(ctx context.Context, c *apiClient, appID uuid.UUID, dir, platfo
 	if res.JSON200 == nil {
 		return uuid.Nil, apiError(res.StatusCode(), res.Body)
 	}
-	for _, r := range res.JSON200.Runtimes {
+	for _, r := range res.JSON200.Data.Runtimes {
 		if r.Fingerprint == fp && string(r.Platform) == platform {
 			return r.Id, nil
 		}
@@ -257,8 +257,8 @@ func uploadArtifact(ctx context.Context, env Env, c *apiClient, appID uuid.UUID,
 	if res.JSON200 == nil {
 		return uuid.Nil, apiError(res.StatusCode(), res.Body)
 	}
-	id := res.JSON200.Artifact.Id
-	if up := res.JSON200.Upload; up != nil {
+	id := res.JSON200.Data.Artifact.Id
+	if up := res.JSON200.Data.Upload; up != nil {
 		if err := put(ctx, env, up.Url, f.data); err != nil {
 			return uuid.Nil, err
 		}
@@ -278,14 +278,14 @@ func uploadArtifact(ctx context.Context, env Env, c *apiClient, appID uuid.UUID,
 		if a.JSON200 == nil {
 			return uuid.Nil, apiError(a.StatusCode(), a.Body)
 		}
-		switch a.JSON200.Status {
+		switch a.JSON200.Data.Status {
 		case apiclient.ArtifactStatusVerified:
 			return id, nil
 		case apiclient.ArtifactStatusRejected:
-			return uuid.Nil, fmt.Errorf("rejected: %s", deref(a.JSON200.RejectReason))
+			return uuid.Nil, fmt.Errorf("rejected: %s", deref(a.JSON200.Data.RejectReason))
 		}
 		if time.Now().After(deadline) {
-			return uuid.Nil, fmt.Errorf("still %s after 2 minutes; is the worker running?", a.JSON200.Status)
+			return uuid.Nil, fmt.Errorf("still %s after 2 minutes; is the worker running?", a.JSON200.Data.Status)
 		}
 		select {
 		case <-ctx.Done():

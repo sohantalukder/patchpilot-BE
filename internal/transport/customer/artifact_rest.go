@@ -33,7 +33,7 @@ func (s server) CreateArtifactUpload(w http.ResponseWriter, r *http.Request, app
 	if in.Upload != nil {
 		out.Upload = &PresignedUpload{Method: "PUT", Url: in.Upload.URL, Headers: in.Upload.Headers, ExpireTime: utc(in.Upload.ExpiresAt)}
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, r, http.StatusOK, out)
 }
 
 // CompleteArtifactUpload queues an uploaded artifact for verification (artifacts:write).
@@ -46,7 +46,7 @@ func (s server) CompleteArtifactUpload(w http.ResponseWriter, r *http.Request, a
 	if s.artifactError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, artifactJSON(a))
+	writeJSON(w, r, http.StatusOK, artifactJSON(a))
 }
 
 // GetArtifact returns an artifact's status (apps:read).
@@ -59,7 +59,7 @@ func (s server) GetArtifact(w http.ResponseWriter, r *http.Request, appID, artif
 	if s.artifactError(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, artifactJSON(a))
+	writeJSON(w, r, http.StatusOK, artifactJSON(a))
 }
 
 // artifactError answers err if there is one and reports whether it did.

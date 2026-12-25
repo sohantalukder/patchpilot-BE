@@ -38,7 +38,7 @@ func initProject(ctx context.Context, args []string, env Env) error {
 		return apiError(res.StatusCode(), res.Body)
 	}
 	var slugs []string
-	for _, app := range res.JSON200.Apps {
+	for _, app := range res.JSON200.Data.Apps {
 		if app.Slug == *slug {
 			if err := saveProject(*dir, projectConfig{AppID: app.Id, AppSlug: app.Slug}); err != nil {
 				return err

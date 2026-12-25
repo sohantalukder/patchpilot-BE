@@ -100,11 +100,11 @@ func deployCreate(ctx context.Context, env Env, c *apiClient, project projectCon
 		return apiError(res.StatusCode(), res.Body)
 	}
 	d := res.JSON201
-	fmt.Fprintf(env.Stdout, "Deployment %s: update %s on %s up to %s, %s\n", d.Id, d.UpdateId, d.Channel, percentOf(d.MaxBasisPoints), d.State)
-	if d.State == apiclient.DeploymentStateAwaitingApproval {
-		fmt.Fprintf(env.Stdout, "Waiting for approval in the dashboard by another member (approval digest %s).\n", deref(d.ApprovalDigest))
+	fmt.Fprintf(env.Stdout, "Deployment %s: update %s on %s up to %s, %s\n", d.Data.Id, d.Data.UpdateId, d.Data.Channel, percentOf(d.Data.MaxBasisPoints), d.Data.State)
+	if d.Data.State == apiclient.DeploymentStateAwaitingApproval {
+		fmt.Fprintf(env.Stdout, "Waiting for approval in the dashboard by another member (approval digest %s).\n", deref(d.Data.ApprovalDigest))
 	} else {
-		fmt.Fprintf(env.Stdout, "Next: patchpilot deploy step %s --percent <p> --key <deployment key>\n", d.Id)
+		fmt.Fprintf(env.Stdout, "Next: patchpilot deploy step %s --percent <p> --key <deployment key>\n", d.Data.Id)
 	}
 	return nil
 }
@@ -117,10 +117,10 @@ func deployList(ctx context.Context, env Env, c *apiClient, project projectConfi
 	if res.JSON200 == nil {
 		return apiError(res.StatusCode(), res.Body)
 	}
-	if len(res.JSON200.Deployments) == 0 {
+	if len(res.JSON200.Data.Deployments) == 0 {
 		fmt.Fprintf(env.Stdout, "No deployments for %s yet.\n", project.AppSlug)
 	}
-	for _, d := range res.JSON200.Deployments {
+	for _, d := range res.JSON200.Data.Deployments {
 		fmt.Fprintf(env.Stdout, "%s  %-8s %-11s %-17s %s of %s  generation %d\n", d.Id, d.Platform, d.Channel, d.State,
 			percentOf(d.CurrentBasisPoints), percentOf(d.MaxBasisPoints), d.LatestGeneration)
 	}
@@ -148,7 +148,7 @@ func deployStep(ctx context.Context, env Env, c *apiClient, project projectConfi
 	if res.JSON201 == nil {
 		return apiError(res.StatusCode(), res.Body)
 	}
-	fmt.Fprintf(env.Stdout, "Prepared generation %d: %s %s\n", res.JSON201.Generation, res.JSON201.Action, percentOf(res.JSON201.BasisPoints))
+	fmt.Fprintf(env.Stdout, "Prepared generation %d: %s %s\n", res.JSON201.Data.Generation, res.JSON201.Data.Action, percentOf(res.JSON201.Data.BasisPoints))
 	if keyFile == "" {
 		fmt.Fprintf(env.Stdout, "Sign and publish it with: patchpilot deploy sign %s --key <deployment key>\n", depID)
 		return nil
@@ -168,7 +168,7 @@ func deploySign(ctx context.Context, env Env, c *apiClient, project projectConfi
 	}
 	d := res.JSON200
 	var step *apiclient.DeploymentStep
-	for _, st := range deref(d.Steps) {
+	for _, st := range deref(d.Data.Steps) {
 		if st.Status == apiclient.Prepared {
 			step = &st
 			break
@@ -186,11 +186,11 @@ func deploySign(ctx context.Context, env Env, c *apiClient, project projectConfi
 		return fmt.Errorf("refusing to sign: %w", err)
 	}
 	switch {
-	case doc.DeploymentID != depID.String() || doc.AppID != project.AppID.String() || doc.UpdateID != d.UpdateId.String() || doc.Channel != d.Channel:
+	case doc.DeploymentID != depID.String() || doc.AppID != project.AppID.String() || doc.UpdateID != d.Data.UpdateId.String() || doc.Channel != d.Data.Channel:
 		return errors.New("refusing to sign: the document is for another deployment, app, update or channel")
 	case doc.Generation != step.Generation || doc.RolloutBasisPoints != step.BasisPoints:
 		return errors.New("refusing to sign: the document doesn't match the step the API describes")
-	case doc.Action == signing.ActionActivate && doc.RolloutBasisPoints > d.MaxBasisPoints:
+	case doc.Action == signing.ActionActivate && doc.RolloutBasisPoints > d.Data.MaxBasisPoints:
 		return errors.New("refusing to sign: the rollout is above the deployment's approved maximum")
 	}
 	key, err := readPrivateKey(keyFile)
@@ -212,7 +212,7 @@ func deploySign(ctx context.Context, env Env, c *apiClient, project projectConfi
 	if pub.JSON200 == nil {
 		return apiError(pub.StatusCode(), pub.Body)
 	}
-	fmt.Fprintf(env.Stdout, "Published generation %d on %s: %s %s (expires %s)\n", pub.JSON200.Generation, d.Channel, doc.Action,
+	fmt.Fprintf(env.Stdout, "Published generation %d on %s: %s %s (expires %s)\n", pub.JSON200.Data.Generation, d.Data.Channel, doc.Action,
 		percentOf(doc.RolloutBasisPoints), doc.ExpiresAt)
 	return nil
 }
@@ -221,7 +221,7 @@ func deployRun(ctx context.Context, env Env, c *apiClient, project projectConfig
 	var res interface {
 		StatusCode() int
 	}
-	var d *apiclient.Deployment
+	var d *apiclient.DeploymentEnvelope
 	var body []byte
 	if cmd == "pause" {
 		r, err := c.PauseDeploymentWithResponse(ctx, project.AppID, depID)
@@ -239,7 +239,7 @@ func deployRun(ctx context.Context, env Env, c *apiClient, project projectConfig
 	if d == nil {
 		return apiError(res.StatusCode(), body)
 	}
-	fmt.Fprintf(env.Stdout, "Deployment %s is %s.\n", d.Id, d.State)
+	fmt.Fprintf(env.Stdout, "Deployment %s is %s.\n", d.Data.Id, d.Data.State)
 	return nil
 }
 

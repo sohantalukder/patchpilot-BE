@@ -41,16 +41,16 @@ func status(ctx context.Context, args []string, env Env) error {
 	}
 
 	a := app.JSON200
-	fmt.Fprintf(env.Stdout, "%s (%s)\n", a.Name, a.Slug)
-	if a.Platforms.Android != nil {
-		fmt.Fprintf(env.Stdout, "  android  %s\n", *a.Platforms.Android)
+	fmt.Fprintf(env.Stdout, "%s (%s)\n", a.Data.Name, a.Data.Slug)
+	if a.Data.Platforms.Android != nil {
+		fmt.Fprintf(env.Stdout, "  android  %s\n", *a.Data.Platforms.Android)
 	}
-	if a.Platforms.Ios != nil {
-		fmt.Fprintf(env.Stdout, "  ios      %s\n", *a.Platforms.Ios)
+	if a.Data.Platforms.Ios != nil {
+		fmt.Fprintf(env.Stdout, "  ios      %s\n", *a.Data.Platforms.Ios)
 	}
-	if a.Channels != nil {
+	if a.Data.Channels != nil {
 		fmt.Fprint(env.Stdout, "Channels:")
-		for _, ch := range *a.Channels {
+		for _, ch := range *a.Data.Channels {
 			if ch.Protected {
 				fmt.Fprintf(env.Stdout, " %s (protected)", ch.Name)
 			} else {
@@ -59,7 +59,7 @@ func status(ctx context.Context, args []string, env Env) error {
 		}
 		fmt.Fprintln(env.Stdout)
 	}
-	list := releases.JSON200.Releases
+	list := releases.JSON200.Data.Releases
 	if len(list) == 0 {
 		fmt.Fprintln(env.Stdout, "No releases yet. Register one with `patchpilot release register`.")
 		return nil

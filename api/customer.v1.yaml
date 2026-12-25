@@ -183,7 +183,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Organization"
+                $ref: "#/components/schemas/OrganizationEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -210,7 +210,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TokenInfo"
+                $ref: "#/components/schemas/TokenInfoEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -235,7 +235,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppList"
+                $ref: "#/components/schemas/AppListEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -267,7 +267,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/App"
+                $ref: "#/components/schemas/AppEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -301,7 +301,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RuntimeList"
+                $ref: "#/components/schemas/RuntimeListEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -344,13 +344,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RegisteredRuntime"
+                $ref: "#/components/schemas/RegisteredRuntimeEnvelope"
         "201":
           description: The runtime was registered.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RegisteredRuntime"
+                $ref: "#/components/schemas/RegisteredRuntimeEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "401":
@@ -384,7 +384,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ReleaseList"
+                $ref: "#/components/schemas/ReleaseListEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -426,7 +426,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RegisteredRelease"
+                $ref: "#/components/schemas/RegisteredReleaseEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "409":
@@ -472,7 +472,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ArtifactUpload"
+                $ref: "#/components/schemas/ArtifactUploadEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "409":
@@ -514,7 +514,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Artifact"
+                $ref: "#/components/schemas/ArtifactEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -557,7 +557,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Artifact"
+                $ref: "#/components/schemas/ArtifactEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "409":
@@ -602,7 +602,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TrustRoot"
+                $ref: "#/components/schemas/TrustRootEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "409":
@@ -638,7 +638,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TrustRoot"
+                $ref: "#/components/schemas/TrustRootEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "409":
@@ -680,7 +680,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UpdateValidation"
+                $ref: "#/components/schemas/UpdateValidationEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "401":
@@ -714,7 +714,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UpdateList"
+                $ref: "#/components/schemas/UpdateListEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -757,7 +757,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Update"
+                $ref: "#/components/schemas/UpdateEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "401":
@@ -797,7 +797,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Update"
+                $ref: "#/components/schemas/UpdateEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -846,7 +846,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Update"
+                $ref: "#/components/schemas/UpdateEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "409":
@@ -883,7 +883,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DeploymentList"
+                $ref: "#/components/schemas/DeploymentListEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -925,7 +925,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Deployment"
+                $ref: "#/components/schemas/DeploymentEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "401":
@@ -966,7 +966,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Deployment"
+                $ref: "#/components/schemas/DeploymentEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -1015,7 +1015,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DeploymentStep"
+                $ref: "#/components/schemas/DeploymentStepEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "409":
@@ -1072,7 +1072,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DeploymentStep"
+                $ref: "#/components/schemas/DeploymentStepEnvelope"
         "400":
           $ref: "#/components/responses/InvalidBody"
         "409":
@@ -1115,7 +1115,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Deployment"
+                $ref: "#/components/schemas/DeploymentEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "409":
@@ -1158,7 +1158,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Deployment"
+                $ref: "#/components/schemas/DeploymentEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "409":
@@ -1180,6 +1180,186 @@ components:
       scheme: bearer
       description: Organization API token (ppat_...), created in the dashboard, shown once, stored only as a hash. Scoped, expiring and revocable.
   schemas:
+    Meta:
+      description: Describes a response (ADR-0018).
+      type: object
+      additionalProperties: false
+      required: [requestId]
+      properties:
+        requestId:
+          description: Matches the server's logs for this request; quote it to support.
+          type: string
+          maxLength: 64
+    AppEnvelope:
+      description: "App in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/App"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    AppListEnvelope:
+      description: "AppList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/AppList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ArtifactEnvelope:
+      description: "Artifact in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/Artifact"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ArtifactUploadEnvelope:
+      description: "ArtifactUpload in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/ArtifactUpload"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DeploymentEnvelope:
+      description: "Deployment in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/Deployment"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DeploymentListEnvelope:
+      description: "DeploymentList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DeploymentList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    DeploymentStepEnvelope:
+      description: "DeploymentStep in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/DeploymentStep"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    OrganizationEnvelope:
+      description: "Organization in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/Organization"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    RegisteredReleaseEnvelope:
+      description: "RegisteredRelease in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/RegisteredRelease"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    RegisteredRuntimeEnvelope:
+      description: "RegisteredRuntime in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/RegisteredRuntime"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ReleaseListEnvelope:
+      description: "ReleaseList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/ReleaseList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    RuntimeListEnvelope:
+      description: "RuntimeList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/RuntimeList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    TokenInfoEnvelope:
+      description: "TokenInfo in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/TokenInfo"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    TrustRootEnvelope:
+      description: "TrustRoot in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/TrustRoot"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateEnvelope:
+      description: "Update in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/Update"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateListEnvelope:
+      description: "UpdateList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/UpdateList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateValidationEnvelope:
+      description: "UpdateValidation in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/UpdateValidation"
+        meta:
+          $ref: "#/components/schemas/Meta"
     TokenInfo:
       type: object
       additionalProperties: false
