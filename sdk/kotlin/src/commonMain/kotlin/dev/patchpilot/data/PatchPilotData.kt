@@ -48,7 +48,7 @@ public class PatchPilotData internal constructor(
     embedded: ByteArray,
     directory: String,
     private val appVersion: String,
-    http: DataHttp,
+    private val http: DataHttp,
     now: () -> Long,
 ) {
     public constructor(embedded: ByteArray, directory: String, appVersion: String, http: DataHttp = defaultHttp()) :
@@ -111,6 +111,16 @@ public class PatchPilotData internal constructor(
             result
         }
     }
+
+    /** The numeric App Store ID from the embedded file, or null when it has none. */
+    public val appStoreId: String? get() = engine.embedded.appStoreId
+
+    /**
+     * Asks delivery-api whether the store has a newer build than [appVersion] (`POST /v1/store/check`). Throws the
+     * platform's I/O exception on network errors and [Fail] on HTTP or parse errors. Prompting is up to the app; patchpilot-store wraps this with Play's answer.
+     */
+    public suspend fun storeStatus(): StoreStatus =
+        withContext(Dispatchers.Default) { StoreCheck.run(http, engine.embedded, appVersion) }
 
     private fun snapshot(): DataSnapshot {
         val a = engine.state.active
