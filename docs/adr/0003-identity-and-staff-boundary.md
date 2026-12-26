@@ -19,6 +19,16 @@ Customers and staff must never share a session, issuer, cookie, role table or AP
 8. CLI: device authorization or PKCE loopback login if the chosen IdP supports it; tokens in the OS keychain. CI uses workload OIDC or scoped, expiring, hashed API tokens shown once. P2.4 implements the API tokens (`ppat_` prefix, organization-bound, scoped, 1–365 days, SHA-256 only, revocable); workload OIDC is not implemented yet (`docs/security/p2-4-tokens-audit-limits.md`).
 9. Local development uses a Keycloak container with two realms (customer, staff), pinned in P1. It runs only in the local compose profile and its seeded users are rejected by a startup check outside `APP_ENV=development`.
 
+## Amendment 2026-12-26: a staff-admin holds every role
+
+Founder decision: a staff-admin should see and do everything in the staff console. A staff-admin therefore holds all five roles as real grants, not as a bypass in the permission checks:
+
+- Granting staff-admin through admin-api also grants support, billing, operations and security in the same transaction. Each new grant is a `staff_role.grant` audit event.
+- Migration 00025 backfills the admins that already exist (`request_id` `migration-00025`), and the first-admin script (`docs/ops/staff-bootstrap.sql`) grants all five.
+- Every page and action still checks for its own role. Another staff-admin can revoke any single role, and nobody can change their own roles.
+
+The cost is weaker separation of duties: one staff-admin session can now reach support tickets, request logs and crashes, holds and finance. Staff MFA and step-up re-authentication (item 5) and the staff audit log are what limit that risk.
+
 ## Open decision (founder)
 
 Production IdP. Candidates to compare in P2 on cost, data residency, passkey support, separate-tenant support and device flow: a managed service (Auth0, WorkOS, Zitadel Cloud, Clerk, AWS Cognito) or self-hosted Keycloak (no license cost, but we then run and patch an identity system). No account is created until approved.
