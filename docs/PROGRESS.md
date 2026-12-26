@@ -1142,6 +1142,6 @@ Slices:
 - [x] 3. CLI `patchpilot store upload|promote|submit|rollout|status` (`01861ad`..`a0a2e95`): Android .aab to a track, promote with staged rollout and in-app priority, rollout %/pause/resume/complete; iOS .ipa to TestFlight (version and build given on the command line), submit with optional phased release, phased pause/resume/complete. Keys from `--key` or environment, never saved or printed. Production steps ask PatchPilot first; approval required exits 3 with the request, `--request <id>` checks the canonical request matches, claims it once, runs, and always finishes it. `store connect` points to the console (saving a key needs a member session).
   Evidence (2026-12-26): `make lint`, `make test` (32 packages), `go test -race -run TestStore ./internal/cli/` pass; `make integration` whole suite passes (188.6 s) with `TestStoreWholeFlowThroughTheCLI` (Flutter app, Android and iOS, 9 production steps approved by a second member). Open: the CLI keeps small copies of the server's status and build rules (archtest keeps domain packages out of the CLI).
 - [ ] 4. Console Store page and docs.
-- [ ] 5. SDK update prompts (Kotlin `patchpilot-store`, Swift `PatchPilotStore`, Flutter, React Native).
+- [ ] 5. SDK update prompts (Kotlin `patchpilot-store`, Swift `PatchPilotStore`, Flutter, React Native), plus a React Native data SDK (founder 2026-12-26: React Native apps show Data but had no SDK to read it).
 - [ ] 6. Demos and gate evidence; real-store smoke test needs the founder's Play and App Store Connect test credentials.
 
