@@ -21,13 +21,14 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
+	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 	"github.com/sohantalukder/patchpilot/internal/store/workerstore"
 )
 
 // Webhooks is what the worker needs to deliver alert webhooks (ADR-0026).
 // Without Secrets nothing is delivered and the webhook jobs aren't scheduled.
 type Webhooks struct {
-	Secrets *webhooks.Sealer
+	Secrets *sealing.Sealer
 	Guard   webhooks.Guard
 	Client  *http.Client
 }
@@ -184,7 +185,7 @@ func (h Webhooks) try(ctx context.Context, c workerstore.ClaimWebhookDeliveriesR
 	if err != nil {
 		return attempt{err: err.Error(), final: true}
 	}
-	secret, err := h.Secrets.Open(s.SecretSealed, s.EndpointID)
+	sealed, err := h.Secrets.Open(s.SecretSealed, s.EndpointID)
 	if err != nil {
 		return attempt{err: "the signing secret could not be read; rotate it"}
 	}
@@ -201,7 +202,7 @@ func (h Webhooks) try(ctx context.Context, c workerstore.ClaimWebhookDeliveriesR
 	req.Header.Set("PatchPilot-Event-Id", s.EventID.String())
 	req.Header.Set("PatchPilot-Event-Type", s.Type)
 	req.Header.Set("PatchPilot-Delivery-Attempt", fmt.Sprint(c.Attempts))
-	req.Header.Set(webhooks.SignatureHeader, webhooks.Sign(secret, time.Now(), body))
+	req.Header.Set(webhooks.SignatureHeader, webhooks.Sign(string(sealed), time.Now(), body))
 	start := time.Now()
 	res, err := h.Client.Do(req)
 	if err != nil {

@@ -16,6 +16,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
+	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -27,7 +28,7 @@ type Service struct {
 	pay     *billing.Paddle
 	mail    notify.Mailer
 	// Alert webhooks (ADR-0026); nil hookSecrets means off.
-	hookSecrets *webhooks.Sealer
+	hookSecrets *sealing.Sealer
 	hookGuard   webhooks.Guard
 }
 

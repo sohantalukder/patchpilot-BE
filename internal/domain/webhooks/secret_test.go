@@ -1,6 +1,7 @@
 package webhooks
 
 import (
+	"encoding/hex"
 	"strings"
 	"testing"
 
@@ -20,11 +21,11 @@ func TestSecretsAreSealedPerEndpoint(t *testing.T) {
 		t.Fatalf("secret %q: want the prefix, 32 random bytes in base64url, and a new one each time", secret)
 	}
 	a, b := uuid.New(), uuid.New()
-	sealed := s.Seal(secret, a)
+	sealed := s.Seal([]byte(secret), a)
 	if strings.Contains(string(sealed), secret[len(SecretPrefix):]) {
 		t.Fatal("the sealed value contains the secret")
 	}
-	if got, err := s.Open(sealed, a); err != nil || got != secret {
+	if got, err := s.Open(sealed, a); err != nil || string(got) != secret {
 		t.Fatalf("open = %q %v", got, err)
 	}
 	if _, err := s.Open(sealed, b); err == nil {
@@ -33,6 +34,21 @@ func TestSecretsAreSealedPerEndpoint(t *testing.T) {
 	other, _ := NewSealer("webhook-secrets-key-local-dev-only-0002")
 	if _, err := other.Open(sealed, a); err == nil {
 		t.Fatal("another key opened the secret")
+	}
+}
+
+// TestSecretsSealedBeforeSealingMovedStillOpen opens a secret sealed by the
+// P9 webhook code, before the sealer moved to internal/platform/sealing, so
+// existing endpoint secrets need no re-encryption.
+func TestSecretsSealedBeforeSealingMovedStillOpen(t *testing.T) {
+	sealed, _ := hex.DecodeString("c5535b100ea358a82b54f0656dfac9836898ea3a86739364d761242f7e40c903c6b11bca330a86850e12eee656fb2b4b9d5d6861c671ba63f1b4c65d0418")
+	s, err := NewSealer("webhook-secrets-key-local-dev-only-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Open(sealed, uuid.MustParse("0193f5a2-7c1e-7000-8000-000000000001"))
+	if err != nil || string(got) != "ppwh_sealed-by-the-p9-webhook-code" {
+		t.Fatalf("open = %q %v", got, err)
 	}
 }
 

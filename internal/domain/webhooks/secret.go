@@ -1,16 +1,10 @@
 package webhooks
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hkdf"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
-	"errors"
-	"fmt"
 
-	"github.com/google/uuid"
+	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 )
 
 // SecretPrefix marks endpoint signing secrets so secret scanners can find leaked ones.
@@ -26,41 +20,12 @@ func NewSecret() string {
 	return SecretPrefix + base64.RawURLEncoding.EncodeToString(b)
 }
 
-// Sealer encrypts endpoint secrets at rest (AES-256-GCM, random nonce). The
+// sealLabel is the HKDF label of endpoint secrets. It must never change:
+// secrets sealed under it are in the database.
+const sealLabel = "patchpilot webhook secrets v1"
+
+// NewSealer derives the endpoint secret sealer from WEBHOOK_SECRET_KEY. The
 // HMAC needs the secret itself, so it can't be hashed like an API token.
-type Sealer struct{ aead cipher.AEAD }
-
-// NewSealer derives the AES key from WEBHOOK_SECRET_KEY with HKDF-SHA256.
-func NewSealer(key string) (*Sealer, error) {
-	if len(key) < 32 {
-		return nil, errors.New("the webhook secret key must be at least 32 characters")
-	}
-	k, err := hkdf.Key(sha256.New, []byte(key), nil, "patchpilot webhook secrets v1", 32)
-	if err != nil {
-		return nil, err
-	}
-	block, err := aes.NewCipher(k)
-	if err != nil {
-		return nil, err
-	}
-	aead, err := cipher.NewGCMWithRandomNonce(block)
-	if err != nil {
-		return nil, err
-	}
-	return &Sealer{aead: aead}, nil
-}
-
-// Seal encrypts secret for one endpoint; the endpoint ID is bound as
-// additional data, so a sealed secret copied to another endpoint won't open.
-func (s *Sealer) Seal(secret string, endpointID uuid.UUID) []byte {
-	return s.aead.Seal(nil, nil, []byte(secret), endpointID[:])
-}
-
-// Open decrypts a secret sealed for endpointID.
-func (s *Sealer) Open(sealed []byte, endpointID uuid.UUID) (string, error) {
-	b, err := s.aead.Open(nil, nil, sealed, endpointID[:])
-	if err != nil {
-		return "", fmt.Errorf("open webhook secret: %w", err)
-	}
-	return string(b), nil
+func NewSealer(key string) (*sealing.Sealer, error) {
+	return sealing.New(key, sealLabel)
 }

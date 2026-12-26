@@ -18,6 +18,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 	"github.com/sohantalukder/patchpilot/internal/worker"
 )
 
@@ -34,7 +35,7 @@ func testWebhookConfig(t *testing.T) config.Webhooks {
 	return c
 }
 
-func testSealer(t *testing.T) *webhooks.Sealer {
+func testSealer(t *testing.T) *sealing.Sealer {
 	t.Helper()
 	s, err := webhooks.NewSealer(testWebhookConfig(t).SecretKey)
 	if err != nil {

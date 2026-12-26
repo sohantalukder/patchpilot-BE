@@ -10,6 +10,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
+	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -52,7 +53,7 @@ type WebhookDelivery struct {
 
 // SetWebhooks turns alert webhooks on: secrets seals endpoint secrets, guard
 // checks URLs. Without it, adding and rotating answer ErrWebhooksOff.
-func (s *Service) SetWebhooks(secrets *webhooks.Sealer, guard webhooks.Guard) {
+func (s *Service) SetWebhooks(secrets *sealing.Sealer, guard webhooks.Guard) {
 	s.hookSecrets, s.hookGuard = secrets, guard
 }
 
@@ -84,7 +85,7 @@ func (s *Service) CreateWebhook(ctx context.Context, identityID, orgID uuid.UUID
 			return fmt.Errorf("%w: an organization can have %d webhook endpoints", ErrQuotaExceeded, MaxWebhookEndpoints)
 		}
 		at, err := q.InsertWebhookEndpoint(ctx, tenantstore.InsertWebhookEndpointParams{ID: id, OrgID: orgID, Url: out.URL, EventTypes: types,
-			SecretSealed: s.hookSecrets.Seal(secret, id), SecretHint: out.SecretHint, CreatedBy: identityID})
+			SecretSealed: s.hookSecrets.Seal([]byte(secret), id), SecretHint: out.SecretHint, CreatedBy: identityID})
 		if err != nil {
 			return fmt.Errorf("insert webhook: %w", err)
 		}
@@ -117,7 +118,7 @@ func (s *Service) RotateWebhookSecret(ctx context.Context, identityID, orgID, en
 	var out WebhookSecret
 	err := s.withMember(ctx, identityID, orgID, authz.WebhooksManage, "webhook.rotate", func(q *tenantstore.Queries, m member) error {
 		r, err := q.RotateWebhookSecret(ctx, tenantstore.RotateWebhookSecretParams{OrgID: orgID, ID: endpointID,
-			SecretSealed: s.hookSecrets.Seal(secret, endpointID), SecretHint: secret[:webhooks.SecretHintLen]})
+			SecretSealed: s.hookSecrets.Seal([]byte(secret), endpointID), SecretHint: secret[:webhooks.SecretHintLen]})
 		if err != nil {
 			return notFound(err, "rotate webhook secret")
 		}
