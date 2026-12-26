@@ -1206,3 +1206,9 @@ The insights plan (https://claude.ai/artifact/XEnKYcnpE44CYYi8TgvstJ) was approv
 Checks (2026-12-26): `make integration` ok (203 s; the rollup test covers delivery, runtimes, tenancy and the 731-day limit); `make lint`, `make test` ok; patchpilot-FE 17/17 (customer 362, ui 36). I checked the page in a browser against a week of device events sent through the local delivery API.
 
 Next slices: 2 failed devices, 3 organization usage panel, 4 weekly and monthly active plus new installations, 5 best time to release, 6 OS and SDK version in events.
+
+### P12 founder request: insights, slice 2, failed devices (2026-12-26)
+
+Each signed update has a Problems section. It shows installations by problem in plain words with the usual fix (download failures by reason, rollbacks by reason, stuck before starting or confirming), and a family filter. The affected installations are listed with platform, build, channel, failed tries and last seen; the list can be searched by ID start, paged and exported as CSV. One installation's history opens in a dialog, where owners and admins can delete its data. ADR-0017 amendment; migration 00035.
+
+Checks (2026-12-26): `make integration` ok (208 s; `TestFailedDevices` covers every state, the plan window, filters, the LIKE escape, paging, the timeline, bad input and another organization); `make lint` ok; patchpilot-FE 17/17 (customer 371). I checked the section and the history dialog in a browser against the seeded device reports.
