@@ -1,45 +1,51 @@
 # Security verification matrix
 
-Status values: NOT STARTED, IN PROGRESS, VERIFIED (only with recorded command output), N/A (with reason). Status as of P1 slice 1 (2026-12-23). "VERIFIED (local)" means the command passed on the development machine; the first GitHub Actions run is still pending.
+Status values: NOT STARTED, IN PROGRESS, VERIFIED (only with recorded command output), N/A (with reason). Refreshed in P12 (2026-12-26). "VERIFIED (local)" means the command passed on the development machine; CI runs the same commands on every push.
 
-Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-chain controls. This is a chapter-level map; P1 adds a requirement-level checklist (requirement ID, applies?, control, test, status) as `docs/security/asvs-checklist.md`. Mapping to ASVS is not a compliance claim.
+Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-chain controls. The requirement-level checklist is `docs/security/asvs-checklist.md` (253 requirements at L1 and L2). Mapping to ASVS is not a compliance claim, and nothing here replaces the independent pentest.
 
 ## ASVS 5.0 chapter map
 
-| ASVS chapter | Applies to | Main controls | First milestone | Status |
-|---|---|---|---|---|
-| V1 Encoding and Sanitization | APIs, dashboards | sqlc parameters, React escaping, no shell | P1 | NOT STARTED |
-| V2 Validation and Business Logic | APIs, state machines | strict DTOs, state transitions, idempotency | P1 | NOT STARTED |
-| V3 Web Frontend Security | dashboards | CSP, cookie flags, frame-ancestors, nosniff | P2 | NOT STARTED |
-| V4 API and Web Service | all APIs | RFC 9457, limits, method/content-type checks | P1 | IN PROGRESS (body limits, problem responses) |
-| V5 File Handling | uploads | allowlist, size limits, archive checks, no execution | P4 | NOT STARTED |
-| V6 Authentication | customer, staff | external IdP, MFA for staff | P2 | IN PROGRESS (customer OIDC P2.1; staff OIDC with required `acr` P2.2; phishing-resistant factor depends on production IdP) |
-| V7 Session Management | dashboards, admin | opaque hashed sessions, rotation, expiry, revoke | P2 | IN PROGRESS (customer P2.1, staff P2.2: separate cookie, schema, shorter limits) |
-| V8 Authorization | all | deny by default, tenant checks, RLS | P1 (RLS), P2 | IN PROGRESS (P2.3: one membership gate, deny-by-default role matrix, identity/invite/token-scoped RLS; P2.4: scoped API tokens) |
-| V9 Self-contained Tokens | ID tokens, signed metadata | signature, alg allowlist, audience, expiry | P2, P4 | NOT STARTED |
-| V10 OAuth and OIDC | login flows | code + PKCE, state, nonce, exact redirects | P2 | IN PROGRESS (code+PKCE, state, nonce P2.1; `acr_values` and `acr` check P2.2) |
-| V11 Cryptography | signing, tokens, encryption | standard libraries, KMS, no custom algorithms | P4 | NOT STARTED |
-| V12 Secure Communication | all traffic | TLS 1.2+ (prefer 1.3), verified certs | P1 (local), P12 | NOT STARTED |
-| V13 Configuration | all binaries, CI | fail-closed config, secrets management, hardened containers | P1 | IN PROGRESS (fail-closed config) |
-| V14 Data Protection | telemetry, billing, logs | minimization, retention, redaction | P7, P8 | NOT STARTED |
-| V15 Secure Coding and Architecture | all | dependency management, layering, concurrency | P1 | NOT STARTED |
-| V16 Security Logging and Error Handling | all | audit events, redaction, safe errors | P1, P2 | IN PROGRESS (redaction, RFC 9457, request IDs; P2.3/P2.4 append-only audit of org, member, invitation, token, staff role and sign-in events, IDs only, denials included) |
-| V17 WebRTC | none | not used | n/a | N/A (no WebRTC) |
+Counts are from `asvs-checklist.md`. Most Partial rows in V6 and V10 are delegated to the production IdP, which is not chosen yet (ADR-0003 lists the acceptance criteria).
+
+| ASVS chapter | Main controls | Met | Partial | Gap | N/A |
+|---|---|---|---|---|---|
+| V1 Encoding and Sanitization | sqlc parameters, React escaping, no shell in servers (archtest), lint bans eval | 15 | 1 | 0 | 11 |
+| V2 Validation and Business Logic | strict DTOs, state machines, idempotency, approval digests | 11 | 0 | 0 | 0 |
+| V3 Web Frontend Security | `__Host-` cookies, CSP, HSTS, frame-ancestors, nosniff | 16 | 2 | 0 | 1 |
+| V4 API and Web Service | RFC 9457, body limits, Connect protocol checks, no plain HTTP on API hosts | 4 | 0 | 0 | 6 |
+| V5 File Handling | upload allowlists, size caps, never executed, forced downloads | 7 | 1 | 1 | 0 |
+| V6 Authentication | external IdP, staff MFA (acr), customer two-factor for step-up, pinned algorithms | 7 | 27 | 0 | 1 |
+| V7 Session Management | opaque hashed sessions, expiry, sign out everywhere, kill switch, back-channel logout | 12 | 6 | 0 | 0 |
+| V8 Authorization | deny-by-default roles, forced RLS, cross-tenant tests | 6 | 1 | 0 | 0 |
+| V9 Self-contained Tokens | go-oidc verification, algorithm allowlist, signed update metadata | 7 | 0 | 0 | 0 |
+| V10 OAuth and OIDC | code + PKCE, browser-bound state, nonce, exact redirects | 7 | 16 | 0 | 6 |
+| V11 Cryptography | standard libraries, AES-256-GCM sealing, ECDSA P-256, inventory | 9 | 3 | 0 | 2 |
+| V12 Secure Communication | TLS 1.2+ at the edge, TLS required to data stores outside dev | 2 | 5 | 1 | 1 |
+| V13 Configuration | fail-closed config, hardened containers, no debug in production | 8 | 5 | 0 | 0 |
+| V14 Data Protection | classification, retention jobs, redaction, Clear-Site-Data | 6 | 3 | 0 | 0 |
+| V15 Secure Coding and Architecture | SCA on every lockfile, SBOM, import boundaries, remediation times | 8 | 5 | 0 | 0 |
+| V16 Security Logging and Error Handling | audit events, security log events, redaction, safe errors | 11 | 4 | 1 | 0 |
+| V17 WebRTC | not used | 0 | 0 | 0 | 7 |
 
 ## Plan section 12 test matrix
 
-| # | Area | Milestone | Test location (planned) | Status |
-|---|---|---|---|---|
-| 1 | Cross-tenant ID substitution on every route and job; RLS as runtime role; tenant context reset on pooled connections | P1 (RLS), P2 onward | `tests/integration`, `tests/security` | IN PROGRESS: RLS as runtime roles, context reset, role privileges VERIFIED (local); every P2 route (OrganizationService, ApiTokenService, token REST) tested with foreign and nested IDs VERIFIED (local) |
-| 2 | Customer vs admin separation; no staff signing, impersonation or self-approval; expired/revoked sessions and tokens; MFA, CSRF, Origin; approval digest races | P2, P5, P9 | `tests/integration/signin_*`, Playwright | IN PROGRESS: customer sessions (expiry, revocation, Origin/CSRF, cookie attributes) VERIFIED (local) in P2.1; staff sessions, required `acr` and customer/staff session isolation both ways VERIFIED (local) in P2.2; no impersonation path and staff role/step-up rules VERIFIED (local) in P2.3/P2.4; approvals with P5 |
-| 3 | Signature and target verification: bad signature, wrong key/role/root/app/platform/runtime/channel/schema, modified bytes, hash/length, lower generation, expired metadata, revocation, rotation, authorized rollback | P4, P5, P6 | `tests/protocol` vectors in Go, Kotlin, Swift | NOT STARTED |
-| 4 | Malformed/oversized metadata, archive attacks, unsigned artifact, expired upload, cross-tenant ticket, overwrite, SSRF, injection, event flood | P4, P7, P9 | `tests/security`, Go fuzz | NOT STARTED |
-| 5 | SDK recovery: offline launch, interrupted download, corrupt file, disk full, kill/crash, concurrent start, bad bundle at startup, health signal, store upgrade, data migration | P6 | physical Android and iOS release builds | NOT STARTED |
-| 6 | Rollout math at 0/1/5/10/50/100%, monotonic cohorts, pause vs withdraw, promotion expiry, approval invalidation, cache isolation | P5 | unit + integration | NOT STARTED |
-| 7 | Billing: duplicate/out-of-order events, bad signature, quota, grace/cancel keeps app working, unique usage, refunds, invoice access | P8 | provider sandbox integration | NOT STARTED |
-| 8 | Ops: backup restore, KMS rotation, queue crash/retry, DB/Redis/CDN outage, rate-limit fairness, retention, containment, log redaction | P1 (partial), P12 | runbook drills, integration | IN PROGRESS: Valkey outage fails closed, per-identity RPC fairness and window recovery VERIFIED (local, P2.4) |
-| 9 | UI contract: real loading/error/empty states, route permissions, no mocked success, accessibility, pagination, chart denominators and time zones | P2 onward, P9 | Playwright | NOT STARTED |
-| 10 | License and store policy review, independent pentest, no open critical risks at launch | P0 (start), P12 | `docs/security/policy-and-licensing-review.md`, external report | NOT STARTED |
+| # | Area | Status |
+|---|---|---|
+| 1 | Cross-tenant ID substitution; RLS as runtime role; tenant context reset | VERIFIED (local): every route family has foreign-ID tests (`tests/integration/*isolation*`, per-feature cross-tenant tests P2 to P10.1) |
+| 2 | Customer vs admin separation; no impersonation or self-approval; session expiry and revocation; MFA, CSRF, Origin; approval races | VERIFIED (local): P2.1 to P2.4, P5 approvals, P12 session revocation, login CSRF and two-factor tests |
+| 3 | Signature and target verification | VERIFIED (local): 32 cross-language vectors in Go, Kotlin, Swift (`make vectors`), P4 to P6 |
+| 4 | Malformed metadata, archive attacks, unsigned artifacts, SSRF, injection, event floods | VERIFIED (local): P4 upload tests and fuzzing, P9 egress guard and webhook SSRF tests, P7 telemetry limits; no gzip-bomb test (V5.2.3 Partial) |
+| 5 | SDK recovery: offline, interrupted download, corrupt file, crash at startup, health window | IN PROGRESS: Android device and iOS simulator runs (P6); physical iPhone release test still open (R4) |
+| 6 | Rollout math, cohorts, pause vs withdraw, approval invalidation, cache isolation | VERIFIED (local): P5 unit and integration tests |
+| 7 | Billing: duplicate and out-of-order events, bad signature, quota, grace | VERIFIED (local) against the Paddle sandbox (P8) |
+| 8 | Ops: backup restore, key rotation, queue crash and retry, DB/Valkey/egress outage, retention, containment, log redaction | IN PROGRESS: P12 slices 2 and 4 (drills); Valkey outage and fairness verified in P2.4 |
+| 9 | UI contract: real states, route permissions, accessibility, pagination | VERIFIED (local): Playwright suites (`pnpm e2e`); P12 adds pagination and search to every console list |
+| 10 | License and store policy review, independent pentest, no open critical risks at launch | NOT STARTED for the pentest (scope in `pentest-scope.md`); policy tasks SP1 to SP8 open |
+
+## Dynamic scan (P12)
+
+OWASP ZAP baseline (passive, `ghcr.io/zaproxy/zaproxy:stable` pinned by digest) against the local deploy unit on 2026-12-26: app., api., www. and updates. gave 0 failures. Fixed from its warnings: a duplicate HSTS header (10035) and a CSP without `default-src` (10055). Accepted: "Application Error Disclosure" (90022) on `/openapi.yaml`, which is the public API document naming error responses; "Content-Type Header Missing" (10019) on bodiless 308 redirects; cache-control and timestamp notes (10015, 10096) on public static assets. A passive baseline is not a pentest.
 
 ## CI gates (from P1)
 
@@ -49,7 +55,7 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | Vet / static | `go vet ./...`, `staticcheck ./...` | VERIFIED (local) |
 | Tests | `go test ./...`, `go test -race ./...` | VERIFIED (local) |
 | Vulnerabilities | `govulncheck ./...` | VERIFIED (local): no vulnerabilities found |
-| Fuzz (bounded) | `go test -fuzz=... -fuzztime=30s` per parser | NOT STARTED (from P4) |
+| Fuzz (bounded) | `go test -fuzz=... -fuzztime=30s` per parser | VERIFIED (local) in P4 for the upload and metadata parsers |
 | Migrations | `make integration`: goose up/down/up on a fresh `patchpilot_test` | VERIFIED (local) |
 | Generated code | `make check-generated` (oapi-codegen REST servers, sqlc stores, buf-generated Go RPC code and TS SDK) | VERIFIED (local): regeneration byte-identical |
 | Proto lint | `make proto-lint` (buf v1.76.0, STANDARD) | VERIFIED (local) |
@@ -58,10 +64,11 @@ Baseline: OWASP ASVS 5.0 Level 2, plus the plan's privileged-access and supply-c
 | OpenAPI lint | `make api-lint` (Redocly 2.98.0, recommended-strict) | VERIFIED (local) |
 | Contract conformance | `internal/transport/*/contract_test.go`: served REST routes equal documented operations (RPC routes excluded; their contract is proto); JSON responses validate against the spec, YAML/HTML responses against documented status and content type | VERIFIED (local) |
 | Import boundaries | `internal/archtest` (ADR-0002, ADR-0003): each binary links only its own store and RPC contract | VERIFIED (local); mutation-checked in P2.2; `make test`/`race` run uncached so `go list` results are never replayed |
-| Frontend | typecheck, lint, test, build per app | moved to `patchpilot-FE` CI (ADR-0009) |
+| Frontend | typecheck, lint, test, build per app; osv-scanner on `pnpm-lock.yaml` (P12) | `patchpilot-FE` CI (ADR-0009) |
 | Secret scan | `make security`: gitleaks v8.30.1 over full git history | VERIFIED (local): no leaks; positive control detects a planted fake token |
 | Dependency scan (SCA) | `make security`: osv-scanner v2.8.1 on `go.mod` and npm lockfiles, plus govulncheck | VERIFIED (local): no issues |
 | SBOM | `make sbom`: CycloneDX 1.6 per binary, uploaded by CI | VERIFIED (local): 5 SBOMs |
 | Local IdP configuration | `tests/integration/idp_test.go` against Keycloak realms | VERIFIED (local); mutation-checked |
 | Container image scan | `make image-scan`: osv-scanner on each image | VERIFIED (local): no issues; positive control finds a known CVE in `alpine:3.10` |
 | Hardened container runtime | `make image-check`: non-root, no shell in filesystem, read-only root, no capabilities, `no-new-privileges`, health 200 | VERIFIED (local); root and shell mutants fail |
+| Live edge checks | `make deploy-check`: staff ingress, egress, HSTS, TRACE, plain HTTP on API hosts, TLS 1.1 refused, request smuggling, directory listing | VERIFIED (local), 0 failed (P12) |

@@ -18,8 +18,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | VERIFIED (founder approved gate 2026-12-26) | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
 | P10.1 Store release adapters | VERIFIED (founder approved gate 2026-12-26; real-store smoke test pending credentials) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
-| P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
-| P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
+| P11 Flutter code-push research | NOT STARTED (deferred: founder chose P12 first, 2026-12-26) | specialist + policy | Not an MVP dependency |
+| P12 Hardening and launch | IN PROGRESS (plan proposed 2026-12-26) | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
 ## P0
 
@@ -1056,6 +1056,9 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 | R13 | Dev-only placeholder passwords committed in compose/init/.env.example | Low | Low | All contain `local-dev-only`, ports bound to loopback, config refuses them outside dev/test | dev | Accepted |
 | R14 | Telemetry volume outgrows one PostgreSQL table, or faked installations trip guardrails | Medium | Medium | Batch and rate limits, 90-day retention, measured load test; guardrails only pause; partition or move to ClickHouse on measured need | dev | Open |
 | R15 | Billing counts come from self-reported device events: under-reporting apps are under-billed; forged installations inflate a count | Medium | Medium | Count only updates with a published step, once per installation; quota only holds new deployments after a 7-day grace; review before paid launch | founder + dev | Open |
+| R16 | Logs and audit events live in the application database; a host or database compromise can also alter them (ASVS V16.4.3) | Low | Medium | Append-only grants, staff audit; ship logs to a separate store once a log provider is chosen | founder | Open |
+| R17 | Ticket attachments reach staff without a malware scan (ASVS V5.4.3) | Low | Medium | Forced downloads, 10 MiB cap, type allowlist, magic-byte check; add a scanner before staff volume grows | dev | Accepted |
+| R18 | Edge to app traffic is plain HTTP on the host's private bridge network (ASVS V12.3.3) | Low | Medium | Single host, internal networks with no published ports; TLS inside when the unit is split across hosts | founder | Accepted |
 
 ## P10
 
@@ -1151,3 +1154,21 @@ Slices:
 
 Open for the founder (P10.1): Play Console app with its first build uploaded by hand, a service account with "Release apps to testing tracks", an App Store Connect team key (App Manager), then the runbook smoke test; a production `STORE_CREDENTIAL_KEY` before launch.
 Known limits (not blocking): approval requests show "You / Another member / CLI", not names; the console can't show the request ID the CLI's `--request` needs; iOS uploads need `--version` and `--build` typed in; the CLI keeps small copies of server status rules; no retention for store rows; a sync doesn't supersede releases Play stops listing; Flutter and React Native can't read PatchPilot's store answer separately from Play's on Android.
+
+## P12
+
+Milestone: P12 Production hardening, launch and operation
+Status: PLAN PROPOSED (2026-12-26, founder: "start the phase", chose P12 over P11).
+Dependencies: P1–P9 verified (P10/P10.1 verified too, so their features may be advertised).
+
+Founder decisions (2026-12-26): backups are age-encrypted nightly pg_dump plus the artifact buckets, sent to any S3-compatible bucket (real bucket chosen later; tested on SeaweedFS); a host setup script for any Ubuntu VM replaces the plan's Terraform until a provider is chosen (ADR-0011 keeps the single compose unit); Prometheus metrics on a private port per Go binary, with Prometheus and Alertmanager in the deploy stack.
+
+Slices (built one after another, one review at the gate):
+- [ ] 1. Security evidence: refresh `docs/security/verification-matrix.md` (still shows P1 statuses) to what P2–P10.1 actually verified; requirement-level ASVS 5.0 L2 checklist `docs/security/asvs-checklist.md`; threat model review pass; self-run DAST (OWASP ZAP baseline in Docker against the local deploy unit) and response-header checks; audit of client upgrade trust and key recovery against ADR-0005/0014 and `docs/ops/key-rotation.md`; fix every critical/high finding; pentest scope and rules-of-engagement document for the external tester.
+- [ ] 2. Backups and restore: ADR-0032; a `backup` job in `infra/deploy/compose.yaml` (pg_dump -Fc as superuser plus bucket sync, age-encrypted, retention by count); `make backup-drill` restores into a scratch database and object store, checks roles, RLS, row counts and artifact hashes; runbook section replaced.
+- [ ] 3. Metrics and alerts: `/metrics` on a private listener in each Go binary (HTTP/RPC requests, latency, errors, River queue depth and failures, DB pool, delivery cache), never reachable through the edge; Prometheus and Alertmanager in the deploy stack on the internal network; alert rules (5xx rate, latency, readiness, queue backlog, failed jobs, disk, backup age, certificate expiry); status check endpoint for an external uptime monitor.
+- [ ] 4. Drills and benchmarks: scripted outage drills on the deploy unit (Postgres, Valkey, object store, egress proxy down; worker killed mid-job), retention jobs checked, sealing-key and signing-key rotation drill, hold/rollback containment drill; k6 (Docker image) load runs on delivery check/manifest, telemetry ingest (R14) and the customer API, numbers and limits recorded.
+- [ ] 5. Host setup and operations: `infra/host/setup.sh` (cloud-init compatible: firewall with only 80/443 public, Docker, deploy user, SSH hardening, unattended upgrades, backup timer, admin listener on loopback for the tunnel); runbooks with owner and incident contacts, on-call checklist, drill schedule.
+- [ ] 6. Launch documents and gate: SDK versions and changelog, support matrix from `docs/compatibility-matrix.md`, migration notes, `security.txt` and a vulnerability disclosure page, privacy/retention/subprocessor drafts marked for legal review, go-live checklist listing every founder item.
+
+Founder-only (listed at the gate, not done by me): independent pentest, host and domain, production IdP (ADR-0003), backup bucket and keys, Paddle seller eligibility (R6), trademark search (R10), physical iPhone test (R4), legal review, pilot customers, publishing SDKs, go-live approval.
