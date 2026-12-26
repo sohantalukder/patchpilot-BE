@@ -16,7 +16,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P7 Telemetry and release health | VERIFIED (founder approved gate 2026-12-25) | P5, P6 | ADR-0017, ADR-0018; RPC 0.8.0 published; RN SDK 0.1.0 unpublished; physical-phone telemetry run still to do |
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
-| P10 Native/KMP/Flutter data SDKs | GATE REVIEW | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
+| P10 Native/KMP/Flutter data SDKs | VERIFIED (founder approved gate 2026-12-26) | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
@@ -1059,7 +1059,7 @@ Not done: production start. Needs host, domain, production IdP, Postgres TLS and
 ## P10
 
 Milestone: P10 Signed data (config, flags, resources) and Kotlin, Swift, KMP and Flutter SDKs
-Status: READY FOR GATE REVIEW (2026-12-26). All slices built and verified; awaiting founder approval. Started 2026-12-26 (founder: "start p10"; plan approved).
+Status: VERIFIED. Founder approved the gate 2026-12-26 ("approve P10 gate"). Started 2026-12-26 (founder: "start p10"; plan approved).
 Dependencies: P6 (verified; physical iOS deferred).
 
 Founder decisions (2026-12-26): all four SDKs; config, flags and resources; store release adapters deferred (need store credentials), with Android in-app updates and the Swift store link; console edits are signed by the customer's CLI (`patchpilot data sign`), PatchPilot holds no key.
@@ -1083,7 +1083,11 @@ Slices:
   Fixes found at gate review (2026-12-26): the worker's SVG check now refuses event handlers, external and `javascript:`/`data:` references, style and embedding elements, href animations and entity DTDs (it was only refusing `script` and `foreignObject`); the Kotlin SDK no longer follows redirects (the https rule was only checked on the first URL), like the Swift SDK.
   Evidence (2026-12-26): `make lint`, `make test` (28 packages), `make vectors`, `make sdk-data-test` (Kotlin jvmTest 18, iosSimulatorArm64Test 17, Swift 8, Flutter 10, analyze clean), `make integration` whole suite (133.0 s) pass; FE `pnpm turbo run lint typecheck test` 17/17, build 8/8, `pnpm e2e` 26/26; Kotlin Android demo on the emulator picked up a new revision after the SDK status change (`data_available`, then `no_update`). customer-api and worker restarted on the final code.
 
-Open for the founder: Maven Central and pub.dev publishing accounts; billing for data deliveries; whether exports should include signed envelopes.
+Before the gate (2026-12-26, founder: store adapters and physical devices wait for the final full check; finish the rest):
+- `TestDataWholeFlowThroughTheCLI` (`0cfa099`): the real CLI uploads a resource, pushes, signs with the content key, deploys at 50% and signs the step; devices verify the check answer and the resource bytes; a signed withdraw answers `withdrawn`. `make integration` whole suite passes (138.8 s).
+- Publishing prepared, nothing published (`docs/sdk/publishing.md`): Kotlin POM, javadoc jar, optional in-memory PGP signing and a Central Portal bundle in `build/staging-deploy` (5 modules; `jvmTest` passes; signing untested, no gpg here). Flutter pubspec metadata and CHANGELOG; `pub publish --dry-run` found a missing `meta` dependency (fixed; analyze clean, 10 tests pass) and now reports only the missing LICENSE.
+- Console (FE `bc24fab`): Updates, Releases and Runtimes empty states and the register/apps copy no longer assume React Native; they point Flutter, Kotlin, Swift and KMP apps to Data. Customer tests 268 pass. The app has no framework field, so those pages still show for every app.
+Open for the founder: a license (needed by both registries); the Maven namespace (`dev.patchpilot` needs patchpilot.dev, or rename the group before the first release); Central Portal, PGP and pub.dev accounts; a separate repository for the Swift package; billing for data deliveries; whether exports should include signed envelopes.
 Known limits (not blocking): no physical-device runs (Android emulator and iOS simulator only); KMP on iOS reads a whole response before the size check; the strict JSON reader and codec are copied from the RN cores; SVG check is a blocklist, so apps should not show resource SVG in a web view; no native unit tests for the Flutter plugin hosts; schemas are immutable (new keys need a new major); no resource removal; a new app's protected production channel needs a second approver for data deployments too.
 
 ## Decisions needing founder approval
