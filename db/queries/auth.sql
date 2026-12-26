@@ -88,9 +88,10 @@ VALUES (sqlc.narg(identity_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.arg(re
 DELETE FROM auth.pending_logins WHERE expires_at <= now();
 
 -- name: InsertPendingLogin :one
-INSERT INTO auth.pending_logins (token_hash, identity_id, auth_time, return_to, code_hash, code_expires_at, expires_at)
+INSERT INTO auth.pending_logins (token_hash, identity_id, auth_time, return_to, code_hash, refresh_token_id, refresh_token_sealed, code_expires_at, expires_at)
 VALUES (
     sqlc.arg(token_hash), sqlc.arg(identity_id), sqlc.narg(auth_time), sqlc.arg(return_to), sqlc.arg(code_hash),
+    sqlc.narg(refresh_token_id), sqlc.narg(refresh_token_sealed),
     now() + make_interval(secs => sqlc.arg(code_ttl_seconds)::double precision),
     now() + make_interval(secs => sqlc.arg(ttl_seconds)::double precision)
 )
@@ -101,7 +102,8 @@ RETURNING id;
 -- pending sign-in has expired or used every attempt.
 UPDATE auth.pending_logins p SET attempts = attempts + 1
 WHERE p.token_hash = sqlc.arg(token_hash) AND p.expires_at > now() AND p.attempts < sqlc.arg(max_attempts)::integer
-RETURNING p.id, p.identity_id, p.auth_time, p.return_to, p.code_hash, p.code_expires_at > now() AS code_live, p.attempts;
+RETURNING p.id, p.identity_id, p.auth_time, p.return_to, p.code_hash, p.code_expires_at > now() AS code_live, p.attempts,
+          p.refresh_token_id, p.refresh_token_sealed;
 
 -- name: DeletePendingLogin :exec
 DELETE FROM auth.pending_logins WHERE id = sqlc.arg(id);
@@ -122,3 +124,23 @@ SELECT p.id, i.email, p.code_expires_at, p.sends, p.attempts,
        (p.last_sent_at + make_interval(secs => sqlc.arg(min_gap_seconds)::double precision))::timestamptz AS resend_at
 FROM auth.pending_logins p JOIN auth.identities i ON i.id = p.identity_id
 WHERE p.token_hash = sqlc.arg(token_hash) AND p.expires_at > now();
+
+-- name: InsertRefreshToken :exec
+INSERT INTO auth.idp_refresh_tokens (id, session_id, sealed)
+SELECT sqlc.arg(id), s.id, sqlc.arg(sealed) FROM auth.sessions s WHERE s.token_hash = sqlc.arg(session_token_hash);
+
+-- name: GetRefreshToken :one
+-- Only a live session's token.
+SELECT t.id, t.sealed
+FROM auth.idp_refresh_tokens t JOIN auth.sessions s ON s.id = t.session_id
+WHERE s.token_hash = sqlc.arg(session_token_hash) AND s.revoked_at IS NULL
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now();
+
+-- name: UpdateRefreshToken :exec
+UPDATE auth.idp_refresh_tokens SET sealed = sqlc.arg(sealed), updated_at = now() WHERE id = sqlc.arg(id);
+
+-- name: DeleteRefreshToken :exec
+DELETE FROM auth.idp_refresh_tokens WHERE id = sqlc.arg(id);
+
+-- name: SetIdentityProfile :exec
+UPDATE auth.identities SET display_name = sqlc.arg(display_name), username = sqlc.arg(username) WHERE id = sqlc.arg(id);

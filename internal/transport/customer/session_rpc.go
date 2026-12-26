@@ -5,6 +5,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
@@ -33,7 +34,8 @@ func (s sessionRPC) GetMe(ctx context.Context, _ *connect.Request[customerv1.Get
 			ManageUrl: s.twoFactor.ManageURL, RequiredForStepUp: s.twoFactor.RequiredForStepUp,
 		},
 		Username: caller.Identity.Username,
-		Account:  &customerv1.AccountOptions{EditProfile: s.twoFactor.EditProfile, ChangeEmail: s.twoFactor.ChangeEmail, ChangePassword: s.twoFactor.ChangePassword},
+		Account: &customerv1.AccountOptions{EditProfile: s.twoFactor.EditProfile, ChangeEmail: s.twoFactor.ChangeEmail, ChangePassword: s.twoFactor.ChangePassword,
+			EditProfileInline: s.web.Auth.ProfileEditingOn()},
 	},
 	}), nil
 }
@@ -54,4 +56,31 @@ func (s sessionRPC) LogoutEverywhere(ctx context.Context, _ *connect.Request[cus
 		return nil, err
 	}
 	return res, nil
+}
+
+// GetProfile reads the caller's name and username from the identity provider.
+func (s sessionRPC) GetProfile(ctx context.Context, _ *connect.Request[customerv1.GetProfileRequest]) (*connect.Response[customerv1.GetProfileResponse], error) {
+	p, err := s.web.Profile(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&customerv1.GetProfileResponse{Data: profileOut(p)}), nil
+}
+
+// UpdateProfile changes the caller's name and username at the identity provider.
+func (s sessionRPC) UpdateProfile(ctx context.Context, req *connect.Request[customerv1.UpdateProfileRequest]) (*connect.Response[customerv1.UpdateProfileResponse], error) {
+	in := req.Msg.GetProfile()
+	p := identity.Profile{FirstName: in.GetFirstName(), LastName: in.GetLastName(), Username: in.GetUsername()}
+	if err := s.web.UpdateProfile(ctx, p); err != nil {
+		return nil, err
+	}
+	saved, err := s.web.Profile(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&customerv1.UpdateProfileResponse{Data: profileOut(saved)}), nil
+}
+
+func profileOut(p identity.Profile) *customerv1.Profile {
+	return &customerv1.Profile{FirstName: p.FirstName, LastName: p.LastName, Username: p.Username}
 }

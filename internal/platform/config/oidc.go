@@ -44,6 +44,11 @@ type OIDC struct {
 	// AccountSecurityURL is the IdP page where a person manages or removes
 	// their factors. Empty means the console shows no link.
 	AccountSecurityURL string
+	// ProfileAPIURL is the IdP's own-account API (Keycloak: {issuer}/account),
+	// called with the person's access token so the console edits name and
+	// username in place. When set, each session keeps the IdP refresh token,
+	// sealed under IDP_TOKEN_KEY (founder decision 2026-12-26).
+	ProfileAPIURL string
 }
 
 // LoadOIDC reads OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET,
@@ -89,6 +94,11 @@ func LoadOIDC(getenv func(string) string, env Env) (OIDC, error) {
 		_, err := absoluteURL("OIDC_ACCOUNT_SECURITY_URL", raw, env)
 		errs = append(errs, err)
 		c.AccountSecurityURL = raw
+	}
+	if raw := getenv("OIDC_PROFILE_API_URL"); raw != "" {
+		_, err := absoluteURL("OIDC_PROFILE_API_URL", raw, env)
+		errs = append(errs, err)
+		c.ProfileAPIURL = raw
 	}
 	for name, v := range map[string]string{"OIDC_CLIENT_ID": c.ClientID, "OIDC_CLIENT_SECRET": c.ClientSecret} {
 		if v == "" {

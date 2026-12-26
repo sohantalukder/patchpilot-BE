@@ -43,6 +43,8 @@ type PendingLogin struct {
 	AuthTime   time.Time
 	ReturnTo   string
 	CodeHash   []byte
+	// RefreshToken waits here, sealed, until the code is entered (profile.go).
+	RefreshToken SealedToken
 }
 
 // PendingAttempt is what checking one code needs.
@@ -54,6 +56,8 @@ type PendingAttempt struct {
 	CodeHash   []byte
 	CodeLive   bool
 	Attempts   int
+	// RefreshToken is the sealed IdP refresh token the sign-in brought, if any.
+	RefreshToken SealedToken
 }
 
 // PendingInfo describes a pending sign-in to the person waiting on it.
@@ -102,7 +106,7 @@ func (s *Service) startEmailCode(ctx context.Context, identityID uuid.UUID, c Cl
 		return Session{}, fmt.Errorf("delete expired pending sign-ins: %w", err)
 	}
 	token, code := newSecret(), newCode()
-	p := PendingLogin{TokenHash: hashSecret(token), IdentityID: identityID, AuthTime: c.AuthTime, ReturnTo: returnTo, CodeHash: codeHash(token, code)}
+	p := PendingLogin{TokenHash: hashSecret(token), IdentityID: identityID, AuthTime: c.AuthTime, ReturnTo: returnTo, CodeHash: codeHash(token, code), RefreshToken: s.sealRefreshToken(c.RefreshToken)}
 	if err := s.codes.Store.InsertPendingLogin(ctx, p, codeTTL, pendingTTL); err != nil {
 		return Session{}, fmt.Errorf("insert pending sign-in: %w", err)
 	}
@@ -142,6 +146,9 @@ func (s *Service) VerifyEmailCode(ctx context.Context, pendingToken, code string
 	// The emailed code is the second factor, so step-up keeps the IdP's auth_time.
 	token, err := s.issueSession(ctx, a.IdentityID, a.AuthTime)
 	if err != nil {
+		return Session{}, 0, err
+	}
+	if err := s.keepRefreshToken(ctx, token, a.RefreshToken); err != nil {
 		return Session{}, 0, err
 	}
 	if err := s.record(ctx, a.IdentityID, "session.sign_in", "success"); err != nil {

@@ -15,6 +15,16 @@ service Session {
   // LogoutEverywhere ends every session of the signed-in identity, on every
   // device, the current one included, and clears this browser's cookie.
   rpc LogoutEverywhere(LogoutEverywhereRequest) returns (LogoutEverywhereResponse);
+  // GetProfile reads the caller's name and username live from the identity
+  // provider, with the session's refresh token. FAILED_PRECONDITION when the
+  // provider's session has ended (sign in again, or use account=profile) or
+  // in-place editing is off (AccountOptions.edit_profile_inline).
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
+  // UpdateProfile changes the caller's name and username at the identity
+  // provider and shows them at once. INVALID_ARGUMENT with a message safe to
+  // show when the provider refuses a value (for example a taken username);
+  // FAILED_PRECONDITION as for GetProfile.
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
 }
 
 // GetMeRequest has no fields.
@@ -48,6 +58,9 @@ message AccountOptions {
   bool change_email = 2;
   // change_password: account=password opens the provider's password form.
   bool change_password = 3;
+  // edit_profile_inline: GetProfile and UpdateProfile work, so the console
+  // edits name and username in a dialog instead of opening the provider.
+  bool edit_profile_inline = 4;
 }
 
 // TwoFactor is two-factor authentication at the identity provider, which
@@ -97,6 +110,41 @@ message LogoutEverywhereData {}
 message LogoutEverywhereResponse {
   // data is the result.
   LogoutEverywhereData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// Profile is the caller's name and username at the identity provider.
+message Profile {
+  // first_name is the given name.
+  string first_name = 1;
+  // last_name is the family name.
+  string last_name = 2;
+  // username is the sign-in name; required.
+  string username = 3;
+}
+
+// GetProfileRequest has no fields.
+message GetProfileRequest {}
+
+// GetProfileResponse is the caller's profile and the response meta (ADR-0018).
+message GetProfileResponse {
+  // data is the profile.
+  Profile data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// UpdateProfileRequest is the new profile.
+message UpdateProfileRequest {
+  // profile replaces the caller's name and username; each up to 255 characters.
+  Profile profile = 1;
+}
+
+// UpdateProfileResponse is the saved profile and the response meta (ADR-0018).
+message UpdateProfileResponse {
+  // data is the profile as saved.
+  Profile data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

@@ -28,11 +28,12 @@ type Identity struct {
 
 // Errors returned to transports. Their text is safe to show; causes are logged.
 var (
-	ErrUnauthenticated     = errors.New("sign-in required")
-	ErrInvalidLogin        = errors.New("sign-in could not be completed; start again")
-	ErrProviderUnavailable = errors.New("sign-in is temporarily unavailable")
-	ErrInvalidLogout       = errors.New("logout token rejected")
-	ErrActionUnavailable   = errors.New("this account change isn't available here; use your sign-in provider's account page")
+	ErrUnauthenticated      = errors.New("sign-in required")
+	ErrInvalidLogin         = errors.New("sign-in could not be completed; start again")
+	ErrProviderUnavailable  = errors.New("sign-in is temporarily unavailable")
+	ErrInvalidLogout        = errors.New("logout token rejected")
+	ErrProviderSessionEnded = errors.New("your sign-in provider has signed you out; sign in again to change your profile")
+	ErrActionUnavailable    = errors.New("this account change isn't available here; use your sign-in provider's account page")
 )
 
 // Timeouts for login flows and sessions.

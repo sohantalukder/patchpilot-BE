@@ -151,6 +151,9 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 	if extra.EmailVerified {
 		c.Email = truncate(extra.Email, 320)
 	}
+	if p.cfg.ProfileAPIURL != "" && len(tok.RefreshToken) <= maxRefreshToken {
+		c.RefreshToken = tok.RefreshToken
+	}
 	return c, nil
 }
 

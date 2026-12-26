@@ -15,7 +15,8 @@ import (
 const attemptPendingLogin = `-- name: AttemptPendingLogin :one
 UPDATE auth.pending_logins p SET attempts = attempts + 1
 WHERE p.token_hash = $1 AND p.expires_at > now() AND p.attempts < $2::integer
-RETURNING p.id, p.identity_id, p.auth_time, p.return_to, p.code_hash, p.code_expires_at > now() AS code_live, p.attempts
+RETURNING p.id, p.identity_id, p.auth_time, p.return_to, p.code_hash, p.code_expires_at > now() AS code_live, p.attempts,
+          p.refresh_token_id, p.refresh_token_sealed
 `
 
 type AttemptPendingLoginParams struct {
@@ -24,13 +25,15 @@ type AttemptPendingLoginParams struct {
 }
 
 type AttemptPendingLoginRow struct {
-	ID         uuid.UUID
-	IdentityID uuid.UUID
-	AuthTime   pgtype.Timestamptz
-	ReturnTo   string
-	CodeHash   []byte
-	CodeLive   bool
-	Attempts   int32
+	ID                 uuid.UUID
+	IdentityID         uuid.UUID
+	AuthTime           pgtype.Timestamptz
+	ReturnTo           string
+	CodeHash           []byte
+	CodeLive           bool
+	Attempts           int32
+	RefreshTokenID     uuid.NullUUID
+	RefreshTokenSealed []byte
 }
 
 // Counts one attempt and returns what checking it needs; no row once the
@@ -46,6 +49,8 @@ func (q *Queries) AttemptPendingLogin(ctx context.Context, arg AttemptPendingLog
 		&i.CodeHash,
 		&i.CodeLive,
 		&i.Attempts,
+		&i.RefreshTokenID,
+		&i.RefreshTokenSealed,
 	)
 	return i, err
 }
@@ -79,6 +84,15 @@ DELETE FROM auth.pending_logins WHERE id = $1
 
 func (q *Queries) DeletePendingLogin(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deletePendingLogin, id)
+	return err
+}
+
+const deleteRefreshToken = `-- name: DeleteRefreshToken :exec
+DELETE FROM auth.idp_refresh_tokens WHERE id = $1
+`
+
+func (q *Queries) DeleteRefreshToken(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRefreshToken, id)
 	return err
 }
 
@@ -162,6 +176,26 @@ func (q *Queries) GetPendingLogin(ctx context.Context, arg GetPendingLoginParams
 	return i, err
 }
 
+const getRefreshToken = `-- name: GetRefreshToken :one
+SELECT t.id, t.sealed
+FROM auth.idp_refresh_tokens t JOIN auth.sessions s ON s.id = t.session_id
+WHERE s.token_hash = $1 AND s.revoked_at IS NULL
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+`
+
+type GetRefreshTokenRow struct {
+	ID     uuid.UUID
+	Sealed []byte
+}
+
+// Only a live session's token.
+func (q *Queries) GetRefreshToken(ctx context.Context, sessionTokenHash []byte) (GetRefreshTokenRow, error) {
+	row := q.db.QueryRow(ctx, getRefreshToken, sessionTokenHash)
+	var i GetRefreshTokenRow
+	err := row.Scan(&i.ID, &i.Sealed)
+	return i, err
+}
+
 const insertEvent = `-- name: InsertEvent :exec
 INSERT INTO auth.events (identity_id, action, outcome, request_id)
 VALUES ($1, $2, $3, $4)
@@ -213,23 +247,26 @@ func (q *Queries) InsertLoginFlow(ctx context.Context, arg InsertLoginFlowParams
 }
 
 const insertPendingLogin = `-- name: InsertPendingLogin :one
-INSERT INTO auth.pending_logins (token_hash, identity_id, auth_time, return_to, code_hash, code_expires_at, expires_at)
+INSERT INTO auth.pending_logins (token_hash, identity_id, auth_time, return_to, code_hash, refresh_token_id, refresh_token_sealed, code_expires_at, expires_at)
 VALUES (
     $1, $2, $3, $4, $5,
-    now() + make_interval(secs => $6::double precision),
-    now() + make_interval(secs => $7::double precision)
+    $6, $7,
+    now() + make_interval(secs => $8::double precision),
+    now() + make_interval(secs => $9::double precision)
 )
 RETURNING id
 `
 
 type InsertPendingLoginParams struct {
-	TokenHash      []byte
-	IdentityID     uuid.UUID
-	AuthTime       pgtype.Timestamptz
-	ReturnTo       string
-	CodeHash       []byte
-	CodeTtlSeconds float64
-	TtlSeconds     float64
+	TokenHash          []byte
+	IdentityID         uuid.UUID
+	AuthTime           pgtype.Timestamptz
+	ReturnTo           string
+	CodeHash           []byte
+	RefreshTokenID     uuid.NullUUID
+	RefreshTokenSealed []byte
+	CodeTtlSeconds     float64
+	TtlSeconds         float64
 }
 
 func (q *Queries) InsertPendingLogin(ctx context.Context, arg InsertPendingLoginParams) (uuid.UUID, error) {
@@ -239,12 +276,30 @@ func (q *Queries) InsertPendingLogin(ctx context.Context, arg InsertPendingLogin
 		arg.AuthTime,
 		arg.ReturnTo,
 		arg.CodeHash,
+		arg.RefreshTokenID,
+		arg.RefreshTokenSealed,
 		arg.CodeTtlSeconds,
 		arg.TtlSeconds,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const insertRefreshToken = `-- name: InsertRefreshToken :exec
+INSERT INTO auth.idp_refresh_tokens (id, session_id, sealed)
+SELECT $1, s.id, $2 FROM auth.sessions s WHERE s.token_hash = $3
+`
+
+type InsertRefreshTokenParams struct {
+	ID               uuid.UUID
+	Sealed           []byte
+	SessionTokenHash []byte
+}
+
+func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) error {
+	_, err := q.db.Exec(ctx, insertRefreshToken, arg.ID, arg.Sealed, arg.SessionTokenHash)
+	return err
 }
 
 const insertSession = `-- name: InsertSession :exec
@@ -359,6 +414,21 @@ func (q *Queries) RevokeSubjectSessions(ctx context.Context, arg RevokeSubjectSe
 	return id, err
 }
 
+const setIdentityProfile = `-- name: SetIdentityProfile :exec
+UPDATE auth.identities SET display_name = $1, username = $2 WHERE id = $3
+`
+
+type SetIdentityProfileParams struct {
+	DisplayName string
+	Username    string
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetIdentityProfile(ctx context.Context, arg SetIdentityProfileParams) error {
+	_, err := q.db.Exec(ctx, setIdentityProfile, arg.DisplayName, arg.Username, arg.ID)
+	return err
+}
+
 const takeLoginFlow = `-- name: TakeLoginFlow :one
 DELETE FROM auth.login_flows
 WHERE state_hash = $1 AND expires_at > now()
@@ -394,6 +464,20 @@ type TouchSessionParams struct {
 // Slides the idle expiry, never past the absolute expiry.
 func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
 	_, err := q.db.Exec(ctx, touchSession, arg.IdleSeconds, arg.ID)
+	return err
+}
+
+const updateRefreshToken = `-- name: UpdateRefreshToken :exec
+UPDATE auth.idp_refresh_tokens SET sealed = $1, updated_at = now() WHERE id = $2
+`
+
+type UpdateRefreshTokenParams struct {
+	Sealed []byte
+	ID     uuid.UUID
+}
+
+func (q *Queries) UpdateRefreshToken(ctx context.Context, arg UpdateRefreshTokenParams) error {
+	_, err := q.db.Exec(ctx, updateRefreshToken, arg.Sealed, arg.ID)
 	return err
 }
 

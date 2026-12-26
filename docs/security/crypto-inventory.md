@@ -19,6 +19,7 @@ Devices verify these signatures with the SDK's platform crypto against the root 
 |---|---|---|---|
 | `STORE_CREDENTIAL_KEY` | AES-256-GCM, key derived with HKDF-SHA256 per label, random 96-bit nonce, row ID as associated data | Operator env file (customer-api, worker) | `docs/ops/key-rotation.md`, "Sealing keys" |
 | `WEBHOOK_SECRET_KEY` | Same as above, own label | Operator env file (customer-api, worker) | Same |
+| `IDP_TOKEN_KEY` | Same as above, own label; seals each customer session's IdP refresh token (ADR-0003 3d) | Operator env file (customer-api) | Change it: stored tokens stop opening and people sign in again before their next profile edit |
 | Session tokens | 256-bit random (`crypto/rand`), stored as SHA-256 | Browser cookie; hash in `auth.sessions` / `staff.sessions` | Per sign-in; revocable singly, per identity, or by back-channel logout |
 | Login flow state, nonce | 256-bit random; state stored as SHA-256; PKCE S256 verifier | Database for at most 10 minutes; state also in a host-only cookie | Per sign-in |
 | API tokens (`ppat_`) | 256-bit random, stored as SHA-256 | Customer CI; hash in `api_tokens` | Customer revokes and creates a new one |

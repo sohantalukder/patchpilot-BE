@@ -51,6 +51,8 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker, opts ...func(*id
 			"OIDC_CLIENT_SECRET": customerApp + "-local-dev-only",
 			"OIDC_REDIRECT_URL":  customerCB,
 			"PUBLIC_ORIGIN":      customerOrigin,
+			// Exchanges keep the refresh token; only profileServer stores it.
+			"OIDC_PROFILE_API_URL": customerProfileAPI(t),
 		}[k]
 	}, config.Test)
 	if err != nil {

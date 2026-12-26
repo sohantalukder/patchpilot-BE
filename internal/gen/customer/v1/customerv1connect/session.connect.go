@@ -40,6 +40,10 @@ const (
 	// SessionLogoutEverywhereProcedure is the fully-qualified name of the Session's LogoutEverywhere
 	// RPC.
 	SessionLogoutEverywhereProcedure = "/customer.v1.Session/LogoutEverywhere"
+	// SessionGetProfileProcedure is the fully-qualified name of the Session's GetProfile RPC.
+	SessionGetProfileProcedure = "/customer.v1.Session/GetProfile"
+	// SessionUpdateProfileProcedure is the fully-qualified name of the Session's UpdateProfile RPC.
+	SessionUpdateProfileProcedure = "/customer.v1.Session/UpdateProfile"
 )
 
 // SessionClient is a client for the customer.v1.Session service.
@@ -51,6 +55,16 @@ type SessionClient interface {
 	// LogoutEverywhere ends every session of the signed-in identity, on every
 	// device, the current one included, and clears this browser's cookie.
 	LogoutEverywhere(context.Context, *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error)
+	// GetProfile reads the caller's name and username live from the identity
+	// provider, with the session's refresh token. FAILED_PRECONDITION when the
+	// provider's session has ended (sign in again, or use account=profile) or
+	// in-place editing is off (AccountOptions.edit_profile_inline).
+	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
+	// UpdateProfile changes the caller's name and username at the identity
+	// provider and shows them at once. INVALID_ARGUMENT with a message safe to
+	// show when the provider refuses a value (for example a taken username);
+	// FAILED_PRECONDITION as for GetProfile.
+	UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error)
 }
 
 // NewSessionClient constructs a client for the customer.v1.Session service. By default, it uses the
@@ -82,6 +96,18 @@ func NewSessionClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			connect.WithSchema(sessionMethods.ByName("LogoutEverywhere")),
 			connect.WithClientOptions(opts...),
 		),
+		getProfile: connect.NewClient[v1.GetProfileRequest, v1.GetProfileResponse](
+			httpClient,
+			baseURL+SessionGetProfileProcedure,
+			connect.WithSchema(sessionMethods.ByName("GetProfile")),
+			connect.WithClientOptions(opts...),
+		),
+		updateProfile: connect.NewClient[v1.UpdateProfileRequest, v1.UpdateProfileResponse](
+			httpClient,
+			baseURL+SessionUpdateProfileProcedure,
+			connect.WithSchema(sessionMethods.ByName("UpdateProfile")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -90,6 +116,8 @@ type sessionClient struct {
 	getMe            *connect.Client[v1.GetMeRequest, v1.GetMeResponse]
 	logout           *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
 	logoutEverywhere *connect.Client[v1.LogoutEverywhereRequest, v1.LogoutEverywhereResponse]
+	getProfile       *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
+	updateProfile    *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
 }
 
 // GetMe calls customer.v1.Session.GetMe.
@@ -107,6 +135,16 @@ func (c *sessionClient) LogoutEverywhere(ctx context.Context, req *connect.Reque
 	return c.logoutEverywhere.CallUnary(ctx, req)
 }
 
+// GetProfile calls customer.v1.Session.GetProfile.
+func (c *sessionClient) GetProfile(ctx context.Context, req *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error) {
+	return c.getProfile.CallUnary(ctx, req)
+}
+
+// UpdateProfile calls customer.v1.Session.UpdateProfile.
+func (c *sessionClient) UpdateProfile(ctx context.Context, req *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error) {
+	return c.updateProfile.CallUnary(ctx, req)
+}
+
 // SessionHandler is an implementation of the customer.v1.Session service.
 type SessionHandler interface {
 	// GetMe returns the signed-in identity.
@@ -116,6 +154,16 @@ type SessionHandler interface {
 	// LogoutEverywhere ends every session of the signed-in identity, on every
 	// device, the current one included, and clears this browser's cookie.
 	LogoutEverywhere(context.Context, *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error)
+	// GetProfile reads the caller's name and username live from the identity
+	// provider, with the session's refresh token. FAILED_PRECONDITION when the
+	// provider's session has ended (sign in again, or use account=profile) or
+	// in-place editing is off (AccountOptions.edit_profile_inline).
+	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
+	// UpdateProfile changes the caller's name and username at the identity
+	// provider and shows them at once. INVALID_ARGUMENT with a message safe to
+	// show when the provider refuses a value (for example a taken username);
+	// FAILED_PRECONDITION as for GetProfile.
+	UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error)
 }
 
 // NewSessionHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -143,6 +191,18 @@ func NewSessionHandler(svc SessionHandler, opts ...connect.HandlerOption) (strin
 		connect.WithSchema(sessionMethods.ByName("LogoutEverywhere")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sessionGetProfileHandler := connect.NewUnaryHandler(
+		SessionGetProfileProcedure,
+		svc.GetProfile,
+		connect.WithSchema(sessionMethods.ByName("GetProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionUpdateProfileHandler := connect.NewUnaryHandler(
+		SessionUpdateProfileProcedure,
+		svc.UpdateProfile,
+		connect.WithSchema(sessionMethods.ByName("UpdateProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Session/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SessionGetMeProcedure:
@@ -151,6 +211,10 @@ func NewSessionHandler(svc SessionHandler, opts ...connect.HandlerOption) (strin
 			sessionLogoutHandler.ServeHTTP(w, r)
 		case SessionLogoutEverywhereProcedure:
 			sessionLogoutEverywhereHandler.ServeHTTP(w, r)
+		case SessionGetProfileProcedure:
+			sessionGetProfileHandler.ServeHTTP(w, r)
+		case SessionUpdateProfileProcedure:
+			sessionUpdateProfileHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -170,4 +234,12 @@ func (UnimplementedSessionHandler) Logout(context.Context, *connect.Request[v1.L
 
 func (UnimplementedSessionHandler) LogoutEverywhere(context.Context, *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.LogoutEverywhere is not implemented"))
+}
+
+func (UnimplementedSessionHandler) GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.GetProfile is not implemented"))
+}
+
+func (UnimplementedSessionHandler) UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.UpdateProfile is not implemented"))
 }

@@ -163,8 +163,11 @@ type AccountOptions struct {
 	ChangeEmail bool `protobuf:"varint,2,opt,name=change_email,json=changeEmail,proto3" json:"change_email,omitempty"`
 	// change_password: account=password opens the provider's password form.
 	ChangePassword bool `protobuf:"varint,3,opt,name=change_password,json=changePassword,proto3" json:"change_password,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// edit_profile_inline: GetProfile and UpdateProfile work, so the console
+	// edits name and username in a dialog instead of opening the provider.
+	EditProfileInline bool `protobuf:"varint,4,opt,name=edit_profile_inline,json=editProfileInline,proto3" json:"edit_profile_inline,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *AccountOptions) Reset() {
@@ -214,6 +217,13 @@ func (x *AccountOptions) GetChangeEmail() bool {
 func (x *AccountOptions) GetChangePassword() bool {
 	if x != nil {
 		return x.ChangePassword
+	}
+	return false
+}
+
+func (x *AccountOptions) GetEditProfileInline() bool {
+	if x != nil {
+		return x.EditProfileInline
 	}
 	return false
 }
@@ -607,6 +617,263 @@ func (x *LogoutEverywhereResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// Profile is the caller's name and username at the identity provider.
+type Profile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// first_name is the given name.
+	FirstName string `protobuf:"bytes,1,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// last_name is the family name.
+	LastName string `protobuf:"bytes,2,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// username is the sign-in name; required.
+	Username      string `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Profile) Reset() {
+	*x = Profile{}
+	mi := &file_customer_v1_session_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Profile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Profile) ProtoMessage() {}
+
+func (x *Profile) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_session_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Profile.ProtoReflect.Descriptor instead.
+func (*Profile) Descriptor() ([]byte, []int) {
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Profile) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *Profile) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
+}
+
+func (x *Profile) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+// GetProfileRequest has no fields.
+type GetProfileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProfileRequest) Reset() {
+	*x = GetProfileRequest{}
+	mi := &file_customer_v1_session_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProfileRequest) ProtoMessage() {}
+
+func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_session_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProfileRequest.ProtoReflect.Descriptor instead.
+func (*GetProfileRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{12}
+}
+
+// GetProfileResponse is the caller's profile and the response meta (ADR-0018).
+type GetProfileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the profile.
+	Data *Profile `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProfileResponse) Reset() {
+	*x = GetProfileResponse{}
+	mi := &file_customer_v1_session_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProfileResponse) ProtoMessage() {}
+
+func (x *GetProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_session_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProfileResponse.ProtoReflect.Descriptor instead.
+func (*GetProfileResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetProfileResponse) GetData() *Profile {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetProfileResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+// UpdateProfileRequest is the new profile.
+type UpdateProfileRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// profile replaces the caller's name and username; each up to 255 characters.
+	Profile       *Profile `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileRequest) Reset() {
+	*x = UpdateProfileRequest{}
+	mi := &file_customer_v1_session_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileRequest) ProtoMessage() {}
+
+func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_session_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UpdateProfileRequest) GetProfile() *Profile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
+// UpdateProfileResponse is the saved profile and the response meta (ADR-0018).
+type UpdateProfileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the profile as saved.
+	Data *Profile `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileResponse) Reset() {
+	*x = UpdateProfileResponse{}
+	mi := &file_customer_v1_session_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileResponse) ProtoMessage() {}
+
+func (x *UpdateProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_session_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileResponse.ProtoReflect.Descriptor instead.
+func (*UpdateProfileResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UpdateProfileResponse) GetData() *Profile {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *UpdateProfileResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_session_proto protoreflect.FileDescriptor
 
 const file_customer_v1_session_proto_rawDesc = "" +
@@ -621,11 +888,12 @@ const file_customer_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"two_factor\x18\x04 \x01(\v2\x16.customer.v1.TwoFactorR\ttwoFactor\x12\x1a\n" +
 	"\busername\x18\x05 \x01(\tR\busername\x125\n" +
-	"\aaccount\x18\x06 \x01(\v2\x1b.customer.v1.AccountOptionsR\aaccount\"\x7f\n" +
+	"\aaccount\x18\x06 \x01(\v2\x1b.customer.v1.AccountOptionsR\aaccount\"\xaf\x01\n" +
 	"\x0eAccountOptions\x12!\n" +
 	"\fedit_profile\x18\x01 \x01(\bR\veditProfile\x12!\n" +
 	"\fchange_email\x18\x02 \x01(\bR\vchangeEmail\x12'\n" +
-	"\x0fchange_password\x18\x03 \x01(\bR\x0echangePassword\"\x9e\x01\n" +
+	"\x0fchange_password\x18\x03 \x01(\bR\x0echangePassword\x12.\n" +
+	"\x13edit_profile_inline\x18\x04 \x01(\bR\x11editProfileInline\"\x9e\x01\n" +
 	"\tTwoFactor\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12'\n" +
 	"\x0fsetup_available\x18\x02 \x01(\bR\x0esetupAvailable\x12\x1d\n" +
@@ -645,11 +913,28 @@ const file_customer_v1_session_proto_rawDesc = "" +
 	"\x14LogoutEverywhereData\"v\n" +
 	"\x18LogoutEverywhereResponse\x125\n" +
 	"\x04data\x18\x01 \x01(\v2!.customer.v1.LogoutEverywhereDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xed\x01\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"a\n" +
+	"\aProfile\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x01 \x01(\tR\tfirstName\x12\x1b\n" +
+	"\tlast_name\x18\x02 \x01(\tR\blastName\x12\x1a\n" +
+	"\busername\x18\x03 \x01(\tR\busername\"\x13\n" +
+	"\x11GetProfileRequest\"c\n" +
+	"\x12GetProfileResponse\x12(\n" +
+	"\x04data\x18\x01 \x01(\v2\x14.customer.v1.ProfileR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"F\n" +
+	"\x14UpdateProfileRequest\x12.\n" +
+	"\aprofile\x18\x01 \x01(\v2\x14.customer.v1.ProfileR\aprofile\"f\n" +
+	"\x15UpdateProfileResponse\x12(\n" +
+	"\x04data\x18\x01 \x01(\v2\x14.customer.v1.ProfileR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\x94\x03\n" +
 	"\aSession\x12>\n" +
 	"\x05GetMe\x12\x19.customer.v1.GetMeRequest\x1a\x1a.customer.v1.GetMeResponse\x12A\n" +
 	"\x06Logout\x12\x1a.customer.v1.LogoutRequest\x1a\x1b.customer.v1.LogoutResponse\x12_\n" +
-	"\x10LogoutEverywhere\x12$.customer.v1.LogoutEverywhereRequest\x1a%.customer.v1.LogoutEverywhereResponseB\xb5\x01\n" +
+	"\x10LogoutEverywhere\x12$.customer.v1.LogoutEverywhereRequest\x1a%.customer.v1.LogoutEverywhereResponse\x12M\n" +
+	"\n" +
+	"GetProfile\x12\x1e.customer.v1.GetProfileRequest\x1a\x1f.customer.v1.GetProfileResponse\x12V\n" +
+	"\rUpdateProfile\x12!.customer.v1.UpdateProfileRequest\x1a\".customer.v1.UpdateProfileResponseB\xb5\x01\n" +
 	"\x0fcom.customer.v1B\fSessionProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
 var (
@@ -664,7 +949,7 @@ func file_customer_v1_session_proto_rawDescGZIP() []byte {
 	return file_customer_v1_session_proto_rawDescData
 }
 
-var file_customer_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_customer_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_customer_v1_session_proto_goTypes = []any{
 	(*GetMeRequest)(nil),             // 0: customer.v1.GetMeRequest
 	(*GetMeData)(nil),                // 1: customer.v1.GetMeData
@@ -677,28 +962,42 @@ var file_customer_v1_session_proto_goTypes = []any{
 	(*LogoutEverywhereRequest)(nil),  // 8: customer.v1.LogoutEverywhereRequest
 	(*LogoutEverywhereData)(nil),     // 9: customer.v1.LogoutEverywhereData
 	(*LogoutEverywhereResponse)(nil), // 10: customer.v1.LogoutEverywhereResponse
-	(*v1.Meta)(nil),                  // 11: common.v1.Meta
+	(*Profile)(nil),                  // 11: customer.v1.Profile
+	(*GetProfileRequest)(nil),        // 12: customer.v1.GetProfileRequest
+	(*GetProfileResponse)(nil),       // 13: customer.v1.GetProfileResponse
+	(*UpdateProfileRequest)(nil),     // 14: customer.v1.UpdateProfileRequest
+	(*UpdateProfileResponse)(nil),    // 15: customer.v1.UpdateProfileResponse
+	(*v1.Meta)(nil),                  // 16: common.v1.Meta
 }
 var file_customer_v1_session_proto_depIdxs = []int32{
 	3,  // 0: customer.v1.GetMeData.two_factor:type_name -> customer.v1.TwoFactor
 	2,  // 1: customer.v1.GetMeData.account:type_name -> customer.v1.AccountOptions
 	1,  // 2: customer.v1.GetMeResponse.data:type_name -> customer.v1.GetMeData
-	11, // 3: customer.v1.GetMeResponse.meta:type_name -> common.v1.Meta
+	16, // 3: customer.v1.GetMeResponse.meta:type_name -> common.v1.Meta
 	6,  // 4: customer.v1.LogoutResponse.data:type_name -> customer.v1.LogoutData
-	11, // 5: customer.v1.LogoutResponse.meta:type_name -> common.v1.Meta
+	16, // 5: customer.v1.LogoutResponse.meta:type_name -> common.v1.Meta
 	9,  // 6: customer.v1.LogoutEverywhereResponse.data:type_name -> customer.v1.LogoutEverywhereData
-	11, // 7: customer.v1.LogoutEverywhereResponse.meta:type_name -> common.v1.Meta
-	0,  // 8: customer.v1.Session.GetMe:input_type -> customer.v1.GetMeRequest
-	5,  // 9: customer.v1.Session.Logout:input_type -> customer.v1.LogoutRequest
-	8,  // 10: customer.v1.Session.LogoutEverywhere:input_type -> customer.v1.LogoutEverywhereRequest
-	4,  // 11: customer.v1.Session.GetMe:output_type -> customer.v1.GetMeResponse
-	7,  // 12: customer.v1.Session.Logout:output_type -> customer.v1.LogoutResponse
-	10, // 13: customer.v1.Session.LogoutEverywhere:output_type -> customer.v1.LogoutEverywhereResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	16, // 7: customer.v1.LogoutEverywhereResponse.meta:type_name -> common.v1.Meta
+	11, // 8: customer.v1.GetProfileResponse.data:type_name -> customer.v1.Profile
+	16, // 9: customer.v1.GetProfileResponse.meta:type_name -> common.v1.Meta
+	11, // 10: customer.v1.UpdateProfileRequest.profile:type_name -> customer.v1.Profile
+	11, // 11: customer.v1.UpdateProfileResponse.data:type_name -> customer.v1.Profile
+	16, // 12: customer.v1.UpdateProfileResponse.meta:type_name -> common.v1.Meta
+	0,  // 13: customer.v1.Session.GetMe:input_type -> customer.v1.GetMeRequest
+	5,  // 14: customer.v1.Session.Logout:input_type -> customer.v1.LogoutRequest
+	8,  // 15: customer.v1.Session.LogoutEverywhere:input_type -> customer.v1.LogoutEverywhereRequest
+	12, // 16: customer.v1.Session.GetProfile:input_type -> customer.v1.GetProfileRequest
+	14, // 17: customer.v1.Session.UpdateProfile:input_type -> customer.v1.UpdateProfileRequest
+	4,  // 18: customer.v1.Session.GetMe:output_type -> customer.v1.GetMeResponse
+	7,  // 19: customer.v1.Session.Logout:output_type -> customer.v1.LogoutResponse
+	10, // 20: customer.v1.Session.LogoutEverywhere:output_type -> customer.v1.LogoutEverywhereResponse
+	13, // 21: customer.v1.Session.GetProfile:output_type -> customer.v1.GetProfileResponse
+	15, // 22: customer.v1.Session.UpdateProfile:output_type -> customer.v1.UpdateProfileResponse
+	18, // [18:23] is the sub-list for method output_type
+	13, // [13:18] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_session_proto_init() }
@@ -712,7 +1011,7 @@ func file_customer_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_session_proto_rawDesc), len(file_customer_v1_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

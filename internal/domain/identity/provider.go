@@ -19,6 +19,9 @@ type Claims struct {
 	TwoFactor bool
 	// Username is the IdP's preferred_username.
 	Username string
+	// RefreshToken is not a claim: the token response's refresh token, kept
+	// only when profile editing is on (config.OIDC.ProfileAPIURL). A secret.
+	RefreshToken string
 }
 
 // LoginMode is what a sign-in is for.

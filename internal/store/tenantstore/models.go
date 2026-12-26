@@ -157,6 +157,14 @@ type AuthIdentity struct {
 	Username    string
 }
 
+type AuthIdpRefreshToken struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	Sealed    []byte
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type AuthLoginFlow struct {
 	StateHash    []byte
 	CodeVerifier string
@@ -166,18 +174,20 @@ type AuthLoginFlow struct {
 }
 
 type AuthPendingLogin struct {
-	ID            uuid.UUID
-	TokenHash     []byte
-	IdentityID    uuid.UUID
-	AuthTime      pgtype.Timestamptz
-	ReturnTo      string
-	CodeHash      []byte
-	CodeExpiresAt pgtype.Timestamptz
-	Attempts      int32
-	Sends         int32
-	LastSentAt    pgtype.Timestamptz
-	CreatedAt     pgtype.Timestamptz
-	ExpiresAt     pgtype.Timestamptz
+	ID                 uuid.UUID
+	TokenHash          []byte
+	IdentityID         uuid.UUID
+	AuthTime           pgtype.Timestamptz
+	ReturnTo           string
+	CodeHash           []byte
+	CodeExpiresAt      pgtype.Timestamptz
+	Attempts           int32
+	Sends              int32
+	LastSentAt         pgtype.Timestamptz
+	CreatedAt          pgtype.Timestamptz
+	ExpiresAt          pgtype.Timestamptz
+	RefreshTokenID     uuid.NullUUID
+	RefreshTokenSealed []byte
 }
 
 type AuthSession struct {

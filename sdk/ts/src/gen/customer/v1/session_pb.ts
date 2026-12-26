@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/session.proto.
  */
 export const file_customer_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("ChljdXN0b21lci92MS9zZXNzaW9uLnByb3RvEgtjdXN0b21lci52MSIOCgxHZXRNZVJlcXVlc3QisQEKCUdldE1lRGF0YRITCgtpZGVudGl0eV9pZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSKgoKdHdvX2ZhY3RvchgEIAEoCzIWLmN1c3RvbWVyLnYxLlR3b0ZhY3RvchIQCgh1c2VybmFtZRgFIAEoCRIsCgdhY2NvdW50GAYgASgLMhsuY3VzdG9tZXIudjEuQWNjb3VudE9wdGlvbnMiVQoOQWNjb3VudE9wdGlvbnMSFAoMZWRpdF9wcm9maWxlGAEgASgIEhQKDGNoYW5nZV9lbWFpbBgCIAEoCBIXCg9jaGFuZ2VfcGFzc3dvcmQYAyABKAgiZwoJVHdvRmFjdG9yEg8KB2VuYWJsZWQYASABKAgSFwoPc2V0dXBfYXZhaWxhYmxlGAIgASgIEhIKCm1hbmFnZV91cmwYAyABKAkSHAoUcmVxdWlyZWRfZm9yX3N0ZXBfdXAYBCABKAgiVAoNR2V0TWVSZXNwb25zZRIkCgRkYXRhGAEgASgLMhYuY3VzdG9tZXIudjEuR2V0TWVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIPCg1Mb2dvdXRSZXF1ZXN0IgwKCkxvZ291dERhdGEiVgoOTG9nb3V0UmVzcG9uc2USJQoEZGF0YRgBIAEoCzIXLmN1c3RvbWVyLnYxLkxvZ291dERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIhkKF0xvZ291dEV2ZXJ5d2hlcmVSZXF1ZXN0IhYKFExvZ291dEV2ZXJ5d2hlcmVEYXRhImoKGExvZ291dEV2ZXJ5d2hlcmVSZXNwb25zZRIvCgRkYXRhGAEgASgLMiEuY3VzdG9tZXIudjEuTG9nb3V0RXZlcnl3aGVyZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMu0BCgdTZXNzaW9uEj4KBUdldE1lEhkuY3VzdG9tZXIudjEuR2V0TWVSZXF1ZXN0GhouY3VzdG9tZXIudjEuR2V0TWVSZXNwb25zZRJBCgZMb2dvdXQSGi5jdXN0b21lci52MS5Mb2dvdXRSZXF1ZXN0GhsuY3VzdG9tZXIudjEuTG9nb3V0UmVzcG9uc2USXwoQTG9nb3V0RXZlcnl3aGVyZRIkLmN1c3RvbWVyLnYxLkxvZ291dEV2ZXJ5d2hlcmVSZXF1ZXN0GiUuY3VzdG9tZXIudjEuTG9nb3V0RXZlcnl3aGVyZVJlc3BvbnNlQrUBCg9jb20uY3VzdG9tZXIudjFCDFNlc3Npb25Qcm90b1ABWkdnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vY3VzdG9tZXIvdjE7Y3VzdG9tZXJ2MaICA0NYWKoCC0N1c3RvbWVyLlYxygILQ3VzdG9tZXJcVjHiAhdDdXN0b21lclxWMVxHUEJNZXRhZGF0YeoCDEN1c3RvbWVyOjpWMWIGcHJvdG8z", [file_common_v1_meta]);
+  fileDesc("ChljdXN0b21lci92MS9zZXNzaW9uLnByb3RvEgtjdXN0b21lci52MSIOCgxHZXRNZVJlcXVlc3QisQEKCUdldE1lRGF0YRITCgtpZGVudGl0eV9pZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSKgoKdHdvX2ZhY3RvchgEIAEoCzIWLmN1c3RvbWVyLnYxLlR3b0ZhY3RvchIQCgh1c2VybmFtZRgFIAEoCRIsCgdhY2NvdW50GAYgASgLMhsuY3VzdG9tZXIudjEuQWNjb3VudE9wdGlvbnMicgoOQWNjb3VudE9wdGlvbnMSFAoMZWRpdF9wcm9maWxlGAEgASgIEhQKDGNoYW5nZV9lbWFpbBgCIAEoCBIXCg9jaGFuZ2VfcGFzc3dvcmQYAyABKAgSGwoTZWRpdF9wcm9maWxlX2lubGluZRgEIAEoCCJnCglUd29GYWN0b3ISDwoHZW5hYmxlZBgBIAEoCBIXCg9zZXR1cF9hdmFpbGFibGUYAiABKAgSEgoKbWFuYWdlX3VybBgDIAEoCRIcChRyZXF1aXJlZF9mb3Jfc3RlcF91cBgEIAEoCCJUCg1HZXRNZVJlc3BvbnNlEiQKBGRhdGEYASABKAsyFi5jdXN0b21lci52MS5HZXRNZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIg8KDUxvZ291dFJlcXVlc3QiDAoKTG9nb3V0RGF0YSJWCg5Mb2dvdXRSZXNwb25zZRIlCgRkYXRhGAEgASgLMhcuY3VzdG9tZXIudjEuTG9nb3V0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiGQoXTG9nb3V0RXZlcnl3aGVyZVJlcXVlc3QiFgoUTG9nb3V0RXZlcnl3aGVyZURhdGEiagoYTG9nb3V0RXZlcnl3aGVyZVJlc3BvbnNlEi8KBGRhdGEYASABKAsyIS5jdXN0b21lci52MS5Mb2dvdXRFdmVyeXdoZXJlRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiQgoHUHJvZmlsZRISCgpmaXJzdF9uYW1lGAEgASgJEhEKCWxhc3RfbmFtZRgCIAEoCRIQCgh1c2VybmFtZRgDIAEoCSITChFHZXRQcm9maWxlUmVxdWVzdCJXChJHZXRQcm9maWxlUmVzcG9uc2USIgoEZGF0YRgBIAEoCzIULmN1c3RvbWVyLnYxLlByb2ZpbGUSHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIj0KFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EiUKB3Byb2ZpbGUYASABKAsyFC5jdXN0b21lci52MS5Qcm9maWxlIloKFVVwZGF0ZVByb2ZpbGVSZXNwb25zZRIiCgRkYXRhGAEgASgLMhQuY3VzdG9tZXIudjEuUHJvZmlsZRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEylAMKB1Nlc3Npb24SPgoFR2V0TWUSGS5jdXN0b21lci52MS5HZXRNZVJlcXVlc3QaGi5jdXN0b21lci52MS5HZXRNZVJlc3BvbnNlEkEKBkxvZ291dBIaLmN1c3RvbWVyLnYxLkxvZ291dFJlcXVlc3QaGy5jdXN0b21lci52MS5Mb2dvdXRSZXNwb25zZRJfChBMb2dvdXRFdmVyeXdoZXJlEiQuY3VzdG9tZXIudjEuTG9nb3V0RXZlcnl3aGVyZVJlcXVlc3QaJS5jdXN0b21lci52MS5Mb2dvdXRFdmVyeXdoZXJlUmVzcG9uc2USTQoKR2V0UHJvZmlsZRIeLmN1c3RvbWVyLnYxLkdldFByb2ZpbGVSZXF1ZXN0Gh8uY3VzdG9tZXIudjEuR2V0UHJvZmlsZVJlc3BvbnNlElYKDVVwZGF0ZVByb2ZpbGUSIS5jdXN0b21lci52MS5VcGRhdGVQcm9maWxlUmVxdWVzdBoiLmN1c3RvbWVyLnYxLlVwZGF0ZVByb2ZpbGVSZXNwb25zZUK1AQoPY29tLmN1c3RvbWVyLnYxQgxTZXNzaW9uUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta]);
 
 /**
  * GetMeRequest has no fields.
@@ -115,6 +115,14 @@ export type AccountOptions = Message<"customer.v1.AccountOptions"> & {
    * @generated from field: bool change_password = 3;
    */
   changePassword: boolean;
+
+  /**
+   * edit_profile_inline: GetProfile and UpdateProfile work, so the console
+   * edits name and username in a dialog instead of opening the provider.
+   *
+   * @generated from field: bool edit_profile_inline = 4;
+   */
+  editProfileInline: boolean;
 };
 
 /**
@@ -314,6 +322,133 @@ export const LogoutEverywhereResponseSchema: GenMessage<LogoutEverywhereResponse
   messageDesc(file_customer_v1_session, 10);
 
 /**
+ * Profile is the caller's name and username at the identity provider.
+ *
+ * @generated from message customer.v1.Profile
+ */
+export type Profile = Message<"customer.v1.Profile"> & {
+  /**
+   * first_name is the given name.
+   *
+   * @generated from field: string first_name = 1;
+   */
+  firstName: string;
+
+  /**
+   * last_name is the family name.
+   *
+   * @generated from field: string last_name = 2;
+   */
+  lastName: string;
+
+  /**
+   * username is the sign-in name; required.
+   *
+   * @generated from field: string username = 3;
+   */
+  username: string;
+};
+
+/**
+ * Describes the message customer.v1.Profile.
+ * Use `create(ProfileSchema)` to create a new message.
+ */
+export const ProfileSchema: GenMessage<Profile> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 11);
+
+/**
+ * GetProfileRequest has no fields.
+ *
+ * @generated from message customer.v1.GetProfileRequest
+ */
+export type GetProfileRequest = Message<"customer.v1.GetProfileRequest"> & {
+};
+
+/**
+ * Describes the message customer.v1.GetProfileRequest.
+ * Use `create(GetProfileRequestSchema)` to create a new message.
+ */
+export const GetProfileRequestSchema: GenMessage<GetProfileRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 12);
+
+/**
+ * GetProfileResponse is the caller's profile and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.GetProfileResponse
+ */
+export type GetProfileResponse = Message<"customer.v1.GetProfileResponse"> & {
+  /**
+   * data is the profile.
+   *
+   * @generated from field: customer.v1.Profile data = 1;
+   */
+  data?: Profile | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.GetProfileResponse.
+ * Use `create(GetProfileResponseSchema)` to create a new message.
+ */
+export const GetProfileResponseSchema: GenMessage<GetProfileResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 13);
+
+/**
+ * UpdateProfileRequest is the new profile.
+ *
+ * @generated from message customer.v1.UpdateProfileRequest
+ */
+export type UpdateProfileRequest = Message<"customer.v1.UpdateProfileRequest"> & {
+  /**
+   * profile replaces the caller's name and username; each up to 255 characters.
+   *
+   * @generated from field: customer.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message customer.v1.UpdateProfileRequest.
+ * Use `create(UpdateProfileRequestSchema)` to create a new message.
+ */
+export const UpdateProfileRequestSchema: GenMessage<UpdateProfileRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 14);
+
+/**
+ * UpdateProfileResponse is the saved profile and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.UpdateProfileResponse
+ */
+export type UpdateProfileResponse = Message<"customer.v1.UpdateProfileResponse"> & {
+  /**
+   * data is the profile as saved.
+   *
+   * @generated from field: customer.v1.Profile data = 1;
+   */
+  data?: Profile | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.UpdateProfileResponse.
+ * Use `create(UpdateProfileResponseSchema)` to create a new message.
+ */
+export const UpdateProfileResponseSchema: GenMessage<UpdateProfileResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 15);
+
+/**
  * Session is the signed-in customer's own session. Every method needs
  * a valid session cookie and the customer app's Origin; sign-in itself is the
  * REST redirect flow under /v1/auth (browsers can't redirect through RPC).
@@ -351,6 +486,32 @@ export const Session: GenService<{
     methodKind: "unary";
     input: typeof LogoutEverywhereRequestSchema;
     output: typeof LogoutEverywhereResponseSchema;
+  },
+  /**
+   * GetProfile reads the caller's name and username live from the identity
+   * provider, with the session's refresh token. FAILED_PRECONDITION when the
+   * provider's session has ended (sign in again, or use account=profile) or
+   * in-place editing is off (AccountOptions.edit_profile_inline).
+   *
+   * @generated from rpc customer.v1.Session.GetProfile
+   */
+  getProfile: {
+    methodKind: "unary";
+    input: typeof GetProfileRequestSchema;
+    output: typeof GetProfileResponseSchema;
+  },
+  /**
+   * UpdateProfile changes the caller's name and username at the identity
+   * provider and shows them at once. INVALID_ARGUMENT with a message safe to
+   * show when the provider refuses a value (for example a taken username);
+   * FAILED_PRECONDITION as for GetProfile.
+   *
+   * @generated from rpc customer.v1.Session.UpdateProfile
+   */
+  updateProfile: {
+    methodKind: "unary";
+    input: typeof UpdateProfileRequestSchema;
+    output: typeof UpdateProfileResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_session, 0);

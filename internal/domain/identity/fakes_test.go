@@ -86,7 +86,7 @@ func (m *memStore) AttemptPendingLogin(_ context.Context, h []byte, max int) (Pe
 		return PendingAttempt{}, ErrNotFound
 	}
 	p.attempts++
-	return PendingAttempt{ID: p.id, IdentityID: p.IdentityID, AuthTime: p.AuthTime, ReturnTo: p.ReturnTo, CodeHash: p.CodeHash, CodeLive: time.Now().Before(p.codeExpires), Attempts: p.attempts}, nil
+	return PendingAttempt{ID: p.id, IdentityID: p.IdentityID, AuthTime: p.AuthTime, ReturnTo: p.ReturnTo, CodeHash: p.CodeHash, CodeLive: time.Now().Before(p.codeExpires), Attempts: p.attempts, RefreshToken: p.RefreshToken}, nil
 }
 func (m *memStore) DeletePendingLogin(_ context.Context, id uuid.UUID) error {
 	m.mu.Lock()

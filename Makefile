@@ -40,6 +40,7 @@ migrate: ## Apply migrations to the local dev database
 LOCAL_VALKEY := redis://:valkey-local-dev-only@127.0.0.1:56379/0
 # Seals alert webhook secrets (ADR-0026); customer-api and the worker share it.
 LOCAL_WEBHOOK_KEY := webhook-secrets-key-local-dev-only-0001
+LOCAL_IDP_TOKEN_KEY := idp-refresh-token-key-local-dev-only-01
 # Seals saved store keys (ADR-0031); customer-api and the worker share it.
 LOCAL_STORE_KEY := store-credentials-key-local-dev-only-0001
 # One SeaweedFS identity per service (infra/docker/seaweedfs/s3.json).
@@ -57,7 +58,7 @@ run-customer: ## Run customer-api on :8080 against the local stack (needs make d
 	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-customer OIDC_CLIENT_ID=patchpilot-customer-api \
 	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
-	OIDC_STEPUP_ACR=mfa OIDC_PROFILE_PARAMS=kc_action=UPDATE_PROFILE OIDC_EMAIL_PARAMS=kc_action=UPDATE_EMAIL OIDC_PASSWORD_PARAMS=kc_action=UPDATE_PASSWORD OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in \
+	OIDC_STEPUP_ACR=mfa OIDC_PROFILE_PARAMS=kc_action=UPDATE_PROFILE OIDC_EMAIL_PARAMS=kc_action=UPDATE_EMAIL OIDC_PASSWORD_PARAMS=kc_action=UPDATE_PASSWORD OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in OIDC_PROFILE_API_URL=$(IDP_URL)/realms/patchpilot-customer/account IDP_TOKEN_KEY=$(LOCAL_IDP_TOKEN_KEY) \
 	OIDC_STEPUP_REQUIRE_2FA=$(STEPUP_2FA) EMAIL_CODE_REQUIRED=$(EMAIL_CODE) SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' \
 	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
 

@@ -18,6 +18,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
+	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/store/authstore"
 	"github.com/sohantalukder/patchpilot/internal/transport/customer"
@@ -34,8 +35,16 @@ func mount(r chi.Router, rt service.Runtime) error {
 		return fmt.Errorf("invalid sign-in configuration: %w", err)
 	}
 	identities := authstore.NewIdentityStore(rt.Pool)
-	auth := identity.NewService(identities, identity.NewOIDCProvider(oidcCfg), identity.CustomerTimeouts)
+	idp := identity.NewOIDCProvider(oidcCfg)
+	auth := identity.NewService(identities, idp, identity.CustomerTimeouts)
 	auth.SetStepUpNeedsSecondFactor(oidcCfg.StepUpRequiresTwoFactor)
+	if oidcCfg.ProfileAPIURL != "" {
+		sealer, err := sealing.New(rt.Getenv("IDP_TOKEN_KEY"), "patchpilot idp refresh token v1")
+		if err != nil {
+			return fmt.Errorf("invalid sign-in configuration: OIDC_PROFILE_API_URL needs IDP_TOKEN_KEY: %w", err)
+		}
+		auth.EnableProfileEditing(identity.ProfileEditing{Provider: idp, Store: identities, Sealer: sealer})
+	}
 	mailer, err := notify.LoadSMTP(rt.Getenv, rt.Config.Env.LocalOnly())
 	if err != nil {
 		return fmt.Errorf("invalid mail configuration: %w", err)

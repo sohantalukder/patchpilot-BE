@@ -24,6 +24,9 @@ type Service struct {
 	// codes, when set, make every sign-in without an IdP second factor wait
 	// for a code sent by email (email_code.go).
 	codes *EmailCodes
+	// profiles, when set, keep each session's IdP refresh token so the
+	// console edits name and username in place (profile.go).
+	profiles *ProfileEditing
 }
 
 // SetStepUpNeedsSecondFactor makes approvals, exports and other step-up
@@ -133,6 +136,9 @@ func (s *Service) completeLogin(ctx context.Context, state, code string) (Sessio
 	}
 	token, err := s.issueSession(ctx, identityID, authTime)
 	if err != nil {
+		return Session{}, uuid.Nil, err
+	}
+	if err := s.keepRefreshToken(ctx, token, s.sealRefreshToken(claims.RefreshToken)); err != nil {
 		return Session{}, uuid.Nil, err
 	}
 	return Session{Token: token, ReturnTo: flow.ReturnTo}, identityID, nil

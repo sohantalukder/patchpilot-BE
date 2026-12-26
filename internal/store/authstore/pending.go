@@ -22,6 +22,7 @@ func (s IdentityStore) InsertPendingLogin(ctx context.Context, p identity.Pendin
 	_, err := s.q.InsertPendingLogin(ctx, InsertPendingLoginParams{
 		TokenHash: p.TokenHash, IdentityID: p.IdentityID, AuthTime: pgtype.Timestamptz{Time: p.AuthTime, Valid: !p.AuthTime.IsZero()},
 		ReturnTo: p.ReturnTo, CodeHash: p.CodeHash, CodeTtlSeconds: codeTTL.Seconds(), TtlSeconds: ttl.Seconds(),
+		RefreshTokenID: uuid.NullUUID{UUID: p.RefreshToken.ID, Valid: p.RefreshToken.Sealed != nil}, RefreshTokenSealed: p.RefreshToken.Sealed,
 	})
 	return err
 }
@@ -34,6 +35,7 @@ func (s IdentityStore) AttemptPendingLogin(ctx context.Context, tokenHash []byte
 	return identity.PendingAttempt{
 		ID: r.ID, IdentityID: r.IdentityID, AuthTime: r.AuthTime.Time, ReturnTo: r.ReturnTo,
 		CodeHash: r.CodeHash, CodeLive: r.CodeLive, Attempts: int(r.Attempts),
+		RefreshToken: identity.SealedToken{ID: r.RefreshTokenID.UUID, Sealed: r.RefreshTokenSealed},
 	}, nil
 }
 
