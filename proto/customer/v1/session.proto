@@ -30,6 +30,24 @@ message GetMeData {
   string display_name = 3;
   // two_factor is the person's two-factor authentication status.
   TwoFactor two_factor = 4;
+  // username is the sign-in name at the identity provider; empty if it has none.
+  string username = 5;
+  // account says which account changes the console can open at the provider.
+  AccountOptions account = 6;
+}
+
+// AccountOptions are the account changes the identity provider can run from a
+// sign-in (login with account=profile, email or password). The provider owns
+// the person's name, username, email and password; PatchPilot reads them on
+// every sign-in.
+message AccountOptions {
+  // edit_profile: account=profile opens the provider's profile form (name, username).
+  bool edit_profile = 1;
+  // change_email: account=email opens the provider's change-email form, which
+  // confirms the new address by email before it is used.
+  bool change_email = 2;
+  // change_password: account=password opens the provider's password form.
+  bool change_password = 3;
 }
 
 // TwoFactor is two-factor authentication at the identity provider, which

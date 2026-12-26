@@ -874,6 +874,27 @@ func (e UpdateFileStatus) Valid() bool {
 	}
 }
 
+// Defines values for StartLoginParamsAccount.
+const (
+	Email    StartLoginParamsAccount = "email"
+	Password StartLoginParamsAccount = "password"
+	Profile  StartLoginParamsAccount = "profile"
+)
+
+// Valid indicates whether the value is a known member of the StartLoginParamsAccount enum.
+func (e StartLoginParamsAccount) Valid() bool {
+	switch e {
+	case Email:
+		return true
+	case Password:
+		return true
+	case Profile:
+		return true
+	default:
+		return false
+	}
+}
+
 // App defines model for App.
 type App struct {
 	// Channels Set by getApp only.
@@ -1850,9 +1871,15 @@ type StartLoginParams struct {
 	// Reauth Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
 	Reauth *bool `form:"reauth,omitempty" json:"reauth,omitempty"`
 
+	// Account Open the identity provider's own form to change the profile (name, username), the sign-in email or the password, then come back. Only the changes GetMe lists as available work; others answer 400.
+	Account *StartLoginParamsAccount `form:"account,omitempty" json:"account,omitempty"`
+
 	// TwoFactorSetup Turn on two-factor authentication. A step-up that also runs the identity provider's authenticator setup; the session it creates shows two-factor as on. Without a configured setup (GetMe reports none) it is an ordinary step-up.
 	TwoFactorSetup *bool `form:"twoFactorSetup,omitempty" json:"twoFactorSetup,omitempty"`
 }
+
+// StartLoginParamsAccount defines parameters for StartLogin.
+type StartLoginParamsAccount string
 
 // ReceivePaddleWebhookParams defines parameters for ReceivePaddleWebhook.
 type ReceivePaddleWebhookParams struct {
@@ -6006,6 +6033,18 @@ func NewStartLoginRequest(server string, params *StartLoginParams) (*http.Reques
 		if params.Reauth != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "reauth", *params.Reauth, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Account != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "account", *params.Account, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -11207,6 +11246,8 @@ type StartLoginResponse429Headers struct {
 type StartLoginResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *TooManyRequests
 	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
@@ -11215,6 +11256,11 @@ type StartLoginResponse struct {
 	Headers302 *StartLoginResponse302Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *StartLoginResponse429Headers
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r StartLoginResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -16685,6 +16731,13 @@ func ParseStartLoginResponse(rsp *http.Response) (*StartLoginResponse, error) {
 	switch {
 	case rsp.StatusCode == 302:
 		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest TooManyRequests

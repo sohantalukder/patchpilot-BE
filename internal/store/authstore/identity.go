@@ -41,7 +41,7 @@ func (s IdentityStore) TakeLoginFlow(ctx context.Context, stateHash []byte) (ide
 }
 
 func (s IdentityStore) UpsertIdentity(ctx context.Context, c identity.Claims) (uuid.UUID, error) {
-	return s.q.UpsertIdentity(ctx, UpsertIdentityParams{Issuer: c.Issuer, Subject: c.Subject, Email: c.Email, DisplayName: c.Name, TwoFactor: c.TwoFactor})
+	return s.q.UpsertIdentity(ctx, UpsertIdentityParams{Issuer: c.Issuer, Subject: c.Subject, Email: c.Email, DisplayName: c.Name, TwoFactor: c.TwoFactor, Username: c.Username})
 }
 
 func (s IdentityStore) InsertSession(ctx context.Context, identityID uuid.UUID, tokenHash []byte, authTime time.Time, idle, absolute time.Duration) error {
@@ -58,7 +58,7 @@ func (s IdentityStore) ActiveSession(ctx context.Context, tokenHash []byte) (ide
 	}
 	return identity.ActiveSession{
 		ID:         row.ID,
-		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time, TwoFactor: row.TwoFactor},
+		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time, TwoFactor: row.TwoFactor, Username: row.Username},
 		NeedsTouch: row.NeedsTouch,
 	}, nil
 }

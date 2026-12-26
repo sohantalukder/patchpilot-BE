@@ -31,7 +31,10 @@ func (s sessionRPC) GetMe(ctx context.Context, _ *connect.Request[customerv1.Get
 		TwoFactor: &customerv1.TwoFactor{
 			Enabled: caller.Identity.TwoFactor, SetupAvailable: s.twoFactor.SetupAvailable,
 			ManageUrl: s.twoFactor.ManageURL, RequiredForStepUp: s.twoFactor.RequiredForStepUp,
-		}},
+		},
+		Username: caller.Identity.Username,
+		Account:  &customerv1.AccountOptions{EditProfile: s.twoFactor.EditProfile, ChangeEmail: s.twoFactor.ChangeEmail, ChangePassword: s.twoFactor.ChangePassword},
+	},
 	}), nil
 }
 

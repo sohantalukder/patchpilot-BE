@@ -186,5 +186,16 @@
         "loa-max-age": "900"
       }
     }
-  ]
+  ],
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@patchpilot.localhost",
+    "fromDisplayName": "PatchPilot",
+    "replyTo": "",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": "false"
+  },
+  "emailTheme": "patchpilot"
 }

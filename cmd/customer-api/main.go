@@ -86,6 +86,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),
 		TwoFactor: customer.TwoFactorOptions{
 			SetupAvailable: len(oidcCfg.TwoFactorSetupParams) > 0 || oidcCfg.StepUpACR != "", ManageURL: oidcCfg.AccountSecurityURL, RequiredForStepUp: oidcCfg.StepUpRequiresTwoFactor,
+			EditProfile: oidcCfg.AccountActions["profile"] != nil, ChangeEmail: oidcCfg.AccountActions["email"] != nil, ChangePassword: oidcCfg.AccountActions["password"] != nil,
 		},
 	})
 	return nil

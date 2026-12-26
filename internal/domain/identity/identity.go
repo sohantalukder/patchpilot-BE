@@ -22,6 +22,8 @@ type Identity struct {
 	// TwoFactor says the person's latest sign-in proved a second factor.
 	// Customers only; staff always sign in with MFA (required acr).
 	TwoFactor bool
+	// Username is the IdP's preferred_username (customers only).
+	Username string
 }
 
 // Errors returned to transports. Their text is safe to show; causes are logged.
@@ -30,6 +32,7 @@ var (
 	ErrInvalidLogin        = errors.New("sign-in could not be completed; start again")
 	ErrProviderUnavailable = errors.New("sign-in is temporarily unavailable")
 	ErrInvalidLogout       = errors.New("logout token rejected")
+	ErrActionUnavailable   = errors.New("this account change isn't available here; use your sign-in provider's account page")
 )
 
 // Timeouts for login flows and sessions.

@@ -54,7 +54,7 @@ run-customer: ## Run customer-api on :8080 against the local stack (needs make d
 	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-customer OIDC_CLIENT_ID=patchpilot-customer-api \
 	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
-	OIDC_STEPUP_ACR=mfa OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in \
+	OIDC_STEPUP_ACR=mfa OIDC_PROFILE_PARAMS=kc_action=UPDATE_PROFILE OIDC_EMAIL_PARAMS=kc_action=UPDATE_EMAIL OIDC_PASSWORD_PARAMS=kc_action=UPDATE_PASSWORD OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in \
 	OIDC_STEPUP_REQUIRE_2FA=$(STEPUP_2FA) \
 	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
 

@@ -2,7 +2,9 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -75,5 +77,34 @@ func TestStepUpKeepsAuthTimeOnlyForTheStepUpACR(t *testing.T) {
 		if got := !c.AuthTime.IsZero(); got != keep {
 			t.Errorf("acr %q: auth_time kept = %v, want %v", acr, got, keep)
 		}
+	}
+}
+
+func TestAccountModesOpenTheConfiguredIdPForm(t *testing.T) {
+	p := newFakeIdP(t).provider()
+	p.cfg.AccountActions = map[string]url.Values{"password": {"kc_action": {"UPDATE_PASSWORD"}}}
+	raw, err := p.AuthCodeURL(context.Background(), "s", "n", "v", LoginChangePassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, _ := url.Parse(raw)
+	if q.Query().Get("kc_action") != "UPDATE_PASSWORD" || q.Query().Has("prompt") {
+		t.Fatalf("password change URL = %s", raw)
+	}
+	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", LoginChangeEmail); !errors.Is(err, ErrActionUnavailable) {
+		t.Fatalf("unconfigured email change: err = %v", err)
+	}
+	normal, _ := p.AuthCodeURL(context.Background(), "s", "n", "v", LoginNormal)
+	if strings.Contains(normal, "kc_action") {
+		t.Fatal("an ordinary sign-in carried an account action")
+	}
+}
+
+func TestExchangeReadsUsername(t *testing.T) {
+	idp := newFakeIdP(t)
+	idp.claims["preferred_username"] = "dev-customer"
+	c, err := idp.provider().Exchange(context.Background(), "code", "v", "n1")
+	if err != nil || c.Username != "dev-customer" {
+		t.Fatalf("username = %q, err %v", c.Username, err)
 	}
 }

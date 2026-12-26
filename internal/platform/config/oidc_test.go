@@ -109,3 +109,13 @@ func TestLoadOIDCTwoFactorOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadOIDCAccountActions(t *testing.T) {
+	c, err := LoadOIDC(oidcEnv(map[string]string{"OIDC_PROFILE_PARAMS": "kc_action=UPDATE_PROFILE", "OIDC_PASSWORD_PARAMS": "kc_action=UPDATE_PASSWORD"}), Production)
+	if err != nil || c.AccountActions["profile"].Get("kc_action") != "UPDATE_PROFILE" || c.AccountActions["email"] != nil {
+		t.Fatalf("config = %+v, err %v", c.AccountActions, err)
+	}
+	if _, err := LoadOIDC(oidcEnv(map[string]string{"OIDC_EMAIL_PARAMS": "redirect_uri=https://evil.example"}), Production); err == nil {
+		t.Fatal("an account action overriding redirect_uri was accepted")
+	}
+}

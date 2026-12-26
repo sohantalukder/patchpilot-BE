@@ -18,10 +18,11 @@ WHERE state_hash = sqlc.arg(state_hash) AND expires_at > now()
 RETURNING code_verifier, nonce, return_to;
 
 -- name: UpsertIdentity :one
-INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor)
-VALUES (sqlc.arg(issuer), sqlc.arg(subject), sqlc.arg(email), sqlc.arg(display_name), sqlc.arg(two_factor))
+INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor, username)
+VALUES (sqlc.arg(issuer), sqlc.arg(subject), sqlc.arg(email), sqlc.arg(display_name), sqlc.arg(two_factor), sqlc.arg(username))
 ON CONFLICT (issuer, subject) DO UPDATE
-SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, two_factor = EXCLUDED.two_factor, last_login_at = now()
+SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, two_factor = EXCLUDED.two_factor,
+    username = EXCLUDED.username, last_login_at = now()
 RETURNING id;
 
 -- name: InsertSession :exec
@@ -39,6 +40,7 @@ SELECT
     i.email,
     i.display_name,
     i.two_factor,
+    i.username,
     s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s

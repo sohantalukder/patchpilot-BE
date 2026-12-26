@@ -154,6 +154,7 @@ type AuthIdentity struct {
 	CreatedAt   pgtype.Timestamptz
 	LastLoginAt pgtype.Timestamptz
 	TwoFactor   bool
+	Username    string
 }
 
 type AuthLoginFlow struct {
@@ -374,6 +375,12 @@ type OpsAppLog struct {
 	Message    string
 	Attrs      []byte
 	RequestID  string
+}
+
+type OpsBackupRun struct {
+	ID         int64
+	FinishedAt pgtype.Timestamptz
+	Backup     string
 }
 
 type OpsCrash struct {

@@ -69,7 +69,11 @@ type GetMeData struct {
 	// display_name comes from the IdP profile.
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// two_factor is the person's two-factor authentication status.
-	TwoFactor     *TwoFactor `protobuf:"bytes,4,opt,name=two_factor,json=twoFactor,proto3" json:"two_factor,omitempty"`
+	TwoFactor *TwoFactor `protobuf:"bytes,4,opt,name=two_factor,json=twoFactor,proto3" json:"two_factor,omitempty"`
+	// username is the sign-in name at the identity provider; empty if it has none.
+	Username string `protobuf:"bytes,5,opt,name=username,proto3" json:"username,omitempty"`
+	// account says which account changes the console can open at the provider.
+	Account       *AccountOptions `protobuf:"bytes,6,opt,name=account,proto3" json:"account,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,6 +136,88 @@ func (x *GetMeData) GetTwoFactor() *TwoFactor {
 	return nil
 }
 
+func (x *GetMeData) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *GetMeData) GetAccount() *AccountOptions {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+// AccountOptions are the account changes the identity provider can run from a
+// sign-in (login with account=profile, email or password). The provider owns
+// the person's name, username, email and password; PatchPilot reads them on
+// every sign-in.
+type AccountOptions struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// edit_profile: account=profile opens the provider's profile form (name, username).
+	EditProfile bool `protobuf:"varint,1,opt,name=edit_profile,json=editProfile,proto3" json:"edit_profile,omitempty"`
+	// change_email: account=email opens the provider's change-email form, which
+	// confirms the new address by email before it is used.
+	ChangeEmail bool `protobuf:"varint,2,opt,name=change_email,json=changeEmail,proto3" json:"change_email,omitempty"`
+	// change_password: account=password opens the provider's password form.
+	ChangePassword bool `protobuf:"varint,3,opt,name=change_password,json=changePassword,proto3" json:"change_password,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AccountOptions) Reset() {
+	*x = AccountOptions{}
+	mi := &file_customer_v1_session_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountOptions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountOptions) ProtoMessage() {}
+
+func (x *AccountOptions) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_session_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountOptions.ProtoReflect.Descriptor instead.
+func (*AccountOptions) Descriptor() ([]byte, []int) {
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AccountOptions) GetEditProfile() bool {
+	if x != nil {
+		return x.EditProfile
+	}
+	return false
+}
+
+func (x *AccountOptions) GetChangeEmail() bool {
+	if x != nil {
+		return x.ChangeEmail
+	}
+	return false
+}
+
+func (x *AccountOptions) GetChangePassword() bool {
+	if x != nil {
+		return x.ChangePassword
+	}
+	return false
+}
+
 // TwoFactor is two-factor authentication at the identity provider, which
 // holds the factor; PatchPilot only reads what each sign-in proved.
 type TwoFactor struct {
@@ -152,7 +238,7 @@ type TwoFactor struct {
 
 func (x *TwoFactor) Reset() {
 	*x = TwoFactor{}
-	mi := &file_customer_v1_session_proto_msgTypes[2]
+	mi := &file_customer_v1_session_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -164,7 +250,7 @@ func (x *TwoFactor) String() string {
 func (*TwoFactor) ProtoMessage() {}
 
 func (x *TwoFactor) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[2]
+	mi := &file_customer_v1_session_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -177,7 +263,7 @@ func (x *TwoFactor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TwoFactor.ProtoReflect.Descriptor instead.
 func (*TwoFactor) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{2}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *TwoFactor) GetEnabled() bool {
@@ -221,7 +307,7 @@ type GetMeResponse struct {
 
 func (x *GetMeResponse) Reset() {
 	*x = GetMeResponse{}
-	mi := &file_customer_v1_session_proto_msgTypes[3]
+	mi := &file_customer_v1_session_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -233,7 +319,7 @@ func (x *GetMeResponse) String() string {
 func (*GetMeResponse) ProtoMessage() {}
 
 func (x *GetMeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[3]
+	mi := &file_customer_v1_session_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -246,7 +332,7 @@ func (x *GetMeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMeResponse.ProtoReflect.Descriptor instead.
 func (*GetMeResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{3}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetMeResponse) GetData() *GetMeData {
@@ -272,7 +358,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_customer_v1_session_proto_msgTypes[4]
+	mi := &file_customer_v1_session_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -284,7 +370,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[4]
+	mi := &file_customer_v1_session_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -297,7 +383,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{4}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{5}
 }
 
 // LogoutData has no fields.
@@ -309,7 +395,7 @@ type LogoutData struct {
 
 func (x *LogoutData) Reset() {
 	*x = LogoutData{}
-	mi := &file_customer_v1_session_proto_msgTypes[5]
+	mi := &file_customer_v1_session_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -321,7 +407,7 @@ func (x *LogoutData) String() string {
 func (*LogoutData) ProtoMessage() {}
 
 func (x *LogoutData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[5]
+	mi := &file_customer_v1_session_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -334,7 +420,7 @@ func (x *LogoutData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutData.ProtoReflect.Descriptor instead.
 func (*LogoutData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{5}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{6}
 }
 
 // LogoutResponse is Logout's data and the response meta (ADR-0018).
@@ -350,7 +436,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_customer_v1_session_proto_msgTypes[6]
+	mi := &file_customer_v1_session_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -362,7 +448,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[6]
+	mi := &file_customer_v1_session_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -375,7 +461,7 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{6}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *LogoutResponse) GetData() *LogoutData {
@@ -401,7 +487,7 @@ type LogoutEverywhereRequest struct {
 
 func (x *LogoutEverywhereRequest) Reset() {
 	*x = LogoutEverywhereRequest{}
-	mi := &file_customer_v1_session_proto_msgTypes[7]
+	mi := &file_customer_v1_session_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -413,7 +499,7 @@ func (x *LogoutEverywhereRequest) String() string {
 func (*LogoutEverywhereRequest) ProtoMessage() {}
 
 func (x *LogoutEverywhereRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[7]
+	mi := &file_customer_v1_session_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -426,7 +512,7 @@ func (x *LogoutEverywhereRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutEverywhereRequest.ProtoReflect.Descriptor instead.
 func (*LogoutEverywhereRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{7}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{8}
 }
 
 // LogoutEverywhereData has no fields.
@@ -438,7 +524,7 @@ type LogoutEverywhereData struct {
 
 func (x *LogoutEverywhereData) Reset() {
 	*x = LogoutEverywhereData{}
-	mi := &file_customer_v1_session_proto_msgTypes[8]
+	mi := &file_customer_v1_session_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -450,7 +536,7 @@ func (x *LogoutEverywhereData) String() string {
 func (*LogoutEverywhereData) ProtoMessage() {}
 
 func (x *LogoutEverywhereData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[8]
+	mi := &file_customer_v1_session_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -463,7 +549,7 @@ func (x *LogoutEverywhereData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutEverywhereData.ProtoReflect.Descriptor instead.
 func (*LogoutEverywhereData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{8}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{9}
 }
 
 // LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
@@ -479,7 +565,7 @@ type LogoutEverywhereResponse struct {
 
 func (x *LogoutEverywhereResponse) Reset() {
 	*x = LogoutEverywhereResponse{}
-	mi := &file_customer_v1_session_proto_msgTypes[9]
+	mi := &file_customer_v1_session_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -491,7 +577,7 @@ func (x *LogoutEverywhereResponse) String() string {
 func (*LogoutEverywhereResponse) ProtoMessage() {}
 
 func (x *LogoutEverywhereResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_session_proto_msgTypes[9]
+	mi := &file_customer_v1_session_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -504,7 +590,7 @@ func (x *LogoutEverywhereResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutEverywhereResponse.ProtoReflect.Descriptor instead.
 func (*LogoutEverywhereResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_session_proto_rawDescGZIP(), []int{9}
+	return file_customer_v1_session_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *LogoutEverywhereResponse) GetData() *LogoutEverywhereData {
@@ -526,14 +612,20 @@ var File_customer_v1_session_proto protoreflect.FileDescriptor
 const file_customer_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x19customer/v1/session.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\"\x0e\n" +
-	"\fGetMeRequest\"\x9c\x01\n" +
+	"\fGetMeRequest\"\xef\x01\n" +
 	"\tGetMeData\x12\x1f\n" +
 	"\videntity_id\x18\x01 \x01(\tR\n" +
 	"identityId\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x125\n" +
 	"\n" +
-	"two_factor\x18\x04 \x01(\v2\x16.customer.v1.TwoFactorR\ttwoFactor\"\x9e\x01\n" +
+	"two_factor\x18\x04 \x01(\v2\x16.customer.v1.TwoFactorR\ttwoFactor\x12\x1a\n" +
+	"\busername\x18\x05 \x01(\tR\busername\x125\n" +
+	"\aaccount\x18\x06 \x01(\v2\x1b.customer.v1.AccountOptionsR\aaccount\"\x7f\n" +
+	"\x0eAccountOptions\x12!\n" +
+	"\fedit_profile\x18\x01 \x01(\bR\veditProfile\x12!\n" +
+	"\fchange_email\x18\x02 \x01(\bR\vchangeEmail\x12'\n" +
+	"\x0fchange_password\x18\x03 \x01(\bR\x0echangePassword\"\x9e\x01\n" +
 	"\tTwoFactor\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12'\n" +
 	"\x0fsetup_available\x18\x02 \x01(\bR\x0esetupAvailable\x12\x1d\n" +
@@ -572,39 +664,41 @@ func file_customer_v1_session_proto_rawDescGZIP() []byte {
 	return file_customer_v1_session_proto_rawDescData
 }
 
-var file_customer_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_customer_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_customer_v1_session_proto_goTypes = []any{
 	(*GetMeRequest)(nil),             // 0: customer.v1.GetMeRequest
 	(*GetMeData)(nil),                // 1: customer.v1.GetMeData
-	(*TwoFactor)(nil),                // 2: customer.v1.TwoFactor
-	(*GetMeResponse)(nil),            // 3: customer.v1.GetMeResponse
-	(*LogoutRequest)(nil),            // 4: customer.v1.LogoutRequest
-	(*LogoutData)(nil),               // 5: customer.v1.LogoutData
-	(*LogoutResponse)(nil),           // 6: customer.v1.LogoutResponse
-	(*LogoutEverywhereRequest)(nil),  // 7: customer.v1.LogoutEverywhereRequest
-	(*LogoutEverywhereData)(nil),     // 8: customer.v1.LogoutEverywhereData
-	(*LogoutEverywhereResponse)(nil), // 9: customer.v1.LogoutEverywhereResponse
-	(*v1.Meta)(nil),                  // 10: common.v1.Meta
+	(*AccountOptions)(nil),           // 2: customer.v1.AccountOptions
+	(*TwoFactor)(nil),                // 3: customer.v1.TwoFactor
+	(*GetMeResponse)(nil),            // 4: customer.v1.GetMeResponse
+	(*LogoutRequest)(nil),            // 5: customer.v1.LogoutRequest
+	(*LogoutData)(nil),               // 6: customer.v1.LogoutData
+	(*LogoutResponse)(nil),           // 7: customer.v1.LogoutResponse
+	(*LogoutEverywhereRequest)(nil),  // 8: customer.v1.LogoutEverywhereRequest
+	(*LogoutEverywhereData)(nil),     // 9: customer.v1.LogoutEverywhereData
+	(*LogoutEverywhereResponse)(nil), // 10: customer.v1.LogoutEverywhereResponse
+	(*v1.Meta)(nil),                  // 11: common.v1.Meta
 }
 var file_customer_v1_session_proto_depIdxs = []int32{
-	2,  // 0: customer.v1.GetMeData.two_factor:type_name -> customer.v1.TwoFactor
-	1,  // 1: customer.v1.GetMeResponse.data:type_name -> customer.v1.GetMeData
-	10, // 2: customer.v1.GetMeResponse.meta:type_name -> common.v1.Meta
-	5,  // 3: customer.v1.LogoutResponse.data:type_name -> customer.v1.LogoutData
-	10, // 4: customer.v1.LogoutResponse.meta:type_name -> common.v1.Meta
-	8,  // 5: customer.v1.LogoutEverywhereResponse.data:type_name -> customer.v1.LogoutEverywhereData
-	10, // 6: customer.v1.LogoutEverywhereResponse.meta:type_name -> common.v1.Meta
-	0,  // 7: customer.v1.Session.GetMe:input_type -> customer.v1.GetMeRequest
-	4,  // 8: customer.v1.Session.Logout:input_type -> customer.v1.LogoutRequest
-	7,  // 9: customer.v1.Session.LogoutEverywhere:input_type -> customer.v1.LogoutEverywhereRequest
-	3,  // 10: customer.v1.Session.GetMe:output_type -> customer.v1.GetMeResponse
-	6,  // 11: customer.v1.Session.Logout:output_type -> customer.v1.LogoutResponse
-	9,  // 12: customer.v1.Session.LogoutEverywhere:output_type -> customer.v1.LogoutEverywhereResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	3,  // 0: customer.v1.GetMeData.two_factor:type_name -> customer.v1.TwoFactor
+	2,  // 1: customer.v1.GetMeData.account:type_name -> customer.v1.AccountOptions
+	1,  // 2: customer.v1.GetMeResponse.data:type_name -> customer.v1.GetMeData
+	11, // 3: customer.v1.GetMeResponse.meta:type_name -> common.v1.Meta
+	6,  // 4: customer.v1.LogoutResponse.data:type_name -> customer.v1.LogoutData
+	11, // 5: customer.v1.LogoutResponse.meta:type_name -> common.v1.Meta
+	9,  // 6: customer.v1.LogoutEverywhereResponse.data:type_name -> customer.v1.LogoutEverywhereData
+	11, // 7: customer.v1.LogoutEverywhereResponse.meta:type_name -> common.v1.Meta
+	0,  // 8: customer.v1.Session.GetMe:input_type -> customer.v1.GetMeRequest
+	5,  // 9: customer.v1.Session.Logout:input_type -> customer.v1.LogoutRequest
+	8,  // 10: customer.v1.Session.LogoutEverywhere:input_type -> customer.v1.LogoutEverywhereRequest
+	4,  // 11: customer.v1.Session.GetMe:output_type -> customer.v1.GetMeResponse
+	7,  // 12: customer.v1.Session.Logout:output_type -> customer.v1.LogoutResponse
+	10, // 13: customer.v1.Session.LogoutEverywhere:output_type -> customer.v1.LogoutEverywhereResponse
+	11, // [11:14] is the sub-list for method output_type
+	8,  // [8:11] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_session_proto_init() }
@@ -618,7 +712,7 @@ func file_customer_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_session_proto_rawDesc), len(file_customer_v1_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

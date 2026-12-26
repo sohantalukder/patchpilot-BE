@@ -368,3 +368,15 @@ a {
 .pp-btn:focus-visible { outline: 2px solid var(--pp-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .pp-step { animation: pp-rise 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; } .pp-step:nth-child(2) { animation-delay: 60ms; } .pp-step:nth-child(3) { animation-delay: 120ms; } }
 @keyframes pp-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Every form's action row and "sign out from other devices" (update password, email, profile). */
+.pf-v5-c-form__actions, #kc-form-buttons .pf-v5-c-form__actions { display: flex; gap: 8px; }
+.pf-v5-c-form__actions > * { flex: 1 1 0; margin: 0 !important; }
+body#keycloak-bg .pf-v5-c-button.pf-m-secondary,
+body#keycloak-bg .pf-v5-c-button.pf-m-link {
+  background: transparent !important; color: var(--pp-fg) !important; border: 1px solid var(--pp-border) !important;
+  border-radius: 8px !important; box-shadow: none !important; font-size: 14px !important;
+}
+body#keycloak-bg .pf-v5-c-button.pf-m-secondary::after { border: 0 !important; }
+body#keycloak-bg .pf-v5-c-button.pf-m-secondary:hover { background: var(--pp-input-bg) !important; }
+body#keycloak-bg .pf-v5-c-check__label, body#keycloak-bg #logout-sessions + label { font-size: 13px !important; color: var(--pp-muted) !important; }

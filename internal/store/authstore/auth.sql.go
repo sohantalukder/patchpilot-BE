@@ -31,6 +31,7 @@ SELECT
     i.email,
     i.display_name,
     i.two_factor,
+    i.username,
     s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
@@ -47,6 +48,7 @@ type GetActiveSessionRow struct {
 	Email       string
 	DisplayName string
 	TwoFactor   bool
+	Username    string
 	AuthTime    pgtype.Timestamptz
 	NeedsTouch  bool
 }
@@ -60,6 +62,7 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.Email,
 		&i.DisplayName,
 		&i.TwoFactor,
+		&i.Username,
 		&i.AuthTime,
 		&i.NeedsTouch,
 	)
@@ -228,10 +231,11 @@ func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) erro
 }
 
 const upsertIdentity = `-- name: UpsertIdentity :one
-INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor, username)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (issuer, subject) DO UPDATE
-SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, two_factor = EXCLUDED.two_factor, last_login_at = now()
+SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, two_factor = EXCLUDED.two_factor,
+    username = EXCLUDED.username, last_login_at = now()
 RETURNING id
 `
 
@@ -241,6 +245,7 @@ type UpsertIdentityParams struct {
 	Email       string
 	DisplayName string
 	TwoFactor   bool
+	Username    string
 }
 
 func (q *Queries) UpsertIdentity(ctx context.Context, arg UpsertIdentityParams) (uuid.UUID, error) {
@@ -250,6 +255,7 @@ func (q *Queries) UpsertIdentity(ctx context.Context, arg UpsertIdentityParams) 
 		arg.Email,
 		arg.DisplayName,
 		arg.TwoFactor,
+		arg.Username,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)

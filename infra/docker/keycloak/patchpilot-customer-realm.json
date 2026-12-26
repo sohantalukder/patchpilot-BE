@@ -5,7 +5,7 @@
   "loginTheme": "patchpilot",
   "sslRequired": "external",
   "registrationAllowed": false,
-  "resetPasswordAllowed": false,
+  "resetPasswordAllowed": true,
   "rememberMe": false,
   "loginWithEmailAllowed": false,
   "duplicateEmailsAllowed": false,
@@ -302,9 +302,32 @@
       "defaultAction": false,
       "priority": 40,
       "config": {}
+    },
+    {
+      "alias": "UPDATE_EMAIL",
+      "name": "Update Email",
+      "providerId": "UPDATE_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
     }
   ],
   "attributes": {
     "acr.loa.map": "{\"pwd\": 1, \"mfa\": 2}"
-  }
+  },
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@patchpilot.localhost",
+    "fromDisplayName": "PatchPilot",
+    "replyTo": "",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": "false"
+  },
+  "emailTheme": "patchpilot",
+  "verifyEmail": true,
+  "editUsernameAllowed": true,
+  "actionTokenGeneratedByUserLifespan": 1800
 }

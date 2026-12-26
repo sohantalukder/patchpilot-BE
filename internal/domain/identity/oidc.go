@@ -88,10 +88,16 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 	if (mode == LoginReauth || mode == LoginTwoFactorSetup) && p.cfg.StepUpACR != "" {
 		opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.StepUpACR))
 	}
-	if mode == LoginTwoFactorSetup {
-		for k, vs := range p.cfg.TwoFactorSetupParams {
-			opts = append(opts, oauth2.SetAuthURLParam(k, vs[0]))
+	extra := p.cfg.TwoFactorSetupParams
+	if action, ok := accountAction[mode]; ok {
+		if extra = p.cfg.AccountActions[action]; extra == nil {
+			return "", ErrActionUnavailable
 		}
+	} else if mode != LoginTwoFactorSetup {
+		extra = nil
+	}
+	for k, vs := range extra {
+		opts = append(opts, oauth2.SetAuthURLParam(k, vs[0]))
 	}
 	return oc.AuthCodeURL(state, opts...), nil
 }
@@ -125,6 +131,7 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 		Email         string   `json:"email"`
 		EmailVerified bool     `json:"email_verified"`
 		Name          string   `json:"name"`
+		Username      string   `json:"preferred_username"`
 		ACR           string   `json:"acr"`
 		AMR           []string `json:"amr"`
 		AuthTime      int64    `json:"auth_time"`
@@ -135,7 +142,7 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 	if p.cfg.RequiredACR != "" && extra.ACR != p.cfg.RequiredACR {
 		return Claims{}, fmt.Errorf("%w: acr %q is not the required %q", ErrInvalidLogin, truncate(extra.ACR, 64), p.cfg.RequiredACR)
 	}
-	c := Claims{Issuer: idt.Issuer, Subject: idt.Subject, Name: truncate(extra.Name, 200)}
+	c := Claims{Issuer: idt.Issuer, Subject: idt.Subject, Name: truncate(extra.Name, 200), Username: truncate(extra.Username, 200)}
 	c.TwoFactor = (p.cfg.StepUpACR != "" && extra.ACR == p.cfg.StepUpACR) || provesSecondFactor(extra.AMR)
 	// When step-up requires 2FA, only an authentication that proved a second
 	// factor counts as recent for step-up checks; any other sign-in still works

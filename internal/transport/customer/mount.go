@@ -63,6 +63,8 @@ type TwoFactorOptions struct {
 	ManageURL string
 	// RequiredForStepUp: approvals and other step-up actions need a sign-in with a second factor.
 	RequiredForStepUp bool
+	// EditProfile, ChangeEmail and ChangePassword: the provider can open that form.
+	EditProfile, ChangeEmail, ChangePassword bool
 }
 
 // Mount registers this surface on r: REST operations from api/customer.v1.yaml

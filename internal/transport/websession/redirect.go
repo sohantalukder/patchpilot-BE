@@ -71,6 +71,8 @@ func (s Surface) signInFailed(w http.ResponseWriter, r *http.Request, err error)
 	case errors.Is(err, identity.ErrProviderUnavailable):
 		s.Log.WarnContext(r.Context(), "sign-in unavailable", "error", err)
 		httpx.WriteProblem(w, r, http.StatusServiceUnavailable, "sign_in_unavailable", identity.ErrProviderUnavailable.Error())
+	case errors.Is(err, identity.ErrActionUnavailable):
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "action_unavailable", identity.ErrActionUnavailable.Error())
 	case errors.Is(err, identity.ErrInvalidLogin):
 		s.Log.InfoContext(r.Context(), "sign-in rejected", "error", err)
 		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_login", identity.ErrInvalidLogin.Error())

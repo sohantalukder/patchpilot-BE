@@ -113,6 +113,13 @@ paths:
           description: Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
           schema:
             type: boolean
+        - name: account
+          in: query
+          required: false
+          description: Open the identity provider's own form to change the profile (name, username), the sign-in email or the password, then come back. Only the changes GetMe lists as available work; others answer 400.
+          schema:
+            type: string
+            enum: [profile, email, password]
         - name: twoFactorSetup
           in: query
           required: false
@@ -127,6 +134,12 @@ paths:
               description: Authorization URL with state, nonce and a PKCE S256 challenge.
               schema:
                 type: string
+        "400":
+          description: An account change that isn't available on this server, or an unknown one.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "503":

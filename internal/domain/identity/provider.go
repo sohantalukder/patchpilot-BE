@@ -17,6 +17,8 @@ type Claims struct {
 	// TwoFactor: the ID token's amr names a second factor, or its acr is the
 	// step-up ACR.
 	TwoFactor bool
+	// Username is the IdP's preferred_username.
+	Username string
 }
 
 // LoginMode is what a sign-in is for.
@@ -31,7 +33,16 @@ const (
 	// LoginTwoFactorSetup is a step-up that also runs the IdP's authenticator
 	// setup (the configured setup parameters), so the person can turn on 2FA.
 	LoginTwoFactorSetup
+	// LoginEditProfile, LoginChangeEmail and LoginChangePassword open the
+	// IdP's own form for that change (its configured account-action
+	// parameters); the IdP decides whether to ask for the password first.
+	LoginEditProfile
+	LoginChangeEmail
+	LoginChangePassword
 )
+
+// accountAction is the config key of each account-change mode.
+var accountAction = map[LoginMode]string{LoginEditProfile: "profile", LoginChangeEmail: "email", LoginChangePassword: "password"}
 
 // Provider is the IdP boundary: building the authorization URL and turning a
 // code into verified claims. OIDCProvider is the real one; tests use doubles.

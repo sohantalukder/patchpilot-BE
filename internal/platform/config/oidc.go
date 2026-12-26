@@ -32,6 +32,11 @@ type OIDC struct {
 	// to MFA sets up a factor when the person has none. The console offers
 	// "Turn on" when either is set.
 	TwoFactorSetupParams url.Values
+	// AccountActions are the IdP parameters that open its own form to edit the
+	// profile ("profile": name, username), change the sign-in email ("email")
+	// or change the password ("password"), e.g. Keycloak kc_action=UPDATE_PROFILE.
+	// The console offers only the actions configured here.
+	AccountActions map[string]url.Values
 	// AccountSecurityURL is the IdP page where a person manages or removes
 	// their factors. Empty means the console shows no link.
 	AccountSecurityURL string
@@ -58,17 +63,16 @@ func LoadOIDC(getenv func(string) string, env Env) (OIDC, error) {
 	default:
 		errs = append(errs, errors.New("OIDC_STEPUP_REQUIRE_2FA must be true or false"))
 	}
-	if raw := getenv("OIDC_2FA_SETUP_PARAMS"); raw != "" {
-		v, err := url.ParseQuery(raw)
-		for k := range v {
-			if reservedAuthParams[k] {
-				err = errors.Join(err, fmt.Errorf("may not set %s", k))
-			}
+	var err error
+	c.TwoFactorSetupParams, err = idpParams(getenv, "OIDC_2FA_SETUP_PARAMS")
+	errs = append(errs, err)
+	c.AccountActions = map[string]url.Values{}
+	for action, name := range map[string]string{"profile": "OIDC_PROFILE_PARAMS", "email": "OIDC_EMAIL_PARAMS", "password": "OIDC_PASSWORD_PARAMS"} {
+		v, err := idpParams(getenv, name)
+		errs = append(errs, err)
+		if v != nil {
+			c.AccountActions[action] = v
 		}
-		if err != nil || len(v) == 0 {
-			errs = append(errs, fmt.Errorf("OIDC_2FA_SETUP_PARAMS must be a query string of IdP parameters, e.g. kc_action=CONFIGURE_TOTP: %v", err))
-		}
-		c.TwoFactorSetupParams = v
 	}
 	if raw := getenv("OIDC_ACCOUNT_SECURITY_URL"); raw != "" {
 		_, err := absoluteURL("OIDC_ACCOUNT_SECURITY_URL", raw, env)
@@ -80,7 +84,7 @@ func LoadOIDC(getenv func(string) string, env Env) (OIDC, error) {
 			errs = append(errs, fmt.Errorf("%s is required", name))
 		}
 	}
-	_, err := absoluteURL("OIDC_ISSUER_URL", c.IssuerURL, env)
+	_, err = absoluteURL("OIDC_ISSUER_URL", c.IssuerURL, env)
 	errs = append(errs, err)
 	redirect, err := absoluteURL("OIDC_REDIRECT_URL", c.RedirectURL, env)
 	errs = append(errs, err)
@@ -123,6 +127,25 @@ func LoadStaffOIDC(getenv func(string) string, env Env) (OIDC, error) {
 		err = errors.Join(err, errors.New("OIDC_REQUIRED_ACR is required for staff sign-in"))
 	}
 	return c, err
+}
+
+// idpParams reads an optional query string of IdP-specific authorization
+// parameters; PatchPilot's own parameters can't be overridden.
+func idpParams(getenv func(string) string, name string) (url.Values, error) {
+	raw := getenv(name)
+	if raw == "" {
+		return nil, nil
+	}
+	v, err := url.ParseQuery(raw)
+	for k := range v {
+		if reservedAuthParams[k] {
+			err = errors.Join(err, fmt.Errorf("may not set %s", k))
+		}
+	}
+	if err != nil || len(v) == 0 {
+		return nil, fmt.Errorf("%s must be a query string of IdP parameters, e.g. kc_action=UPDATE_PROFILE: %v", name, err)
+	}
+	return v, nil
 }
 
 // reservedAuthParams are authorization request parameters PatchPilot sets
