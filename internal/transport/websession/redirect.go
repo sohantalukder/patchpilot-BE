@@ -41,6 +41,10 @@ func (s Surface) CompleteLogin(w http.ResponseWriter, r *http.Request, code, sta
 		s.signInFailed(w, r, err)
 		return
 	}
+	if session.Pending {
+		s.pendingRedirect(w, session)
+		return
+	}
 	w.Header().Add("Set-Cookie", s.Cookie.Issue(session.Token, s.Auth.SessionMaxAge()))
 	redirect(w, session.ReturnTo)
 }
@@ -73,6 +77,8 @@ func (s Surface) signInFailed(w http.ResponseWriter, r *http.Request, err error)
 		httpx.WriteProblem(w, r, http.StatusServiceUnavailable, "sign_in_unavailable", identity.ErrProviderUnavailable.Error())
 	case errors.Is(err, identity.ErrActionUnavailable):
 		httpx.WriteProblem(w, r, http.StatusBadRequest, "action_unavailable", identity.ErrActionUnavailable.Error())
+	case errors.Is(err, identity.ErrNoVerifiedEmail):
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "email_not_verified", identity.ErrNoVerifiedEmail.Error())
 	case errors.Is(err, identity.ErrInvalidLogin):
 		s.Log.InfoContext(r.Context(), "sign-in rejected", "error", err)
 		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_login", identity.ErrInvalidLogin.Error())

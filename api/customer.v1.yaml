@@ -113,6 +113,12 @@ paths:
           description: Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
           schema:
             type: boolean
+        - name: signup
+          in: query
+          required: false
+          description: Create an account. Opens the identity provider's registration form (OIDC prompt=create); the new account then signs in and confirms its email.
+          schema:
+            type: boolean
         - name: account
           in: query
           required: false
@@ -189,6 +195,101 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/SignInUnavailable"
+  /v1/auth/email-code:
+    get:
+      operationId: getEmailCode
+      summary: Where the sign-in code went
+      description: |
+        A sign-in that proved no second factor at the identity provider waits for a 6-digit code PatchPilot
+        emails to the person's verified address (founder decision 2026-12-26). This describes the waiting
+        sign-in named by the pending cookie. Browsers reach it through the customer app's /api proxy.
+      tags: [auth]
+      security: []
+      responses:
+        "200":
+          description: The waiting sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailCodeStatus"
+        "401":
+          $ref: "#/components/responses/SignInAgain"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+    post:
+      operationId: verifyEmailCode
+      summary: Finish signing in with the emailed code
+      description: A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+      responses:
+        "200":
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: The session cookie, and the pending cookie cleared.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [returnTo]
+                properties:
+                  returnTo:
+                    type: string
+                    description: Local path to open next.
+        "400":
+          description: The code is wrong (detail says how many tries are left) or has expired.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/SignInAgain"
+        "403":
+          $ref: "#/components/responses/OriginRefused"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /v1/auth/email-code/resend:
+    post:
+      operationId: resendEmailCode
+      summary: Email a new sign-in code
+      description: At most three more codes, 30 seconds apart; the previous code stops working. Needs the customer app's Origin.
+      tags: [auth]
+      security: []
+      responses:
+        "204":
+          description: A new code is on its way.
+        "401":
+          $ref: "#/components/responses/SignInAgain"
+        "403":
+          $ref: "#/components/responses/OriginRefused"
+        "429":
+          description: Too soon after the last code, or no codes left.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The email couldn't be sent; try again.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /v1/auth/backchannel-logout:
     post:
       operationId: backchannelLogout
@@ -3515,6 +3616,27 @@ components:
         status:
           type: string
           enum: [ready]
+    EmailCodeStatus:
+      type: object
+      additionalProperties: false
+      required: [email, codeExpireTime, resendTime, resendsLeft, attemptsLeft]
+      properties:
+        email:
+          type: string
+          description: The address the code went to, masked (d•••@example.test).
+        codeExpireTime:
+          type: string
+          format: date-time
+        resendTime:
+          type: string
+          format: date-time
+          description: When another code may be sent.
+        resendsLeft:
+          type: integer
+          minimum: 0
+        attemptsLeft:
+          type: integer
+          minimum: 0
     Problem:
       description: RFC 9457 problem details. Never contains internal error text.
       type: object
@@ -3541,6 +3663,18 @@ components:
           type: string
           pattern: "^[0-9a-f]{32}$"
   responses:
+    SignInAgain:
+      description: No waiting sign-in (expired, used, or out of tries). Start signing in again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    OriginRefused:
+      description: The request did not come from the customer app's origin.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     InvalidBody:
       description: The request body is malformed or fails validation. The detail names the problem.
       content:

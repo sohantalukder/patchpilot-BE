@@ -81,6 +81,8 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 	switch mode {
 	case LoginReauth:
 		opts = append(opts, oauth2.SetAuthURLParam("max_age", "0"), oauth2.SetAuthURLParam("prompt", "login"))
+	case LoginSignUp:
+		opts = append(opts, oauth2.SetAuthURLParam("prompt", "create"))
 	case LoginTwoFactorSetup:
 		// No forced sign-in: the live IdP session is enough to add a factor
 		// (founder decision 2026-12-26, a recorded deviation from ASVS V7.5.1).
@@ -104,8 +106,7 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 
 // Exchange redeems the code with the PKCE verifier and verifies the ID token
 // (signature, issuer, audience, expiry), its nonce and, when configured, that
-// its acr is the required one. When step-up requires 2FA, AuthTime is kept
-// only if the sign-in proved a second factor.
+// its acr is the required one.
 func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce string) (Claims, error) {
 	oc, verifier, err := p.ready()
 	if err != nil {
@@ -144,10 +145,7 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 	}
 	c := Claims{Issuer: idt.Issuer, Subject: idt.Subject, Name: truncate(extra.Name, 200), Username: truncate(extra.Username, 200)}
 	c.TwoFactor = (p.cfg.StepUpACR != "" && extra.ACR == p.cfg.StepUpACR) || provesSecondFactor(extra.AMR)
-	// When step-up requires 2FA, only an authentication that proved a second
-	// factor counts as recent for step-up checks; any other sign-in still works
-	// but carries no auth_time.
-	if extra.AuthTime > 0 && (!p.cfg.StepUpRequiresTwoFactor || c.TwoFactor) {
+	if extra.AuthTime > 0 {
 		c.AuthTime = time.Unix(extra.AuthTime, 0)
 	}
 	if extra.EmailVerified {

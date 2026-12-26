@@ -1,0 +1,48 @@
+# Rendered at start: __DOMAIN__ and __HTTPS_PORT__ come from the environment.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels: { unit: patchpilot }
+
+rule_files: [/etc/prometheus/rules.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]
+
+scrape_configs:
+  # Each Go binary's private metrics listener (METRICS_ADDR), backend network only.
+  - job_name: services
+    static_configs:
+      - targets: ["customer-api:9464", "admin-api:9464", "delivery-api:9464", "worker:9464"]
+    relabel_configs:
+      - { source_labels: [__address__], regex: "([^:]+):.*", target_label: instance }
+
+  - job_name: node
+    static_configs: [{ targets: ["node-exporter:9100"] }]
+
+  # Readiness of each API from inside the unit (database reachable).
+  - job_name: ready
+    metrics_path: /probe
+    params: { module: [http_ready] }
+    static_configs:
+      - targets: ["http://customer-api:8080/readyz", "http://admin-api:8081/readyz", "http://delivery-api:8082/readyz", "http://worker:8083/readyz"]
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], regex: "http://([^:]+):.*", target_label: instance }
+      - { target_label: __address__, replacement: "blackbox:9115" }
+
+  # The public hosts through the edge, with their certificates (expiry alert).
+  - job_name: public
+    metrics_path: /probe
+    params: { module: [https_public] }
+    static_configs:
+      - targets:
+          - "https://app.__DOMAIN__:__HTTPS_PORT__/"
+          - "https://www.__DOMAIN__:__HTTPS_PORT__/"
+          - "https://api.__DOMAIN__:__HTTPS_PORT__/openapi.yaml"
+          - "https://updates.__DOMAIN__:__HTTPS_PORT__/openapi.yaml"
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], regex: "https://([^:/]+).*", target_label: instance }
+      - { target_label: __address__, replacement: "blackbox:9115" }

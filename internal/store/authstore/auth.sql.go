@@ -12,6 +12,44 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const attemptPendingLogin = `-- name: AttemptPendingLogin :one
+UPDATE auth.pending_logins p SET attempts = attempts + 1
+WHERE p.token_hash = $1 AND p.expires_at > now() AND p.attempts < $2::integer
+RETURNING p.id, p.identity_id, p.auth_time, p.return_to, p.code_hash, p.code_expires_at > now() AS code_live, p.attempts
+`
+
+type AttemptPendingLoginParams struct {
+	TokenHash   []byte
+	MaxAttempts int32
+}
+
+type AttemptPendingLoginRow struct {
+	ID         uuid.UUID
+	IdentityID uuid.UUID
+	AuthTime   pgtype.Timestamptz
+	ReturnTo   string
+	CodeHash   []byte
+	CodeLive   bool
+	Attempts   int32
+}
+
+// Counts one attempt and returns what checking it needs; no row once the
+// pending sign-in has expired or used every attempt.
+func (q *Queries) AttemptPendingLogin(ctx context.Context, arg AttemptPendingLoginParams) (AttemptPendingLoginRow, error) {
+	row := q.db.QueryRow(ctx, attemptPendingLogin, arg.TokenHash, arg.MaxAttempts)
+	var i AttemptPendingLoginRow
+	err := row.Scan(
+		&i.ID,
+		&i.IdentityID,
+		&i.AuthTime,
+		&i.ReturnTo,
+		&i.CodeHash,
+		&i.CodeLive,
+		&i.Attempts,
+	)
+	return i, err
+}
+
 const deleteExpiredLoginFlows = `-- name: DeleteExpiredLoginFlows :exec
 
 DELETE FROM auth.login_flows WHERE expires_at <= now()
@@ -21,6 +59,26 @@ DELETE FROM auth.login_flows WHERE expires_at <= now()
 // clock (now()), so app and database clocks never disagree.
 func (q *Queries) DeleteExpiredLoginFlows(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, deleteExpiredLoginFlows)
+	return err
+}
+
+const deleteExpiredPendingLogins = `-- name: DeleteExpiredPendingLogins :exec
+
+DELETE FROM auth.pending_logins WHERE expires_at <= now()
+`
+
+// Email one-time codes (P12). Every comparison uses the database clock.
+func (q *Queries) DeleteExpiredPendingLogins(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteExpiredPendingLogins)
+	return err
+}
+
+const deletePendingLogin = `-- name: DeletePendingLogin :exec
+DELETE FROM auth.pending_logins WHERE id = $1
+`
+
+func (q *Queries) DeletePendingLogin(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePendingLogin, id)
 	return err
 }
 
@@ -65,6 +123,41 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.Username,
 		&i.AuthTime,
 		&i.NeedsTouch,
+	)
+	return i, err
+}
+
+const getPendingLogin = `-- name: GetPendingLogin :one
+SELECT p.id, i.email, p.code_expires_at, p.sends, p.attempts,
+       (p.last_sent_at + make_interval(secs => $1::double precision))::timestamptz AS resend_at
+FROM auth.pending_logins p JOIN auth.identities i ON i.id = p.identity_id
+WHERE p.token_hash = $2 AND p.expires_at > now()
+`
+
+type GetPendingLoginParams struct {
+	MinGapSeconds float64
+	TokenHash     []byte
+}
+
+type GetPendingLoginRow struct {
+	ID            uuid.UUID
+	Email         string
+	CodeExpiresAt pgtype.Timestamptz
+	Sends         int32
+	Attempts      int32
+	ResendAt      pgtype.Timestamptz
+}
+
+func (q *Queries) GetPendingLogin(ctx context.Context, arg GetPendingLoginParams) (GetPendingLoginRow, error) {
+	row := q.db.QueryRow(ctx, getPendingLogin, arg.MinGapSeconds, arg.TokenHash)
+	var i GetPendingLoginRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.CodeExpiresAt,
+		&i.Sends,
+		&i.Attempts,
+		&i.ResendAt,
 	)
 	return i, err
 }
@@ -119,6 +212,41 @@ func (q *Queries) InsertLoginFlow(ctx context.Context, arg InsertLoginFlowParams
 	return err
 }
 
+const insertPendingLogin = `-- name: InsertPendingLogin :one
+INSERT INTO auth.pending_logins (token_hash, identity_id, auth_time, return_to, code_hash, code_expires_at, expires_at)
+VALUES (
+    $1, $2, $3, $4, $5,
+    now() + make_interval(secs => $6::double precision),
+    now() + make_interval(secs => $7::double precision)
+)
+RETURNING id
+`
+
+type InsertPendingLoginParams struct {
+	TokenHash      []byte
+	IdentityID     uuid.UUID
+	AuthTime       pgtype.Timestamptz
+	ReturnTo       string
+	CodeHash       []byte
+	CodeTtlSeconds float64
+	TtlSeconds     float64
+}
+
+func (q *Queries) InsertPendingLogin(ctx context.Context, arg InsertPendingLoginParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertPendingLogin,
+		arg.TokenHash,
+		arg.IdentityID,
+		arg.AuthTime,
+		arg.ReturnTo,
+		arg.CodeHash,
+		arg.CodeTtlSeconds,
+		arg.TtlSeconds,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const insertSession = `-- name: InsertSession :exec
 INSERT INTO auth.sessions (identity_id, token_hash, auth_time, idle_expires_at, absolute_expires_at)
 VALUES (
@@ -145,6 +273,45 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.AbsoluteSeconds,
 	)
 	return err
+}
+
+const resendPendingLoginCode = `-- name: ResendPendingLoginCode :one
+UPDATE auth.pending_logins p
+SET code_hash = $1, sends = sends + 1, last_sent_at = now(), attempts = 0,
+    code_expires_at = now() + make_interval(secs => $2::double precision)
+FROM auth.identities i
+WHERE p.token_hash = $3 AND i.id = p.identity_id AND p.expires_at > now()
+  AND p.sends < $4::integer
+  AND p.last_sent_at < now() - make_interval(secs => $5::double precision)
+RETURNING p.id, i.id AS identity_id, i.email
+`
+
+type ResendPendingLoginCodeParams struct {
+	CodeHash       []byte
+	CodeTtlSeconds float64
+	TokenHash      []byte
+	MaxSends       int32
+	MinGapSeconds  float64
+}
+
+type ResendPendingLoginCodeRow struct {
+	ID         uuid.UUID
+	IdentityID uuid.UUID
+	Email      string
+}
+
+// Replaces the code if resends remain and the last one is old enough.
+func (q *Queries) ResendPendingLoginCode(ctx context.Context, arg ResendPendingLoginCodeParams) (ResendPendingLoginCodeRow, error) {
+	row := q.db.QueryRow(ctx, resendPendingLoginCode,
+		arg.CodeHash,
+		arg.CodeTtlSeconds,
+		arg.TokenHash,
+		arg.MaxSends,
+		arg.MinGapSeconds,
+	)
+	var i ResendPendingLoginCodeRow
+	err := row.Scan(&i.ID, &i.IdentityID, &i.Email)
+	return i, err
 }
 
 const revokeIdentitySessions = `-- name: RevokeIdentitySessions :exec

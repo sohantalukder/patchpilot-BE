@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -32,7 +33,19 @@ func mount(r chi.Router, rt service.Runtime) error {
 	if err != nil {
 		return fmt.Errorf("invalid sign-in configuration: %w", err)
 	}
-	auth := identity.NewService(authstore.NewIdentityStore(rt.Pool), identity.NewOIDCProvider(oidcCfg), identity.CustomerTimeouts)
+	identities := authstore.NewIdentityStore(rt.Pool)
+	auth := identity.NewService(identities, identity.NewOIDCProvider(oidcCfg), identity.CustomerTimeouts)
+	auth.SetStepUpNeedsSecondFactor(oidcCfg.StepUpRequiresTwoFactor)
+	mailer, err := notify.LoadSMTP(rt.Getenv, rt.Config.Env.LocalOnly())
+	if err != nil {
+		return fmt.Errorf("invalid mail configuration: %w", err)
+	}
+	if oidcCfg.EmailCodeRequired {
+		if mailer == nil {
+			return errors.New("invalid mail configuration: EMAIL_CODE_REQUIRED needs SMTP_URL and MAIL_FROM")
+		}
+		auth.RequireEmailCodes(identity.EmailCodes{Store: identities, Sender: mailer})
+	}
 	valkey, err := config.LoadValkey(rt.Getenv, rt.Config.Env)
 	if err != nil {
 		return fmt.Errorf("invalid rate-limit configuration: %w", err)

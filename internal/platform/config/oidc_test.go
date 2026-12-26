@@ -78,13 +78,17 @@ func TestLoadCustomerOIDCRequiresStepUpTwoFactorOutsideDevelopment(t *testing.T)
 	if _, err := LoadCustomerOIDC(oidcEnv(nil), Development); err != nil {
 		t.Fatalf("development: %v", err)
 	}
-	c, err := LoadCustomerOIDC(oidcEnv(map[string]string{"OIDC_STEPUP_REQUIRE_2FA": "true", "OIDC_STEPUP_ACR": "mfa"}), Production)
-	if err != nil || !c.StepUpRequiresTwoFactor || c.StepUpACR != "mfa" {
+	if _, err := LoadCustomerOIDC(oidcEnv(map[string]string{"OIDC_STEPUP_REQUIRE_2FA": "true"}), Production); err == nil || !strings.Contains(err.Error(), "EMAIL_CODE_REQUIRED=true is required") {
+		t.Fatalf("error = %v, want EMAIL_CODE_REQUIRED=true is required", err)
+	}
+	c, err := LoadCustomerOIDC(oidcEnv(map[string]string{"OIDC_STEPUP_REQUIRE_2FA": "true", "OIDC_STEPUP_ACR": "mfa", "EMAIL_CODE_REQUIRED": "true"}), Production)
+	if err != nil || !c.StepUpRequiresTwoFactor || c.StepUpACR != "mfa" || !c.EmailCodeRequired {
 		t.Fatalf("config = %+v, err %v", c, err)
 	}
 	for name, env := range map[string]map[string]string{
 		"ACR with a space": {"OIDC_STEPUP_REQUIRE_2FA": "true", "OIDC_STEPUP_ACR": "mfa level"},
 		"not a boolean":    {"OIDC_STEPUP_REQUIRE_2FA": "yes"},
+		"code not boolean": {"OIDC_STEPUP_REQUIRE_2FA": "true", "EMAIL_CODE_REQUIRED": "on"},
 	} {
 		if _, err := LoadCustomerOIDC(oidcEnv(env), Production); err == nil {
 			t.Errorf("%s: accepted", name)

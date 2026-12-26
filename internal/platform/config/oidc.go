@@ -26,6 +26,10 @@ type OIDC struct {
 	// other step-up actions need a recent auth_time, so they need 2FA. Customer
 	// sign-in requires it outside development and test (founder decision 2026-12-26).
 	StepUpRequiresTwoFactor bool
+	// EmailCodeRequired: every sign-in that proved no second factor at the IdP
+	// waits for a 6-digit code PatchPilot emails (needs SMTP_URL). Customer
+	// sign-in requires it outside development and test (founder decision 2026-12-26).
+	EmailCodeRequired bool
 	// TwoFactorSetupParams are added to a two-factor setup sign-in for an IdP
 	// that needs its own parameter to run authenticator setup. Usually not
 	// needed: a setup sign-in also asks for StepUpACR, and an IdP that maps it
@@ -55,6 +59,13 @@ func LoadOIDC(getenv func(string) string, env Env) (OIDC, error) {
 		PublicOrigin: getenv("PUBLIC_ORIGIN"),
 		RequiredACR:  getenv("OIDC_REQUIRED_ACR"),
 		StepUpACR:    getenv("OIDC_STEPUP_ACR"),
+	}
+	switch getenv("EMAIL_CODE_REQUIRED") {
+	case "", "false":
+	case "true":
+		c.EmailCodeRequired = true
+	default:
+		errs = append(errs, errors.New("EMAIL_CODE_REQUIRED must be true or false"))
 	}
 	switch v := getenv("OIDC_STEPUP_REQUIRE_2FA"); v {
 	case "", "false":
@@ -115,6 +126,9 @@ func LoadCustomerOIDC(getenv func(string) string, env Env) (OIDC, error) {
 	c, err := LoadOIDC(getenv, env)
 	if !env.LocalOnly() && !c.StepUpRequiresTwoFactor {
 		err = errors.Join(err, errors.New("OIDC_STEPUP_REQUIRE_2FA=true is required for customer sign-in outside development and test"))
+	}
+	if !env.LocalOnly() && !c.EmailCodeRequired {
+		err = errors.Join(err, errors.New("EMAIL_CODE_REQUIRED=true is required for customer sign-in outside development and test"))
 	}
 	return c, err
 }

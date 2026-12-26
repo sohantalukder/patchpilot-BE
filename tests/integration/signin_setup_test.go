@@ -42,7 +42,7 @@ func customerServer(t *testing.T) *httptest.Server {
 }
 
 // customerServerWith serves the customer surface with the given rate limiter.
-func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server {
+func customerServerWith(t *testing.T, limits ratelimit.Checker, opts ...func(*identity.Service)) *httptest.Server {
 	t.Helper()
 	cfg, err := config.LoadOIDC(func(k string) string {
 		return map[string]string{
@@ -59,6 +59,9 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server
 	p := pool(t, customerURL)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auth := identity.NewService(authstore.NewIdentityStore(p), identity.NewOIDCProvider(cfg), identity.CustomerTimeouts)
+	for _, o := range opts {
+		o(auth)
+	}
 	sink := testSink(t, customerURL, "customer-api")
 	log = slog.New(opslog.Tee(log.Handler(), sink, httpx.RequestID))
 	r := httpx.NewRouter(log, sink)

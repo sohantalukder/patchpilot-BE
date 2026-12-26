@@ -19,6 +19,8 @@ func (s server) StartLogin(w http.ResponseWriter, r *http.Request, p StartLoginP
 		mode = map[StartLoginParamsAccount]identity.LoginMode{
 			Profile: identity.LoginEditProfile, Email: identity.LoginChangeEmail, Password: identity.LoginChangePassword,
 		}[*p.Account]
+	case p.Signup != nil && *p.Signup:
+		mode = identity.LoginSignUp
 	case p.TwoFactorSetup != nil && *p.TwoFactorSetup:
 		mode = identity.LoginTwoFactorSetup
 	case p.Reauth != nil && *p.Reauth:
@@ -36,3 +38,12 @@ func (s server) CompleteLogin(w http.ResponseWriter, r *http.Request, p Complete
 func (s server) BackchannelLogout(w http.ResponseWriter, r *http.Request) {
 	s.web.BackchannelLogout(w, r)
 }
+
+// GetEmailCode describes the sign-in waiting for its emailed code.
+func (s server) GetEmailCode(w http.ResponseWriter, r *http.Request) { s.web.EmailCodeStatus(w, r) }
+
+// VerifyEmailCode finishes signing in with the emailed code.
+func (s server) VerifyEmailCode(w http.ResponseWriter, r *http.Request) { s.web.VerifyEmailCode(w, r) }
+
+// ResendEmailCode emails a new sign-in code.
+func (s server) ResendEmailCode(w http.ResponseWriter, r *http.Request) { s.web.ResendEmailCode(w, r) }

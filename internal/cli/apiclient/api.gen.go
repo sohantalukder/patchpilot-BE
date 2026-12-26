@@ -1871,6 +1871,9 @@ type StartLoginParams struct {
 	// Reauth Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
 	Reauth *bool `form:"reauth,omitempty" json:"reauth,omitempty"`
 
+	// Signup Create an account. Opens the identity provider's registration form (OIDC prompt=create); the new account then signs in and confirms its email.
+	Signup *bool `form:"signup,omitempty" json:"signup,omitempty"`
+
 	// Account Open the identity provider's own form to change the profile (name, username), the sign-in email or the password, then come back. Only the changes GetMe lists as available work; others answer 400.
 	Account *StartLoginParamsAccount `form:"account,omitempty" json:"account,omitempty"`
 
@@ -6033,6 +6036,18 @@ func NewStartLoginRequest(server string, params *StartLoginParams) (*http.Reques
 		if params.Reauth != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "reauth", *params.Reauth, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Signup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "signup", *params.Signup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

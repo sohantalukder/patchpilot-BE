@@ -70,7 +70,7 @@ Every way in, and how strong it is (ASVS V6.1.3, V6.3.4):
 
 | Pathway | Who | Strength | Where |
 |---|---|---|---|
-| Customer console sign-in | customers | OIDC code + PKCE at the customer IdP; MFA required for step-up actions (`OIDC_STEPUP_ACR`) | customer-api `/v1/auth/*`, session cookie `__Host-pp_session` |
+| Customer console sign-in | customers | OIDC code + PKCE at the customer IdP, then a second factor on every sign-in: an authenticator app at the IdP, or a 6-digit code PatchPilot emails (10 min, 5 tries) | customer-api `/v1/auth/*`, `/v1/auth/email-code`, session cookie `__Host-pp_session` |
 | Staff console sign-in | staff | OIDC code + PKCE at the staff IdP; required `acr` (MFA) on every sign-in; staff host only on a private listener | admin-api `/v1/auth/*`, cookie `__Host-pp_staff_session` |
 | API tokens | customer CLI and CI | `ppat_` bearer tokens, scoped, expiring, hashed | customer-api REST under `/v1/organizations`, `/v1/apps`, `/v1/token`, `/v1/store` |
 | Back-channel logout | the customer IdP | signed logout token verified against the IdP's keys | customer-api `/v1/auth/backchannel-logout` |

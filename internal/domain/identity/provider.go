@@ -39,6 +39,9 @@ const (
 	LoginEditProfile
 	LoginChangeEmail
 	LoginChangePassword
+	// LoginSignUp opens the IdP's registration form (OIDC prompt=create); the
+	// new account then signs in like any other.
+	LoginSignUp
 )
 
 // accountAction is the config key of each account-change mode.

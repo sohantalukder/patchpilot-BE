@@ -4,7 +4,7 @@
   "displayName": "PatchPilot",
   "loginTheme": "patchpilot",
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "resetPasswordAllowed": true,
   "rememberMe": false,
   "loginWithEmailAllowed": false,
@@ -329,5 +329,6 @@
   "emailTheme": "patchpilot",
   "verifyEmail": true,
   "editUsernameAllowed": true,
-  "actionTokenGeneratedByUserLifespan": 1800
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "registrationEmailAsUsername": false
 }

@@ -1,0 +1,80 @@
+# Alert rules (P12, docs/ops/monitoring.md). Each names what is wrong and what to
+# check first; thresholds are starting points for one host and few customers.
+groups:
+  - name: patchpilot
+    rules:
+      - alert: ServiceDown
+        expr: up{job="services"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.instance }} metrics are unreachable", runbook: "docs/ops/runbook.md#health" }
+
+      - alert: ServiceNotReady
+        expr: probe_success{job="ready"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.instance }} /readyz fails (database?)", runbook: "docs/ops/runbook.md#health" }
+
+      - alert: PublicEndpointDown
+        expr: probe_success{job="public"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.instance }} is unreachable through the edge", runbook: "docs/ops/runbook.md#health" }
+
+      - alert: CertificateExpiresSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="public"} - time()) / 86400 < 14
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.instance }} certificate expires in {{ $value | humanize }} days; Caddy renews at 30, so renewal is failing", runbook: "docs/ops/monitoring.md" }
+
+      - alert: HighErrorRate
+        expr: |
+          sum by (service) (rate(patchpilot_http_requests_total{code="5xx"}[5m]))
+            / sum by (service) (rate(patchpilot_http_requests_total[5m])) > 0.05
+          and sum by (service) (rate(patchpilot_http_requests_total[5m])) > 0.1
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.service }}: {{ $value | humanizePercentage }} of requests fail with 5xx", runbook: "docs/ops/monitoring.md" }
+
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (rate(patchpilot_http_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 2
+          and sum by (service) (rate(patchpilot_http_requests_total[5m])) > 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.service }}: 95th percentile latency {{ $value | humanizeDuration }}", runbook: "docs/ops/monitoring.md" }
+
+      - alert: DatabasePoolExhausted
+        expr: patchpilot_db_pool_acquired_connections >= patchpilot_db_pool_max_connections
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.service }} uses every database connection", runbook: "docs/ops/monitoring.md" }
+
+      - alert: JobBacklog
+        expr: sum(patchpilot_jobs{state=~"available|retryable"}) > 500
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $value }} jobs waiting; the worker is behind or stuck", runbook: "docs/ops/runbook.md" }
+
+      - alert: JobsFailing
+        expr: increase(patchpilot_jobs{state="discarded"}[1h]) > 0
+        labels: { severity: warning }
+        annotations: { summary: "Jobs gave up after every retry; see the staff console, Jobs", runbook: "docs/ops/runbook.md" }
+
+      - alert: DiskFilling
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Root disk {{ $value | humanizePercentage }} free", runbook: "docs/ops/monitoring.md" }
+
+      - alert: MemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $value | humanizePercentage }} memory available", runbook: "docs/ops/monitoring.md" }
+
+      - alert: BackupMissing
+        expr: time() - patchpilot_backup_last_success_timestamp_seconds > 26 * 3600 or absent(patchpilot_backup_last_success_timestamp_seconds)
+        for: 30m
+        labels: { severity: critical }
+        annotations: { summary: "No successful backup in the last 26 hours", runbook: "docs/ops/backup.md" }

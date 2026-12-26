@@ -48,6 +48,9 @@ local_s3 = S3_ENDPOINT=http://127.0.0.1:58333 S3_ACCESS_KEY_ID=$(1) S3_SECRET_AC
 
 # STEPUP_2FA=true makes approvals and other step-up actions need two-factor, as in production.
 STEPUP_2FA ?= false
+# Every sign-in without an authenticator app finishes with a code emailed to Mailpit
+# (http://127.0.0.1:58025), as in production. EMAIL_CODE=false turns it off locally.
+EMAIL_CODE ?= true
 
 run-customer: ## Run customer-api on :8080 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_customer_api,patchpilot)' \
@@ -55,7 +58,7 @@ run-customer: ## Run customer-api on :8080 against the local stack (needs make d
 	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
 	OIDC_STEPUP_ACR=mfa OIDC_PROFILE_PARAMS=kc_action=UPDATE_PROFILE OIDC_EMAIL_PARAMS=kc_action=UPDATE_EMAIL OIDC_PASSWORD_PARAMS=kc_action=UPDATE_PASSWORD OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in \
-	OIDC_STEPUP_REQUIRE_2FA=$(STEPUP_2FA) \
+	OIDC_STEPUP_REQUIRE_2FA=$(STEPUP_2FA) EMAIL_CODE_REQUIRED=$(EMAIL_CODE) SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' \
 	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
 
 run-delivery: ## Run delivery-api on :8082 against the local stack (needs make dev migrate)

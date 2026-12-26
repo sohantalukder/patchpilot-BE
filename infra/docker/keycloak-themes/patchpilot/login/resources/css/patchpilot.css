@@ -380,3 +380,8 @@ body#keycloak-bg .pf-v5-c-button.pf-m-link {
 body#keycloak-bg .pf-v5-c-button.pf-m-secondary::after { border: 0 !important; }
 body#keycloak-bg .pf-v5-c-button.pf-m-secondary:hover { background: var(--pp-input-bg) !important; }
 body#keycloak-bg .pf-v5-c-check__label, body#keycloak-bg #logout-sessions + label { font-size: 13px !important; color: var(--pp-muted) !important; }
+
+/* Keycloak's notices ("one more step") are not errors: neutral text, amber icon. Red stays for errors. */
+body#keycloak-bg .pf-v5-c-alert.pf-m-warning .pf-v5-c-alert__title,
+body#keycloak-bg .pf-v5-c-alert.pf-m-info .pf-v5-c-alert__title { color: var(--pp-fg) !important; font-weight: 500; }
+body#keycloak-bg .pf-v5-c-alert.pf-m-warning { border-color: var(--pp-border) !important; background: var(--pp-input-bg) !important; }

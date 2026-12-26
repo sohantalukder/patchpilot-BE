@@ -18,7 +18,17 @@ type Service struct {
 	store    Store
 	provider Provider
 	timeouts Timeouts
+	// stepUpNeedsSecondFactor: a session keeps its auth_time (what step-up
+	// checks read) only if its sign-in proved a second factor.
+	stepUpNeedsSecondFactor bool
+	// codes, when set, make every sign-in without an IdP second factor wait
+	// for a code sent by email (email_code.go).
+	codes *EmailCodes
 }
+
+// SetStepUpNeedsSecondFactor makes approvals, exports and other step-up
+// actions need a sign-in that proved a second factor (OIDC_STEPUP_REQUIRE_2FA).
+func (s *Service) SetStepUpNeedsSecondFactor(on bool) { s.stepUpNeedsSecondFactor = on }
 
 // NewService wires the service to its store and IdP.
 func NewService(store Store, provider Provider, timeouts Timeouts) *Service {
@@ -45,9 +55,12 @@ func (s *Service) StartLogin(ctx context.Context, returnTo string, mode LoginMod
 }
 
 // Session is a newly issued session token and where to send the browser next.
+// When Pending is set, Token is a pending sign-in waiting for its email code,
+// not a session (email_code.go).
 type Session struct {
 	Token    string
 	ReturnTo string
+	Pending  bool
 }
 
 // Callback is what the browser brought back from the IdP.
@@ -80,7 +93,7 @@ func (s *Service) CompleteLogin(ctx context.Context, cb Callback) (Session, erro
 		}
 	}
 	switch {
-	case err == nil:
+	case err == nil && !session.Pending:
 		err = s.record(ctx, identityID, "session.sign_in", "success")
 	case errors.Is(err, ErrInvalidLogin):
 		err = errors.Join(err, s.record(ctx, uuid.Nil, "session.sign_in", "failure"))
@@ -110,11 +123,28 @@ func (s *Service) completeLogin(ctx context.Context, state, code string) (Sessio
 	if err != nil {
 		return Session{}, uuid.Nil, fmt.Errorf("upsert identity: %w", err)
 	}
-	token := newSecret()
-	if err := s.store.InsertSession(ctx, identityID, hashSecret(token), claims.AuthTime, s.timeouts.SessionIdle, s.timeouts.SessionAbsolute); err != nil {
-		return Session{}, uuid.Nil, fmt.Errorf("insert session: %w", err)
+	if s.codes != nil && !claims.TwoFactor {
+		session, err := s.startEmailCode(ctx, identityID, claims, flow.ReturnTo)
+		return session, identityID, err
+	}
+	authTime := claims.AuthTime
+	if s.stepUpNeedsSecondFactor && !claims.TwoFactor {
+		authTime = time.Time{}
+	}
+	token, err := s.issueSession(ctx, identityID, authTime)
+	if err != nil {
+		return Session{}, uuid.Nil, err
 	}
 	return Session{Token: token, ReturnTo: flow.ReturnTo}, identityID, nil
+}
+
+// issueSession stores a new session and returns its token.
+func (s *Service) issueSession(ctx context.Context, identityID uuid.UUID, authTime time.Time) (string, error) {
+	token := newSecret()
+	if err := s.store.InsertSession(ctx, identityID, hashSecret(token), authTime, s.timeouts.SessionIdle, s.timeouts.SessionAbsolute); err != nil {
+		return "", fmt.Errorf("insert session: %w", err)
+	}
+	return token, nil
 }
 
 // Authenticate returns the identity for a live session token and slides its idle expiry.

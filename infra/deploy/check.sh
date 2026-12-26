@@ -71,6 +71,8 @@ from worker 200/200 "proxy allows sandbox-api.paddle.com" -x http://egress:3128 
 from customer-api 000/403 "proxy refuses a host off the allowlist" -x http://egress:3128 https://example.com
 from customer-api 000/403 "proxy refuses a literal address, even an allowed host's" -x http://egress:3128 "https://$(dig +short api.paddle.com | tail -1)"
 from customer-api 403/000 "proxy refuses plain HTTP" -x http://egress:3128 http://api.paddle.com
+from customer-api 000/403 "proxy refuses port 465 to a host off the allowlist" -x http://egress:3128 https://example.com:465
+from worker 000/403 "webhook port refuses port 465" -x http://egress:3129 https://example.com:465
 from worker 200/200 "webhook port allows a public HTTPS host" -x http://egress:3129 https://example.com
 from customer-api 000/403 "webhook port refuses services other than the worker" -x http://egress:3129 https://example.com
 from worker 403/000 "webhook port refuses plain HTTP" -x http://egress:3129 http://example.com

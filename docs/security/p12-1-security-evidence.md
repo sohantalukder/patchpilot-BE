@@ -26,6 +26,8 @@ Slice 1 of P12 (2026-12-26). What was reviewed, what changed, and what stays ope
 | Rejected API tokens and rate-limit hits left no security event | Low | `security.*` warn logs | log lines |
 | Nothing stopped a server package from running commands | Low | archtest forbids `os/exec` in PatchPilot packages of server binaries (Google auth links it for external-account credentials, which the Play key parser refuses) | `archtest/exec_test.go`, mutation-checked |
 | Missing documents: data classification, field rules, crypto inventory, auth pathways, heavy operations, remediation times, log inventory | Medium | Written | `data-classification.md`, `crypto-inventory.md`, `threat-model.md`, `policy-and-licensing-review.md`, `runbook.md` |
+| Customers could sign in with a password alone | High | A second step on every customer sign-in: authenticator app, or an emailed 6-digit code (founder decision) | `email_code_test.go`, `signin_email_code_test.go` (real Keycloak and Mailpit), e2e 28/28 with every customer sign-in through the code |
+| No sign-up, no password reset or account changes | n/a | Create an account (OIDC prompt=create), Forgot password, Settings > Account through the IdP | browser checks of each journey |
 | Console lists capped silently (older rows invisible) or unbounded | Medium | Cursor pagination and search on every console list (founder requirement) | slice 1b |
 
 ## Open (accepted for the first single-host deployment)

@@ -165,6 +165,21 @@ type AuthLoginFlow struct {
 	ExpiresAt    pgtype.Timestamptz
 }
 
+type AuthPendingLogin struct {
+	ID            uuid.UUID
+	TokenHash     []byte
+	IdentityID    uuid.UUID
+	AuthTime      pgtype.Timestamptz
+	ReturnTo      string
+	CodeHash      []byte
+	CodeExpiresAt pgtype.Timestamptz
+	Attempts      int32
+	Sends         int32
+	LastSentAt    pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+}
+
 type AuthSession struct {
 	ID                uuid.UUID
 	IdentityID        uuid.UUID

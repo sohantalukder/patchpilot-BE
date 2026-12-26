@@ -96,6 +96,11 @@ services:
       OIDC_PROFILE_PARAMS: ${CUSTOMER_OIDC_PROFILE_PARAMS:-}
       OIDC_EMAIL_PARAMS: ${CUSTOMER_OIDC_EMAIL_PARAMS:-}
       OIDC_PASSWORD_PARAMS: ${CUSTOMER_OIDC_PASSWORD_PARAMS:-}
+      # Sign-in codes by email (ADR-0003 amendment): SMTP over TLS through the egress proxy.
+      EMAIL_CODE_REQUIRED: ${EMAIL_CODE_REQUIRED:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_PROXY: http://egress:3128
       S3_ENDPOINT: ${S3_ENDPOINT:?}
       S3_REGION: ${S3_REGION:-auto}
       S3_STAGING_BUCKET: ${S3_STAGING_BUCKET:?}

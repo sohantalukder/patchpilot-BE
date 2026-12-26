@@ -59,26 +59,6 @@ func TestTwoFactorComesFromAMROrTheStepUpACR(t *testing.T) {
 	}
 }
 
-// A sign-in without a second factor still works, but carries no auth_time, so
-// every step-up check (approvals, exports, store keys) refuses it.
-func TestStepUpKeepsAuthTimeOnlyForTheStepUpACR(t *testing.T) {
-	idp := newFakeIdP(t)
-	idp.claims["auth_time"] = 1798000000
-	for acr, keep := range map[string]bool{"mfa": true, "pwd": false, "": false} {
-		idp.claims["acr"], idp.claims["amr"] = acr, []string{"pwd"}
-		if acr == "" {
-			idp.claims["amr"] = []string{"pwd", "otp"}
-			keep = true
-		}
-		c, err := stepUpProvider(idp).Exchange(context.Background(), "code", "v", "n1")
-		if err != nil {
-			t.Fatalf("acr %q: sign-in refused: %v", acr, err)
-		}
-		if got := !c.AuthTime.IsZero(); got != keep {
-			t.Errorf("acr %q: auth_time kept = %v, want %v", acr, got, keep)
-		}
-	}
-}
 
 func TestAccountModesOpenTheConfiguredIdPForm(t *testing.T) {
 	p := newFakeIdP(t).provider()
@@ -106,5 +86,13 @@ func TestExchangeReadsUsername(t *testing.T) {
 	c, err := idp.provider().Exchange(context.Background(), "code", "v", "n1")
 	if err != nil || c.Username != "dev-customer" {
 		t.Fatalf("username = %q, err %v", c.Username, err)
+	}
+}
+
+func TestSignUpAsksTheIdPForRegistration(t *testing.T) {
+	raw, err := newFakeIdP(t).provider().AuthCodeURL(context.Background(), "s", "n", "v", LoginSignUp)
+	q, _ := url.Parse(raw)
+	if err != nil || q.Query().Get("prompt") != "create" {
+		t.Fatalf("sign-up URL = %s, err %v", raw, err)
 	}
 }
