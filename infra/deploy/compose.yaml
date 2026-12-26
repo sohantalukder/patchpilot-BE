@@ -265,6 +265,38 @@ services:
     mem_limit: 128m
     cpus: 0.5
 
+  # Nightly backup (ADR-0032, docs/ops/backup.md). Not started by `up`: the host's
+  # timer runs `make backup` (compose run). The database dump is encrypted to an
+  # age recipient whose private key is kept offline; the backup bucket's host
+  # must be on the egress allowlist.
+  backup:
+    profiles: [backup]
+    build: { context: ../docker/backup }
+    image: patchpilot/backup:unit
+    environment:
+      <<: *egress-env
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-auto}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      # A read-only key on the verified bucket.
+      SOURCE_S3_ENDPOINT: ${S3_ENDPOINT:?}
+      SOURCE_S3_REGION: ${S3_REGION:-auto}
+      SOURCE_S3_BUCKET: ${S3_VERIFIED_BUCKET:?}
+      SOURCE_S3_ACCESS_KEY_ID: ${BACKUP_SOURCE_S3_ACCESS_KEY_ID:-}
+      SOURCE_S3_SECRET_ACCESS_KEY: ${BACKUP_SOURCE_S3_SECRET_ACCESS_KEY:-}
+    tmpfs: ["/tmp:size=64m,uid=10001,gid=10001,mode=0700"]
+    networks: [backend, outbound]
+    <<: *hardened
+    restart: "no"
+    mem_limit: 512m
+
 networks:
   backend:
     internal: true

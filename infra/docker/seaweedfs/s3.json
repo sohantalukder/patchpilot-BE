@@ -2,23 +2,70 @@
   "identities": [
     {
       "name": "customer-api",
-      "credentials": [{ "accessKey": "pp-customer-api", "secretKey": "pp-customer-api-local-dev-only" }],
-      "actions": ["Write:pp-staging", "Read:pp-verified/tickets/*"]
+      "credentials": [
+        {
+          "accessKey": "pp-customer-api",
+          "secretKey": "pp-customer-api-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Write:pp-staging",
+        "Read:pp-verified/tickets/*"
+      ]
     },
     {
       "name": "worker",
-      "credentials": [{ "accessKey": "pp-worker", "secretKey": "pp-worker-local-dev-only" }],
-      "actions": ["Read:pp-staging", "Write:pp-staging", "Write:pp-verified"]
+      "credentials": [
+        {
+          "accessKey": "pp-worker",
+          "secretKey": "pp-worker-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Read:pp-staging",
+        "Write:pp-staging",
+        "Write:pp-verified"
+      ]
     },
     {
       "name": "delivery-api",
-      "credentials": [{ "accessKey": "pp-delivery-api", "secretKey": "pp-delivery-api-local-dev-only" }],
-      "actions": ["Read:pp-verified"]
+      "credentials": [
+        {
+          "accessKey": "pp-delivery-api",
+          "secretKey": "pp-delivery-api-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Read:pp-verified"
+      ]
     },
     {
       "name": "admin-api",
-      "credentials": [{ "accessKey": "pp-admin-api", "secretKey": "pp-admin-api-local-dev-only" }],
-      "actions": ["Read:pp-verified/tickets/*"]
+      "credentials": [
+        {
+          "accessKey": "pp-admin-api",
+          "secretKey": "pp-admin-api-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Read:pp-verified/tickets/*"
+      ]
+    },
+    {
+      "name": "backup",
+      "credentials": [
+        {
+          "accessKey": "pp-backup",
+          "secretKey": "pp-backup-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Read:pp-verified",
+        "List:pp-verified",
+        "Read:pp-backups",
+        "Write:pp-backups",
+        "List:pp-backups"
+      ]
     }
   ]
 }

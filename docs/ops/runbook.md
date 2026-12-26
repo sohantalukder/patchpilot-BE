@@ -120,19 +120,4 @@ Sign-in, Paddle calls and artifact verification fail; delivery to devices keeps 
 
 ## Backup and restore
 
-**There is no backup yet.** Postgres keeps everything (customers, audit, billing records, ops logs) in the `pgdata` volume on one host. Choosing and testing a backup is an open founder decision (`docs/ops/deploy.md`, item 5) and must be done before customer data goes in. Until then, a lost host or volume means lost data.
-
-What a restore will need once backups exist:
-
-- a dump or snapshot taken with the `postgres` superuser, so roles, grants, RLS policies and the `ops` schema come back;
-- the role passwords that match the env file;
-- the object store (staging and verified buckets) restored to the same point. Verified artifacts are content-addressed and immutable, so a newer bucket with an older database is safe, the other way round is not;
-- Valkey needs nothing: it holds only rate-limit counters and is started without persistence.
-
-A manual dump for a local unit, which is not a backup plan:
-
-```sh
-u exec -T postgres pg_dump -U postgres -d patchpilot -Fc > patchpilot.dump
-```
-
-No restore drill has been run.
+Nightly encrypted backups of the database and the verified artifacts go to a separate bucket (ADR-0032). Setup, the monthly restore check, a full restore and the drill log are in `docs/ops/backup.md`. Valkey needs nothing: it holds only rate-limit counters and runs without persistence.

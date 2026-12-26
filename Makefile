@@ -27,8 +27,8 @@ help: ## List targets
 
 dev: ## Start local Postgres, Valkey, Keycloak and SeaweedFS, wait until healthy, create the buckets
 	$(COMPOSE) up -d --wait
-	$(COMPOSE) exec -T seaweedfs sh -c 'printf "s3.bucket.create -name pp-staging\ns3.bucket.create -name pp-verified\n" | weed shell >/dev/null 2>&1; echo s3.bucket.list | weed shell 2>/dev/null' \
-	  | grep -c 'pp-staging\|pp-verified' | grep -qx 2 || { echo "SeaweedFS buckets missing"; exit 1; }
+	$(COMPOSE) exec -T seaweedfs sh -c 'printf "s3.bucket.create -name pp-staging\ns3.bucket.create -name pp-verified\ns3.bucket.create -name pp-backups\n" | weed shell >/dev/null 2>&1; echo s3.bucket.list | weed shell 2>/dev/null' \
+	  | grep -c 'pp-staging\|pp-verified\|pp-backups' | grep -qx 3 || { echo "SeaweedFS buckets missing"; exit 1; }
 
 down: ## Stop local services (keeps data volume)
 	$(COMPOSE) down
@@ -197,6 +197,12 @@ deploy-up: ## Build and start the whole product as one unit (needs NPM_TOKEN wit
 
 deploy-check: ## Live staff-ingress and egress checks against a running local unit (ADR-0024)
 	sh infra/deploy/check.sh
+
+backup: ## Run one backup of the unit now (ADR-0032; the host timer runs this nightly)
+	$(UNIT) --profile backup run --rm --build backup
+
+backup-drill: dev ## Back up the dev stack and restore it into a scratch Postgres, with a throwaway key
+	infra/docker/backup/drill-local.sh
 
 deploy-down: ## Stop the single-unit stack (keeps its volumes)
 	$(UNIT) down

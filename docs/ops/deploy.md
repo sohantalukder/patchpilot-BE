@@ -41,7 +41,7 @@ Copy `infra/deploy/production.env.example` outside the repo, fill it from the se
 2. the production identity provider and its two clients (ADR-0003);
 3. Postgres TLS and production role passwords (the binaries require `sslmode=verify-full`);
 4. how staff reach `ADMIN_PUBLISH` (VPN or SSH tunnel);
-5. backups and a tested restore;
+5. the backup bucket and its offline age key, and a first restore check (`docs/ops/backup.md`);
 6. where images are built: on the host, or pushed to a registry.
 
 ## Known limits
