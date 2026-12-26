@@ -95,6 +95,26 @@ const result = await checkForUpdate(); // { status, updateId, error }
 
 `getStatus()` returns what runs now, what waits, the generation, the last check, the last problem and whether telemetry is on, for a diagnostics screen or a support ticket.
 
+## Store update prompts
+
+These tell the app when a newer store build (not an OTA update) is out. They ask delivery-api's `POST /v1/store/check` with the build's version name.
+
+```ts
+import { checkStoreUpdate, completeStoreUpdate, openStore, startStoreUpdate } from "@sohantalukder/patchpilot-react-native";
+
+const update = await checkStoreUpdate(); // { latestVersion, priority, stalenessDays } or null; rejects if the check fails
+if (update) {
+  // Android: Play In-App Updates. Resolves false on iOS.
+  if (await startStoreUpdate("flexible")) { /* once Play has downloaded it: */ await completeStoreUpdate(); }
+  // iOS: the App Store page for your app's numeric App Store ID. On Android this opens the Play listing.
+  await openStore("1234567890");
+}
+```
+
+On Android, `checkStoreUpdate()` returns an update only when Play also offers one to this device, and the SDK depends on `com.google.android.play:app-update:2.1.0`. The SDK doesn't report Play's download progress, so call `completeStoreUpdate()` when it suits the app, for example on the next resume. Pass your own App Store ID to `openStore()`: the server's answer never names a store page. Nothing here blocks the app or forces an update; the app decides whether and when to ask.
+
+Config, flags and resource files are a separate package: `sdk/react-native-data`.
+
 ## Telemetry
 
 Events are off unless you embed the build with `--telemetry`. With it on, the SDK records a session at each cold start and, for each update, when it was downloaded (or failed to, with a short code), first started, confirmed healthy or set aside. Each event carries a random ID, its type, a time in seconds and the update ID. A batch adds the app's IDs, the platform, runtime, channel and the installation ID from `getStatus()`, which is random and changes when the app is reinstalled. There is no device model, advertising ID, IP address, user data, log or stack trace.

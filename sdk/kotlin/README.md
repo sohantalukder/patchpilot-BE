@@ -34,9 +34,31 @@ Ship `PatchPilotData.embedded.json` with the app: in `src/main/assets/` on Andro
 }
 ```
 
-`defaults` follows the rules of a data manifest's `config` (types `bool`, `int`, `double`, `string`, `json`, with the same limits). `root` is your app's current root envelope; the store build vouches for it. A `patchpilot data embed` CLI command will write this file later. Until it exists, write it by hand. A new store build with a changed file keeps the installation ID and every data target's generation, so it never accepts a step older than one an earlier build took. It keeps the active revision only if the target (app, platform, channel, schema name and major) is unchanged, and keeps the stored roots that still verify from the new embedded root.
+`defaults` follows the rules of a data manifest's `config` (types `bool`, `int`, `double`, `string`, `json`, with the same limits). `root` is your app's current root envelope; the store build vouches for it. `patchpilot data embed` writes this file. A new store build with a changed file keeps the installation ID and every data target's generation, so it never accepts a step older than one an earlier build took. It keeps the active revision only if the target (app, platform, channel, schema name and major) is unchanged, and keeps the stored roots that still verify from the new embedded root.
 
 `deliveryUrl` must be `https`. Plain `http` is allowed only for loopback (`127.0.0.1`, `localhost`, `[::1]`) so you can test against a local server.
+
+An iOS build may also carry `"appStoreId": "1234567890"`, the app's numeric App Store ID (`patchpilot data embed --app-store-id`). The store module opens that page. The ID comes from the build, never from the server, so a forged answer can't send users to another app.
+
+## Store update prompts
+
+`io.github.sohantalukder:patchpilot-store:0.1.0` (also in `sdk/kotlin`, same local Maven step) tells the app when a newer store build is out. It asks delivery-api's `POST /v1/store/check`, which compares the running version name with the newest production release PatchPilot knows. It is a separate artifact, so `patchpilot-data` never pulls in Play libraries.
+
+```kotlin
+// Android: Play In-App Updates (com.google.android.play:app-update:2.1.0).
+val store = StoreUpdates(context, data)
+val update = store.check()   // StoreUpdate(latestVersion, priority, stalenessDays), or null
+if (update != null && update.priority!! >= 3) {
+    store.startFlexible(launcher)   // or startImmediate(launcher); overloads take an Activity instead
+}
+store.installState.collect { if (it.installStatus() == InstallStatus.DOWNLOADED) store.completeUpdate() }
+
+// iOS (KMP): the App Store page named by appStoreId.
+val store = StoreUpdates(data)
+if (store.check() != null) store.openStore(from = viewController)
+```
+
+On Android, `check()` returns an update only when PatchPilot knows a newer release and Play also offers one to this device. A staged rollout may not have reached it yet. Priority and staleness come from Play. `openStore(activity)` opens the Play listing. Nothing here blocks the app or forces an update: the app decides whether and when to ask (App Store guideline 3.2.2). The Play flows only run end to end for an app installed from Play, for example through internal app sharing.
 
 ## Use
 
@@ -95,6 +117,7 @@ State lives in `filesDir/patchpilot-data/<appId>` on Android and in `Application
 ```sh
 ./gradlew jvmTest                  # every data vector, flag case, update root and bucket vector, engine scenarios
 ./gradlew iosSimulatorArm64Test    # the same tests on a booted iOS simulator
+./gradlew testAndroidHostTest      # patchpilot-store against Play's FakeAppUpdateManager on the JVM
 ./gradlew assemble                 # Android AAR, JVM jar, iOS klibs
 ```
 

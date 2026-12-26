@@ -50,6 +50,7 @@ Add `PatchPilotData.embedded.json` to your app target's resources. It tells the 
 - `schema` picks the data this build understands. Only revisions with the same schema name and major reach it, so bump the major when a change would break older builds.
 - `defaults` use the typed values of the protocol: `bool`, `int` (64-bit), `double`, `string` (up to 4 KiB) and `json` (up to 64 KiB, nested at most 32 deep). There can be up to 500 of them.
 - `deliveryUrl` must be https. Plain http works only for `localhost`, `127.0.0.1` and `::1`, for testing on a simulator.
+- `appStoreId` (optional) is the app's numeric App Store ID, which `PatchPilotStore` opens. `patchpilot data embed --app-store-id` writes it.
 
 When the file changes in a store update, the SDK keeps the installation ID and the generation it stored for each data target, so an older signed step can't be replayed afterwards. It keeps the active revision if the app, platform, channel and schema are unchanged. Otherwise it drops that revision and uses the new defaults until a step for the new target arrives. Stored newer roots stay only as far as they still verify from the new embedded root.
 
@@ -110,6 +111,22 @@ struct Home: View {
 A withdrawal step returns the app to its embedded defaults. Any failure, from a bad signature to a dropped connection, keeps the values the app already has.
 
 State lives in Application Support under `PatchPilotData/<appId>/` and is excluded from backups.
+
+## Store update prompts
+
+The `PatchPilotStore` product in the same package tells the app when a newer App Store build is out. Apple has no API for the latest version, so it asks delivery-api's `POST /v1/store/check`, which compares `CFBundleShortVersionString` with the newest release PatchPilot knows.
+
+```swift
+import PatchPilotStore
+
+let store = PatchPilotStore()            // uses PatchPilotData.shared; configure() it first
+if let update = try await store.check() {
+    // show your own banner for update.latestVersion, then:
+    store.openStore(from: viewController)   // SKStoreProductViewController, falls back to the App Store app
+}
+```
+
+`openStore(from:)` opens the page named by `appStoreId` in the embedded file, never one from the server, and returns false without it. Nothing here blocks the app or forces an update; when to ask is the app's call (App Store guideline 3.2.2).
 
 ## Limits
 

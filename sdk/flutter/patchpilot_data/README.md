@@ -22,7 +22,7 @@ dependencies:
 
 ### Android
 
-The Kotlin SDK `io.github.sohantalukder:patchpilot-data:0.1.0` isn't on a public Maven repository either. Publish it to your local Maven repository once, and again after it changes:
+The Kotlin SDK (`io.github.sohantalukder:patchpilot-data:0.1.0` and `patchpilot-store:0.1.0`) isn't on a public Maven repository either. Publish it to your local Maven repository once, and again after it changes:
 
 ```sh
 cd patchpilot-BE/sdk/kotlin
@@ -76,6 +76,21 @@ The native SDK starts on the first call. If the embedded file is missing or fail
 Getters return the value of the active signed revision, then the embedded default, then null. A signed value of another type than the getter asks for is skipped. `flag` returns null until a signed revision defines the flag; flag attributes stay on the device. `refresh()` never throws for network or verification failures: it returns status `error` with the failure class, and the current values stay. When to call it is up to you (at launch, on resume, on a timer).
 
 Each read of `changes` opens a new stream that starts with the current revision ID. Use `asBroadcastStream()` to share one.
+
+### Store update prompts
+
+```dart
+final store = PatchPilotStore.instance;
+final update = await store.check(); // StoreUpdate(latestVersion, priority, stalenessDays), or null
+if (update != null) {
+  // Android: Play In-App Updates. iOS: both return false; use openStore().
+  if (await store.startFlexible()) { /* later, once Play has downloaded it: */ await store.completeUpdate(); }
+  // or: await store.startImmediate();
+  // or: await store.openStore(); // Play listing, or the App Store page named by appStoreId in the embedded file
+}
+```
+
+`check()` asks delivery-api's `/v1/store/check`. On Android it returns an update only when Play also offers one to this device; priority and staleness come from Play. The plugin doesn't report Play's download progress, so call `completeUpdate()` at a moment that suits the app, for example on the next resume. Nothing here blocks the app or forces an update: the app decides whether and when to ask.
 
 ## Limits
 
