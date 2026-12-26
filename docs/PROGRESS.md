@@ -17,7 +17,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | VERIFIED (founder approved gate 2026-12-26) | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
-| P10.1 Store release adapters | GATE REVIEW | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
+| P10.1 Store release adapters | VERIFIED (founder approved gate 2026-12-26; real-store smoke test pending credentials) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
@@ -1129,7 +1129,7 @@ P1 gate (from the plan): reproducible local startup; Go binaries and customer/ad
 ## P10.1
 
 Milestone: P10.1 Store release adapters (Google Play, App Store Connect) and in-app update prompts
-Status: READY FOR GATE REVIEW (2026-12-26). Slices 1-6 built and verified; the real-store smoke test waits for the founder's credentials. Started 2026-12-26 (founder: "start P10.1"; plan approved).
+Status: VERIFIED. Founder approved the gate 2026-12-26 ("approve P10.1 gate"). The real-store smoke test still waits for the founder's credentials (runbook in `docs/security/p10-1-store-adapters.md`). Started 2026-12-26 (founder: "start P10.1"; plan approved).
 Dependencies: P10 (verified).
 
 Founder decisions (2026-12-26): store credentials CLI first (customer's CLI/CI holds the key; PatchPilot never sees the .aab/.ipa), with optional sealed storage so the console can show status and run rollout actions; scope is upload, tracks, promotion, staged (Play) and phased (Apple) rollout with pause/resume/complete, status and a second approver for production, iOS stopping at "submitted for review"; update prompts in every SDK (Kotlin/KMP, Swift, Flutter, React Native), never forced.
