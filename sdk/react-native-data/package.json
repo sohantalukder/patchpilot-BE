@@ -1,0 +1,38 @@
+{
+  "name": "@sohantalukder/patchpilot-react-native-data",
+  "version": "0.1.0",
+  "description": "Signed remote config, feature flags and resource files for bare React Native apps, over the PatchPilot native data SDKs.",
+  "license": "MIT",
+  "private": true,
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "android/build.gradle",
+    "android/src/main",
+    "ios/*.swift",
+    "ios/*.mm",
+    "PatchPilotReactNativeData.podspec",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "peerDependencies": {
+    "react-native": "0.89.x"
+  },
+  "codegenConfig": {
+    "name": "RNPatchPilotDataSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "dev.patchpilot.rn.data"
+    },
+    "ios": {
+      "modulesProvider": {
+        "PatchPilotData": "RNPatchPilotData"
+      }
+    }
+  }
+}
