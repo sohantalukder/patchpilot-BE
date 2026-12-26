@@ -1135,7 +1135,8 @@ Dependencies: P10 (verified).
 Founder decisions (2026-12-26): store credentials CLI first (customer's CLI/CI holds the key; PatchPilot never sees the .aab/.ipa), with optional sealed storage so the console can show status and run rollout actions; scope is upload, tracks, promotion, staged (Play) and phased (Apple) rollout with pause/resume/complete, status and a second approver for production, iOS stopping at "submitted for review"; update prompts in every SDK (Kotlin/KMP, Swift, Flutter, React Native), never forced.
 
 Slices:
-- [ ] 1. ADR-0031, security note, store clients (`internal/storeapi/play`, `internal/storeapi/appstore`) with fake stores.
+- [x] 1. ADR-0031, security note `docs/security/p10-1-store-adapters.md`, store clients (`internal/storeapi/play` on androidpublisher v3 via google.golang.org/api v0.319.0; `internal/storeapi/appstore` on the standard library with ES256 JWTs and the Build Uploads API) and fakes (`internal/storeapi/storetest`).
+  Evidence (2026-12-26): `make lint`, `make test` (30 packages), `go test -race ./internal/storeapi/... ./internal/archtest/` pass. Play: resumable upload, one edit per operation, commit with ERROR_IF_IN_REVIEW, edit conflict retried once, rollout rules checked by the fake. App Store: chunked upload to presigned https parts (no API token on parts), SHA-256 commit, processing wait, TestFlight group, version, review submission (never cancels one), phased release, 429 retry. Not run against real Google or Apple; uncertain error shapes and track names are listed in the security note for the slice 6 smoke test.
 - [ ] 2. Backend model, API and worker (migration 00026): connections, store releases, production approvals, sealed credentials, sync and execute jobs, `/v1/store/check`.
 - [ ] 3. CLI `patchpilot store …`.
 - [ ] 4. Console Store page and docs.
