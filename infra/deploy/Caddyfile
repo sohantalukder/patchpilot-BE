@@ -13,8 +13,9 @@
 		protocols tls1.2 tls1.3
 	}
 	header -Server
-	# Every host is HTTPS only, the API hosts too (the Next apps also set this).
-	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
+	# Every host is HTTPS only, the API hosts too. "?" sets it only when the app
+	# didn't (the Next apps send the same value), so there is never a second copy.
+	header ?Strict-Transport-Security "max-age=63072000; includeSubDomains"
 	# Health and readiness are for the orchestrator only (ingress map).
 	@probe path /healthz /readyz
 	respond @probe 404
