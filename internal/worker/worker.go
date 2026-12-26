@@ -1,9 +1,10 @@
 // Package worker runs PatchPilot's background jobs on River (ADR-0006):
 // artifact verification (ADR-0013), telemetry rollups, guardrails and
-// retention (ADR-0017), the usage ledger and billing events (ADR-0019) and
-// alert webhooks (ADR-0026). Jobs are idempotent: each one re-reads the current
-// state and only acts when that state still calls for it. Nothing here runs
-// customer code.
+// retention (ADR-0017), the usage ledger and billing events (ADR-0019),
+// alert webhooks (ADR-0026) and store release syncs and actions (ADR-0031).
+// Jobs are idempotent: each one re-reads the current state and only acts
+// when that state still calls for it; store_execute claims its action first
+// and runs it at most once. Nothing here runs customer code.
 package worker
 
 import (
@@ -22,6 +23,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
@@ -31,9 +33,9 @@ import (
 // New returns a River client that runs every PatchPilot job. pool must
 // connect as pp_worker; store holds the worker's storage credential; pay is
 // the Paddle adapter for reconciliation (nil: reconciliation is skipped);
-// hooks delivers alert webhooks (no Secrets: not scheduled); ops keeps job
-// panics (nil: not kept).
-func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
+// hooks delivers alert webhooks (no Secrets: not scheduled); stores runs the
+// store jobs (no Keys: not registered); ops keeps job panics (nil: not kept).
+func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
@@ -59,13 +61,24 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 		river.AddWorker(workers, &webhookRetentionWorker{pool: pool})
 		periodicJobs = append(periodicJobs, periodic(5*time.Second, WebhookDispatchArgs{}), periodic(24*time.Hour, WebhookRetentionArgs{}))
 	}
+	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}, webhookQueue: {MaxWorkers: 1}}
+	if stores.Keys != nil {
+		sj := storeJobs{pool: pool, store: stores, log: log}
+		river.AddWorker(workers, &storeVerifyWorker{storeJobs: sj})
+		river.AddWorker(workers, &storeSyncWorker{storeJobs: sj})
+		river.AddWorker(workers, &storeExecuteWorker{storeJobs: sj})
+		river.AddWorker(workers, &storeSyncAllWorker{storeJobs: sj})
+		periodicJobs = append(periodicJobs, periodic(30*time.Minute, StoreSyncAllArgs{}))
+		queues[storerelease.Queue] = river.QueueConfig{MaxWorkers: 2}
+	}
 	c, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema: jobs.Schema, Logger: log, MaxAttempts: jobs.MaxAttempts, Workers: workers, ErrorHandler: panicRecorder{ops: ops},
 		PeriodicJobs: periodicJobs,
 		// Each running verification spools up to artifacts.MaxBundleBytes to a
 		// temp file; deployments size /tmp for MaxWorkers of them (160 MiB).
 		// One webhook dispatcher at a time; it sends its batch in parallel.
-		Queues: map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}, webhookQueue: {MaxWorkers: 1}},
+		// Two store jobs at a time, each a few store calls.
+		Queues: queues,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("river client: %w", err)

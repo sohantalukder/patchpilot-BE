@@ -1,7 +1,7 @@
 // Command worker: background jobs on River (ADR-0006): artifact verification
 // and upload expiry (ADR-0013), telemetry rollups, guardrails and retention
 // (ADR-0017), the usage ledger, billing events and reconciliation (ADR-0019),
-// alert webhooks (ADR-0026).
+// alert webhooks (ADR-0026), store release syncs and actions (ADR-0031).
 // Private health endpoints only.
 package main
 
@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
@@ -36,7 +37,11 @@ func main() {
 			if err != nil {
 				return err
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, rt.Log, rt.Ops)
+			stores, err := openStore(rt)
+			if err != nil {
+				return err
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, stores, rt.Log, rt.Ops)
 			if err != nil {
 				return err
 			}
@@ -59,4 +64,15 @@ func openWebhooks(rt service.Runtime) (worker.Webhooks, error) {
 	}
 	guard := webhooks.Guard{AllowLoopback: cfg.AllowLoopback}
 	return worker.Webhooks{Secrets: secrets, Guard: guard, Client: webhooks.NewClient(webhooks.ClientConfig{Guard: guard, Proxy: cfg.Proxy})}, nil
+}
+
+// openStore reads STORE_CREDENTIAL_KEY; without it no store job runs. Store
+// API calls go out through HTTPS_PROXY (ADR-0024).
+func openStore(rt service.Runtime) (worker.Store, error) {
+	cfg, err := config.LoadStore(rt.Getenv, rt.Config.Env)
+	if err != nil || !cfg.Enabled {
+		return worker.Store{}, err
+	}
+	keys, err := storerelease.NewSealer(cfg.CredentialKey)
+	return worker.Store{Keys: keys}, err
 }
