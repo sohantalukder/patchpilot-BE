@@ -16,6 +16,7 @@ type tags struct {
 	actorID   uuid.UUID
 	orgID     uuid.UUID
 	noBody    bool
+	noReqBody bool
 }
 
 // WithTags gives a request a place for SetActor and SetOrg.
@@ -73,4 +74,25 @@ func ResponseBodyOmitted(ctx context.Context) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.noBody
+}
+
+// OmitRequestBody keeps the request's body out of the request log (its size
+// is still recorded), for requests that carry a secret, such as a store key.
+func OmitRequestBody(ctx context.Context) {
+	if t, ok := ctx.Value(tagsKey{}).(*tags); ok {
+		t.mu.Lock()
+		t.noReqBody = true
+		t.mu.Unlock()
+	}
+}
+
+// RequestBodyOmitted reports whether OmitRequestBody was called for the request.
+func RequestBodyOmitted(ctx context.Context) bool {
+	t, ok := ctx.Value(tagsKey{}).(*tags)
+	if !ok {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.noReqBody
 }

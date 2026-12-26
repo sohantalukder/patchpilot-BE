@@ -55,7 +55,9 @@ func capture(sink *opslog.Sink) func(http.Handler) http.Handler {
 				var t1, t2 bool
 				reqBytes, reqTotal := decoded(r.Header.Get("Content-Encoding"), in)
 				respBytes, respTotal := decoded(ww.Header().Get("Content-Encoding"), out)
-				rec.RequestBody, t1 = opslog.Body(r.Header.Get("Content-Type"), reqBytes, reqTotal)
+				if !opslog.RequestBodyOmitted(ctx) {
+					rec.RequestBody, t1 = opslog.Body(r.Header.Get("Content-Type"), reqBytes, reqTotal)
+				}
 				if !opslog.ResponseBodyOmitted(ctx) {
 					rec.ResponseBody, t2 = opslog.Body(ww.Header().Get("Content-Type"), respBytes, respTotal)
 				}
