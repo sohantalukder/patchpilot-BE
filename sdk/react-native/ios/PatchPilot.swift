@@ -10,9 +10,9 @@ public final class PatchPilot: NSObject {
     /// How long the app must keep running after JavaScript reports health before an update becomes current.
     private static let stabilityWindow: TimeInterval = 5
 
-    private let queue = DispatchQueue(label: "dev.patchpilot.engine")
+    let queue = DispatchQueue(label: "dev.patchpilot.engine")
     private var healthScheduled = false
-    private lazy var engine: Engine? = makeEngine()
+    lazy var engine: Engine? = makeEngine()
 
     /// The verified bundle to start, or nil for the embedded one. Call it once, before React starts. Never throws.
     @objc public func bundleURL() -> URL? {

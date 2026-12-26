@@ -38,6 +38,8 @@ repositories {
 
 dependencies {
     implementation "com.facebook.react:react-android"
+    // Store update prompts (startStoreUpdate): Play In-App Updates. minSdk 21+, so the SDK's 24 is fine.
+    implementation "com.google.android.play:app-update:2.1.0"
 }
 
 react {

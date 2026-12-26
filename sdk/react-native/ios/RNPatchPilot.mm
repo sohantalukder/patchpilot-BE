@@ -7,7 +7,8 @@
 #import "PatchPilotReactNative-Swift.h"
 #endif
 
-/// The PatchPilot TurboModule: check, status, markHealthy and setTelemetryEnabled, forwarded to the Swift PatchPilot class.
+/// The PatchPilot TurboModule: updates (check, status, markHealthy, setTelemetryEnabled) and store prompts, forwarded to
+/// the Swift PatchPilot class.
 @interface RNPatchPilot : NSObject <NativePatchPilotSpec>
 @end
 
@@ -35,6 +36,35 @@ RCT_EXPORT_MODULE(PatchPilot)
 - (void)setTelemetryEnabled:(BOOL)enabled
 {
   [[PatchPilot shared] setTelemetry:enabled];
+}
+
+- (void)checkStoreUpdate:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [[PatchPilot shared] checkStoreWithCompletion:^(NSDictionary<NSString *, id> *update, NSString *error) {
+    if (error != nil) {
+      reject(@"store_check", error, nil);
+    } else {
+      resolve(update ?: (id)[NSNull null]);
+    }
+  }];
+}
+
+// iOS has no in-app update flow: the store page is the only path.
+- (void)startStoreUpdate:(NSString *)type resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  resolve(@NO);
+}
+
+- (void)completeStoreUpdate:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  resolve(nil);
+}
+
+- (void)openStore:(NSString *)appStoreId resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [[PatchPilot shared] openStoreWithAppStoreId:appStoreId completion:^(BOOL opened) {
+    resolve(@(opened));
+  }];
 }
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params

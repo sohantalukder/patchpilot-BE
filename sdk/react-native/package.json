@@ -13,6 +13,7 @@
     "android/src/main",
     "ios/Core",
     "ios/PatchPilot.swift",
+    "ios/PatchPilotStore.swift",
     "ios/URLSessionHTTP.swift",
     "ios/RNPatchPilot.mm",
     "PatchPilotReactNative.podspec",

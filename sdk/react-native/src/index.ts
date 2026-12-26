@@ -1,8 +1,9 @@
 import { Platform } from "react-native";
 
-import Native, { type CheckResult, type Status } from "./NativePatchPilot";
+import Native, { type CheckResult, type Status, type StoreUpdate } from "./NativePatchPilot";
 
-export type { CheckResult, Status };
+export type { CheckResult, Status, StoreUpdate };
+export { checkStoreUpdate, completeStoreUpdate, openStore, startStoreUpdate } from "./store";
 
 /**
  * Asks the delivery API for an update. A verified update is downloaded and staged for the next cold start; the

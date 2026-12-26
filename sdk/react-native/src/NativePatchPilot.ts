@@ -26,11 +26,23 @@ export type Status = {
   telemetry: boolean;
 };
 
+/** A newer store build. priority (0-5) and stalenessDays come from Play and are null on iOS. */
+export type StoreUpdate = {
+  latestVersion: string;
+  priority: number | null;
+  stalenessDays: number | null;
+};
+
 export interface Spec extends TurboModule {
   check(): Promise<CheckResult>;
   getStatus(): Promise<Status>;
   markHealthy(): void;
   setTelemetryEnabled(enabled: boolean): void;
+  checkStoreUpdate(): Promise<StoreUpdate | null>;
+  /** "flexible" or "immediate". */
+  startStoreUpdate(type: string): Promise<boolean>;
+  completeStoreUpdate(): Promise<void>;
+  openStore(appStoreId: string | null): Promise<boolean>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>("PatchPilot");
