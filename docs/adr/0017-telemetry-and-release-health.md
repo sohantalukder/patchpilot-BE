@@ -56,3 +56,9 @@ New installations come from `telemetry_installations`, which stores a SHA-256 of
 ## Amendment 2026-12-27 (P12): best time to release, insights slice 5
 
 The worker counts app starts per app, UTC day and UTC hour in `telemetry_hourly_sessions` (migration 00037), recomputed with the other rollups and deleted after 8 weeks by the retention job, through a delete policy limited to rows that old. `GetAppInsights.hours` returns the last 28 days, or the plan's window if shorter, whatever period was asked for. The console adds them up per weekday and hour in the viewer's own time zone and names the quietest and busiest hours, so a team can roll out when the fewest people use the app. The rows hold counts only, no installation IDs.
+
+## Amendment 2026-12-27 (P12): OS and SDK version in event batches, insights slice 6
+
+An event batch may carry `osVersion`, the OS major and minor version with no patch level (`^[0-9]{1,3}(\.[0-9]{1,3})?$`), and `sdkVersion`, a semantic version (founder decision 2026-12-26). Both are optional, so older SDKs keep working. A batch with a malformed value is refused like any other malformed batch. They are stored on each event (`device_events.os_version`, `sdk_version`, migration 00038) and kept 90 days with it. `update_device_status` returns the latest of each per installation, and the failed-devices list, its CSV and the installation timeline show them.
+
+Only the React Native SDK sends events; the data SDKs don't. Its 0.2.0 sets both fields from its native modules: on Android `Build.VERSION.RELEASE`, on iOS `ProcessInfo.operatingSystemVersion`, both cut to major.minor in the shared core. Device model, IP address and free text stay out, because together with an OS version they could single out a person. Deploy order: the server first (it accepts the new fields), then SDK 0.2.0. An older server refuses 0.2.0's batches as unknown fields, and the SDK drops a refused batch.

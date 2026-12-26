@@ -1230,3 +1230,11 @@ Checks (2026-12-27): `make integration` ok (211 s; the rollup test checks reach 
 The Insights tab has a "Best time to release" heatmap: app starts by weekday and hour over the last 28 days, in the viewer's time zone, with the quietest and busiest hours named. Each cell can be focused for its value, and a screen-reader table carries every value. Backend: `telemetry_hourly_sessions` (migration 00037), 8-week retention, `GetAppInsights.hours`. ADR-0017 amendment.
 
 Checks (2026-12-27): `make integration` ok (189 s; the rollup test checks two hours); `make lint` ok; patchpilot-FE 17/17 (ui 41 with a time-zone shift test, customer 373). Checked in a browser against the seeded reports.
+
+### P12 founder request: insights, slice 6, OS and SDK version (2026-12-27)
+
+Device event batches may carry the OS major.minor version and the SDK version (optional; malformed values refused). They are stored with each event (migration 00038) and shown in failed devices, the CSV and the installation timeline. The React Native SDK 0.2.0 sends both from its native modules; the data SDKs send no events, so no other SDK changes. The SDK README and the public SDK docs say what is sent. ADR-0017 amendment.
+
+Checks (2026-12-27): `make integration` ok (216 s; failed devices show the versions, and a patch-level OS version and a non-version SDK are refused); `make sdk-test` ok (Kotlin engine scenarios with a new device scenario and the version-matches-package check; Swift 5 tests); `make lint` ok; patchpilot-FE 17/17. Not compiled here: the Android and iOS module wrappers that pass the values in (they need a React Native host app); one line each.
+
+Open: SDK 0.2.0 is not published (founder approval); deploy the server before it.
