@@ -26,8 +26,10 @@ var headerAllowlist = []string{
 // secretKeyParts mark JSON keys and query parameters whose values are never kept.
 var secretKeyParts = []string{"token", "secret", "password", "passwd", "signature", "private_key", "privatekey", "api_key", "apikey", "cookie", "session", "otp", "authorization", "credential"}
 
-// secretValues are secret-shaped strings masked wherever they appear.
-var secretValues = regexp.MustCompile(`ppat_[A-Za-z0-9_\-]{8,}|ppwh_[A-Za-z0-9_\-]{8,}|pdl_[A-Za-z0-9_]{8,}|-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----|eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}`)
+// secretValues are secret-shaped strings masked wherever they appear. A
+// private key PEM block cut off before its END line (a truncated body) is
+// masked to the end of its base64, which in JSON text includes escaped "\n".
+var secretValues = regexp.MustCompile(`ppat_[A-Za-z0-9_\-]{8,}|ppwh_[A-Za-z0-9_\-]{8,}|pdl_[A-Za-z0-9_]{8,}|-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[A-Za-z0-9+/=\s]|\\[nr])*|eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}`)
 
 // Headers keeps the allowlisted request headers.
 func Headers(h http.Header) map[string]string {
