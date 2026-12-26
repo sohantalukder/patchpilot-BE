@@ -245,6 +245,197 @@ func (q *Queries) DeleteInstallationEvents(ctx context.Context, arg DeleteInstal
 	return count, err
 }
 
+const installationTimeline = `-- name: InstallationTimeline :many
+SELECT e.event_id, e.type, e.update_id, u.number AS update_number, e.error, e.platform, e.runtime_id, e.channel, e.occurred_at
+FROM device_events e
+LEFT JOIN updates u ON u.org_id = e.org_id AND u.app_id = e.app_id AND u.id = e.update_id
+WHERE e.org_id = $1 AND e.app_id = $2 AND e.installation_id = $3
+  AND e.occurred_at >= $4::timestamptz
+ORDER BY e.occurred_at DESC, e.event_id DESC
+LIMIT $5
+`
+
+type InstallationTimelineParams struct {
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	InstallationID string
+	Since          pgtype.Timestamptz
+	MaxRows        int32
+}
+
+type InstallationTimelineRow struct {
+	EventID      uuid.UUID
+	Type         string
+	UpdateID     uuid.NullUUID
+	UpdateNumber pgtype.Int4
+	Error        pgtype.Text
+	Platform     string
+	RuntimeID    uuid.UUID
+	Channel      string
+	OccurredAt   pgtype.Timestamptz
+}
+
+// One installation's raw events, newest first.
+func (q *Queries) InstallationTimeline(ctx context.Context, arg InstallationTimelineParams) ([]InstallationTimelineRow, error) {
+	rows, err := q.db.Query(ctx, installationTimeline,
+		arg.OrgID,
+		arg.AppID,
+		arg.InstallationID,
+		arg.Since,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []InstallationTimelineRow
+	for rows.Next() {
+		var i InstallationTimelineRow
+		if err := rows.Scan(
+			&i.EventID,
+			&i.Type,
+			&i.UpdateID,
+			&i.UpdateNumber,
+			&i.Error,
+			&i.Platform,
+			&i.RuntimeID,
+			&i.Channel,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProblemDevices = `-- name: ListProblemDevices :many
+SELECT installation_id, platform, runtime_id, channel, problem::text AS problem, tries, first_seen, last_seen
+FROM update_device_status
+WHERE org_id = $1 AND app_id = $2 AND update_id = $3
+  AND problem IS NOT NULL AND last_seen >= $4::timestamptz
+  AND ($5::text IS NULL OR problem = $5 OR problem LIKE $5 || '.%')
+  AND ($6::text IS NULL OR installation_id LIKE $6 || '%')
+  AND ($7::timestamptz IS NULL OR (last_seen, installation_id) < ($7, $8::text))
+ORDER BY last_seen DESC, installation_id DESC
+LIMIT $9
+`
+
+type ListProblemDevicesParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	UpdateID  uuid.NullUUID
+	Since     pgtype.Timestamptz
+	Problem   pgtype.Text
+	Prefix    pgtype.Text
+	AfterTime pgtype.Timestamptz
+	AfterID   pgtype.Text
+	MaxRows   int32
+}
+
+type ListProblemDevicesRow struct {
+	InstallationID string
+	Platform       string
+	RuntimeID      uuid.UUID
+	Channel        string
+	Problem        string
+	Tries          int32
+	FirstSeen      pgtype.Timestamptz
+	LastSeen       pgtype.Timestamptz
+}
+
+// One update's installations with a problem, newest first, optionally one
+// problem or problem family (download., rollback., stuck.) and an installation ID prefix.
+func (q *Queries) ListProblemDevices(ctx context.Context, arg ListProblemDevicesParams) ([]ListProblemDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listProblemDevices,
+		arg.OrgID,
+		arg.AppID,
+		arg.UpdateID,
+		arg.Since,
+		arg.Problem,
+		arg.Prefix,
+		arg.AfterTime,
+		arg.AfterID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProblemDevicesRow
+	for rows.Next() {
+		var i ListProblemDevicesRow
+		if err := rows.Scan(
+			&i.InstallationID,
+			&i.Platform,
+			&i.RuntimeID,
+			&i.Channel,
+			&i.Problem,
+			&i.Tries,
+			&i.FirstSeen,
+			&i.LastSeen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const runtimeLabels = `-- name: RuntimeLabels :many
+SELECT r.id, r.platform, r.framework_version,
+       coalesce(array_agg(rel.version ORDER BY rel.created_at DESC) FILTER (WHERE rel.id IS NOT NULL), '{}')::text[] AS versions
+FROM runtimes r
+LEFT JOIN releases rel ON rel.org_id = r.org_id AND rel.app_id = r.app_id AND rel.runtime_id = r.id
+WHERE r.org_id = $1 AND r.app_id = $2 AND r.id = ANY ($3::uuid[])
+GROUP BY r.id, r.platform, r.framework_version
+`
+
+type RuntimeLabelsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Ids   []uuid.UUID
+}
+
+type RuntimeLabelsRow struct {
+	ID               uuid.UUID
+	Platform         string
+	FrameworkVersion string
+	Versions         []string
+}
+
+// The given runtimes with the store versions built on each, newest first.
+func (q *Queries) RuntimeLabels(ctx context.Context, arg RuntimeLabelsParams) ([]RuntimeLabelsRow, error) {
+	rows, err := q.db.Query(ctx, runtimeLabels, arg.OrgID, arg.AppID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RuntimeLabelsRow
+	for rows.Next() {
+		var i RuntimeLabelsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Platform,
+			&i.FrameworkVersion,
+			&i.Versions,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setDeploymentGuardrail = `-- name: SetDeploymentGuardrail :execrows
 UPDATE deployments SET guardrail_max_rollback_bp = $1, guardrail_min_starts = $2
 WHERE org_id = $3 AND app_id = $4 AND id = $5
@@ -329,6 +520,53 @@ func (q *Queries) UpdateFunnel(ctx context.Context, arg UpdateFunnelParams) ([]U
 			&i.Healthy,
 			&i.RolledBack,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateProblemCounts = `-- name: UpdateProblemCounts :many
+SELECT problem::text AS problem, count(*)::int AS installations
+FROM update_device_status
+WHERE org_id = $1 AND app_id = $2 AND update_id = $3
+  AND problem IS NOT NULL AND last_seen >= $4::timestamptz
+GROUP BY problem
+ORDER BY count(*) DESC, problem
+`
+
+type UpdateProblemCountsParams struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	UpdateID uuid.NullUUID
+	Since    pgtype.Timestamptz
+}
+
+type UpdateProblemCountsRow struct {
+	Problem       string
+	Installations int32
+}
+
+// Installations per problem for one update, among those seen since the plan's window began.
+func (q *Queries) UpdateProblemCounts(ctx context.Context, arg UpdateProblemCountsParams) ([]UpdateProblemCountsRow, error) {
+	rows, err := q.db.Query(ctx, updateProblemCounts,
+		arg.OrgID,
+		arg.AppID,
+		arg.UpdateID,
+		arg.Since,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []UpdateProblemCountsRow
+	for rows.Next() {
+		var i UpdateProblemCountsRow
+		if err := rows.Scan(&i.Problem, &i.Installations); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

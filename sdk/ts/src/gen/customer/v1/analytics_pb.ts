@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/analytics.proto.
  */
 export const file_customer_v1_analytics: GenFile = /*@__PURE__*/
-  fileDesc("ChtjdXN0b21lci92MS9hbmFseXRpY3MucHJvdG8SC2N1c3RvbWVyLnYxImwKClVzYWdlUG9pbnQSCwoDZGF5GAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEQoJdXBkYXRlX2lkGAMgASgJEhUKDWluc3RhbGxhdGlvbnMYBCABKAUipwEKC0Z1bm5lbFBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCmRvd25sb2FkZWQYAyABKAUSFwoPZG93bmxvYWRfZmFpbGVkGAQgASgFEg8KB3N0YXJ0ZWQYBSABKAUSDwoHaGVhbHRoeRgGIAEoBRITCgtyb2xsZWRfYmFjaxgHIAEoBSJLChJHZXRBcHBVc2FnZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIoMBCg9HZXRBcHBVc2FnZURhdGESJwoGcG9pbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuVXNhZ2VQb2ludBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJldGFpbmVkX2RheXMYAyABKAUiYAoTR2V0QXBwVXNhZ2VSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJUChZHZXRVcGRhdGVIZWFsdGhSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIpwBChNHZXRVcGRhdGVIZWFsdGhEYXRhEigKBnBvaW50cxgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWluX3NhbXBsZRgDIAEoBRIVCg1yZXRhaW5lZF9kYXlzGAQgASgFImgKF0dldFVwZGF0ZUhlYWx0aFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCh1EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSI0ChpEZWxldGVJbnN0YWxsYXRpb25EYXRhRGF0YRIWCg5kZWxldGVkX2V2ZW50cxgBIAEoAyJ2Ch5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJOChVHZXRBcHBJbnNpZ2h0c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIm8KC1J1bnRpbWVJbmZvEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SGQoRZnJhbWV3b3JrX3ZlcnNpb24YAyABKAkSEAoIdmVyc2lvbnMYBCADKAkiRgoMUnVudGltZVBvaW50EgsKA2RheRgBIAEoCRISCgpydW50aW1lX2lkGAIgASgJEhUKDWluc3RhbGxhdGlvbnMYAyABKAUi6AEKEkdldEFwcEluc2lnaHRzRGF0YRIqCghkZWxpdmVyeRgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EioKCHJ1bnRpbWVzGAIgAygLMhguY3VzdG9tZXIudjEuUnVudGltZUluZm8SMQoOcnVudGltZV9wb2ludHMYAyADKAsyGS5jdXN0b21lci52MS5SdW50aW1lUG9pbnQSMAoMY29tcHV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1yZXRhaW5lZF9kYXlzGAUgASgFImYKFkdldEFwcEluc2lnaHRzUmVzcG9uc2USLQoEZGF0YRgBIAEoCzIfLmN1c3RvbWVyLnYxLkdldEFwcEluc2lnaHRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEyiQMKCUFuYWx5dGljcxJQCgtHZXRBcHBVc2FnZRIfLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVxdWVzdBogLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVzcG9uc2USXAoPR2V0VXBkYXRlSGVhbHRoEiMuY3VzdG9tZXIudjEuR2V0VXBkYXRlSGVhbHRoUmVxdWVzdBokLmN1c3RvbWVyLnYxLkdldFVwZGF0ZUhlYWx0aFJlc3BvbnNlElkKDkdldEFwcEluc2lnaHRzEiIuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXF1ZXN0GiMuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXNwb25zZRJxChZEZWxldGVJbnN0YWxsYXRpb25EYXRhEiouY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uRGF0YVJlcXVlc3QaKy5jdXN0b21lci52MS5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2VCtwEKD2NvbS5jdXN0b21lci52MUIOQW5hbHl0aWNzUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
+  fileDesc("ChtjdXN0b21lci92MS9hbmFseXRpY3MucHJvdG8SC2N1c3RvbWVyLnYxImwKClVzYWdlUG9pbnQSCwoDZGF5GAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEQoJdXBkYXRlX2lkGAMgASgJEhUKDWluc3RhbGxhdGlvbnMYBCABKAUipwEKC0Z1bm5lbFBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCmRvd25sb2FkZWQYAyABKAUSFwoPZG93bmxvYWRfZmFpbGVkGAQgASgFEg8KB3N0YXJ0ZWQYBSABKAUSDwoHaGVhbHRoeRgGIAEoBRITCgtyb2xsZWRfYmFjaxgHIAEoBSJLChJHZXRBcHBVc2FnZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIoMBCg9HZXRBcHBVc2FnZURhdGESJwoGcG9pbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuVXNhZ2VQb2ludBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJldGFpbmVkX2RheXMYAyABKAUiYAoTR2V0QXBwVXNhZ2VSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJUChZHZXRVcGRhdGVIZWFsdGhSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIpwBChNHZXRVcGRhdGVIZWFsdGhEYXRhEigKBnBvaW50cxgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWluX3NhbXBsZRgDIAEoBRIVCg1yZXRhaW5lZF9kYXlzGAQgASgFImgKF0dldFVwZGF0ZUhlYWx0aFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCh1EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSI0ChpEZWxldGVJbnN0YWxsYXRpb25EYXRhRGF0YRIWCg5kZWxldGVkX2V2ZW50cxgBIAEoAyJ2Ch5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJOChVHZXRBcHBJbnNpZ2h0c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIm8KC1J1bnRpbWVJbmZvEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SGQoRZnJhbWV3b3JrX3ZlcnNpb24YAyABKAkSEAoIdmVyc2lvbnMYBCADKAkiRgoMUnVudGltZVBvaW50EgsKA2RheRgBIAEoCRISCgpydW50aW1lX2lkGAIgASgJEhUKDWluc3RhbGxhdGlvbnMYAyABKAUi6AEKEkdldEFwcEluc2lnaHRzRGF0YRIqCghkZWxpdmVyeRgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EioKCHJ1bnRpbWVzGAIgAygLMhguY3VzdG9tZXIudjEuUnVudGltZUluZm8SMQoOcnVudGltZV9wb2ludHMYAyADKAsyGS5jdXN0b21lci52MS5SdW50aW1lUG9pbnQSMAoMY29tcHV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1yZXRhaW5lZF9kYXlzGAUgASgFImYKFkdldEFwcEluc2lnaHRzUmVzcG9uc2USLQoEZGF0YRgBIAEoCzIfLmN1c3RvbWVyLnYxLkdldEFwcEluc2lnaHRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiVgoYR2V0VXBkYXRlUHJvYmxlbXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIjYKDFByb2JsZW1Db3VudBIPCgdwcm9ibGVtGAEgASgJEhUKDWluc3RhbGxhdGlvbnMYAiABKAUiVwoVR2V0VXBkYXRlUHJvYmxlbXNEYXRhEikKBmNvdW50cxgBIAMoCzIZLmN1c3RvbWVyLnYxLlByb2JsZW1Db3VudBITCgt3aW5kb3dfZGF5cxgCIAEoBSJsChlHZXRVcGRhdGVQcm9ibGVtc1Jlc3BvbnNlEjAKBGRhdGEYASABKAsyIi5jdXN0b21lci52MS5HZXRVcGRhdGVQcm9ibGVtc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIqwBChlMaXN0UHJvYmxlbURldmljZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJEg8KB3Byb2JsZW0YBCABKAkSGwoTaW5zdGFsbGF0aW9uX3ByZWZpeBgFIAEoCRIRCglwYWdlX3NpemUYBiABKAUSEgoKcGFnZV90b2tlbhgHIAEoCSL1AQoNUHJvYmxlbURldmljZRIXCg9pbnN0YWxsYXRpb25faWQYASABKAkSJwoIcGxhdGZvcm0YAiABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRISCgpydW50aW1lX2lkGAMgASgJEg8KB2NoYW5uZWwYBCABKAkSDwoHcHJvYmxlbRgFIAEoCRINCgV0cmllcxgGIAEoBRIuCgpmaXJzdF9zZWVuGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCglsYXN0X3NlZW4YCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIooBChZMaXN0UHJvYmxlbURldmljZXNEYXRhEisKB2RldmljZXMYASADKAsyGi5jdXN0b21lci52MS5Qcm9ibGVtRGV2aWNlEioKCHJ1bnRpbWVzGAIgAygLMhguY3VzdG9tZXIudjEuUnVudGltZUluZm8SFwoPbmV4dF9wYWdlX3Rva2VuGAMgASgJIm4KGkxpc3RQcm9ibGVtRGV2aWNlc1Jlc3BvbnNlEjEKBGRhdGEYASABKAsyIy5jdXN0b21lci52MS5MaXN0UHJvYmxlbURldmljZXNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJiCh5HZXRJbnN0YWxsYXRpb25UaW1lbGluZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIXCg9pbnN0YWxsYXRpb25faWQYAyABKAkizAEKC0RldmljZUV2ZW50EgwKBHR5cGUYASABKAkSEQoJdXBkYXRlX2lkGAIgASgJEhUKDXVwZGF0ZV9udW1iZXIYAyABKAUSDQoFZXJyb3IYBCABKAkSJwoIcGxhdGZvcm0YBSABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRISCgpydW50aW1lX2lkGAYgASgJEg8KB2NoYW5uZWwYByABKAkSKAoEdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAimwEKG0dldEluc3RhbGxhdGlvblRpbWVsaW5lRGF0YRIoCgZldmVudHMYASADKAsyGC5jdXN0b21lci52MS5EZXZpY2VFdmVudBIqCghydW50aW1lcxgCIAMoCzIYLmN1c3RvbWVyLnYxLlJ1bnRpbWVJbmZvEhEKCXRydW5jYXRlZBgDIAEoCBITCgt3aW5kb3dfZGF5cxgEIAEoBSJ4Ch9HZXRJbnN0YWxsYXRpb25UaW1lbGluZVJlc3BvbnNlEjYKBGRhdGEYASABKAsyKC5jdXN0b21lci52MS5HZXRJbnN0YWxsYXRpb25UaW1lbGluZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMsoFCglBbmFseXRpY3MSUAoLR2V0QXBwVXNhZ2USHy5jdXN0b21lci52MS5HZXRBcHBVc2FnZVJlcXVlc3QaIC5jdXN0b21lci52MS5HZXRBcHBVc2FnZVJlc3BvbnNlElwKD0dldFVwZGF0ZUhlYWx0aBIjLmN1c3RvbWVyLnYxLkdldFVwZGF0ZUhlYWx0aFJlcXVlc3QaJC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhSZXNwb25zZRJZCg5HZXRBcHBJbnNpZ2h0cxIiLmN1c3RvbWVyLnYxLkdldEFwcEluc2lnaHRzUmVxdWVzdBojLmN1c3RvbWVyLnYxLkdldEFwcEluc2lnaHRzUmVzcG9uc2USYgoRR2V0VXBkYXRlUHJvYmxlbXMSJS5jdXN0b21lci52MS5HZXRVcGRhdGVQcm9ibGVtc1JlcXVlc3QaJi5jdXN0b21lci52MS5HZXRVcGRhdGVQcm9ibGVtc1Jlc3BvbnNlEmUKEkxpc3RQcm9ibGVtRGV2aWNlcxImLmN1c3RvbWVyLnYxLkxpc3RQcm9ibGVtRGV2aWNlc1JlcXVlc3QaJy5jdXN0b21lci52MS5MaXN0UHJvYmxlbURldmljZXNSZXNwb25zZRJ0ChdHZXRJbnN0YWxsYXRpb25UaW1lbGluZRIrLmN1c3RvbWVyLnYxLkdldEluc3RhbGxhdGlvblRpbWVsaW5lUmVxdWVzdBosLmN1c3RvbWVyLnYxLkdldEluc3RhbGxhdGlvblRpbWVsaW5lUmVzcG9uc2UScQoWRGVsZXRlSW5zdGFsbGF0aW9uRGF0YRIqLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFSZXF1ZXN0GisuY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uRGF0YVJlc3BvbnNlQrcBCg9jb20uY3VzdG9tZXIudjFCDkFuYWx5dGljc1Byb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
 
 /**
  * UsagePoint counts each installation once a day, under the update its last session that day ran.
@@ -601,6 +601,497 @@ export const GetAppInsightsResponseSchema: GenMessage<GetAppInsightsResponse> = 
   messageDesc(file_customer_v1_analytics, 15);
 
 /**
+ * GetUpdateProblemsRequest names an update.
+ *
+ * @generated from message customer.v1.GetUpdateProblemsRequest
+ */
+export type GetUpdateProblemsRequest = Message<"customer.v1.GetUpdateProblemsRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * update_id is the update ID.
+   *
+   * @generated from field: string update_id = 3;
+   */
+  updateId: string;
+};
+
+/**
+ * Describes the message customer.v1.GetUpdateProblemsRequest.
+ * Use `create(GetUpdateProblemsRequestSchema)` to create a new message.
+ */
+export const GetUpdateProblemsRequestSchema: GenMessage<GetUpdateProblemsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 16);
+
+/**
+ * ProblemCount is how many installations have one problem.
+ *
+ * @generated from message customer.v1.ProblemCount
+ */
+export type ProblemCount = Message<"customer.v1.ProblemCount"> & {
+  /**
+   * problem is download.<error> (network, storage, digest, parse, url),
+   * rollback.<error> (unhealthy, files_changed), stuck.not_started
+   * (downloaded over 7 days ago, never started) or stuck.unconfirmed (first
+   * started over a day ago, neither confirmed nor rolled back).
+   *
+   * @generated from field: string problem = 1;
+   */
+  problem: string;
+
+  /**
+   * installations is how many installations have it.
+   *
+   * @generated from field: int32 installations = 2;
+   */
+  installations: number;
+};
+
+/**
+ * Describes the message customer.v1.ProblemCount.
+ * Use `create(ProblemCountSchema)` to create a new message.
+ */
+export const ProblemCountSchema: GenMessage<ProblemCount> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 17);
+
+/**
+ * GetUpdateProblemsData is the update's problems.
+ *
+ * @generated from message customer.v1.GetUpdateProblemsData
+ */
+export type GetUpdateProblemsData = Message<"customer.v1.GetUpdateProblemsData"> & {
+  /**
+   * counts, largest first; problems no installation has are absent.
+   *
+   * @generated from field: repeated customer.v1.ProblemCount counts = 1;
+   */
+  counts: ProblemCount[];
+
+  /**
+   * window_days is how far back installations count: the plan's window, at most the 90 days raw events are kept.
+   *
+   * @generated from field: int32 window_days = 2;
+   */
+  windowDays: number;
+};
+
+/**
+ * Describes the message customer.v1.GetUpdateProblemsData.
+ * Use `create(GetUpdateProblemsDataSchema)` to create a new message.
+ */
+export const GetUpdateProblemsDataSchema: GenMessage<GetUpdateProblemsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 18);
+
+/**
+ * GetUpdateProblemsResponse is GetUpdateProblems' data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.GetUpdateProblemsResponse
+ */
+export type GetUpdateProblemsResponse = Message<"customer.v1.GetUpdateProblemsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.GetUpdateProblemsData data = 1;
+   */
+  data?: GetUpdateProblemsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.GetUpdateProblemsResponse.
+ * Use `create(GetUpdateProblemsResponseSchema)` to create a new message.
+ */
+export const GetUpdateProblemsResponseSchema: GenMessage<GetUpdateProblemsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 19);
+
+/**
+ * ListProblemDevicesRequest names an update and filters its problem installations.
+ *
+ * @generated from message customer.v1.ListProblemDevicesRequest
+ */
+export type ListProblemDevicesRequest = Message<"customer.v1.ListProblemDevicesRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * update_id is the update ID.
+   *
+   * @generated from field: string update_id = 3;
+   */
+  updateId: string;
+
+  /**
+   * problem keeps one problem (download.network) or family (download, rollback, stuck); empty keeps all.
+   *
+   * @generated from field: string problem = 4;
+   */
+  problem: string;
+
+  /**
+   * installation_prefix keeps installations whose ID starts with it.
+   *
+   * @generated from field: string installation_prefix = 5;
+   */
+  installationPrefix: string;
+
+  /**
+   * page_size is 1 to 200; default 50.
+   *
+   * @generated from field: int32 page_size = 6;
+   */
+  pageSize: number;
+
+  /**
+   * page_token continues from a previous page's next_page_token.
+   *
+   * @generated from field: string page_token = 7;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message customer.v1.ListProblemDevicesRequest.
+ * Use `create(ListProblemDevicesRequestSchema)` to create a new message.
+ */
+export const ListProblemDevicesRequestSchema: GenMessage<ListProblemDevicesRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 20);
+
+/**
+ * ProblemDevice is one installation with a problem.
+ *
+ * @generated from message customer.v1.ProblemDevice
+ */
+export type ProblemDevice = Message<"customer.v1.ProblemDevice"> & {
+  /**
+   * installation_id is the random, app-scoped ID the SDK reports (it changes on reinstall).
+   *
+   * @generated from field: string installation_id = 1;
+   */
+  installationId: string;
+
+  /**
+   * platform is android or ios.
+   *
+   * @generated from field: customer.v1.Platform platform = 2;
+   */
+  platform: Platform;
+
+  /**
+   * runtime_id is the native build it last reported, described in runtimes.
+   *
+   * @generated from field: string runtime_id = 3;
+   */
+  runtimeId: string;
+
+  /**
+   * channel is the channel it last reported.
+   *
+   * @generated from field: string channel = 4;
+   */
+  channel: string;
+
+  /**
+   * problem is as in ProblemCount.
+   *
+   * @generated from field: string problem = 5;
+   */
+  problem: string;
+
+  /**
+   * tries is how many downloads of the update failed.
+   *
+   * @generated from field: int32 tries = 6;
+   */
+  tries: number;
+
+  /**
+   * first_seen and last_seen bound its events for the update.
+   *
+   * @generated from field: google.protobuf.Timestamp first_seen = 7;
+   */
+  firstSeen?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_seen = 8;
+   */
+  lastSeen?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ProblemDevice.
+ * Use `create(ProblemDeviceSchema)` to create a new message.
+ */
+export const ProblemDeviceSchema: GenMessage<ProblemDevice> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 21);
+
+/**
+ * ListProblemDevicesData is one page.
+ *
+ * @generated from message customer.v1.ListProblemDevicesData
+ */
+export type ListProblemDevicesData = Message<"customer.v1.ListProblemDevicesData"> & {
+  /**
+   * devices, most recently seen first.
+   *
+   * @generated from field: repeated customer.v1.ProblemDevice devices = 1;
+   */
+  devices: ProblemDevice[];
+
+  /**
+   * runtimes describes the runtimes the devices reported.
+   *
+   * @generated from field: repeated customer.v1.RuntimeInfo runtimes = 2;
+   */
+  runtimes: RuntimeInfo[];
+
+  /**
+   * next_page_token fetches the next page; empty when this is the last.
+   *
+   * @generated from field: string next_page_token = 3;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message customer.v1.ListProblemDevicesData.
+ * Use `create(ListProblemDevicesDataSchema)` to create a new message.
+ */
+export const ListProblemDevicesDataSchema: GenMessage<ListProblemDevicesData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 22);
+
+/**
+ * ListProblemDevicesResponse is ListProblemDevices' data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.ListProblemDevicesResponse
+ */
+export type ListProblemDevicesResponse = Message<"customer.v1.ListProblemDevicesResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.ListProblemDevicesData data = 1;
+   */
+  data?: ListProblemDevicesData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ListProblemDevicesResponse.
+ * Use `create(ListProblemDevicesResponseSchema)` to create a new message.
+ */
+export const ListProblemDevicesResponseSchema: GenMessage<ListProblemDevicesResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 23);
+
+/**
+ * GetInstallationTimelineRequest names one installation of an app.
+ *
+ * @generated from message customer.v1.GetInstallationTimelineRequest
+ */
+export type GetInstallationTimelineRequest = Message<"customer.v1.GetInstallationTimelineRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * installation_id is the installation, 8 to 128 of A-Z a-z 0-9 _ -.
+   *
+   * @generated from field: string installation_id = 3;
+   */
+  installationId: string;
+};
+
+/**
+ * Describes the message customer.v1.GetInstallationTimelineRequest.
+ * Use `create(GetInstallationTimelineRequestSchema)` to create a new message.
+ */
+export const GetInstallationTimelineRequestSchema: GenMessage<GetInstallationTimelineRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 24);
+
+/**
+ * DeviceEvent is one event an installation reported.
+ *
+ * @generated from message customer.v1.DeviceEvent
+ */
+export type DeviceEvent = Message<"customer.v1.DeviceEvent"> & {
+  /**
+   * type is session_start, update_downloaded, update_download_failed, update_started, update_healthy or update_rolled_back.
+   *
+   * @generated from field: string type = 1;
+   */
+  type: string;
+
+  /**
+   * update_id is the update; empty for a session on the store build.
+   *
+   * @generated from field: string update_id = 2;
+   */
+  updateId: string;
+
+  /**
+   * update_number is the update's number; 0 when update_id is empty.
+   *
+   * @generated from field: int32 update_number = 3;
+   */
+  updateNumber: number;
+
+  /**
+   * error is the reason a download failed or an update was rolled back; empty otherwise.
+   *
+   * @generated from field: string error = 4;
+   */
+  error: string;
+
+  /**
+   * platform is android or ios.
+   *
+   * @generated from field: customer.v1.Platform platform = 5;
+   */
+  platform: Platform;
+
+  /**
+   * runtime_id is the native build, described in runtimes.
+   *
+   * @generated from field: string runtime_id = 6;
+   */
+  runtimeId: string;
+
+  /**
+   * channel is the channel the device asked for.
+   *
+   * @generated from field: string channel = 7;
+   */
+  channel: string;
+
+  /**
+   * time is when the device says it happened.
+   *
+   * @generated from field: google.protobuf.Timestamp time = 8;
+   */
+  time?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message customer.v1.DeviceEvent.
+ * Use `create(DeviceEventSchema)` to create a new message.
+ */
+export const DeviceEventSchema: GenMessage<DeviceEvent> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 25);
+
+/**
+ * GetInstallationTimelineData is the installation's history.
+ *
+ * @generated from message customer.v1.GetInstallationTimelineData
+ */
+export type GetInstallationTimelineData = Message<"customer.v1.GetInstallationTimelineData"> & {
+  /**
+   * events, newest first.
+   *
+   * @generated from field: repeated customer.v1.DeviceEvent events = 1;
+   */
+  events: DeviceEvent[];
+
+  /**
+   * runtimes describes the runtimes the events name.
+   *
+   * @generated from field: repeated customer.v1.RuntimeInfo runtimes = 2;
+   */
+  runtimes: RuntimeInfo[];
+
+  /**
+   * truncated: there were more than 500 events; the oldest are left out.
+   *
+   * @generated from field: bool truncated = 3;
+   */
+  truncated: boolean;
+
+  /**
+   * window_days is how far back events go: the plan's window, at most 90 days.
+   *
+   * @generated from field: int32 window_days = 4;
+   */
+  windowDays: number;
+};
+
+/**
+ * Describes the message customer.v1.GetInstallationTimelineData.
+ * Use `create(GetInstallationTimelineDataSchema)` to create a new message.
+ */
+export const GetInstallationTimelineDataSchema: GenMessage<GetInstallationTimelineData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 26);
+
+/**
+ * GetInstallationTimelineResponse is GetInstallationTimeline's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.GetInstallationTimelineResponse
+ */
+export type GetInstallationTimelineResponse = Message<"customer.v1.GetInstallationTimelineResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.GetInstallationTimelineData data = 1;
+   */
+  data?: GetInstallationTimelineData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.GetInstallationTimelineResponse.
+ * Use `create(GetInstallationTimelineResponseSchema)` to create a new message.
+ */
+export const GetInstallationTimelineResponseSchema: GenMessage<GetInstallationTimelineResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 27);
+
+/**
  * Analytics shows what devices report about an app and its updates
  * (ADR-0017). Numbers come from daily rollups of opt-in device events and
  * count installations (a random app-scoped ID that changes on reinstall),
@@ -639,6 +1130,40 @@ export const Analytics: GenService<{
     methodKind: "unary";
     input: typeof GetAppInsightsRequestSchema;
     output: typeof GetAppInsightsResponseSchema;
+  },
+  /**
+   * GetUpdateProblems counts one update's installations by problem: downloads
+   * that keep failing, rollbacks, and installations stuck before starting or
+   * confirming it. From raw events (90 days), among installations seen within
+   * the plan's window.
+   *
+   * @generated from rpc customer.v1.Analytics.GetUpdateProblems
+   */
+  getUpdateProblems: {
+    methodKind: "unary";
+    input: typeof GetUpdateProblemsRequestSchema;
+    output: typeof GetUpdateProblemsResponseSchema;
+  },
+  /**
+   * ListProblemDevices pages through one update's installations with a
+   * problem, most recently seen first.
+   *
+   * @generated from rpc customer.v1.Analytics.ListProblemDevices
+   */
+  listProblemDevices: {
+    methodKind: "unary";
+    input: typeof ListProblemDevicesRequestSchema;
+    output: typeof ListProblemDevicesResponseSchema;
+  },
+  /**
+   * GetInstallationTimeline returns one installation's events, newest first, at most 500.
+   *
+   * @generated from rpc customer.v1.Analytics.GetInstallationTimeline
+   */
+  getInstallationTimeline: {
+    methodKind: "unary";
+    input: typeof GetInstallationTimelineRequestSchema;
+    output: typeof GetInstallationTimelineResponseSchema;
   },
   /**
    * DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.

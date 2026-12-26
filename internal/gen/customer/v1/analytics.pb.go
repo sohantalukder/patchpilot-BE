@@ -1074,6 +1074,866 @@ func (x *GetAppInsightsResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// GetUpdateProblemsRequest names an update.
+type GetUpdateProblemsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// update_id is the update ID.
+	UpdateId      string `protobuf:"bytes,3,opt,name=update_id,json=updateId,proto3" json:"update_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUpdateProblemsRequest) Reset() {
+	*x = GetUpdateProblemsRequest{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUpdateProblemsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUpdateProblemsRequest) ProtoMessage() {}
+
+func (x *GetUpdateProblemsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUpdateProblemsRequest.ProtoReflect.Descriptor instead.
+func (*GetUpdateProblemsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetUpdateProblemsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *GetUpdateProblemsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetUpdateProblemsRequest) GetUpdateId() string {
+	if x != nil {
+		return x.UpdateId
+	}
+	return ""
+}
+
+// ProblemCount is how many installations have one problem.
+type ProblemCount struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// problem is download.<error> (network, storage, digest, parse, url),
+	// rollback.<error> (unhealthy, files_changed), stuck.not_started
+	// (downloaded over 7 days ago, never started) or stuck.unconfirmed (first
+	// started over a day ago, neither confirmed nor rolled back).
+	Problem string `protobuf:"bytes,1,opt,name=problem,proto3" json:"problem,omitempty"`
+	// installations is how many installations have it.
+	Installations int32 `protobuf:"varint,2,opt,name=installations,proto3" json:"installations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProblemCount) Reset() {
+	*x = ProblemCount{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProblemCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProblemCount) ProtoMessage() {}
+
+func (x *ProblemCount) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProblemCount.ProtoReflect.Descriptor instead.
+func (*ProblemCount) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ProblemCount) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *ProblemCount) GetInstallations() int32 {
+	if x != nil {
+		return x.Installations
+	}
+	return 0
+}
+
+// GetUpdateProblemsData is the update's problems.
+type GetUpdateProblemsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// counts, largest first; problems no installation has are absent.
+	Counts []*ProblemCount `protobuf:"bytes,1,rep,name=counts,proto3" json:"counts,omitempty"`
+	// window_days is how far back installations count: the plan's window, at most the 90 days raw events are kept.
+	WindowDays    int32 `protobuf:"varint,2,opt,name=window_days,json=windowDays,proto3" json:"window_days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUpdateProblemsData) Reset() {
+	*x = GetUpdateProblemsData{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUpdateProblemsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUpdateProblemsData) ProtoMessage() {}
+
+func (x *GetUpdateProblemsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUpdateProblemsData.ProtoReflect.Descriptor instead.
+func (*GetUpdateProblemsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetUpdateProblemsData) GetCounts() []*ProblemCount {
+	if x != nil {
+		return x.Counts
+	}
+	return nil
+}
+
+func (x *GetUpdateProblemsData) GetWindowDays() int32 {
+	if x != nil {
+		return x.WindowDays
+	}
+	return 0
+}
+
+// GetUpdateProblemsResponse is GetUpdateProblems' data and the response meta (ADR-0018).
+type GetUpdateProblemsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *GetUpdateProblemsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUpdateProblemsResponse) Reset() {
+	*x = GetUpdateProblemsResponse{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUpdateProblemsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUpdateProblemsResponse) ProtoMessage() {}
+
+func (x *GetUpdateProblemsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUpdateProblemsResponse.ProtoReflect.Descriptor instead.
+func (*GetUpdateProblemsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetUpdateProblemsResponse) GetData() *GetUpdateProblemsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetUpdateProblemsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+// ListProblemDevicesRequest names an update and filters its problem installations.
+type ListProblemDevicesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// update_id is the update ID.
+	UpdateId string `protobuf:"bytes,3,opt,name=update_id,json=updateId,proto3" json:"update_id,omitempty"`
+	// problem keeps one problem (download.network) or family (download, rollback, stuck); empty keeps all.
+	Problem string `protobuf:"bytes,4,opt,name=problem,proto3" json:"problem,omitempty"`
+	// installation_prefix keeps installations whose ID starts with it.
+	InstallationPrefix string `protobuf:"bytes,5,opt,name=installation_prefix,json=installationPrefix,proto3" json:"installation_prefix,omitempty"`
+	// page_size is 1 to 200; default 50.
+	PageSize int32 `protobuf:"varint,6,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token continues from a previous page's next_page_token.
+	PageToken     string `protobuf:"bytes,7,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProblemDevicesRequest) Reset() {
+	*x = ListProblemDevicesRequest{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProblemDevicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProblemDevicesRequest) ProtoMessage() {}
+
+func (x *ListProblemDevicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProblemDevicesRequest.ProtoReflect.Descriptor instead.
+func (*ListProblemDevicesRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListProblemDevicesRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ListProblemDevicesRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *ListProblemDevicesRequest) GetUpdateId() string {
+	if x != nil {
+		return x.UpdateId
+	}
+	return ""
+}
+
+func (x *ListProblemDevicesRequest) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *ListProblemDevicesRequest) GetInstallationPrefix() string {
+	if x != nil {
+		return x.InstallationPrefix
+	}
+	return ""
+}
+
+func (x *ListProblemDevicesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListProblemDevicesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// ProblemDevice is one installation with a problem.
+type ProblemDevice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// installation_id is the random, app-scoped ID the SDK reports (it changes on reinstall).
+	InstallationId string `protobuf:"bytes,1,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	// platform is android or ios.
+	Platform Platform `protobuf:"varint,2,opt,name=platform,proto3,enum=customer.v1.Platform" json:"platform,omitempty"`
+	// runtime_id is the native build it last reported, described in runtimes.
+	RuntimeId string `protobuf:"bytes,3,opt,name=runtime_id,json=runtimeId,proto3" json:"runtime_id,omitempty"`
+	// channel is the channel it last reported.
+	Channel string `protobuf:"bytes,4,opt,name=channel,proto3" json:"channel,omitempty"`
+	// problem is as in ProblemCount.
+	Problem string `protobuf:"bytes,5,opt,name=problem,proto3" json:"problem,omitempty"`
+	// tries is how many downloads of the update failed.
+	Tries int32 `protobuf:"varint,6,opt,name=tries,proto3" json:"tries,omitempty"`
+	// first_seen and last_seen bound its events for the update.
+	FirstSeen     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=first_seen,json=firstSeen,proto3" json:"first_seen,omitempty"`
+	LastSeen      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_seen,json=lastSeen,proto3" json:"last_seen,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProblemDevice) Reset() {
+	*x = ProblemDevice{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProblemDevice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProblemDevice) ProtoMessage() {}
+
+func (x *ProblemDevice) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProblemDevice.ProtoReflect.Descriptor instead.
+func (*ProblemDevice) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ProblemDevice) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+func (x *ProblemDevice) GetPlatform() Platform {
+	if x != nil {
+		return x.Platform
+	}
+	return Platform_PLATFORM_UNSPECIFIED
+}
+
+func (x *ProblemDevice) GetRuntimeId() string {
+	if x != nil {
+		return x.RuntimeId
+	}
+	return ""
+}
+
+func (x *ProblemDevice) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+func (x *ProblemDevice) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *ProblemDevice) GetTries() int32 {
+	if x != nil {
+		return x.Tries
+	}
+	return 0
+}
+
+func (x *ProblemDevice) GetFirstSeen() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstSeen
+	}
+	return nil
+}
+
+func (x *ProblemDevice) GetLastSeen() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSeen
+	}
+	return nil
+}
+
+// ListProblemDevicesData is one page.
+type ListProblemDevicesData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// devices, most recently seen first.
+	Devices []*ProblemDevice `protobuf:"bytes,1,rep,name=devices,proto3" json:"devices,omitempty"`
+	// runtimes describes the runtimes the devices reported.
+	Runtimes []*RuntimeInfo `protobuf:"bytes,2,rep,name=runtimes,proto3" json:"runtimes,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,3,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProblemDevicesData) Reset() {
+	*x = ListProblemDevicesData{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProblemDevicesData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProblemDevicesData) ProtoMessage() {}
+
+func (x *ListProblemDevicesData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProblemDevicesData.ProtoReflect.Descriptor instead.
+func (*ListProblemDevicesData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListProblemDevicesData) GetDevices() []*ProblemDevice {
+	if x != nil {
+		return x.Devices
+	}
+	return nil
+}
+
+func (x *ListProblemDevicesData) GetRuntimes() []*RuntimeInfo {
+	if x != nil {
+		return x.Runtimes
+	}
+	return nil
+}
+
+func (x *ListProblemDevicesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+// ListProblemDevicesResponse is ListProblemDevices' data and the response meta (ADR-0018).
+type ListProblemDevicesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListProblemDevicesData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProblemDevicesResponse) Reset() {
+	*x = ListProblemDevicesResponse{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProblemDevicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProblemDevicesResponse) ProtoMessage() {}
+
+func (x *ListProblemDevicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProblemDevicesResponse.ProtoReflect.Descriptor instead.
+func (*ListProblemDevicesResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListProblemDevicesResponse) GetData() *ListProblemDevicesData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListProblemDevicesResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+// GetInstallationTimelineRequest names one installation of an app.
+type GetInstallationTimelineRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// installation_id is the installation, 8 to 128 of A-Z a-z 0-9 _ -.
+	InstallationId string `protobuf:"bytes,3,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetInstallationTimelineRequest) Reset() {
+	*x = GetInstallationTimelineRequest{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInstallationTimelineRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInstallationTimelineRequest) ProtoMessage() {}
+
+func (x *GetInstallationTimelineRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInstallationTimelineRequest.ProtoReflect.Descriptor instead.
+func (*GetInstallationTimelineRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetInstallationTimelineRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *GetInstallationTimelineRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetInstallationTimelineRequest) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+// DeviceEvent is one event an installation reported.
+type DeviceEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// type is session_start, update_downloaded, update_download_failed, update_started, update_healthy or update_rolled_back.
+	Type string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	// update_id is the update; empty for a session on the store build.
+	UpdateId string `protobuf:"bytes,2,opt,name=update_id,json=updateId,proto3" json:"update_id,omitempty"`
+	// update_number is the update's number; 0 when update_id is empty.
+	UpdateNumber int32 `protobuf:"varint,3,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
+	// error is the reason a download failed or an update was rolled back; empty otherwise.
+	Error string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	// platform is android or ios.
+	Platform Platform `protobuf:"varint,5,opt,name=platform,proto3,enum=customer.v1.Platform" json:"platform,omitempty"`
+	// runtime_id is the native build, described in runtimes.
+	RuntimeId string `protobuf:"bytes,6,opt,name=runtime_id,json=runtimeId,proto3" json:"runtime_id,omitempty"`
+	// channel is the channel the device asked for.
+	Channel string `protobuf:"bytes,7,opt,name=channel,proto3" json:"channel,omitempty"`
+	// time is when the device says it happened.
+	Time          *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=time,proto3" json:"time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeviceEvent) Reset() {
+	*x = DeviceEvent{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeviceEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeviceEvent) ProtoMessage() {}
+
+func (x *DeviceEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeviceEvent.ProtoReflect.Descriptor instead.
+func (*DeviceEvent) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DeviceEvent) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *DeviceEvent) GetUpdateId() string {
+	if x != nil {
+		return x.UpdateId
+	}
+	return ""
+}
+
+func (x *DeviceEvent) GetUpdateNumber() int32 {
+	if x != nil {
+		return x.UpdateNumber
+	}
+	return 0
+}
+
+func (x *DeviceEvent) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *DeviceEvent) GetPlatform() Platform {
+	if x != nil {
+		return x.Platform
+	}
+	return Platform_PLATFORM_UNSPECIFIED
+}
+
+func (x *DeviceEvent) GetRuntimeId() string {
+	if x != nil {
+		return x.RuntimeId
+	}
+	return ""
+}
+
+func (x *DeviceEvent) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+func (x *DeviceEvent) GetTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+// GetInstallationTimelineData is the installation's history.
+type GetInstallationTimelineData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// events, newest first.
+	Events []*DeviceEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// runtimes describes the runtimes the events name.
+	Runtimes []*RuntimeInfo `protobuf:"bytes,2,rep,name=runtimes,proto3" json:"runtimes,omitempty"`
+	// truncated: there were more than 500 events; the oldest are left out.
+	Truncated bool `protobuf:"varint,3,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	// window_days is how far back events go: the plan's window, at most 90 days.
+	WindowDays    int32 `protobuf:"varint,4,opt,name=window_days,json=windowDays,proto3" json:"window_days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInstallationTimelineData) Reset() {
+	*x = GetInstallationTimelineData{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInstallationTimelineData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInstallationTimelineData) ProtoMessage() {}
+
+func (x *GetInstallationTimelineData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInstallationTimelineData.ProtoReflect.Descriptor instead.
+func (*GetInstallationTimelineData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetInstallationTimelineData) GetEvents() []*DeviceEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *GetInstallationTimelineData) GetRuntimes() []*RuntimeInfo {
+	if x != nil {
+		return x.Runtimes
+	}
+	return nil
+}
+
+func (x *GetInstallationTimelineData) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *GetInstallationTimelineData) GetWindowDays() int32 {
+	if x != nil {
+		return x.WindowDays
+	}
+	return 0
+}
+
+// GetInstallationTimelineResponse is GetInstallationTimeline's data and the response meta (ADR-0018).
+type GetInstallationTimelineResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *GetInstallationTimelineData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInstallationTimelineResponse) Reset() {
+	*x = GetInstallationTimelineResponse{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInstallationTimelineResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInstallationTimelineResponse) ProtoMessage() {}
+
+func (x *GetInstallationTimelineResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInstallationTimelineResponse.ProtoReflect.Descriptor instead.
+func (*GetInstallationTimelineResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *GetInstallationTimelineResponse) GetData() *GetInstallationTimelineData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetInstallationTimelineResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_analytics_proto protoreflect.FileDescriptor
 
 const file_customer_v1_analytics_proto_rawDesc = "" +
@@ -1151,11 +2011,78 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\rretained_days\x18\x05 \x01(\x05R\fretainedDays\"r\n" +
 	"\x16GetAppInsightsResponse\x123\n" +
 	"\x04data\x18\x01 \x01(\v2\x1f.customer.v1.GetAppInsightsDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\x89\x03\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"w\n" +
+	"\x18GetUpdateProblemsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tupdate_id\x18\x03 \x01(\tR\bupdateId\"N\n" +
+	"\fProblemCount\x12\x18\n" +
+	"\aproblem\x18\x01 \x01(\tR\aproblem\x12$\n" +
+	"\rinstallations\x18\x02 \x01(\x05R\rinstallations\"k\n" +
+	"\x15GetUpdateProblemsData\x121\n" +
+	"\x06counts\x18\x01 \x03(\v2\x19.customer.v1.ProblemCountR\x06counts\x12\x1f\n" +
+	"\vwindow_days\x18\x02 \x01(\x05R\n" +
+	"windowDays\"x\n" +
+	"\x19GetUpdateProblemsResponse\x126\n" +
+	"\x04data\x18\x01 \x01(\v2\".customer.v1.GetUpdateProblemsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xff\x01\n" +
+	"\x19ListProblemDevicesRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tupdate_id\x18\x03 \x01(\tR\bupdateId\x12\x18\n" +
+	"\aproblem\x18\x04 \x01(\tR\aproblem\x12/\n" +
+	"\x13installation_prefix\x18\x05 \x01(\tR\x12installationPrefix\x12\x1b\n" +
+	"\tpage_size\x18\x06 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\a \x01(\tR\tpageToken\"\xc8\x02\n" +
+	"\rProblemDevice\x12'\n" +
+	"\x0finstallation_id\x18\x01 \x01(\tR\x0einstallationId\x121\n" +
+	"\bplatform\x18\x02 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\x12\x1d\n" +
+	"\n" +
+	"runtime_id\x18\x03 \x01(\tR\truntimeId\x12\x18\n" +
+	"\achannel\x18\x04 \x01(\tR\achannel\x12\x18\n" +
+	"\aproblem\x18\x05 \x01(\tR\aproblem\x12\x14\n" +
+	"\x05tries\x18\x06 \x01(\x05R\x05tries\x129\n" +
+	"\n" +
+	"first_seen\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tfirstSeen\x127\n" +
+	"\tlast_seen\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\"\xac\x01\n" +
+	"\x16ListProblemDevicesData\x124\n" +
+	"\adevices\x18\x01 \x03(\v2\x1a.customer.v1.ProblemDeviceR\adevices\x124\n" +
+	"\bruntimes\x18\x02 \x03(\v2\x18.customer.v1.RuntimeInfoR\bruntimes\x12&\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"z\n" +
+	"\x1aListProblemDevicesResponse\x127\n" +
+	"\x04data\x18\x01 \x01(\v2#.customer.v1.ListProblemDevicesDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x89\x01\n" +
+	"\x1eGetInstallationTimelineRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12'\n" +
+	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\"\x95\x02\n" +
+	"\vDeviceEvent\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\x1b\n" +
+	"\tupdate_id\x18\x02 \x01(\tR\bupdateId\x12#\n" +
+	"\rupdate_number\x18\x03 \x01(\x05R\fupdateNumber\x12\x14\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\x121\n" +
+	"\bplatform\x18\x05 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\x12\x1d\n" +
+	"\n" +
+	"runtime_id\x18\x06 \x01(\tR\truntimeId\x12\x18\n" +
+	"\achannel\x18\a \x01(\tR\achannel\x12.\n" +
+	"\x04time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x04time\"\xc4\x01\n" +
+	"\x1bGetInstallationTimelineData\x120\n" +
+	"\x06events\x18\x01 \x03(\v2\x18.customer.v1.DeviceEventR\x06events\x124\n" +
+	"\bruntimes\x18\x02 \x03(\v2\x18.customer.v1.RuntimeInfoR\bruntimes\x12\x1c\n" +
+	"\ttruncated\x18\x03 \x01(\bR\ttruncated\x12\x1f\n" +
+	"\vwindow_days\x18\x04 \x01(\x05R\n" +
+	"windowDays\"\x84\x01\n" +
+	"\x1fGetInstallationTimelineResponse\x12<\n" +
+	"\x04data\x18\x01 \x01(\v2(.customer.v1.GetInstallationTimelineDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xca\x05\n" +
 	"\tAnalytics\x12P\n" +
 	"\vGetAppUsage\x12\x1f.customer.v1.GetAppUsageRequest\x1a .customer.v1.GetAppUsageResponse\x12\\\n" +
 	"\x0fGetUpdateHealth\x12#.customer.v1.GetUpdateHealthRequest\x1a$.customer.v1.GetUpdateHealthResponse\x12Y\n" +
-	"\x0eGetAppInsights\x12\".customer.v1.GetAppInsightsRequest\x1a#.customer.v1.GetAppInsightsResponse\x12q\n" +
+	"\x0eGetAppInsights\x12\".customer.v1.GetAppInsightsRequest\x1a#.customer.v1.GetAppInsightsResponse\x12b\n" +
+	"\x11GetUpdateProblems\x12%.customer.v1.GetUpdateProblemsRequest\x1a&.customer.v1.GetUpdateProblemsResponse\x12e\n" +
+	"\x12ListProblemDevices\x12&.customer.v1.ListProblemDevicesRequest\x1a'.customer.v1.ListProblemDevicesResponse\x12t\n" +
+	"\x17GetInstallationTimeline\x12+.customer.v1.GetInstallationTimelineRequest\x1a,.customer.v1.GetInstallationTimelineResponse\x12q\n" +
 	"\x16DeleteInstallationData\x12*.customer.v1.DeleteInstallationDataRequest\x1a+.customer.v1.DeleteInstallationDataResponseB\xb7\x01\n" +
 	"\x0fcom.customer.v1B\x0eAnalyticsProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
@@ -1171,61 +2098,95 @@ func file_customer_v1_analytics_proto_rawDescGZIP() []byte {
 	return file_customer_v1_analytics_proto_rawDescData
 }
 
-var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_customer_v1_analytics_proto_goTypes = []any{
-	(*UsagePoint)(nil),                     // 0: customer.v1.UsagePoint
-	(*FunnelPoint)(nil),                    // 1: customer.v1.FunnelPoint
-	(*GetAppUsageRequest)(nil),             // 2: customer.v1.GetAppUsageRequest
-	(*GetAppUsageData)(nil),                // 3: customer.v1.GetAppUsageData
-	(*GetAppUsageResponse)(nil),            // 4: customer.v1.GetAppUsageResponse
-	(*GetUpdateHealthRequest)(nil),         // 5: customer.v1.GetUpdateHealthRequest
-	(*GetUpdateHealthData)(nil),            // 6: customer.v1.GetUpdateHealthData
-	(*GetUpdateHealthResponse)(nil),        // 7: customer.v1.GetUpdateHealthResponse
-	(*DeleteInstallationDataRequest)(nil),  // 8: customer.v1.DeleteInstallationDataRequest
-	(*DeleteInstallationDataData)(nil),     // 9: customer.v1.DeleteInstallationDataData
-	(*DeleteInstallationDataResponse)(nil), // 10: customer.v1.DeleteInstallationDataResponse
-	(*GetAppInsightsRequest)(nil),          // 11: customer.v1.GetAppInsightsRequest
-	(*RuntimeInfo)(nil),                    // 12: customer.v1.RuntimeInfo
-	(*RuntimePoint)(nil),                   // 13: customer.v1.RuntimePoint
-	(*GetAppInsightsData)(nil),             // 14: customer.v1.GetAppInsightsData
-	(*GetAppInsightsResponse)(nil),         // 15: customer.v1.GetAppInsightsResponse
-	(Platform)(0),                          // 16: customer.v1.Platform
-	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                        // 18: common.v1.Meta
+	(*UsagePoint)(nil),                      // 0: customer.v1.UsagePoint
+	(*FunnelPoint)(nil),                     // 1: customer.v1.FunnelPoint
+	(*GetAppUsageRequest)(nil),              // 2: customer.v1.GetAppUsageRequest
+	(*GetAppUsageData)(nil),                 // 3: customer.v1.GetAppUsageData
+	(*GetAppUsageResponse)(nil),             // 4: customer.v1.GetAppUsageResponse
+	(*GetUpdateHealthRequest)(nil),          // 5: customer.v1.GetUpdateHealthRequest
+	(*GetUpdateHealthData)(nil),             // 6: customer.v1.GetUpdateHealthData
+	(*GetUpdateHealthResponse)(nil),         // 7: customer.v1.GetUpdateHealthResponse
+	(*DeleteInstallationDataRequest)(nil),   // 8: customer.v1.DeleteInstallationDataRequest
+	(*DeleteInstallationDataData)(nil),      // 9: customer.v1.DeleteInstallationDataData
+	(*DeleteInstallationDataResponse)(nil),  // 10: customer.v1.DeleteInstallationDataResponse
+	(*GetAppInsightsRequest)(nil),           // 11: customer.v1.GetAppInsightsRequest
+	(*RuntimeInfo)(nil),                     // 12: customer.v1.RuntimeInfo
+	(*RuntimePoint)(nil),                    // 13: customer.v1.RuntimePoint
+	(*GetAppInsightsData)(nil),              // 14: customer.v1.GetAppInsightsData
+	(*GetAppInsightsResponse)(nil),          // 15: customer.v1.GetAppInsightsResponse
+	(*GetUpdateProblemsRequest)(nil),        // 16: customer.v1.GetUpdateProblemsRequest
+	(*ProblemCount)(nil),                    // 17: customer.v1.ProblemCount
+	(*GetUpdateProblemsData)(nil),           // 18: customer.v1.GetUpdateProblemsData
+	(*GetUpdateProblemsResponse)(nil),       // 19: customer.v1.GetUpdateProblemsResponse
+	(*ListProblemDevicesRequest)(nil),       // 20: customer.v1.ListProblemDevicesRequest
+	(*ProblemDevice)(nil),                   // 21: customer.v1.ProblemDevice
+	(*ListProblemDevicesData)(nil),          // 22: customer.v1.ListProblemDevicesData
+	(*ListProblemDevicesResponse)(nil),      // 23: customer.v1.ListProblemDevicesResponse
+	(*GetInstallationTimelineRequest)(nil),  // 24: customer.v1.GetInstallationTimelineRequest
+	(*DeviceEvent)(nil),                     // 25: customer.v1.DeviceEvent
+	(*GetInstallationTimelineData)(nil),     // 26: customer.v1.GetInstallationTimelineData
+	(*GetInstallationTimelineResponse)(nil), // 27: customer.v1.GetInstallationTimelineResponse
+	(Platform)(0),                           // 28: customer.v1.Platform
+	(*timestamppb.Timestamp)(nil),           // 29: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                         // 30: common.v1.Meta
 }
 var file_customer_v1_analytics_proto_depIdxs = []int32{
-	16, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
-	16, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
+	28, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
+	28, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
 	0,  // 2: customer.v1.GetAppUsageData.points:type_name -> customer.v1.UsagePoint
-	17, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
+	29, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
 	3,  // 4: customer.v1.GetAppUsageResponse.data:type_name -> customer.v1.GetAppUsageData
-	18, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
+	30, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
 	1,  // 6: customer.v1.GetUpdateHealthData.points:type_name -> customer.v1.FunnelPoint
-	17, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
+	29, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
 	6,  // 8: customer.v1.GetUpdateHealthResponse.data:type_name -> customer.v1.GetUpdateHealthData
-	18, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
+	30, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
 	9,  // 10: customer.v1.DeleteInstallationDataResponse.data:type_name -> customer.v1.DeleteInstallationDataData
-	18, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
-	16, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
+	30, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
+	28, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
 	1,  // 13: customer.v1.GetAppInsightsData.delivery:type_name -> customer.v1.FunnelPoint
 	12, // 14: customer.v1.GetAppInsightsData.runtimes:type_name -> customer.v1.RuntimeInfo
 	13, // 15: customer.v1.GetAppInsightsData.runtime_points:type_name -> customer.v1.RuntimePoint
-	17, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
+	29, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
 	14, // 17: customer.v1.GetAppInsightsResponse.data:type_name -> customer.v1.GetAppInsightsData
-	18, // 18: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
-	2,  // 19: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
-	5,  // 20: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
-	11, // 21: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
-	8,  // 22: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
-	4,  // 23: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
-	7,  // 24: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
-	15, // 25: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
-	10, // 26: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
-	23, // [23:27] is the sub-list for method output_type
-	19, // [19:23] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	30, // 18: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
+	17, // 19: customer.v1.GetUpdateProblemsData.counts:type_name -> customer.v1.ProblemCount
+	18, // 20: customer.v1.GetUpdateProblemsResponse.data:type_name -> customer.v1.GetUpdateProblemsData
+	30, // 21: customer.v1.GetUpdateProblemsResponse.meta:type_name -> common.v1.Meta
+	28, // 22: customer.v1.ProblemDevice.platform:type_name -> customer.v1.Platform
+	29, // 23: customer.v1.ProblemDevice.first_seen:type_name -> google.protobuf.Timestamp
+	29, // 24: customer.v1.ProblemDevice.last_seen:type_name -> google.protobuf.Timestamp
+	21, // 25: customer.v1.ListProblemDevicesData.devices:type_name -> customer.v1.ProblemDevice
+	12, // 26: customer.v1.ListProblemDevicesData.runtimes:type_name -> customer.v1.RuntimeInfo
+	22, // 27: customer.v1.ListProblemDevicesResponse.data:type_name -> customer.v1.ListProblemDevicesData
+	30, // 28: customer.v1.ListProblemDevicesResponse.meta:type_name -> common.v1.Meta
+	28, // 29: customer.v1.DeviceEvent.platform:type_name -> customer.v1.Platform
+	29, // 30: customer.v1.DeviceEvent.time:type_name -> google.protobuf.Timestamp
+	25, // 31: customer.v1.GetInstallationTimelineData.events:type_name -> customer.v1.DeviceEvent
+	12, // 32: customer.v1.GetInstallationTimelineData.runtimes:type_name -> customer.v1.RuntimeInfo
+	26, // 33: customer.v1.GetInstallationTimelineResponse.data:type_name -> customer.v1.GetInstallationTimelineData
+	30, // 34: customer.v1.GetInstallationTimelineResponse.meta:type_name -> common.v1.Meta
+	2,  // 35: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
+	5,  // 36: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
+	11, // 37: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
+	16, // 38: customer.v1.Analytics.GetUpdateProblems:input_type -> customer.v1.GetUpdateProblemsRequest
+	20, // 39: customer.v1.Analytics.ListProblemDevices:input_type -> customer.v1.ListProblemDevicesRequest
+	24, // 40: customer.v1.Analytics.GetInstallationTimeline:input_type -> customer.v1.GetInstallationTimelineRequest
+	8,  // 41: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
+	4,  // 42: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
+	7,  // 43: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
+	15, // 44: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
+	19, // 45: customer.v1.Analytics.GetUpdateProblems:output_type -> customer.v1.GetUpdateProblemsResponse
+	23, // 46: customer.v1.Analytics.ListProblemDevices:output_type -> customer.v1.ListProblemDevicesResponse
+	27, // 47: customer.v1.Analytics.GetInstallationTimeline:output_type -> customer.v1.GetInstallationTimelineResponse
+	10, // 48: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
+	42, // [42:49] is the sub-list for method output_type
+	35, // [35:42] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_analytics_proto_init() }
@@ -1240,7 +2201,7 @@ func file_customer_v1_analytics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_analytics_proto_rawDesc), len(file_customer_v1_analytics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

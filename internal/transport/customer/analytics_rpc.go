@@ -105,9 +105,7 @@ func (h analyticsRPC) GetAppInsights(ctx context.Context, r *connect.Request[cus
 			data.Delivery = append(data.Delivery, &customerv1.FunnelPoint{Day: day(p.Day), Platform: platformProto(p.Platform),
 				Downloaded: int32(p.Downloaded), DownloadFailed: int32(p.DownloadFailed), Started: int32(p.Started), Healthy: int32(p.Healthy), RolledBack: int32(p.RolledBack)})
 		}
-		for _, rt := range in.Runtimes {
-			data.Runtimes = append(data.Runtimes, &customerv1.RuntimeInfo{Id: rt.ID.String(), Platform: platformProto(rt.Platform), FrameworkVersion: rt.FrameworkVersion, Versions: rt.Versions})
-		}
+		data.Runtimes = runtimesOut(in.Runtimes)
 		for _, p := range in.RuntimePoints {
 			data.RuntimePoints = append(data.RuntimePoints, &customerv1.RuntimePoint{Day: day(p.Day), RuntimeId: p.RuntimeID.String(), Installations: int32(p.Installs)})
 		}

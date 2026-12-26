@@ -41,6 +41,15 @@ const (
 	// AnalyticsGetAppInsightsProcedure is the fully-qualified name of the Analytics's GetAppInsights
 	// RPC.
 	AnalyticsGetAppInsightsProcedure = "/customer.v1.Analytics/GetAppInsights"
+	// AnalyticsGetUpdateProblemsProcedure is the fully-qualified name of the Analytics's
+	// GetUpdateProblems RPC.
+	AnalyticsGetUpdateProblemsProcedure = "/customer.v1.Analytics/GetUpdateProblems"
+	// AnalyticsListProblemDevicesProcedure is the fully-qualified name of the Analytics's
+	// ListProblemDevices RPC.
+	AnalyticsListProblemDevicesProcedure = "/customer.v1.Analytics/ListProblemDevices"
+	// AnalyticsGetInstallationTimelineProcedure is the fully-qualified name of the Analytics's
+	// GetInstallationTimeline RPC.
+	AnalyticsGetInstallationTimelineProcedure = "/customer.v1.Analytics/GetInstallationTimeline"
 	// AnalyticsDeleteInstallationDataProcedure is the fully-qualified name of the Analytics's
 	// DeleteInstallationData RPC.
 	AnalyticsDeleteInstallationDataProcedure = "/customer.v1.Analytics/DeleteInstallationData"
@@ -55,6 +64,16 @@ type AnalyticsClient interface {
 	// GetAppInsights returns an app's delivery per day (every update's funnel
 	// added up) and its installations per runtime per day, for the Insights tab.
 	GetAppInsights(context.Context, *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error)
+	// GetUpdateProblems counts one update's installations by problem: downloads
+	// that keep failing, rollbacks, and installations stuck before starting or
+	// confirming it. From raw events (90 days), among installations seen within
+	// the plan's window.
+	GetUpdateProblems(context.Context, *connect.Request[v1.GetUpdateProblemsRequest]) (*connect.Response[v1.GetUpdateProblemsResponse], error)
+	// ListProblemDevices pages through one update's installations with a
+	// problem, most recently seen first.
+	ListProblemDevices(context.Context, *connect.Request[v1.ListProblemDevicesRequest]) (*connect.Response[v1.ListProblemDevicesResponse], error)
+	// GetInstallationTimeline returns one installation's events, newest first, at most 500.
+	GetInstallationTimeline(context.Context, *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error)
 	// DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
 	DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error)
 }
@@ -88,6 +107,24 @@ func NewAnalyticsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(analyticsMethods.ByName("GetAppInsights")),
 			connect.WithClientOptions(opts...),
 		),
+		getUpdateProblems: connect.NewClient[v1.GetUpdateProblemsRequest, v1.GetUpdateProblemsResponse](
+			httpClient,
+			baseURL+AnalyticsGetUpdateProblemsProcedure,
+			connect.WithSchema(analyticsMethods.ByName("GetUpdateProblems")),
+			connect.WithClientOptions(opts...),
+		),
+		listProblemDevices: connect.NewClient[v1.ListProblemDevicesRequest, v1.ListProblemDevicesResponse](
+			httpClient,
+			baseURL+AnalyticsListProblemDevicesProcedure,
+			connect.WithSchema(analyticsMethods.ByName("ListProblemDevices")),
+			connect.WithClientOptions(opts...),
+		),
+		getInstallationTimeline: connect.NewClient[v1.GetInstallationTimelineRequest, v1.GetInstallationTimelineResponse](
+			httpClient,
+			baseURL+AnalyticsGetInstallationTimelineProcedure,
+			connect.WithSchema(analyticsMethods.ByName("GetInstallationTimeline")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteInstallationData: connect.NewClient[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse](
 			httpClient,
 			baseURL+AnalyticsDeleteInstallationDataProcedure,
@@ -99,10 +136,13 @@ func NewAnalyticsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 
 // analyticsClient implements AnalyticsClient.
 type analyticsClient struct {
-	getAppUsage            *connect.Client[v1.GetAppUsageRequest, v1.GetAppUsageResponse]
-	getUpdateHealth        *connect.Client[v1.GetUpdateHealthRequest, v1.GetUpdateHealthResponse]
-	getAppInsights         *connect.Client[v1.GetAppInsightsRequest, v1.GetAppInsightsResponse]
-	deleteInstallationData *connect.Client[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse]
+	getAppUsage             *connect.Client[v1.GetAppUsageRequest, v1.GetAppUsageResponse]
+	getUpdateHealth         *connect.Client[v1.GetUpdateHealthRequest, v1.GetUpdateHealthResponse]
+	getAppInsights          *connect.Client[v1.GetAppInsightsRequest, v1.GetAppInsightsResponse]
+	getUpdateProblems       *connect.Client[v1.GetUpdateProblemsRequest, v1.GetUpdateProblemsResponse]
+	listProblemDevices      *connect.Client[v1.ListProblemDevicesRequest, v1.ListProblemDevicesResponse]
+	getInstallationTimeline *connect.Client[v1.GetInstallationTimelineRequest, v1.GetInstallationTimelineResponse]
+	deleteInstallationData  *connect.Client[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse]
 }
 
 // GetAppUsage calls customer.v1.Analytics.GetAppUsage.
@@ -120,6 +160,21 @@ func (c *analyticsClient) GetAppInsights(ctx context.Context, req *connect.Reque
 	return c.getAppInsights.CallUnary(ctx, req)
 }
 
+// GetUpdateProblems calls customer.v1.Analytics.GetUpdateProblems.
+func (c *analyticsClient) GetUpdateProblems(ctx context.Context, req *connect.Request[v1.GetUpdateProblemsRequest]) (*connect.Response[v1.GetUpdateProblemsResponse], error) {
+	return c.getUpdateProblems.CallUnary(ctx, req)
+}
+
+// ListProblemDevices calls customer.v1.Analytics.ListProblemDevices.
+func (c *analyticsClient) ListProblemDevices(ctx context.Context, req *connect.Request[v1.ListProblemDevicesRequest]) (*connect.Response[v1.ListProblemDevicesResponse], error) {
+	return c.listProblemDevices.CallUnary(ctx, req)
+}
+
+// GetInstallationTimeline calls customer.v1.Analytics.GetInstallationTimeline.
+func (c *analyticsClient) GetInstallationTimeline(ctx context.Context, req *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error) {
+	return c.getInstallationTimeline.CallUnary(ctx, req)
+}
+
 // DeleteInstallationData calls customer.v1.Analytics.DeleteInstallationData.
 func (c *analyticsClient) DeleteInstallationData(ctx context.Context, req *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error) {
 	return c.deleteInstallationData.CallUnary(ctx, req)
@@ -134,6 +189,16 @@ type AnalyticsHandler interface {
 	// GetAppInsights returns an app's delivery per day (every update's funnel
 	// added up) and its installations per runtime per day, for the Insights tab.
 	GetAppInsights(context.Context, *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error)
+	// GetUpdateProblems counts one update's installations by problem: downloads
+	// that keep failing, rollbacks, and installations stuck before starting or
+	// confirming it. From raw events (90 days), among installations seen within
+	// the plan's window.
+	GetUpdateProblems(context.Context, *connect.Request[v1.GetUpdateProblemsRequest]) (*connect.Response[v1.GetUpdateProblemsResponse], error)
+	// ListProblemDevices pages through one update's installations with a
+	// problem, most recently seen first.
+	ListProblemDevices(context.Context, *connect.Request[v1.ListProblemDevicesRequest]) (*connect.Response[v1.ListProblemDevicesResponse], error)
+	// GetInstallationTimeline returns one installation's events, newest first, at most 500.
+	GetInstallationTimeline(context.Context, *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error)
 	// DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
 	DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error)
 }
@@ -163,6 +228,24 @@ func NewAnalyticsHandler(svc AnalyticsHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(analyticsMethods.ByName("GetAppInsights")),
 		connect.WithHandlerOptions(opts...),
 	)
+	analyticsGetUpdateProblemsHandler := connect.NewUnaryHandler(
+		AnalyticsGetUpdateProblemsProcedure,
+		svc.GetUpdateProblems,
+		connect.WithSchema(analyticsMethods.ByName("GetUpdateProblems")),
+		connect.WithHandlerOptions(opts...),
+	)
+	analyticsListProblemDevicesHandler := connect.NewUnaryHandler(
+		AnalyticsListProblemDevicesProcedure,
+		svc.ListProblemDevices,
+		connect.WithSchema(analyticsMethods.ByName("ListProblemDevices")),
+		connect.WithHandlerOptions(opts...),
+	)
+	analyticsGetInstallationTimelineHandler := connect.NewUnaryHandler(
+		AnalyticsGetInstallationTimelineProcedure,
+		svc.GetInstallationTimeline,
+		connect.WithSchema(analyticsMethods.ByName("GetInstallationTimeline")),
+		connect.WithHandlerOptions(opts...),
+	)
 	analyticsDeleteInstallationDataHandler := connect.NewUnaryHandler(
 		AnalyticsDeleteInstallationDataProcedure,
 		svc.DeleteInstallationData,
@@ -177,6 +260,12 @@ func NewAnalyticsHandler(svc AnalyticsHandler, opts ...connect.HandlerOption) (s
 			analyticsGetUpdateHealthHandler.ServeHTTP(w, r)
 		case AnalyticsGetAppInsightsProcedure:
 			analyticsGetAppInsightsHandler.ServeHTTP(w, r)
+		case AnalyticsGetUpdateProblemsProcedure:
+			analyticsGetUpdateProblemsHandler.ServeHTTP(w, r)
+		case AnalyticsListProblemDevicesProcedure:
+			analyticsListProblemDevicesHandler.ServeHTTP(w, r)
+		case AnalyticsGetInstallationTimelineProcedure:
+			analyticsGetInstallationTimelineHandler.ServeHTTP(w, r)
 		case AnalyticsDeleteInstallationDataProcedure:
 			analyticsDeleteInstallationDataHandler.ServeHTTP(w, r)
 		default:
@@ -198,6 +287,18 @@ func (UnimplementedAnalyticsHandler) GetUpdateHealth(context.Context, *connect.R
 
 func (UnimplementedAnalyticsHandler) GetAppInsights(context.Context, *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.GetAppInsights is not implemented"))
+}
+
+func (UnimplementedAnalyticsHandler) GetUpdateProblems(context.Context, *connect.Request[v1.GetUpdateProblemsRequest]) (*connect.Response[v1.GetUpdateProblemsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.GetUpdateProblems is not implemented"))
+}
+
+func (UnimplementedAnalyticsHandler) ListProblemDevices(context.Context, *connect.Request[v1.ListProblemDevicesRequest]) (*connect.Response[v1.ListProblemDevicesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.ListProblemDevices is not implemented"))
+}
+
+func (UnimplementedAnalyticsHandler) GetInstallationTimeline(context.Context, *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.GetInstallationTimeline is not implemented"))
 }
 
 func (UnimplementedAnalyticsHandler) DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error) {

@@ -836,6 +836,20 @@ type UpdateArtifact struct {
 	ArtifactID uuid.UUID
 }
 
+type UpdateDeviceStatus struct {
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	UpdateID       uuid.NullUUID
+	InstallationID string
+	Platform       string
+	RuntimeID      uuid.UUID
+	Channel        string
+	Tries          int32
+	FirstSeen      pgtype.Timestamptz
+	LastSeen       pgtype.Timestamptz
+	Problem        interface{}
+}
+
 type UsageLedger struct {
 	OrgID          uuid.UUID
 	AppID          uuid.UUID

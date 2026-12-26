@@ -59,3 +59,44 @@ WITH gone AS (
     ON CONFLICT DO NOTHING
 )
 SELECT count(*) FROM gone;
+
+-- name: UpdateProblemCounts :many
+-- Installations per problem for one update, among those seen since the plan's window began.
+SELECT problem::text AS problem, count(*)::int AS installations
+FROM update_device_status
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND update_id = sqlc.arg(update_id)
+  AND problem IS NOT NULL AND last_seen >= sqlc.arg(since)::timestamptz
+GROUP BY problem
+ORDER BY count(*) DESC, problem;
+
+-- name: ListProblemDevices :many
+-- One update's installations with a problem, newest first, optionally one
+-- problem or problem family (download., rollback., stuck.) and an installation ID prefix.
+SELECT installation_id, platform, runtime_id, channel, problem::text AS problem, tries, first_seen, last_seen
+FROM update_device_status
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND update_id = sqlc.arg(update_id)
+  AND problem IS NOT NULL AND last_seen >= sqlc.arg(since)::timestamptz
+  AND (sqlc.narg(problem)::text IS NULL OR problem = sqlc.narg(problem) OR problem LIKE sqlc.narg(problem) || '.%')
+  AND (sqlc.narg(prefix)::text IS NULL OR installation_id LIKE sqlc.narg(prefix) || '%')
+  AND (sqlc.narg(after_time)::timestamptz IS NULL OR (last_seen, installation_id) < (sqlc.narg(after_time), sqlc.narg(after_id)::text))
+ORDER BY last_seen DESC, installation_id DESC
+LIMIT sqlc.arg(max_rows);
+
+-- name: InstallationTimeline :many
+-- One installation's raw events, newest first.
+SELECT e.event_id, e.type, e.update_id, u.number AS update_number, e.error, e.platform, e.runtime_id, e.channel, e.occurred_at
+FROM device_events e
+LEFT JOIN updates u ON u.org_id = e.org_id AND u.app_id = e.app_id AND u.id = e.update_id
+WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND e.installation_id = sqlc.arg(installation_id)
+  AND e.occurred_at >= sqlc.arg(since)::timestamptz
+ORDER BY e.occurred_at DESC, e.event_id DESC
+LIMIT sqlc.arg(max_rows);
+
+-- name: RuntimeLabels :many
+-- The given runtimes with the store versions built on each, newest first.
+SELECT r.id, r.platform, r.framework_version,
+       coalesce(array_agg(rel.version ORDER BY rel.created_at DESC) FILTER (WHERE rel.id IS NOT NULL), '{}')::text[] AS versions
+FROM runtimes r
+LEFT JOIN releases rel ON rel.org_id = r.org_id AND rel.app_id = r.app_id AND rel.runtime_id = r.id
+WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id) AND r.id = ANY (sqlc.arg(ids)::uuid[])
+GROUP BY r.id, r.platform, r.framework_version;

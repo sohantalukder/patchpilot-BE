@@ -18,6 +18,16 @@ service Analytics {
   // GetAppInsights returns an app's delivery per day (every update's funnel
   // added up) and its installations per runtime per day, for the Insights tab.
   rpc GetAppInsights(GetAppInsightsRequest) returns (GetAppInsightsResponse);
+  // GetUpdateProblems counts one update's installations by problem: downloads
+  // that keep failing, rollbacks, and installations stuck before starting or
+  // confirming it. From raw events (90 days), among installations seen within
+  // the plan's window.
+  rpc GetUpdateProblems(GetUpdateProblemsRequest) returns (GetUpdateProblemsResponse);
+  // ListProblemDevices pages through one update's installations with a
+  // problem, most recently seen first.
+  rpc ListProblemDevices(ListProblemDevicesRequest) returns (ListProblemDevicesResponse);
+  // GetInstallationTimeline returns one installation's events, newest first, at most 500.
+  rpc GetInstallationTimeline(GetInstallationTimelineRequest) returns (GetInstallationTimelineResponse);
   // DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
   rpc DeleteInstallationData(DeleteInstallationDataRequest) returns (DeleteInstallationDataResponse);
 }
@@ -184,6 +194,148 @@ message GetAppInsightsData {
 message GetAppInsightsResponse {
   // data is the result.
   GetAppInsightsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetUpdateProblemsRequest names an update.
+message GetUpdateProblemsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // update_id is the update ID.
+  string update_id = 3;
+}
+
+// ProblemCount is how many installations have one problem.
+message ProblemCount {
+  // problem is download.<error> (network, storage, digest, parse, url),
+  // rollback.<error> (unhealthy, files_changed), stuck.not_started
+  // (downloaded over 7 days ago, never started) or stuck.unconfirmed (first
+  // started over a day ago, neither confirmed nor rolled back).
+  string problem = 1;
+  // installations is how many installations have it.
+  int32 installations = 2;
+}
+
+// GetUpdateProblemsData is the update's problems.
+message GetUpdateProblemsData {
+  // counts, largest first; problems no installation has are absent.
+  repeated ProblemCount counts = 1;
+  // window_days is how far back installations count: the plan's window, at most the 90 days raw events are kept.
+  int32 window_days = 2;
+}
+
+// GetUpdateProblemsResponse is GetUpdateProblems' data and the response meta (ADR-0018).
+message GetUpdateProblemsResponse {
+  // data is the result.
+  GetUpdateProblemsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListProblemDevicesRequest names an update and filters its problem installations.
+message ListProblemDevicesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // update_id is the update ID.
+  string update_id = 3;
+  // problem keeps one problem (download.network) or family (download, rollback, stuck); empty keeps all.
+  string problem = 4;
+  // installation_prefix keeps installations whose ID starts with it.
+  string installation_prefix = 5;
+  // page_size is 1 to 200; default 50.
+  int32 page_size = 6;
+  // page_token continues from a previous page's next_page_token.
+  string page_token = 7;
+}
+
+// ProblemDevice is one installation with a problem.
+message ProblemDevice {
+  // installation_id is the random, app-scoped ID the SDK reports (it changes on reinstall).
+  string installation_id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // runtime_id is the native build it last reported, described in runtimes.
+  string runtime_id = 3;
+  // channel is the channel it last reported.
+  string channel = 4;
+  // problem is as in ProblemCount.
+  string problem = 5;
+  // tries is how many downloads of the update failed.
+  int32 tries = 6;
+  // first_seen and last_seen bound its events for the update.
+  google.protobuf.Timestamp first_seen = 7;
+  google.protobuf.Timestamp last_seen = 8;
+}
+
+// ListProblemDevicesData is one page.
+message ListProblemDevicesData {
+  // devices, most recently seen first.
+  repeated ProblemDevice devices = 1;
+  // runtimes describes the runtimes the devices reported.
+  repeated RuntimeInfo runtimes = 2;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 3;
+}
+
+// ListProblemDevicesResponse is ListProblemDevices' data and the response meta (ADR-0018).
+message ListProblemDevicesResponse {
+  // data is the result.
+  ListProblemDevicesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetInstallationTimelineRequest names one installation of an app.
+message GetInstallationTimelineRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // installation_id is the installation, 8 to 128 of A-Z a-z 0-9 _ -.
+  string installation_id = 3;
+}
+
+// DeviceEvent is one event an installation reported.
+message DeviceEvent {
+  // type is session_start, update_downloaded, update_download_failed, update_started, update_healthy or update_rolled_back.
+  string type = 1;
+  // update_id is the update; empty for a session on the store build.
+  string update_id = 2;
+  // update_number is the update's number; 0 when update_id is empty.
+  int32 update_number = 3;
+  // error is the reason a download failed or an update was rolled back; empty otherwise.
+  string error = 4;
+  // platform is android or ios.
+  Platform platform = 5;
+  // runtime_id is the native build, described in runtimes.
+  string runtime_id = 6;
+  // channel is the channel the device asked for.
+  string channel = 7;
+  // time is when the device says it happened.
+  google.protobuf.Timestamp time = 8;
+}
+
+// GetInstallationTimelineData is the installation's history.
+message GetInstallationTimelineData {
+  // events, newest first.
+  repeated DeviceEvent events = 1;
+  // runtimes describes the runtimes the events name.
+  repeated RuntimeInfo runtimes = 2;
+  // truncated: there were more than 500 events; the oldest are left out.
+  bool truncated = 3;
+  // window_days is how far back events go: the plan's window, at most 90 days.
+  int32 window_days = 4;
+}
+
+// GetInstallationTimelineResponse is GetInstallationTimeline's data and the response meta (ADR-0018).
+message GetInstallationTimelineResponse {
+  // data is the result.
+  GetInstallationTimelineData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }
