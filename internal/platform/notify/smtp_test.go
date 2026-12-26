@@ -46,3 +46,15 @@ func TestSignInCodeBodiesEscapeAndCarryTheCode(t *testing.T) {
 		t.Fatalf("bodies: %v", err)
 	}
 }
+
+func TestAlertBodiesEscapeEveryField(t *testing.T) {
+	a := Alert{Org: "Acme <b>", Subject: "s", Heading: "Deployment paused", Summary: "x", Details: [][2]string{{"App", "<script>"}},
+		Link: "https://app.example.com/orgs/1", LinkLabel: "View deployment", Manage: "https://app.example.com/orgs/1/settings/notifications"}
+	text, html, err := alertBodies(a)
+	if err != nil || strings.Contains(html, "<script>") || strings.Contains(html, "Acme <b>") || !strings.Contains(html, "&lt;script&gt;") {
+		t.Fatalf("html not escaped: %v", err)
+	}
+	if !strings.Contains(text, "App: <script>") || !strings.Contains(text, a.Manage) || !strings.Contains(html, `href="https://app.example.com/orgs/1"`) {
+		t.Fatalf("text = %q", text)
+	}
+}
