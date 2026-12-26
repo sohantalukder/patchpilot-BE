@@ -6,7 +6,7 @@ The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-n
 
 ## Ready
 
-- **Kotlin / KMP (`dev.patchpilot:patchpilot-data`).** `sdk/kotlin` writes a Central Portal bundle with
+- **Kotlin / KMP (`io.github.sohantalukder:patchpilot-data`).** `sdk/kotlin` writes a Central Portal bundle with
   `./gradlew publishAllPublicationsToStagingRepository` into `build/staging-deploy`: five modules (root, android, jvm,
   iosArm64, iosSimulatorArm64), each with jar or klib, sources jar, javadoc jar and a POM with name, description, URL,
   MIT license, developer and SCM. Files are signed when the `signingInMemoryKey` and `signingInMemoryKeyPassword` Gradle
@@ -18,9 +18,9 @@ The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-n
 
 ## Needs the founder
 
-1. **A Maven Central namespace.** `dev.patchpilot` needs DNS proof of ownership of `patchpilot.dev`. PatchPilot is
-   a working name, not a cleared trademark, so either buy and verify the domain or rename the group (for example
-   `io.github.sohantalukder`) before the first release, because a published group can't be moved later.
+1. **The Maven Central namespace `io.github.sohantalukder`** (founder decision 2026-12-26, free). Sign in to the
+   Central Portal with the `sohantalukder` GitHub account and it is verified automatically. It doesn't depend on the
+   PatchPilot name, which isn't a cleared trademark. A published group can't be moved later.
 2. **A Central Portal account, a PGP key** published to a key server, and a pub.dev account (a verified publisher
    also needs a domain).
 3. **A public home for the Swift SDK.** SwiftPM installs packages from a git repository with `Package.swift` at the

@@ -6,7 +6,7 @@ Last checked: 2026-12-26, against the build files in this repository. None of th
 
 All three read signed config, feature flags and resource files (data protocol v1, ADR-0027). Design: ADR-0029.
 
-### Kotlin Multiplatform: `dev.patchpilot:patchpilot-data` 0.1.0 (`sdk/kotlin`)
+### Kotlin Multiplatform: `io.github.sohantalukder:patchpilot-data` 0.1.0 (`sdk/kotlin`)
 
 For native Android apps and KMP apps.
 
@@ -45,7 +45,7 @@ A Dart API over the two native SDKs (Android host on the Kotlin SDK, iOS host on
 | Pigeon | 31.1.0 (dev dependency, generated code committed) | `pubspec.yaml` |
 | Android minSdk / compileSdk | 24 / 36 | `android/build.gradle.kts` |
 | Plugin's Android build | AGP 9.1.0, Kotlin Gradle plugin 2.4.0 (Flutter's template), JVM target 17 | `android/build.gradle.kts` |
-| Kotlin SDK dependency | `dev.patchpilot:patchpilot-data:0.1.0` from the local Maven repository (`./gradlew publishToMavenLocal` in `sdk/kotlin`) | `android/build.gradle.kts` |
+| Kotlin SDK dependency | `io.github.sohantalukder:patchpilot-data:0.1.0` from the local Maven repository (`./gradlew publishToMavenLocal` in `sdk/kotlin`) | `android/build.gradle.kts` |
 | iOS | 16.0+, Swift Package Manager only, depends on `sdk/swift` by path | `ios/patchpilot_data/Package.swift` |
 
 ## What is tested where

@@ -1,6 +1,6 @@
 # PatchPilot data SDK for Kotlin and Kotlin Multiplatform
 
-`dev.patchpilot:patchpilot-data` delivers signed remote config, feature flags and resource files to an Android, JVM or iOS app (data protocol v1, `docs/spec/data-protocol-v1.md`, ADR-0027). It runs no downloaded code. Your content keys sign every data revision and your deployment keys sign every rollout step, and the SDK checks both against your app's root before it uses a single value.
+`io.github.sohantalukder:patchpilot-data` delivers signed remote config, feature flags and resource files to an Android, JVM or iOS app (data protocol v1, `docs/spec/data-protocol-v1.md`, ADR-0027). It runs no downloaded code. Your content keys sign every data revision and your deployment keys sign every rollout step, and the SDK checks both against your app's root before it uses a single value.
 
 Targets: Android library (minSdk 24), JVM, `iosArm64`, `iosSimulatorArm64`. Built with Gradle 9.4.1, Kotlin 2.3.21, Android Gradle Plugin 9.2.1 and kotlinx-coroutines 1.11.0.
 
@@ -10,7 +10,7 @@ The protocol has not had its independent security review yet (ADR-0005). Don't s
 
 The library isn't published to a public repository. Use one of these:
 
-- Local Maven: run `./gradlew publishToMavenLocal` in `sdk/kotlin`, add `mavenLocal()` to your repositories, then depend on `dev.patchpilot:patchpilot-data:0.1.0`.
+- Local Maven: run `./gradlew publishToMavenLocal` in `sdk/kotlin`, add `mavenLocal()` to your repositories, then depend on `io.github.sohantalukder:patchpilot-data:0.1.0`.
 - Composite build: add `includeBuild("path/to/patchpilot-BE/sdk/kotlin")` to your `settings.gradle.kts` and depend on the same coordinates. Gradle substitutes the local project.
 
 ## Embedded file

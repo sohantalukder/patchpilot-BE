@@ -9,8 +9,8 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // dev.patchpilot:patchpilot-data comes from `./gradlew publishToMavenLocal` in sdk/kotlin.
-        mavenLocal { content { includeGroup("dev.patchpilot") } }
+        // io.github.sohantalukder:patchpilot-data comes from `./gradlew publishToMavenLocal` in sdk/kotlin.
+        mavenLocal { content { includeGroup("io.github.sohantalukder") } }
         google()
         mavenCentral()
     }

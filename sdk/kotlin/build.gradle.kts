@@ -6,7 +6,7 @@ plugins {
     signing
 }
 
-group = "dev.patchpilot"
+group = "io.github.sohantalukder"
 version = "0.1.0"
 
 // Tests read the shared vectors from docs/spec/vectors and write scratch files under build/; the iOS simulator

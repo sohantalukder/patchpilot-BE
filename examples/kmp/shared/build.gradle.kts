@@ -17,7 +17,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api("dev.patchpilot:patchpilot-data:0.1.0")
+            api("io.github.sohantalukder:patchpilot-data:0.1.0")
         }
     }
 }

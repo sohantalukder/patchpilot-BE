@@ -22,14 +22,14 @@ dependencies:
 
 ### Android
 
-The Kotlin SDK `dev.patchpilot:patchpilot-data:0.1.0` isn't on a public Maven repository either. Publish it to your local Maven repository once, and again after it changes:
+The Kotlin SDK `io.github.sohantalukder:patchpilot-data:0.1.0` isn't on a public Maven repository either. Publish it to your local Maven repository once, and again after it changes:
 
 ```sh
 cd patchpilot-BE/sdk/kotlin
 ANDROID_HOME=~/Library/Android/sdk ./gradlew publishToMavenLocal
 ```
 
-The plugin adds `mavenLocal()` to your app's Gradle projects, limited to the `dev.patchpilot` group, so nothing else changes in your build. If your `settings.gradle.kts` sets `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, add `mavenLocal { content { includeGroup("dev.patchpilot") } }` to `dependencyResolutionManagement` yourself.
+The plugin adds `mavenLocal()` to your app's Gradle projects, limited to the `io.github.sohantalukder` group, so nothing else changes in your build. If your `settings.gradle.kts` sets `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, add `mavenLocal { content { includeGroup("io.github.sohantalukder") } }` to `dependencyResolutionManagement` yourself.
 
 A Gradle composite build (`includeBuild`) would skip the publish step, but it has to go into the app's own settings file and pulls the SDK's Gradle and AGP versions into the app build, so the plugin uses Maven Local.
 
