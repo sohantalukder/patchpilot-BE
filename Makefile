@@ -40,6 +40,8 @@ migrate: ## Apply migrations to the local dev database
 LOCAL_VALKEY := redis://:valkey-local-dev-only@127.0.0.1:56379/0
 # Seals alert webhook secrets (ADR-0026); customer-api and the worker share it.
 LOCAL_WEBHOOK_KEY := webhook-secrets-key-local-dev-only-0001
+# Seals saved store keys (ADR-0031); customer-api and the worker share it.
+LOCAL_STORE_KEY := store-credentials-key-local-dev-only-0001
 # One SeaweedFS identity per service (infra/docker/seaweedfs/s3.json).
 local_s3 = S3_ENDPOINT=http://127.0.0.1:58333 S3_ACCESS_KEY_ID=$(1) S3_SECRET_ACCESS_KEY=$(1)-local-dev-only \
 	S3_STAGING_BUCKET=pp-staging S3_VERIFIED_BUCKET=pp-verified
@@ -49,14 +51,14 @@ run-customer: ## Run customer-api on :8080 against the local stack (needs make d
 	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-customer OIDC_CLIENT_ID=patchpilot-customer-api \
 	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
-	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
+	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
 
 run-delivery: ## Run delivery-api on :8082 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_delivery_api,patchpilot)' VALKEY_URL='$(LOCAL_VALKEY)' \
 	$(call local_s3,pp-delivery-api) go run ./cmd/delivery-api
 
 run-worker: ## Run the worker on :8083 against the local stack (needs make dev migrate)
-	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) $(call local_s3,pp-worker) go run ./cmd/worker
+	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-worker) go run ./cmd/worker
 
 run-admin: ## Run admin-api on :8081 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_admin_api,patchpilot)' \

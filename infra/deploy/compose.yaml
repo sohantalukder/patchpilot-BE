@@ -102,6 +102,8 @@ services:
       PADDLE_ENVIRONMENT: ${PADDLE_ENVIRONMENT:-sandbox}
       # Alert webhooks (ADR-0026): seals endpoint secrets; the worker holds the same key. Empty turns webhooks off.
       WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY:-}
+      # Saved store keys (ADR-0031); the worker holds the same key. Empty keeps the store features CLI-only.
+      STORE_CREDENTIAL_KEY: ${STORE_CREDENTIAL_KEY:-}
     networks: [backend, edge, outbound]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -196,6 +198,9 @@ services:
       # port, which only this address may use and which refuses private addresses.
       WEBHOOK_PROXY_URL: http://egress:3129
       WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY:-}
+      # Store status syncs and actions (ADR-0031) reach Google Play and App Store
+      # Connect through HTTPS_PROXY and the allowlist.
+      STORE_CREDENTIAL_KEY: ${STORE_CREDENTIAL_KEY:-}
     # Artifact verification spools each upload to a private temp file (ADR-0013).
     tmpfs: ["/tmp:size=160m,uid=65532,gid=65532,mode=0700"]
     networks:

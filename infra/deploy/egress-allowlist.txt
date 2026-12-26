@@ -4,3 +4,9 @@
 # storage hosts, and point EGRESS_ALLOWLIST at the copy.
 api.paddle.com
 sandbox-api.paddle.com
+# Store status syncs and actions from the worker (ADR-0031): the Play Developer
+# API, Google's token endpoint and the App Store Connect API. The worker never
+# uploads builds, so no upload storage host is needed.
+androidpublisher.googleapis.com
+oauth2.googleapis.com
+api.appstoreconnect.apple.com
