@@ -144,14 +144,17 @@ sdk-test: ## React Native SDK cores: every protocol vector and the engine scenar
 # The user's shell may only have flutter as an fvm wrapper function, which make can't see.
 FLUTTER := $(shell command -v flutter >/dev/null 2>&1 && echo flutter || echo fvm flutter)
 ANDROID_HOME ?= $(HOME)/Library/Android/sdk
-sdk-data-test: ## Data SDKs: Go data vectors, Kotlin (JVM, iOS simulator), Swift, Flutter test and analyze; needs a booted iPhone 18 Pro simulator
+sdk-data-test: ## Data and store SDKs: Go data vectors, Kotlin data + store (JVM, Android host, iOS simulator), Swift, Flutter test and analyze, RN data JS tests; needs a booted iPhone 18 Pro simulator
 	go test -count=1 -run 'TestDataVectors' ./internal/signing
-	cd sdk/kotlin && ANDROID_HOME=$(ANDROID_HOME) ./gradlew --console=plain -q jvmTest --rerun iosSimulatorArm64Test --rerun assemble
-	@for t in jvmTest iosSimulatorArm64Test; do cat sdk/kotlin/build/test-results/$$t/*.xml | grep '<testsuite ' | \
-	  sed -E 's/.* tests="([0-9]+)".* failures="([0-9]+)".*/\1 \2/' | awk -v t=$$t '{n+=$$1; f+=$$2} END {printf "sdk/kotlin %s: %d tests, %d failures\n", t, n, f}'; done
+	cd sdk/kotlin && ANDROID_HOME=$(ANDROID_HOME) ./gradlew --console=plain -q jvmTest --rerun testAndroidHostTest --rerun iosSimulatorArm64Test --rerun assemble
+	@for t in sdk/kotlin/build/test-results/jvmTest sdk/kotlin/build/test-results/iosSimulatorArm64Test \
+	  sdk/kotlin/store/build/test-results/testAndroidHostTest sdk/kotlin/store/build/test-results/iosSimulatorArm64Test; do \
+	  cat $$t/*.xml | grep '<testsuite ' | sed -E 's/.* tests="([0-9]+)".* failures="([0-9]+)".*/\1 \2/' | \
+	  awk -v t=$$t '{n+=$$1; f+=$$2} END {printf "%s: %d tests, %d failures\n", t, n, f}'; done
 	set -o pipefail; cd sdk/swift && swift test 2>&1 | grep -E "Executed .* tests|error:" | tail -2
 	set -o pipefail; cd sdk/flutter/patchpilot_data && $(FLUTTER) test --reporter=compact 2>&1 | tail -1
 	cd sdk/flutter/patchpilot_data && $(FLUTTER) analyze
+	set -o pipefail; cd sdk/react-native-data && node --test --test-reporter=tap test/ 2>&1 | grep -E "^# (pass|fail) "
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit
