@@ -17,6 +17,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | VERIFIED (founder approved gate 2026-12-26) | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
+| P10.1 Store release adapters | NOT STARTED (next phase) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
