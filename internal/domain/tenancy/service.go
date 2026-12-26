@@ -30,6 +30,8 @@ type Service struct {
 	// Alert webhooks (ADR-0026); nil hookSecrets means off.
 	hookSecrets *sealing.Sealer
 	hookGuard   webhooks.Guard
+	// Stored store keys (ADR-0031); nil means off, CLI-only.
+	storeKeys *sealing.Sealer
 }
 
 // NewService uses pool, which must connect as pp_customer_api; staging,
