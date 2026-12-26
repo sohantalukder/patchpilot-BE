@@ -27,6 +27,8 @@ func HTTP(c Checker, rule Rule, prefixes []string, key func(*http.Request) strin
 				return
 			}
 			if !d.Allowed {
+				// A security event (ASVS V16.3.3); the client key (an address) is not logged.
+				log.WarnContext(r.Context(), "rate limit exceeded", "event", "security.rate_limited", "rule", rule.Name)
 				w.Header().Set("Retry-After", Seconds(d))
 				httpx.WriteProblem(w, r, http.StatusTooManyRequests, "rate_limited", "Too many requests. Retry later.")
 				return

@@ -39,11 +39,14 @@ func bearer(r *http.Request) string {
 func (s server) tokenError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, tenancy.ErrUnauthenticated):
+		// A security event (ASVS V16.3.1); the token itself is never logged.
+		s.Log.WarnContext(r.Context(), "api token rejected", "event", "security.api_token_rejected", "presented", bearer(r) != "")
 		w.Header().Set("WWW-Authenticate", "Bearer")
 		httpx.WriteProblem(w, r, http.StatusUnauthorized, "unauthenticated", tenancy.ErrUnauthenticated.Error())
 	case errors.Is(err, tenancy.ErrNotFound):
 		httpx.WriteProblem(w, r, http.StatusNotFound, "not_found", "")
 	case errors.Is(err, tenancy.ErrPermissionDenied):
+		s.Log.WarnContext(r.Context(), "api token lacks scope", "event", "security.api_token_forbidden")
 		httpx.WriteProblem(w, r, http.StatusForbidden, "forbidden", "This token lacks the required scope.")
 	case errors.Is(err, tenancy.ErrReactNativeOnly):
 		httpx.WriteProblem(w, r, http.StatusConflict, "react_native_only", err.Error())
