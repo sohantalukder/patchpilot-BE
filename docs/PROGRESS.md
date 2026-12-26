@@ -1185,3 +1185,16 @@ Checks (2026-12-26):
 - e2e `10-sign-in-code`, `sign-in`, `01-customer-access` (chromium): 6 passed.
 
 Open: the RPC package with `SetSignInCode` (0.12.0) is not published; the frontend builds against a local tarball.
+
+### P12 founder request: email alerts (2026-12-26)
+
+Each member chooses, per organization, which alert events are emailed to their verified sign-in address (Settings, Notifications). It covers the webhook events except store syncs, limited to what their role may see. There is a new `deployment.approval_requested` event for webhooks and email. The worker sends branded emails through the sign-in code mail server; Resend over SMTPS is the founder's provider. ADR-0026 amendment; migration 00033; `customer.v1.EmailAlerts`.
+
+Checks (2026-12-26):
+- `make integration`: ok, 201 s. Migrations up/down/up; `TestEmailAlerts` covers role limits, a stranger, a real send to Mailpit, and skipping someone who left. `TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly` still holds: the worker can't read `memberships`.
+- `make test`, `make lint`, `make deploy-config`: ok.
+- patchpilot-FE `pnpm turbo run lint typecheck test`: 17/17, with 354 customer tests.
+- e2e `11-notifications` (chromium): passed.
+- I looked at the email in Mailpit at desktop and phone widths.
+
+Open: the Resend account, API key and verified sending domain (founder); RPC package 0.12.0 unpublished; no delivery log or failure notice for alert emails in the console.

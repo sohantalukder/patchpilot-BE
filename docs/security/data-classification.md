@@ -16,7 +16,7 @@ ASVS 5.0 V14.1.1, V14.1.2 and V8.1.2. Written in P12 (2026-12-26) from the migra
 | Level | Tables |
 |---|---|
 | Secret | `auth.sessions.token_hash`, `staff.sessions.token_hash`, `auth.login_flows`, `staff.login_flows` (PKCE verifier and nonce), `api_tokens.token_hash`, `invitations` (code hash), `webhook_endpoints.secret_sealed`, `store_connections.credential_sealed`, `auth.idp_refresh_tokens.sealed`, `auth.pending_logins.refresh_token_sealed` |
-| Confidential | `organizations`, `memberships`, `invitations`, `auth.identities`, `staff.identities` (email, name), `apps`, `app_platforms`, `channels`, `runtimes`, `releases`, `updates`, `update_artifacts`, `artifacts`, `app_roots`, `deployment_targets`, `deployments`, `deployment_steps`, `deployment_holds`, `data_schemas`, `data_revisions`, `device_events`, `tickets`, `ticket_messages`, `ticket_attachments`, `ticket_reads`, `support_grants`, `webhook_endpoints` (URL), `webhook_events`, `webhook_deliveries`, `store_connections`, `store_releases`, `store_actions`, `subscriptions`, `usage_ledger`, `billing_events`, `billing_transactions`, `billing_adjustments`, `audit_events`, `auth.events`, `staff.audit_events` |
+| Confidential | `organizations`, `memberships`, `email_alert_subscriptions`, `email_alert_deliveries` (recipient address and organization name), `invitations`, `auth.identities`, `staff.identities` (email, name), `apps`, `app_platforms`, `channels`, `runtimes`, `releases`, `updates`, `update_artifacts`, `artifacts`, `app_roots`, `deployment_targets`, `deployments`, `deployment_steps`, `deployment_holds`, `data_schemas`, `data_revisions`, `device_events`, `tickets`, `ticket_messages`, `ticket_attachments`, `ticket_reads`, `support_grants`, `webhook_endpoints` (URL), `webhook_events`, `webhook_deliveries`, `store_connections`, `store_releases`, `store_actions`, `subscriptions`, `usage_ledger`, `billing_events`, `billing_transactions`, `billing_adjustments`, `audit_events`, `auth.events`, `staff.audit_events` |
 | Internal | `ops.request_logs`, `ops.app_logs`, `ops.crashes` (redacted, may still hold emails in bodies), `telemetry_*` rollups, `river.*` job tables, `plans` |
 | Public | Verified update artifacts once deployed (signed, served to any device that asks), the OpenAPI documents, the public site |
 
@@ -27,6 +27,7 @@ ASVS 5.0 V14.1.1, V14.1.2 and V8.1.2. Written in P12 (2026-12-26) from the migra
 | `ops.request_logs`, `ops.app_logs` | 14 days | worker retention job (ADR-0022) |
 | `ops.crashes` | 90 days | worker retention job (ADR-0022) |
 | `device_events` (raw telemetry) | 90 days after receipt | worker retention job and a `pp_worker` delete policy (ADR-0017) |
+| `webhook_events` with their webhook and email deliveries | 45 days | worker webhook retention job (ADR-0026) |
 | Login flows | 5 to 10 minutes | deleted on each new sign-in, refused once expired |
 | Sessions | 8 h (staff) or 12 h (customer) absolute; rows stay revoked for audit | `GetActiveSession` checks expiry in the database clock |
 | Approval requests (deployments, store actions) | 7 days, then unusable | approval queries |
