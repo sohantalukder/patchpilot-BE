@@ -8,18 +8,20 @@ import (
 	"slices"
 )
 
-// Event types an endpoint can subscribe to. Migrations 00021 and 00026 map
-// audit actions to the deployment, guardrail and store types; the worker emits quota ones.
+// Event types an endpoint can subscribe to. Migrations 00021, 00026 and 00033
+// map audit actions to the deployment, guardrail and store types; the worker emits quota ones.
 const (
-	DeploymentApproved  = "deployment.approved"
-	DeploymentPublished = "deployment.published"
-	DeploymentPaused    = "deployment.paused"
-	DeploymentResumed   = "deployment.resumed"
-	DeploymentWithdrawn = "deployment.withdrawn"
-	DeploymentHeld      = "deployment.held"
-	DeploymentReleased  = "deployment.released"
-	GuardrailPaused     = "guardrail.paused"
-	QuotaThreshold      = "quota.threshold"
+	// DeploymentApprovalRequested: a deployment was created waiting for approval.
+	DeploymentApprovalRequested = "deployment.approval_requested"
+	DeploymentApproved          = "deployment.approved"
+	DeploymentPublished         = "deployment.published"
+	DeploymentPaused            = "deployment.paused"
+	DeploymentResumed           = "deployment.resumed"
+	DeploymentWithdrawn         = "deployment.withdrawn"
+	DeploymentHeld              = "deployment.held"
+	DeploymentReleased          = "deployment.released"
+	GuardrailPaused             = "guardrail.paused"
+	QuotaThreshold              = "quota.threshold"
 	// Store release changes (ADR-0031), mapped from store_release.* audit
 	// actions by migration 00026: the CLI's reports, the worker's actions and syncs.
 	StoreUploaded       = "store.uploaded"
@@ -34,7 +36,7 @@ const (
 )
 
 // Types lists the subscribable event types in display order.
-var Types = []string{DeploymentApproved, DeploymentPublished, DeploymentPaused, DeploymentResumed, DeploymentWithdrawn,
+var Types = []string{DeploymentApprovalRequested, DeploymentApproved, DeploymentPublished, DeploymentPaused, DeploymentResumed, DeploymentWithdrawn,
 	DeploymentHeld, DeploymentReleased, GuardrailPaused, QuotaThreshold,
 	StoreUploaded, StorePromoted, StoreRolloutChanged, StoreHalted, StoreCompleted, StoreSubmitted, StoreSynced}
 

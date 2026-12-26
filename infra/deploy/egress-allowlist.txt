@@ -10,3 +10,6 @@ sandbox-api.paddle.com
 androidpublisher.googleapis.com
 oauth2.googleapis.com
 api.appstoreconnect.apple.com
+# Mail (sign-in codes from customer-api, alert emails from the worker): Resend's
+# SMTP submission host on port 465 (founder choice 2026-12-26).
+smtp.resend.com

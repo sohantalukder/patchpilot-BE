@@ -68,7 +68,7 @@ func inserter(t *testing.T, p *pgxpool.Pool) *river.Client[pgx.Tx] {
 // until the test ends.
 func startWorker(t *testing.T) *river.Client[pgx.Tx] {
 	t.Helper()
-	c, err := worker.New(pool(t, workerURL), testStore(t, "pp-worker"), nil, worker.Webhooks{}, worker.Store{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
+	c, err := worker.New(pool(t, workerURL), testStore(t, "pp-worker"), nil, worker.Webhooks{}, worker.EmailAlerts{}, worker.Store{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

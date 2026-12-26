@@ -1,7 +1,7 @@
 // Package worker runs PatchPilot's background jobs on River (ADR-0006):
 // artifact verification (ADR-0013), telemetry rollups, guardrails and
 // retention (ADR-0017), the usage ledger and billing events (ADR-0019),
-// alert webhooks (ADR-0026) and store release syncs and actions (ADR-0031).
+// alert webhooks and emails (ADR-0026) and store release syncs and actions (ADR-0031).
 // Jobs are idempotent: each one re-reads the current state and only acts
 // when that state still calls for it; store_execute claims its action first
 // and runs it at most once. Nothing here runs customer code.
@@ -33,9 +33,10 @@ import (
 // New returns a River client that runs every PatchPilot job. pool must
 // connect as pp_worker; store holds the worker's storage credential; pay is
 // the Paddle adapter for reconciliation (nil: reconciliation is skipped);
-// hooks delivers alert webhooks (no Secrets: not scheduled); stores runs the
+// hooks delivers alert webhooks (no Secrets: not scheduled); alerts emails
+// them to members who chose so (no Mail: not scheduled); stores runs the
 // store jobs (no Keys: not registered); ops keeps job panics (nil: not kept).
-func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
+func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, alerts EmailAlerts, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
@@ -60,6 +61,10 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 		river.AddWorker(workers, &webhookDispatchWorker{pool: pool, hooks: hooks, log: log})
 		river.AddWorker(workers, &webhookRetentionWorker{pool: pool})
 		periodicJobs = append(periodicJobs, periodic(5*time.Second, WebhookDispatchArgs{}), periodic(24*time.Hour, WebhookRetentionArgs{}))
+	}
+	if alerts.Mail != nil {
+		river.AddWorker(workers, &emailAlertWorker{pool: pool, alerts: alerts, log: log})
+		periodicJobs = append(periodicJobs, periodic(5*time.Second, EmailAlertDispatchArgs{}))
 	}
 	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}, webhookQueue: {MaxWorkers: 1}}
 	if stores.Keys != nil {

@@ -67,7 +67,8 @@ run-delivery: ## Run delivery-api on :8082 against the local stack (needs make d
 	$(call local_s3,pp-delivery-api) go run ./cmd/delivery-api
 
 run-worker: ## Run the worker on :8083 against the local stack (needs make dev migrate)
-	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-worker) go run ./cmd/worker
+	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) \
+	SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' CUSTOMER_CONSOLE_URL=http://127.0.0.1:3000 $(call local_s3,pp-worker) go run ./cmd/worker
 
 run-admin: ## Run admin-api on :8081 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_admin_api,patchpilot)' \

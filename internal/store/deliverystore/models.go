@@ -372,6 +372,28 @@ type DeviceEvent struct {
 	ReceivedAt     pgtype.Timestamptz
 }
 
+type EmailAlertDelivery struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	IdentityID    uuid.UUID
+	EventID       uuid.UUID
+	ToEmail       string
+	OrgName       string
+	State         string
+	Attempts      int32
+	NextAttemptAt pgtype.Timestamptz
+	LastAttemptAt pgtype.Timestamptz
+	Error         pgtype.Text
+	CreatedAt     pgtype.Timestamptz
+}
+
+type EmailAlertSubscription struct {
+	OrgID      uuid.UUID
+	IdentityID uuid.UUID
+	EventTypes []string
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type Invitation struct {
 	ID         uuid.UUID
 	OrgID      uuid.UUID

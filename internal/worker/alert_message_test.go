@@ -1,0 +1,52 @@
+package worker
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
+)
+
+func TestAlertEmailsDescribeEachKindOfEvent(t *testing.T) {
+	org := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	base := "https://app.example.com/orgs/" + org.String()
+	for _, c := range []struct {
+		typ, data, subject, link string
+		detail                   [2]string
+	}{
+		{webhooks.GuardrailPaused, `{"app":{"id":"a1","name":"Shop"},"deployment":{"id":"d1","platform":"ios","channel":"production","maxBasisPoints":2500},"update":{"number":7}}`,
+			"[Acme] Guardrail paused a deployment: Shop, Update #7 on production", base + "/apps/a1/deployments/d1", [2]string{"Rollout", "up to 25% of devices"}},
+		{webhooks.QuotaThreshold, `{"month":"2026-12","percent":80,"used":8000,"limit":10000,"plan":"Team"}`,
+			"[Acme] 80% of this month's activations used", base + "/settings/billing", [2]string{"Used", "8,000 of 10,000"}},
+		{webhooks.StoreHalted, `{"app":{"id":"a1","name":"Shop"},"storeRelease":{"platform":"android","version":"2.1.0","build":"210","track":"production","status":"halted","rolloutFraction":0.2}}`,
+			"[Acme] Store rollout halted: Shop", base + "/apps/a1/store", [2]string{"Rollout", "20%"}},
+	} {
+		a, err := alertFor("https://app.example.com/", org, "Acme", c.typ, []byte(c.data))
+		if err != nil {
+			t.Fatalf("%s: %v", c.typ, err)
+		}
+		if a.Subject != c.subject || a.Link != c.link || a.Manage != base+"/settings/notifications" {
+			t.Errorf("%s: subject %q link %q manage %q", c.typ, a.Subject, a.Link, a.Manage)
+		}
+		found := false
+		for _, d := range a.Details {
+			found = found || d == c.detail
+		}
+		if !found {
+			t.Errorf("%s: details %v lack %v", c.typ, a.Details, c.detail)
+		}
+	}
+	if _, err := alertFor("https://app.example.com", org, "Acme", "webhook.test", []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "no email") {
+		t.Fatalf("unknown type: %v", err)
+	}
+}
+
+func TestEveryEmailTypeHasText(t *testing.T) {
+	for _, typ := range webhooks.EmailTypes {
+		if _, err := alertFor("https://x", uuid.Nil, "o", typ, []byte(`{}`)); err != nil {
+			t.Errorf("%s: %v", typ, err)
+		}
+	}
+}

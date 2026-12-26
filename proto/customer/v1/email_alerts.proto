@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+
+// EmailAlerts lets each member choose which alert events PatchPilot emails
+// them in one organization (ADR-0026 amendment): the webhook event types,
+// except store syncs, that their role may see. Mail goes only to the
+// member's verified sign-in address. Changes are audited as email_alerts.set.
+service EmailAlerts {
+  // GetEmailAlerts returns the caller's own choice and what they may choose.
+  rpc GetEmailAlerts(GetEmailAlertsRequest) returns (GetEmailAlertsResponse);
+  // SetEmailAlerts replaces the caller's own choice; an empty list turns every
+  // email off. INVALID_ARGUMENT for a type the caller's role may not get.
+  rpc SetEmailAlerts(SetEmailAlertsRequest) returns (SetEmailAlertsResponse);
+}
+
+// GetEmailAlertsRequest names the organization.
+message GetEmailAlertsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+
+// EmailAlertsData is a member's email alerts in one organization.
+message EmailAlertsData {
+  // event_types are the types emailed to the caller, e.g. "deployment.paused".
+  repeated string event_types = 1;
+  // available are the types the caller's role may choose, in display order.
+  repeated string available = 2;
+}
+
+// GetEmailAlertsResponse is GetEmailAlerts' data and the response meta (ADR-0018).
+message GetEmailAlertsResponse {
+  // data is the result.
+  EmailAlertsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetEmailAlertsRequest is the caller's new choice.
+message SetEmailAlertsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // event_types replace the caller's choice; empty turns every email off.
+  repeated string event_types = 2;
+}
+
+// SetEmailAlertsResponse is the saved choice and the response meta (ADR-0018).
+message SetEmailAlertsResponse {
+  // data is the choice as saved.
+  EmailAlertsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

@@ -12,6 +12,48 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimEmailAlerts = `-- name: ClaimEmailAlerts :many
+UPDATE email_alert_deliveries d
+SET state = 'sending', attempts = d.attempts + 1, next_attempt_at = now() + make_interval(secs => $1::int)
+WHERE d.id IN (
+    SELECT e.id FROM email_alert_deliveries e
+    WHERE e.state IN ('pending', 'sending') AND e.next_attempt_at <= now()
+    ORDER BY e.next_attempt_at LIMIT $2::int FOR UPDATE SKIP LOCKED)
+RETURNING d.id, d.org_id, d.attempts
+`
+
+type ClaimEmailAlertsParams struct {
+	LeaseSeconds int32
+	MaxRows      int32
+}
+
+type ClaimEmailAlertsRow struct {
+	ID       uuid.UUID
+	OrgID    uuid.UUID
+	Attempts int32
+}
+
+// Claims due alert emails and leases them until next_attempt_at, like webhook deliveries.
+func (q *Queries) ClaimEmailAlerts(ctx context.Context, arg ClaimEmailAlertsParams) ([]ClaimEmailAlertsRow, error) {
+	rows, err := q.db.Query(ctx, claimEmailAlerts, arg.LeaseSeconds, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimEmailAlertsRow
+	for rows.Next() {
+		var i ClaimEmailAlertsRow
+		if err := rows.Scan(&i.ID, &i.OrgID, &i.Attempts); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimWebhookDeliveries = `-- name: ClaimWebhookDeliveries :many
 
 UPDATE webhook_deliveries d
@@ -94,6 +136,36 @@ func (q *Queries) EmitWebhookEvent(ctx context.Context, arg EmitWebhookEventPara
 	return err
 }
 
+const getEmailAlertSend = `-- name: GetEmailAlertSend :one
+SELECT d.to_email, d.org_name, ev.type, ev.data, COALESCE(email_alert_role(d.org_id, d.identity_id), '')::text AS role
+FROM email_alert_deliveries d
+JOIN webhook_events ev ON ev.org_id = d.org_id AND ev.id = d.event_id
+WHERE d.id = $1
+`
+
+type GetEmailAlertSendRow struct {
+	ToEmail string
+	OrgName string
+	Type    string
+	Data    []byte
+	Role    string
+}
+
+// The email, its event and the recipient's current role; role is empty once
+// they left the organization.
+func (q *Queries) GetEmailAlertSend(ctx context.Context, id uuid.UUID) (GetEmailAlertSendRow, error) {
+	row := q.db.QueryRow(ctx, getEmailAlertSend, id)
+	var i GetEmailAlertSendRow
+	err := row.Scan(
+		&i.ToEmail,
+		&i.OrgName,
+		&i.Type,
+		&i.Data,
+		&i.Role,
+	)
+	return i, err
+}
+
 const getWebhookSend = `-- name: GetWebhookSend :one
 SELECT e.id AS endpoint_id, e.url, e.secret_sealed, ev.id AS event_id, ev.type, ev.data, ev.created_at
 FROM webhook_deliveries d
@@ -166,6 +238,29 @@ func (q *Queries) QuotaState(ctx context.Context, arg QuotaStateParams) (QuotaSt
 		&i.SubLimit,
 	)
 	return i, err
+}
+
+const recordEmailAlertAttempt = `-- name: RecordEmailAlertAttempt :exec
+UPDATE email_alert_deliveries
+SET state = $1, next_attempt_at = $2, last_attempt_at = now(), error = $3
+WHERE id = $4 AND state = 'sending'
+`
+
+type RecordEmailAlertAttemptParams struct {
+	State         string
+	NextAttemptAt pgtype.Timestamptz
+	Error         pgtype.Text
+	ID            uuid.UUID
+}
+
+func (q *Queries) RecordEmailAlertAttempt(ctx context.Context, arg RecordEmailAlertAttemptParams) error {
+	_, err := q.db.Exec(ctx, recordEmailAlertAttempt,
+		arg.State,
+		arg.NextAttemptAt,
+		arg.Error,
+		arg.ID,
+	)
+	return err
 }
 
 const recordWebhookAttempt = `-- name: RecordWebhookAttempt :exec

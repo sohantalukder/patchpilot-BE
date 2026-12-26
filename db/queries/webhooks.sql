@@ -52,3 +52,14 @@ WHERE d.org_id = sqlc.arg(org_id) AND d.endpoint_id = sqlc.arg(endpoint_id)
        OR d.state ILIKE sqlc.arg(search)::text OR d.status_code::text ILIKE sqlc.arg(search)::text)
 ORDER BY d.created_at DESC, d.id DESC
 LIMIT sqlc.arg(max_rows);
+-- name: GetEmailAlerts :one
+-- The caller's email alert choice in the tenant; ErrNoRows when they chose none.
+SELECT event_types FROM email_alert_subscriptions WHERE org_id = sqlc.arg(org_id) AND identity_id = sqlc.arg(identity_id);
+
+-- name: SetEmailAlerts :exec
+INSERT INTO email_alert_subscriptions (org_id, identity_id, event_types)
+VALUES (sqlc.arg(org_id), sqlc.arg(identity_id), sqlc.arg(event_types)::text[])
+ON CONFLICT (org_id, identity_id) DO UPDATE SET event_types = EXCLUDED.event_types, updated_at = now();
+
+-- name: DeleteEmailAlerts :exec
+DELETE FROM email_alert_subscriptions WHERE org_id = sqlc.arg(org_id) AND identity_id = sqlc.arg(identity_id);

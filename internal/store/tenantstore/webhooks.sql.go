@@ -25,6 +25,20 @@ func (q *Queries) CountWebhookEndpoints(ctx context.Context, orgID uuid.UUID) (i
 	return count, err
 }
 
+const deleteEmailAlerts = `-- name: DeleteEmailAlerts :exec
+DELETE FROM email_alert_subscriptions WHERE org_id = $1 AND identity_id = $2
+`
+
+type DeleteEmailAlertsParams struct {
+	OrgID      uuid.UUID
+	IdentityID uuid.UUID
+}
+
+func (q *Queries) DeleteEmailAlerts(ctx context.Context, arg DeleteEmailAlertsParams) error {
+	_, err := q.db.Exec(ctx, deleteEmailAlerts, arg.OrgID, arg.IdentityID)
+	return err
+}
+
 const deleteWebhookEndpoint = `-- name: DeleteWebhookEndpoint :execrows
 DELETE FROM webhook_endpoints WHERE org_id = $1 AND id = $2
 `
@@ -40,6 +54,23 @@ func (q *Queries) DeleteWebhookEndpoint(ctx context.Context, arg DeleteWebhookEn
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getEmailAlerts = `-- name: GetEmailAlerts :one
+SELECT event_types FROM email_alert_subscriptions WHERE org_id = $1 AND identity_id = $2
+`
+
+type GetEmailAlertsParams struct {
+	OrgID      uuid.UUID
+	IdentityID uuid.UUID
+}
+
+// The caller's email alert choice in the tenant; ErrNoRows when they chose none.
+func (q *Queries) GetEmailAlerts(ctx context.Context, arg GetEmailAlertsParams) ([]string, error) {
+	row := q.db.QueryRow(ctx, getEmailAlerts, arg.OrgID, arg.IdentityID)
+	var event_types []string
+	err := row.Scan(&event_types)
+	return event_types, err
 }
 
 const getWebhookDeliveryEvent = `-- name: GetWebhookDeliveryEvent :one
@@ -306,6 +337,23 @@ func (q *Queries) RotateWebhookSecret(ctx context.Context, arg RotateWebhookSecr
 		&i.SecretRotatedAt,
 	)
 	return i, err
+}
+
+const setEmailAlerts = `-- name: SetEmailAlerts :exec
+INSERT INTO email_alert_subscriptions (org_id, identity_id, event_types)
+VALUES ($1, $2, $3::text[])
+ON CONFLICT (org_id, identity_id) DO UPDATE SET event_types = EXCLUDED.event_types, updated_at = now()
+`
+
+type SetEmailAlertsParams struct {
+	OrgID      uuid.UUID
+	IdentityID uuid.UUID
+	EventTypes []string
+}
+
+func (q *Queries) SetEmailAlerts(ctx context.Context, arg SetEmailAlertsParams) error {
+	_, err := q.db.Exec(ctx, setEmailAlerts, arg.OrgID, arg.IdentityID, arg.EventTypes)
+	return err
 }
 
 const webhookEndpointExists = `-- name: WebhookEndpointExists :one

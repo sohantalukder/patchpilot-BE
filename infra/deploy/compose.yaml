@@ -212,6 +212,12 @@ services:
       # port, which only this address may use and which refuses private addresses.
       WEBHOOK_PROXY_URL: http://egress:3129
       WEBHOOK_SECRET_KEY: ${WEBHOOK_SECRET_KEY:-}
+      # Alert emails (ADR-0026 amendment) go through the same mail server as
+      # sign-in codes, over TLS through the egress proxy, and link into the console.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_PROXY: http://egress:3128
+      CUSTOMER_CONSOLE_URL: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
       # Store status syncs and actions (ADR-0031) reach Google Play and App Store
       # Connect through HTTPS_PROXY and the allowlist.
       STORE_CREDENTIAL_KEY: ${STORE_CREDENTIAL_KEY:-}

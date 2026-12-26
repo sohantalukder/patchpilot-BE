@@ -1,7 +1,7 @@
 // Command worker: background jobs on River (ADR-0006): artifact verification
 // and upload expiry (ADR-0013), telemetry rollups, guardrails and retention
 // (ADR-0017), the usage ledger, billing events and reconciliation (ADR-0019),
-// alert webhooks (ADR-0026), store release syncs and actions (ADR-0031).
+// alert webhooks and emails (ADR-0026), store release syncs and actions (ADR-0031).
 // Private health endpoints only.
 package main
 
@@ -16,6 +16,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
+	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/worker"
@@ -42,7 +43,11 @@ func main() {
 			if err != nil {
 				return err
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, stores, rt.Log, rt.Ops)
+			alerts, err := openEmailAlerts(rt)
+			if err != nil {
+				return err
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, alerts, stores, rt.Log, rt.Ops)
 			if err != nil {
 				return err
 			}
@@ -77,4 +82,18 @@ func openStore(rt service.Runtime) (worker.Store, error) {
 	}
 	keys, err := storerelease.NewSealer(cfg.CredentialKey)
 	return worker.Store{Keys: keys}, err
+}
+
+// openEmailAlerts reads SMTP_URL, MAIL_FROM, SMTP_PROXY and CUSTOMER_CONSOLE_URL;
+// without SMTP_URL no alert email is sent.
+func openEmailAlerts(rt service.Runtime) (worker.EmailAlerts, error) {
+	mail, err := notify.LoadSMTP(rt.Getenv, rt.Config.Env.LocalOnly())
+	if err != nil || mail == nil {
+		return worker.EmailAlerts{}, err
+	}
+	console, err := config.ConsoleURL(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return worker.EmailAlerts{}, err
+	}
+	return worker.EmailAlerts{Mail: mail, ConsoleURL: console}, nil
 }

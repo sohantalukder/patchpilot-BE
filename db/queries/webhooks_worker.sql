@@ -44,3 +44,26 @@ SELECT (SELECT count(*) FROM usage_ledger l WHERE l.org_id = sqlc.arg(org_id) AN
 FROM (SELECT name, monthly_activations FROM plans WHERE code = 'free' AND status = 'published' ORDER BY version DESC LIMIT 1) f
 LEFT JOIN subscriptions s ON s.org_id = sqlc.arg(org_id)
 LEFT JOIN plans p ON p.id = s.plan_id;
+
+-- name: ClaimEmailAlerts :many
+-- Claims due alert emails and leases them until next_attempt_at, like webhook deliveries.
+UPDATE email_alert_deliveries d
+SET state = 'sending', attempts = d.attempts + 1, next_attempt_at = now() + make_interval(secs => sqlc.arg(lease_seconds)::int)
+WHERE d.id IN (
+    SELECT e.id FROM email_alert_deliveries e
+    WHERE e.state IN ('pending', 'sending') AND e.next_attempt_at <= now()
+    ORDER BY e.next_attempt_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED)
+RETURNING d.id, d.org_id, d.attempts;
+
+-- name: GetEmailAlertSend :one
+-- The email, its event and the recipient's current role; role is empty once
+-- they left the organization.
+SELECT d.to_email, d.org_name, ev.type, ev.data, COALESCE(email_alert_role(d.org_id, d.identity_id), '')::text AS role
+FROM email_alert_deliveries d
+JOIN webhook_events ev ON ev.org_id = d.org_id AND ev.id = d.event_id
+WHERE d.id = sqlc.arg(id);
+
+-- name: RecordEmailAlertAttempt :exec
+UPDATE email_alert_deliveries
+SET state = sqlc.arg(state), next_attempt_at = sqlc.arg(next_attempt_at), last_attempt_at = now(), error = sqlc.narg(error)
+WHERE id = sqlc.arg(id) AND state = 'sending';
