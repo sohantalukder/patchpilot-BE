@@ -64,7 +64,7 @@ data class CheckResult(val status: String, val updateId: String? = null, val err
  */
 class Engine(
     private val base: File,
-    private val embedded: Embedded,
+    val embedded: Embedded,
     /** Identifies the store build (version code and install time on Android); a change drops downloaded updates. */
     binaryVersion: String,
     private val http: Http,

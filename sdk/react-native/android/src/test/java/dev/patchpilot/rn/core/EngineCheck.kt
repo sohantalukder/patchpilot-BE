@@ -270,6 +270,20 @@ fun main() {
     expect("the queue keeps at most 200 events", queued == Events.MAX_QUEUED)
     tBase.deleteRecursively()
 
+    // Store check (ADR-0031): the request, a 503 answer and refused answers.
+    http.check = { 200 to """{"status":"update_available","latestVersion":"1.3.0","priority":4}""" }
+    val store = StoreCheck.run(http, embedded, "1.2.0")
+    expect("store check sends the target and the installed version", http.lastBody ==
+        """{"protocol":1,"organizationId":"$ORG","appId":"$APP","platform":"android","installedVersion":"1.2.0"}""")
+    expect("store check reads update_available", store.status == "update_available" && store.latestVersion == "1.3.0" && store.priority == 4L)
+    http.check = { 503 to """{"status":"unknown"}""" }
+    expect("a 503 store answer is unknown", StoreCheck.run(http, embedded, "1.2.0").status == "unknown")
+    for ((answer, code) in listOf(429 to "{}" to "http_429", 200 to """{"status":"maybe"}""" to "parse",
+        200 to """{"status":"update_available","priority":9}""" to "parse")) {
+        http.check = { answer }
+        expect("store check refuses ${answer.second}", runCatching { StoreCheck.run(http, embedded, "1.2.0") }.exceptionOrNull().let { it is Fail && it.code == code })
+    }
+
     println("engine: $failures failures")
     if (failures > 0) exitProcess(1)
 }

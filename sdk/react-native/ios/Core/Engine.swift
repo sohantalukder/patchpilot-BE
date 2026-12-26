@@ -63,7 +63,7 @@ public final class Engine {
     }
 
     private let base: URL
-    private let embedded: Embedded
+    let embedded: Embedded
     private let binary: String
     private let http: HTTPClient
     private let now: () -> Int64
