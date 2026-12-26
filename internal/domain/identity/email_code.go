@@ -34,7 +34,12 @@ var (
 	ErrResendTooSoon   = errors.New("wait a moment before asking for another code, or sign in again after three")
 	ErrNoVerifiedEmail = errors.New("confirm your email address at your sign-in provider first, then sign in again")
 	ErrCodeNotSent     = errors.New("the code couldn't be sent; try sending it again")
+	ErrCodesOff        = errors.New("sign-in codes are off on this server")
+	ErrRecentSignIn    = errors.New("sign in again with a second factor to turn off the sign-in code")
 )
+
+// turnOffWindow is how recent a second-factor sign-in must be to turn the code off.
+const turnOffWindow = 10 * time.Minute
 
 // PendingLogin is a sign-in waiting for its email code.
 type PendingLogin struct {
@@ -79,6 +84,8 @@ type EmailCodeStore interface {
 	// ResendPendingLoginCode swaps in a new code; ErrNotFound when it may not.
 	ResendPendingLoginCode(ctx context.Context, tokenHash, codeHash []byte, codeTTL time.Duration, maxSends int, gap time.Duration) (identityID uuid.UUID, email string, err error)
 	GetPendingLogin(ctx context.Context, tokenHash []byte, gap time.Duration) (PendingInfo, int, int, error)
+	EmailCodeOff(ctx context.Context, identityID uuid.UUID) (bool, error)
+	SetEmailCodeOff(ctx context.Context, identityID uuid.UUID, off bool) error
 }
 
 // CodeSender emails a sign-in code to one address.
@@ -97,6 +104,44 @@ func (s *Service) RequireEmailCodes(c EmailCodes) { s.codes = &c }
 
 // EmailCodesRequired says whether sign-ins wait for an emailed code.
 func (s *Service) EmailCodesRequired() bool { return s.codes != nil }
+
+// needsEmailCode says whether this sign-in waits for an emailed code: codes
+// are on, the IdP proved no second factor, and either the flow is a step-up
+// or the person hasn't turned the code off.
+func (s *Service) needsEmailCode(ctx context.Context, identityID uuid.UUID, c Claims, flow LoginFlow) (bool, error) {
+	if s.codes == nil || c.TwoFactor {
+		return false, nil
+	}
+	if flow.StepUp {
+		return true, nil
+	}
+	off, err := s.codes.Store.EmailCodeOff(ctx, identityID)
+	if err != nil {
+		return false, fmt.Errorf("read sign-in code choice: %w", err)
+	}
+	return !off, nil
+}
+
+// SetEmailCode turns the emailed code on or off for who's ordinary sign-ins.
+// Turning it off weakens sign-in, so it needs a recent sign-in that proved a
+// second factor (a session's auth_time is set only then when step-up needs
+// two-factor); turning it on needs nothing.
+func (s *Service) SetEmailCode(ctx context.Context, who Identity, on bool) error {
+	if s.codes == nil {
+		return ErrCodesOff
+	}
+	if !on && (who.AuthTime.IsZero() || time.Since(who.AuthTime) > turnOffWindow) {
+		return ErrRecentSignIn
+	}
+	if err := s.codes.Store.SetEmailCodeOff(ctx, who.ID, !on); err != nil {
+		return fmt.Errorf("set sign-in code choice: %w", err)
+	}
+	action := "account.email_code_on"
+	if !on {
+		action = "account.email_code_off"
+	}
+	return s.record(ctx, who.ID, action, "success")
+}
 
 func (s *Service) startEmailCode(ctx context.Context, identityID uuid.UUID, c Claims, returnTo string) (Session, error) {
 	if c.Email == "" {

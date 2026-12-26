@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/session.proto.
  */
 export const file_customer_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("ChljdXN0b21lci92MS9zZXNzaW9uLnByb3RvEgtjdXN0b21lci52MSIOCgxHZXRNZVJlcXVlc3QisQEKCUdldE1lRGF0YRITCgtpZGVudGl0eV9pZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSKgoKdHdvX2ZhY3RvchgEIAEoCzIWLmN1c3RvbWVyLnYxLlR3b0ZhY3RvchIQCgh1c2VybmFtZRgFIAEoCRIsCgdhY2NvdW50GAYgASgLMhsuY3VzdG9tZXIudjEuQWNjb3VudE9wdGlvbnMicgoOQWNjb3VudE9wdGlvbnMSFAoMZWRpdF9wcm9maWxlGAEgASgIEhQKDGNoYW5nZV9lbWFpbBgCIAEoCBIXCg9jaGFuZ2VfcGFzc3dvcmQYAyABKAgSGwoTZWRpdF9wcm9maWxlX2lubGluZRgEIAEoCCJnCglUd29GYWN0b3ISDwoHZW5hYmxlZBgBIAEoCBIXCg9zZXR1cF9hdmFpbGFibGUYAiABKAgSEgoKbWFuYWdlX3VybBgDIAEoCRIcChRyZXF1aXJlZF9mb3Jfc3RlcF91cBgEIAEoCCJUCg1HZXRNZVJlc3BvbnNlEiQKBGRhdGEYASABKAsyFi5jdXN0b21lci52MS5HZXRNZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIg8KDUxvZ291dFJlcXVlc3QiDAoKTG9nb3V0RGF0YSJWCg5Mb2dvdXRSZXNwb25zZRIlCgRkYXRhGAEgASgLMhcuY3VzdG9tZXIudjEuTG9nb3V0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiGQoXTG9nb3V0RXZlcnl3aGVyZVJlcXVlc3QiFgoUTG9nb3V0RXZlcnl3aGVyZURhdGEiagoYTG9nb3V0RXZlcnl3aGVyZVJlc3BvbnNlEi8KBGRhdGEYASABKAsyIS5jdXN0b21lci52MS5Mb2dvdXRFdmVyeXdoZXJlRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiQgoHUHJvZmlsZRISCgpmaXJzdF9uYW1lGAEgASgJEhEKCWxhc3RfbmFtZRgCIAEoCRIQCgh1c2VybmFtZRgDIAEoCSITChFHZXRQcm9maWxlUmVxdWVzdCJXChJHZXRQcm9maWxlUmVzcG9uc2USIgoEZGF0YRgBIAEoCzIULmN1c3RvbWVyLnYxLlByb2ZpbGUSHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIj0KFFVwZGF0ZVByb2ZpbGVSZXF1ZXN0EiUKB3Byb2ZpbGUYASABKAsyFC5jdXN0b21lci52MS5Qcm9maWxlIloKFVVwZGF0ZVByb2ZpbGVSZXNwb25zZRIiCgRkYXRhGAEgASgLMhQuY3VzdG9tZXIudjEuUHJvZmlsZRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEylAMKB1Nlc3Npb24SPgoFR2V0TWUSGS5jdXN0b21lci52MS5HZXRNZVJlcXVlc3QaGi5jdXN0b21lci52MS5HZXRNZVJlc3BvbnNlEkEKBkxvZ291dBIaLmN1c3RvbWVyLnYxLkxvZ291dFJlcXVlc3QaGy5jdXN0b21lci52MS5Mb2dvdXRSZXNwb25zZRJfChBMb2dvdXRFdmVyeXdoZXJlEiQuY3VzdG9tZXIudjEuTG9nb3V0RXZlcnl3aGVyZVJlcXVlc3QaJS5jdXN0b21lci52MS5Mb2dvdXRFdmVyeXdoZXJlUmVzcG9uc2USTQoKR2V0UHJvZmlsZRIeLmN1c3RvbWVyLnYxLkdldFByb2ZpbGVSZXF1ZXN0Gh8uY3VzdG9tZXIudjEuR2V0UHJvZmlsZVJlc3BvbnNlElYKDVVwZGF0ZVByb2ZpbGUSIS5jdXN0b21lci52MS5VcGRhdGVQcm9maWxlUmVxdWVzdBoiLmN1c3RvbWVyLnYxLlVwZGF0ZVByb2ZpbGVSZXNwb25zZUK1AQoPY29tLmN1c3RvbWVyLnYxQgxTZXNzaW9uUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta]);
+  fileDesc("ChljdXN0b21lci92MS9zZXNzaW9uLnByb3RvEgtjdXN0b21lci52MSIOCgxHZXRNZVJlcXVlc3Qi4AEKCUdldE1lRGF0YRITCgtpZGVudGl0eV9pZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSKgoKdHdvX2ZhY3RvchgEIAEoCzIWLmN1c3RvbWVyLnYxLlR3b0ZhY3RvchIQCgh1c2VybmFtZRgFIAEoCRIsCgdhY2NvdW50GAYgASgLMhsuY3VzdG9tZXIudjEuQWNjb3VudE9wdGlvbnMSLQoMc2lnbl9pbl9jb2RlGAcgASgLMhcuY3VzdG9tZXIudjEuU2lnbkluQ29kZSIrCgpTaWduSW5Db2RlEhEKCWF2YWlsYWJsZRgBIAEoCBIKCgJvbhgCIAEoCCJyCg5BY2NvdW50T3B0aW9ucxIUCgxlZGl0X3Byb2ZpbGUYASABKAgSFAoMY2hhbmdlX2VtYWlsGAIgASgIEhcKD2NoYW5nZV9wYXNzd29yZBgDIAEoCBIbChNlZGl0X3Byb2ZpbGVfaW5saW5lGAQgASgIImcKCVR3b0ZhY3RvchIPCgdlbmFibGVkGAEgASgIEhcKD3NldHVwX2F2YWlsYWJsZRgCIAEoCBISCgptYW5hZ2VfdXJsGAMgASgJEhwKFHJlcXVpcmVkX2Zvcl9zdGVwX3VwGAQgASgIIlQKDUdldE1lUmVzcG9uc2USJAoEZGF0YRgBIAEoCzIWLmN1c3RvbWVyLnYxLkdldE1lRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiDwoNTG9nb3V0UmVxdWVzdCIMCgpMb2dvdXREYXRhIlYKDkxvZ291dFJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5jdXN0b21lci52MS5Mb2dvdXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIZChdMb2dvdXRFdmVyeXdoZXJlUmVxdWVzdCIWChRMb2dvdXRFdmVyeXdoZXJlRGF0YSJqChhMb2dvdXRFdmVyeXdoZXJlUmVzcG9uc2USLwoEZGF0YRgBIAEoCzIhLmN1c3RvbWVyLnYxLkxvZ291dEV2ZXJ5d2hlcmVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJCCgdQcm9maWxlEhIKCmZpcnN0X25hbWUYASABKAkSEQoJbGFzdF9uYW1lGAIgASgJEhAKCHVzZXJuYW1lGAMgASgJIhMKEUdldFByb2ZpbGVSZXF1ZXN0IlcKEkdldFByb2ZpbGVSZXNwb25zZRIiCgRkYXRhGAEgASgLMhQuY3VzdG9tZXIudjEuUHJvZmlsZRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiPQoUVXBkYXRlUHJvZmlsZVJlcXVlc3QSJQoHcHJvZmlsZRgBIAEoCzIULmN1c3RvbWVyLnYxLlByb2ZpbGUiWgoVVXBkYXRlUHJvZmlsZVJlc3BvbnNlEiIKBGRhdGEYASABKAsyFC5jdXN0b21lci52MS5Qcm9maWxlEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIiChRTZXRTaWduSW5Db2RlUmVxdWVzdBIKCgJvbhgBIAEoCCITChFTZXRTaWduSW5Db2RlRGF0YSJkChVTZXRTaWduSW5Db2RlUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLlNldFNpZ25JbkNvZGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTLsAwoHU2Vzc2lvbhI+CgVHZXRNZRIZLmN1c3RvbWVyLnYxLkdldE1lUmVxdWVzdBoaLmN1c3RvbWVyLnYxLkdldE1lUmVzcG9uc2USQQoGTG9nb3V0EhouY3VzdG9tZXIudjEuTG9nb3V0UmVxdWVzdBobLmN1c3RvbWVyLnYxLkxvZ291dFJlc3BvbnNlEl8KEExvZ291dEV2ZXJ5d2hlcmUSJC5jdXN0b21lci52MS5Mb2dvdXRFdmVyeXdoZXJlUmVxdWVzdBolLmN1c3RvbWVyLnYxLkxvZ291dEV2ZXJ5d2hlcmVSZXNwb25zZRJNCgpHZXRQcm9maWxlEh4uY3VzdG9tZXIudjEuR2V0UHJvZmlsZVJlcXVlc3QaHy5jdXN0b21lci52MS5HZXRQcm9maWxlUmVzcG9uc2USVgoNVXBkYXRlUHJvZmlsZRIhLmN1c3RvbWVyLnYxLlVwZGF0ZVByb2ZpbGVSZXF1ZXN0GiIuY3VzdG9tZXIudjEuVXBkYXRlUHJvZmlsZVJlc3BvbnNlElYKDVNldFNpZ25JbkNvZGUSIS5jdXN0b21lci52MS5TZXRTaWduSW5Db2RlUmVxdWVzdBoiLmN1c3RvbWVyLnYxLlNldFNpZ25JbkNvZGVSZXNwb25zZUK1AQoPY29tLmN1c3RvbWVyLnYxQgxTZXNzaW9uUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta]);
 
 /**
  * GetMeRequest has no fields.
@@ -76,6 +76,13 @@ export type GetMeData = Message<"customer.v1.GetMeData"> & {
    * @generated from field: customer.v1.AccountOptions account = 6;
    */
   account?: AccountOptions | undefined;
+
+  /**
+   * sign_in_code is the caller's choice about the emailed sign-in code.
+   *
+   * @generated from field: customer.v1.SignInCode sign_in_code = 7;
+   */
+  signInCode?: SignInCode | undefined;
 };
 
 /**
@@ -84,6 +91,35 @@ export type GetMeData = Message<"customer.v1.GetMeData"> & {
  */
 export const GetMeDataSchema: GenMessage<GetMeData> = /*@__PURE__*/
   messageDesc(file_customer_v1_session, 1);
+
+/**
+ * SignInCode is the emailed 6-digit code that every sign-in without an
+ * authenticator app asks for, unless the person turned it off.
+ *
+ * @generated from message customer.v1.SignInCode
+ */
+export type SignInCode = Message<"customer.v1.SignInCode"> & {
+  /**
+   * available: this server sends sign-in codes, so the choice applies.
+   *
+   * @generated from field: bool available = 1;
+   */
+  available: boolean;
+
+  /**
+   * on: ordinary sign-ins ask for the code (the default).
+   *
+   * @generated from field: bool on = 2;
+   */
+  on: boolean;
+};
+
+/**
+ * Describes the message customer.v1.SignInCode.
+ * Use `create(SignInCodeSchema)` to create a new message.
+ */
+export const SignInCodeSchema: GenMessage<SignInCode> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 2);
 
 /**
  * AccountOptions are the account changes the identity provider can run from a
@@ -130,7 +166,7 @@ export type AccountOptions = Message<"customer.v1.AccountOptions"> & {
  * Use `create(AccountOptionsSchema)` to create a new message.
  */
 export const AccountOptionsSchema: GenMessage<AccountOptions> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 2);
+  messageDesc(file_customer_v1_session, 3);
 
 /**
  * TwoFactor is two-factor authentication at the identity provider, which
@@ -175,7 +211,7 @@ export type TwoFactor = Message<"customer.v1.TwoFactor"> & {
  * Use `create(TwoFactorSchema)` to create a new message.
  */
 export const TwoFactorSchema: GenMessage<TwoFactor> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 3);
+  messageDesc(file_customer_v1_session, 4);
 
 /**
  * GetMeResponse is GetMe's data and the response meta (ADR-0018).
@@ -203,7 +239,7 @@ export type GetMeResponse = Message<"customer.v1.GetMeResponse"> & {
  * Use `create(GetMeResponseSchema)` to create a new message.
  */
 export const GetMeResponseSchema: GenMessage<GetMeResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 4);
+  messageDesc(file_customer_v1_session, 5);
 
 /**
  * LogoutRequest has no fields.
@@ -218,7 +254,7 @@ export type LogoutRequest = Message<"customer.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 5);
+  messageDesc(file_customer_v1_session, 6);
 
 /**
  * LogoutData has no fields.
@@ -233,7 +269,7 @@ export type LogoutData = Message<"customer.v1.LogoutData"> & {
  * Use `create(LogoutDataSchema)` to create a new message.
  */
 export const LogoutDataSchema: GenMessage<LogoutData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 6);
+  messageDesc(file_customer_v1_session, 7);
 
 /**
  * LogoutResponse is Logout's data and the response meta (ADR-0018).
@@ -261,7 +297,7 @@ export type LogoutResponse = Message<"customer.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 7);
+  messageDesc(file_customer_v1_session, 8);
 
 /**
  * LogoutEverywhereRequest has no fields.
@@ -276,7 +312,7 @@ export type LogoutEverywhereRequest = Message<"customer.v1.LogoutEverywhereReque
  * Use `create(LogoutEverywhereRequestSchema)` to create a new message.
  */
 export const LogoutEverywhereRequestSchema: GenMessage<LogoutEverywhereRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 8);
+  messageDesc(file_customer_v1_session, 9);
 
 /**
  * LogoutEverywhereData has no fields.
@@ -291,7 +327,7 @@ export type LogoutEverywhereData = Message<"customer.v1.LogoutEverywhereData"> &
  * Use `create(LogoutEverywhereDataSchema)` to create a new message.
  */
 export const LogoutEverywhereDataSchema: GenMessage<LogoutEverywhereData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 9);
+  messageDesc(file_customer_v1_session, 10);
 
 /**
  * LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
@@ -319,7 +355,7 @@ export type LogoutEverywhereResponse = Message<"customer.v1.LogoutEverywhereResp
  * Use `create(LogoutEverywhereResponseSchema)` to create a new message.
  */
 export const LogoutEverywhereResponseSchema: GenMessage<LogoutEverywhereResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 10);
+  messageDesc(file_customer_v1_session, 11);
 
 /**
  * Profile is the caller's name and username at the identity provider.
@@ -354,7 +390,7 @@ export type Profile = Message<"customer.v1.Profile"> & {
  * Use `create(ProfileSchema)` to create a new message.
  */
 export const ProfileSchema: GenMessage<Profile> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 11);
+  messageDesc(file_customer_v1_session, 12);
 
 /**
  * GetProfileRequest has no fields.
@@ -369,7 +405,7 @@ export type GetProfileRequest = Message<"customer.v1.GetProfileRequest"> & {
  * Use `create(GetProfileRequestSchema)` to create a new message.
  */
 export const GetProfileRequestSchema: GenMessage<GetProfileRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 12);
+  messageDesc(file_customer_v1_session, 13);
 
 /**
  * GetProfileResponse is the caller's profile and the response meta (ADR-0018).
@@ -397,7 +433,7 @@ export type GetProfileResponse = Message<"customer.v1.GetProfileResponse"> & {
  * Use `create(GetProfileResponseSchema)` to create a new message.
  */
 export const GetProfileResponseSchema: GenMessage<GetProfileResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 13);
+  messageDesc(file_customer_v1_session, 14);
 
 /**
  * UpdateProfileRequest is the new profile.
@@ -418,7 +454,7 @@ export type UpdateProfileRequest = Message<"customer.v1.UpdateProfileRequest"> &
  * Use `create(UpdateProfileRequestSchema)` to create a new message.
  */
 export const UpdateProfileRequestSchema: GenMessage<UpdateProfileRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 14);
+  messageDesc(file_customer_v1_session, 15);
 
 /**
  * UpdateProfileResponse is the saved profile and the response meta (ADR-0018).
@@ -446,7 +482,71 @@ export type UpdateProfileResponse = Message<"customer.v1.UpdateProfileResponse">
  * Use `create(UpdateProfileResponseSchema)` to create a new message.
  */
 export const UpdateProfileResponseSchema: GenMessage<UpdateProfileResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 15);
+  messageDesc(file_customer_v1_session, 16);
+
+/**
+ * SetSignInCodeRequest is the caller's new choice.
+ *
+ * @generated from message customer.v1.SetSignInCodeRequest
+ */
+export type SetSignInCodeRequest = Message<"customer.v1.SetSignInCodeRequest"> & {
+  /**
+   * on: ordinary sign-ins ask for the emailed code.
+   *
+   * @generated from field: bool on = 1;
+   */
+  on: boolean;
+};
+
+/**
+ * Describes the message customer.v1.SetSignInCodeRequest.
+ * Use `create(SetSignInCodeRequestSchema)` to create a new message.
+ */
+export const SetSignInCodeRequestSchema: GenMessage<SetSignInCodeRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 17);
+
+/**
+ * SetSignInCodeData has no fields.
+ *
+ * @generated from message customer.v1.SetSignInCodeData
+ */
+export type SetSignInCodeData = Message<"customer.v1.SetSignInCodeData"> & {
+};
+
+/**
+ * Describes the message customer.v1.SetSignInCodeData.
+ * Use `create(SetSignInCodeDataSchema)` to create a new message.
+ */
+export const SetSignInCodeDataSchema: GenMessage<SetSignInCodeData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 18);
+
+/**
+ * SetSignInCodeResponse is SetSignInCode's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.SetSignInCodeResponse
+ */
+export type SetSignInCodeResponse = Message<"customer.v1.SetSignInCodeResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.SetSignInCodeData data = 1;
+   */
+  data?: SetSignInCodeData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.SetSignInCodeResponse.
+ * Use `create(SetSignInCodeResponseSchema)` to create a new message.
+ */
+export const SetSignInCodeResponseSchema: GenMessage<SetSignInCodeResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 19);
 
 /**
  * Session is the signed-in customer's own session. Every method needs
@@ -512,6 +612,20 @@ export const Session: GenService<{
     methodKind: "unary";
     input: typeof UpdateProfileRequestSchema;
     output: typeof UpdateProfileResponseSchema;
+  },
+  /**
+   * SetSignInCode turns the emailed sign-in code on or off for the caller's
+   * ordinary sign-ins (GetMeData.sign_in_code). Step-up sign-ins always ask
+   * for it. Turning it off needs a sign-in within the last 10 minutes that
+   * proved a second factor: FAILED_PRECONDITION otherwise, or when codes are
+   * off on this server.
+   *
+   * @generated from rpc customer.v1.Session.SetSignInCode
+   */
+  setSignInCode: {
+    methodKind: "unary";
+    input: typeof SetSignInCodeRequestSchema;
+    output: typeof SetSignInCodeResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_session, 0);

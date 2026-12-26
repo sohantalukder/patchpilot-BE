@@ -25,6 +25,12 @@ service Session {
   // show when the provider refuses a value (for example a taken username);
   // FAILED_PRECONDITION as for GetProfile.
   rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
+  // SetSignInCode turns the emailed sign-in code on or off for the caller's
+  // ordinary sign-ins (GetMeData.sign_in_code). Step-up sign-ins always ask
+  // for it. Turning it off needs a sign-in within the last 10 minutes that
+  // proved a second factor: FAILED_PRECONDITION otherwise, or when codes are
+  // off on this server.
+  rpc SetSignInCode(SetSignInCodeRequest) returns (SetSignInCodeResponse);
 }
 
 // GetMeRequest has no fields.
@@ -44,6 +50,17 @@ message GetMeData {
   string username = 5;
   // account says which account changes the console can open at the provider.
   AccountOptions account = 6;
+  // sign_in_code is the caller's choice about the emailed sign-in code.
+  SignInCode sign_in_code = 7;
+}
+
+// SignInCode is the emailed 6-digit code that every sign-in without an
+// authenticator app asks for, unless the person turned it off.
+message SignInCode {
+  // available: this server sends sign-in codes, so the choice applies.
+  bool available = 1;
+  // on: ordinary sign-ins ask for the code (the default).
+  bool on = 2;
 }
 
 // AccountOptions are the account changes the identity provider can run from a
@@ -145,6 +162,23 @@ message UpdateProfileRequest {
 message UpdateProfileResponse {
   // data is the profile as saved.
   Profile data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetSignInCodeRequest is the caller's new choice.
+message SetSignInCodeRequest {
+  // on: ordinary sign-ins ask for the emailed code.
+  bool on = 1;
+}
+
+// SetSignInCodeData has no fields.
+message SetSignInCodeData {}
+
+// SetSignInCodeResponse is SetSignInCode's data and the response meta (ADR-0018).
+message SetSignInCodeResponse {
+  // data is the result.
+  SetSignInCodeData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

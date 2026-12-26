@@ -60,3 +60,12 @@ func (s IdentityStore) GetPendingLogin(ctx context.Context, tokenHash []byte, ga
 	}
 	return identity.PendingInfo{Email: r.Email, CodeExpires: r.CodeExpiresAt.Time, ResendAt: r.ResendAt.Time}, int(r.Sends), int(r.Attempts), nil
 }
+
+func (s IdentityStore) EmailCodeOff(ctx context.Context, identityID uuid.UUID) (bool, error) {
+	off, err := s.q.GetEmailCodeOff(ctx, identityID)
+	return off, notFound(err)
+}
+
+func (s IdentityStore) SetEmailCodeOff(ctx context.Context, identityID uuid.UUID, off bool) error {
+	return s.q.SetEmailCodeOff(ctx, SetEmailCodeOffParams{ID: identityID, EmailCodeOff: off})
+}

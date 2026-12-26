@@ -17,6 +17,9 @@ type LoginFlow struct {
 	CodeVerifier string
 	Nonce        string
 	ReturnTo     string
+	// StepUp: the flow is a step-up (re-authentication or two-factor setup),
+	// which always asks for the email code. Only the customer store keeps it.
+	StepUp bool
 }
 
 // ActiveSession is a live session and its identity.

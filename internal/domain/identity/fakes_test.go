@@ -16,6 +16,7 @@ type memStore struct {
 	sessions map[string]time.Time // token hash -> auth_time
 	pending  map[string]*memPending
 	events   []string
+	codeOff  bool
 }
 
 type memPending struct {
@@ -116,6 +117,12 @@ func (m *memStore) GetPendingLogin(_ context.Context, h []byte, gap time.Duratio
 		return PendingInfo{}, 0, 0, ErrNotFound
 	}
 	return PendingInfo{Email: "dev@example.test", CodeExpires: p.codeExpires, ResendAt: p.lastSent.Add(gap)}, p.sends, p.attempts, nil
+}
+
+func (m *memStore) EmailCodeOff(context.Context, uuid.UUID) (bool, error) { return m.codeOff, nil }
+func (m *memStore) SetEmailCodeOff(_ context.Context, _ uuid.UUID, off bool) error {
+	m.codeOff = off
+	return nil
 }
 
 // stubProvider answers every code with fixed claims.

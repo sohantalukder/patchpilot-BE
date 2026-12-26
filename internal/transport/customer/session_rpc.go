@@ -36,6 +36,7 @@ func (s sessionRPC) GetMe(ctx context.Context, _ *connect.Request[customerv1.Get
 		Username: caller.Identity.Username,
 		Account: &customerv1.AccountOptions{EditProfile: s.twoFactor.EditProfile, ChangeEmail: s.twoFactor.ChangeEmail, ChangePassword: s.twoFactor.ChangePassword,
 			EditProfileInline: s.web.Auth.ProfileEditingOn()},
+		SignInCode: &customerv1.SignInCode{Available: s.web.Auth.EmailCodesRequired(), On: !caller.Identity.EmailCodeOff},
 	},
 	}), nil
 }
@@ -83,4 +84,12 @@ func (s sessionRPC) UpdateProfile(ctx context.Context, req *connect.Request[cust
 
 func profileOut(p identity.Profile) *customerv1.Profile {
 	return &customerv1.Profile{FirstName: p.FirstName, LastName: p.LastName, Username: p.Username}
+}
+
+// SetSignInCode turns the caller's emailed sign-in code on or off.
+func (s sessionRPC) SetSignInCode(ctx context.Context, req *connect.Request[customerv1.SetSignInCodeRequest]) (*connect.Response[customerv1.SetSignInCodeResponse], error) {
+	if err := s.web.SetEmailCode(ctx, req.Msg.GetOn()); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&customerv1.SetSignInCodeResponse{Data: &customerv1.SetSignInCodeData{}}), nil
 }

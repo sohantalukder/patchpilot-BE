@@ -5,9 +5,9 @@
 DELETE FROM auth.login_flows WHERE expires_at <= now();
 
 -- name: InsertLoginFlow :exec
-INSERT INTO auth.login_flows (state_hash, code_verifier, nonce, return_to, expires_at)
+INSERT INTO auth.login_flows (state_hash, code_verifier, nonce, return_to, step_up, expires_at)
 VALUES (
-    sqlc.arg(state_hash), sqlc.arg(code_verifier), sqlc.arg(nonce), sqlc.arg(return_to),
+    sqlc.arg(state_hash), sqlc.arg(code_verifier), sqlc.arg(nonce), sqlc.arg(return_to), sqlc.arg(step_up),
     now() + make_interval(secs => sqlc.arg(ttl_seconds)::double precision)
 );
 
@@ -15,7 +15,7 @@ VALUES (
 -- Deletes and returns an unexpired flow in one statement: a state works once.
 DELETE FROM auth.login_flows
 WHERE state_hash = sqlc.arg(state_hash) AND expires_at > now()
-RETURNING code_verifier, nonce, return_to;
+RETURNING code_verifier, nonce, return_to, step_up;
 
 -- name: UpsertIdentity :one
 INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor, username)
@@ -41,6 +41,7 @@ SELECT
     i.display_name,
     i.two_factor,
     i.username,
+    i.email_code_off,
     s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
@@ -144,3 +145,9 @@ DELETE FROM auth.idp_refresh_tokens WHERE id = sqlc.arg(id);
 
 -- name: SetIdentityProfile :exec
 UPDATE auth.identities SET display_name = sqlc.arg(display_name), username = sqlc.arg(username) WHERE id = sqlc.arg(id);
+
+-- name: GetEmailCodeOff :one
+SELECT email_code_off FROM auth.identities WHERE id = sqlc.arg(id);
+
+-- name: SetEmailCodeOff :exec
+UPDATE auth.identities SET email_code_off = sqlc.arg(email_code_off) WHERE id = sqlc.arg(id);

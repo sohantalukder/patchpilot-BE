@@ -24,6 +24,9 @@ type Identity struct {
 	TwoFactor bool
 	// Username is the IdP's preferred_username (customers only).
 	Username string
+	// EmailCodeOff: the person turned off the emailed code for ordinary
+	// sign-ins (customers only, email_code.go).
+	EmailCodeOff bool
 }
 
 // Errors returned to transports. Their text is safe to show; causes are logged.

@@ -104,6 +104,7 @@ SELECT
     i.display_name,
     i.two_factor,
     i.username,
+    i.email_code_off,
     s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
@@ -115,14 +116,15 @@ WHERE s.token_hash = $1
 `
 
 type GetActiveSessionRow struct {
-	ID          uuid.UUID
-	IdentityID  uuid.UUID
-	Email       string
-	DisplayName string
-	TwoFactor   bool
-	Username    string
-	AuthTime    pgtype.Timestamptz
-	NeedsTouch  bool
+	ID           uuid.UUID
+	IdentityID   uuid.UUID
+	Email        string
+	DisplayName  string
+	TwoFactor    bool
+	Username     string
+	EmailCodeOff bool
+	AuthTime     pgtype.Timestamptz
+	NeedsTouch   bool
 }
 
 func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetActiveSessionRow, error) {
@@ -135,10 +137,22 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.DisplayName,
 		&i.TwoFactor,
 		&i.Username,
+		&i.EmailCodeOff,
 		&i.AuthTime,
 		&i.NeedsTouch,
 	)
 	return i, err
+}
+
+const getEmailCodeOff = `-- name: GetEmailCodeOff :one
+SELECT email_code_off FROM auth.identities WHERE id = $1
+`
+
+func (q *Queries) GetEmailCodeOff(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, getEmailCodeOff, id)
+	var email_code_off bool
+	err := row.Scan(&email_code_off)
+	return email_code_off, err
 }
 
 const getPendingLogin = `-- name: GetPendingLogin :one
@@ -220,10 +234,10 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 }
 
 const insertLoginFlow = `-- name: InsertLoginFlow :exec
-INSERT INTO auth.login_flows (state_hash, code_verifier, nonce, return_to, expires_at)
+INSERT INTO auth.login_flows (state_hash, code_verifier, nonce, return_to, step_up, expires_at)
 VALUES (
-    $1, $2, $3, $4,
-    now() + make_interval(secs => $5::double precision)
+    $1, $2, $3, $4, $5,
+    now() + make_interval(secs => $6::double precision)
 )
 `
 
@@ -232,6 +246,7 @@ type InsertLoginFlowParams struct {
 	CodeVerifier string
 	Nonce        string
 	ReturnTo     string
+	StepUp       bool
 	TtlSeconds   float64
 }
 
@@ -241,6 +256,7 @@ func (q *Queries) InsertLoginFlow(ctx context.Context, arg InsertLoginFlowParams
 		arg.CodeVerifier,
 		arg.Nonce,
 		arg.ReturnTo,
+		arg.StepUp,
 		arg.TtlSeconds,
 	)
 	return err
@@ -414,6 +430,20 @@ func (q *Queries) RevokeSubjectSessions(ctx context.Context, arg RevokeSubjectSe
 	return id, err
 }
 
+const setEmailCodeOff = `-- name: SetEmailCodeOff :exec
+UPDATE auth.identities SET email_code_off = $1 WHERE id = $2
+`
+
+type SetEmailCodeOffParams struct {
+	EmailCodeOff bool
+	ID           uuid.UUID
+}
+
+func (q *Queries) SetEmailCodeOff(ctx context.Context, arg SetEmailCodeOffParams) error {
+	_, err := q.db.Exec(ctx, setEmailCodeOff, arg.EmailCodeOff, arg.ID)
+	return err
+}
+
 const setIdentityProfile = `-- name: SetIdentityProfile :exec
 UPDATE auth.identities SET display_name = $1, username = $2 WHERE id = $3
 `
@@ -432,20 +462,26 @@ func (q *Queries) SetIdentityProfile(ctx context.Context, arg SetIdentityProfile
 const takeLoginFlow = `-- name: TakeLoginFlow :one
 DELETE FROM auth.login_flows
 WHERE state_hash = $1 AND expires_at > now()
-RETURNING code_verifier, nonce, return_to
+RETURNING code_verifier, nonce, return_to, step_up
 `
 
 type TakeLoginFlowRow struct {
 	CodeVerifier string
 	Nonce        string
 	ReturnTo     string
+	StepUp       bool
 }
 
 // Deletes and returns an unexpired flow in one statement: a state works once.
 func (q *Queries) TakeLoginFlow(ctx context.Context, stateHash []byte) (TakeLoginFlowRow, error) {
 	row := q.db.QueryRow(ctx, takeLoginFlow, stateHash)
 	var i TakeLoginFlowRow
-	err := row.Scan(&i.CodeVerifier, &i.Nonce, &i.ReturnTo)
+	err := row.Scan(
+		&i.CodeVerifier,
+		&i.Nonce,
+		&i.ReturnTo,
+		&i.StepUp,
+	)
 	return i, err
 }
 

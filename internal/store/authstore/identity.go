@@ -28,7 +28,7 @@ func (s IdentityStore) DeleteExpiredLoginFlows(ctx context.Context) error {
 
 func (s IdentityStore) InsertLoginFlow(ctx context.Context, f identity.LoginFlow, ttl time.Duration) error {
 	return s.q.InsertLoginFlow(ctx, InsertLoginFlowParams{
-		StateHash: f.StateHash, CodeVerifier: f.CodeVerifier, Nonce: f.Nonce, ReturnTo: f.ReturnTo, TtlSeconds: ttl.Seconds(),
+		StateHash: f.StateHash, CodeVerifier: f.CodeVerifier, Nonce: f.Nonce, ReturnTo: f.ReturnTo, StepUp: f.StepUp, TtlSeconds: ttl.Seconds(),
 	})
 }
 
@@ -37,7 +37,7 @@ func (s IdentityStore) TakeLoginFlow(ctx context.Context, stateHash []byte) (ide
 	if err != nil {
 		return identity.LoginFlow{}, notFound(err)
 	}
-	return identity.LoginFlow{StateHash: stateHash, CodeVerifier: row.CodeVerifier, Nonce: row.Nonce, ReturnTo: row.ReturnTo}, nil
+	return identity.LoginFlow{StateHash: stateHash, CodeVerifier: row.CodeVerifier, Nonce: row.Nonce, ReturnTo: row.ReturnTo, StepUp: row.StepUp}, nil
 }
 
 func (s IdentityStore) UpsertIdentity(ctx context.Context, c identity.Claims) (uuid.UUID, error) {
@@ -58,7 +58,7 @@ func (s IdentityStore) ActiveSession(ctx context.Context, tokenHash []byte) (ide
 	}
 	return identity.ActiveSession{
 		ID:         row.ID,
-		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time, TwoFactor: row.TwoFactor, Username: row.Username},
+		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time, TwoFactor: row.TwoFactor, Username: row.Username, EmailCodeOff: row.EmailCodeOff},
 		NeedsTouch: row.NeedsTouch,
 	}, nil
 }

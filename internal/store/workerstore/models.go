@@ -146,15 +146,16 @@ type AuthEvent struct {
 }
 
 type AuthIdentity struct {
-	ID          uuid.UUID
-	Issuer      string
-	Subject     string
-	Email       string
-	DisplayName string
-	CreatedAt   pgtype.Timestamptz
-	LastLoginAt pgtype.Timestamptz
-	TwoFactor   bool
-	Username    string
+	ID           uuid.UUID
+	Issuer       string
+	Subject      string
+	Email        string
+	DisplayName  string
+	CreatedAt    pgtype.Timestamptz
+	LastLoginAt  pgtype.Timestamptz
+	TwoFactor    bool
+	Username     string
+	EmailCodeOff bool
 }
 
 type AuthIdpRefreshToken struct {
@@ -171,6 +172,7 @@ type AuthLoginFlow struct {
 	Nonce        string
 	ReturnTo     string
 	ExpiresAt    pgtype.Timestamptz
+	StepUp       bool
 }
 
 type AuthPendingLogin struct {

@@ -44,6 +44,8 @@ const (
 	SessionGetProfileProcedure = "/customer.v1.Session/GetProfile"
 	// SessionUpdateProfileProcedure is the fully-qualified name of the Session's UpdateProfile RPC.
 	SessionUpdateProfileProcedure = "/customer.v1.Session/UpdateProfile"
+	// SessionSetSignInCodeProcedure is the fully-qualified name of the Session's SetSignInCode RPC.
+	SessionSetSignInCodeProcedure = "/customer.v1.Session/SetSignInCode"
 )
 
 // SessionClient is a client for the customer.v1.Session service.
@@ -65,6 +67,12 @@ type SessionClient interface {
 	// show when the provider refuses a value (for example a taken username);
 	// FAILED_PRECONDITION as for GetProfile.
 	UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error)
+	// SetSignInCode turns the emailed sign-in code on or off for the caller's
+	// ordinary sign-ins (GetMeData.sign_in_code). Step-up sign-ins always ask
+	// for it. Turning it off needs a sign-in within the last 10 minutes that
+	// proved a second factor: FAILED_PRECONDITION otherwise, or when codes are
+	// off on this server.
+	SetSignInCode(context.Context, *connect.Request[v1.SetSignInCodeRequest]) (*connect.Response[v1.SetSignInCodeResponse], error)
 }
 
 // NewSessionClient constructs a client for the customer.v1.Session service. By default, it uses the
@@ -108,6 +116,12 @@ func NewSessionClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			connect.WithSchema(sessionMethods.ByName("UpdateProfile")),
 			connect.WithClientOptions(opts...),
 		),
+		setSignInCode: connect.NewClient[v1.SetSignInCodeRequest, v1.SetSignInCodeResponse](
+			httpClient,
+			baseURL+SessionSetSignInCodeProcedure,
+			connect.WithSchema(sessionMethods.ByName("SetSignInCode")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -118,6 +132,7 @@ type sessionClient struct {
 	logoutEverywhere *connect.Client[v1.LogoutEverywhereRequest, v1.LogoutEverywhereResponse]
 	getProfile       *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	updateProfile    *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
+	setSignInCode    *connect.Client[v1.SetSignInCodeRequest, v1.SetSignInCodeResponse]
 }
 
 // GetMe calls customer.v1.Session.GetMe.
@@ -145,6 +160,11 @@ func (c *sessionClient) UpdateProfile(ctx context.Context, req *connect.Request[
 	return c.updateProfile.CallUnary(ctx, req)
 }
 
+// SetSignInCode calls customer.v1.Session.SetSignInCode.
+func (c *sessionClient) SetSignInCode(ctx context.Context, req *connect.Request[v1.SetSignInCodeRequest]) (*connect.Response[v1.SetSignInCodeResponse], error) {
+	return c.setSignInCode.CallUnary(ctx, req)
+}
+
 // SessionHandler is an implementation of the customer.v1.Session service.
 type SessionHandler interface {
 	// GetMe returns the signed-in identity.
@@ -164,6 +184,12 @@ type SessionHandler interface {
 	// show when the provider refuses a value (for example a taken username);
 	// FAILED_PRECONDITION as for GetProfile.
 	UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error)
+	// SetSignInCode turns the emailed sign-in code on or off for the caller's
+	// ordinary sign-ins (GetMeData.sign_in_code). Step-up sign-ins always ask
+	// for it. Turning it off needs a sign-in within the last 10 minutes that
+	// proved a second factor: FAILED_PRECONDITION otherwise, or when codes are
+	// off on this server.
+	SetSignInCode(context.Context, *connect.Request[v1.SetSignInCodeRequest]) (*connect.Response[v1.SetSignInCodeResponse], error)
 }
 
 // NewSessionHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -203,6 +229,12 @@ func NewSessionHandler(svc SessionHandler, opts ...connect.HandlerOption) (strin
 		connect.WithSchema(sessionMethods.ByName("UpdateProfile")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sessionSetSignInCodeHandler := connect.NewUnaryHandler(
+		SessionSetSignInCodeProcedure,
+		svc.SetSignInCode,
+		connect.WithSchema(sessionMethods.ByName("SetSignInCode")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Session/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SessionGetMeProcedure:
@@ -215,6 +247,8 @@ func NewSessionHandler(svc SessionHandler, opts ...connect.HandlerOption) (strin
 			sessionGetProfileHandler.ServeHTTP(w, r)
 		case SessionUpdateProfileProcedure:
 			sessionUpdateProfileHandler.ServeHTTP(w, r)
+		case SessionSetSignInCodeProcedure:
+			sessionSetSignInCodeHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -242,4 +276,8 @@ func (UnimplementedSessionHandler) GetProfile(context.Context, *connect.Request[
 
 func (UnimplementedSessionHandler) UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.UpdateProfile is not implemented"))
+}
+
+func (UnimplementedSessionHandler) SetSignInCode(context.Context, *connect.Request[v1.SetSignInCodeRequest]) (*connect.Response[v1.SetSignInCodeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.SetSignInCode is not implemented"))
 }

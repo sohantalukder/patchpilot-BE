@@ -50,7 +50,8 @@ func (s *Service) StartLogin(ctx context.Context, returnTo string, mode LoginMod
 	if err := s.store.DeleteExpiredLoginFlows(ctx); err != nil {
 		return "", "", fmt.Errorf("delete expired login flows: %w", err)
 	}
-	flow := LoginFlow{StateHash: hashSecret(state), CodeVerifier: verifier, Nonce: nonce, ReturnTo: SafeReturnTo(returnTo)}
+	flow := LoginFlow{StateHash: hashSecret(state), CodeVerifier: verifier, Nonce: nonce, ReturnTo: SafeReturnTo(returnTo),
+		StepUp: mode == LoginReauth || mode == LoginTwoFactorSetup}
 	if err := s.store.InsertLoginFlow(ctx, flow, s.timeouts.LoginFlow); err != nil {
 		return "", "", fmt.Errorf("insert login flow: %w", err)
 	}
@@ -126,7 +127,11 @@ func (s *Service) completeLogin(ctx context.Context, state, code string) (Sessio
 	if err != nil {
 		return Session{}, uuid.Nil, fmt.Errorf("upsert identity: %w", err)
 	}
-	if s.codes != nil && !claims.TwoFactor {
+	needCode, err := s.needsEmailCode(ctx, identityID, claims, flow)
+	if err != nil {
+		return Session{}, uuid.Nil, err
+	}
+	if needCode {
 		session, err := s.startEmailCode(ctx, identityID, claims, flow.ReturnTo)
 		return session, identityID, err
 	}
