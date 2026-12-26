@@ -4,8 +4,10 @@ Two realms with separate issuers, clients and users, as ADR-0003 requires: `patc
 
 | Realm | Client | Redirect URI | Dev user / password |
 |---|---|---|---|
-| `patchpilot-customer` | `patchpilot-customer-api` | `http://127.0.0.1:3000/api/v1/auth/callback` | `dev-customer` / `dev-customer-local-dev-only` |
+| `patchpilot-customer` | `patchpilot-customer-api` | `http://127.0.0.1:3000/api/v1/auth/callback` | `dev-customer` / `dev-customer-local-dev-only` (no two-factor), and `dev-customer-2fa` / `dev-customer-2fa-local-dev-only` with an authenticator (seeded HMAC-SHA1 TOTP, secret `patchpilot-customer-totp-local-dev-only`) |
 | `patchpilot-staff` | `patchpilot-admin-api` | `http://127.0.0.1:3001/api/v1/auth/callback` | `dev-staff` / `dev-staff-local-dev-only`, plus a one-time code from `make dev-staff-otp` (seeded HMAC-SHA256 TOTP) |
+
+The customer realm asks for a one-time code only from people who have set up an authenticator, and its client puts the factors used in the ID token `amr` (`pwd`, `otp`). Settings, Security, Turn on in the console signs in with `kc_action=CONFIGURE_TOTP`, which shows Keycloak's authenticator setup (SHA-1, so phone apps work). `make run-customer STEPUP_2FA=true` makes approvals need two-factor, as in production.
 
 Both clients are confidential, require PKCE S256, allow only the authorization code flow (no password grant, no implicit flow), and accept exactly one redirect URI. Brute-force protection is on. Staff sessions are shorter (15 min idle, 8 h max).
 

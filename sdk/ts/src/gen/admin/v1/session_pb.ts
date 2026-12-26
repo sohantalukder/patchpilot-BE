@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/session.proto.
  */
 export const file_admin_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("ChZhZG1pbi92MS9zZXNzaW9uLnByb3RvEghhZG1pbi52MSIOCgxHZXRNZVJlcXVlc3QiaQoJR2V0TWVEYXRhEhMKC2lkZW50aXR5X2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIiCgVyb2xlcxgEIAMoDjITLmFkbWluLnYxLlN0YWZmUm9sZSJRCg1HZXRNZVJlc3BvbnNlEiEKBGRhdGEYASABKAsyEy5hZG1pbi52MS5HZXRNZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIg8KDUxvZ291dFJlcXVlc3QiDAoKTG9nb3V0RGF0YSJTCg5Mb2dvdXRSZXNwb25zZRIiCgRkYXRhGAEgASgLMhQuYWRtaW4udjEuTG9nb3V0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEygAEKB1Nlc3Npb24SOAoFR2V0TWUSFi5hZG1pbi52MS5HZXRNZVJlcXVlc3QaFy5hZG1pbi52MS5HZXRNZVJlc3BvbnNlEjsKBkxvZ291dBIXLmFkbWluLnYxLkxvZ291dFJlcXVlc3QaGC5hZG1pbi52MS5Mb2dvdXRSZXNwb25zZUKgAQoMY29tLmFkbWluLnYxQgxTZXNzaW9uUHJvdG9QAVpBZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2FkbWluL3YxO2FkbWludjGiAgNBWFiqAghBZG1pbi5WMcoCCEFkbWluXFYx4gIUQWRtaW5cVjFcR1BCTWV0YWRhdGHqAglBZG1pbjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_admin_v1_staff]);
+  fileDesc("ChZhZG1pbi92MS9zZXNzaW9uLnByb3RvEghhZG1pbi52MSIOCgxHZXRNZVJlcXVlc3QiaQoJR2V0TWVEYXRhEhMKC2lkZW50aXR5X2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIiCgVyb2xlcxgEIAMoDjITLmFkbWluLnYxLlN0YWZmUm9sZSJRCg1HZXRNZVJlc3BvbnNlEiEKBGRhdGEYASABKAsyEy5hZG1pbi52MS5HZXRNZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIg8KDUxvZ291dFJlcXVlc3QiDAoKTG9nb3V0RGF0YSJTCg5Mb2dvdXRSZXNwb25zZRIiCgRkYXRhGAEgASgLMhQuYWRtaW4udjEuTG9nb3V0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiGQoXTG9nb3V0RXZlcnl3aGVyZVJlcXVlc3QiFgoUTG9nb3V0RXZlcnl3aGVyZURhdGEiZwoYTG9nb3V0RXZlcnl3aGVyZVJlc3BvbnNlEiwKBGRhdGEYASABKAsyHi5hZG1pbi52MS5Mb2dvdXRFdmVyeXdoZXJlRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEy2wEKB1Nlc3Npb24SOAoFR2V0TWUSFi5hZG1pbi52MS5HZXRNZVJlcXVlc3QaFy5hZG1pbi52MS5HZXRNZVJlc3BvbnNlEjsKBkxvZ291dBIXLmFkbWluLnYxLkxvZ291dFJlcXVlc3QaGC5hZG1pbi52MS5Mb2dvdXRSZXNwb25zZRJZChBMb2dvdXRFdmVyeXdoZXJlEiEuYWRtaW4udjEuTG9nb3V0RXZlcnl3aGVyZVJlcXVlc3QaIi5hZG1pbi52MS5Mb2dvdXRFdmVyeXdoZXJlUmVzcG9uc2VCoAEKDGNvbS5hZG1pbi52MUIMU2Vzc2lvblByb3RvUAFaQWdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9hZG1pbi92MTthZG1pbnYxogIDQVhYqgIIQWRtaW4uVjHKAghBZG1pblxWMeICFEFkbWluXFYxXEdQQk1ldGFkYXRh6gIJQWRtaW46OlYxYgZwcm90bzM", [file_common_v1_meta, file_admin_v1_staff]);
 
 /**
  * GetMeRequest has no fields.
@@ -160,6 +160,64 @@ export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
   messageDesc(file_admin_v1_session, 5);
 
 /**
+ * LogoutEverywhereRequest has no fields.
+ *
+ * @generated from message admin.v1.LogoutEverywhereRequest
+ */
+export type LogoutEverywhereRequest = Message<"admin.v1.LogoutEverywhereRequest"> & {
+};
+
+/**
+ * Describes the message admin.v1.LogoutEverywhereRequest.
+ * Use `create(LogoutEverywhereRequestSchema)` to create a new message.
+ */
+export const LogoutEverywhereRequestSchema: GenMessage<LogoutEverywhereRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_session, 6);
+
+/**
+ * LogoutEverywhereData has no fields.
+ *
+ * @generated from message admin.v1.LogoutEverywhereData
+ */
+export type LogoutEverywhereData = Message<"admin.v1.LogoutEverywhereData"> & {
+};
+
+/**
+ * Describes the message admin.v1.LogoutEverywhereData.
+ * Use `create(LogoutEverywhereDataSchema)` to create a new message.
+ */
+export const LogoutEverywhereDataSchema: GenMessage<LogoutEverywhereData> = /*@__PURE__*/
+  messageDesc(file_admin_v1_session, 7);
+
+/**
+ * LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
+ *
+ * @generated from message admin.v1.LogoutEverywhereResponse
+ */
+export type LogoutEverywhereResponse = Message<"admin.v1.LogoutEverywhereResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: admin.v1.LogoutEverywhereData data = 1;
+   */
+  data?: LogoutEverywhereData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message admin.v1.LogoutEverywhereResponse.
+ * Use `create(LogoutEverywhereResponseSchema)` to create a new message.
+ */
+export const LogoutEverywhereResponseSchema: GenMessage<LogoutEverywhereResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_session, 8);
+
+/**
  * Session is the signed-in staff member's own session. Every method needs
  * a valid staff session cookie and the staff app's Origin; sign-in itself is the
  * REST redirect flow under /v1/auth (browsers can't redirect through RPC).
@@ -186,6 +244,17 @@ export const Session: GenService<{
     methodKind: "unary";
     input: typeof LogoutRequestSchema;
     output: typeof LogoutResponseSchema;
+  },
+  /**
+   * LogoutEverywhere ends every session of the signed-in identity, on every
+   * device, the current one included, and clears this browser's cookie.
+   *
+   * @generated from rpc admin.v1.Session.LogoutEverywhere
+   */
+  logoutEverywhere: {
+    methodKind: "unary";
+    input: typeof LogoutEverywhereRequestSchema;
+    output: typeof LogoutEverywhereResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_admin_v1_session, 0);

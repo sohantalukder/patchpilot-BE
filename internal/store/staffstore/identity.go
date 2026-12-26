@@ -67,6 +67,18 @@ func (s IdentityStore) TouchSession(ctx context.Context, id uuid.UUID, idle time
 	return s.q.TouchSession(ctx, TouchSessionParams{ID: id, IdleSeconds: idle.Seconds()})
 }
 
+func (s IdentityStore) RevokeIdentitySessions(ctx context.Context, identityID uuid.UUID) error {
+	return s.q.RevokeIdentitySessions(ctx, identityID)
+}
+
+func (s IdentityStore) RevokeSubjectSessions(ctx context.Context, issuer, subject string) (uuid.UUID, error) {
+	id, err := s.q.RevokeSubjectSessions(ctx, RevokeSubjectSessionsParams{Issuer: issuer, Subject: subject})
+	if err != nil {
+		return uuid.Nil, notFound(err)
+	}
+	return id, nil
+}
+
 func (s IdentityStore) RevokeSession(ctx context.Context, tokenHash []byte) error {
 	return s.q.RevokeSession(ctx, tokenHash)
 }

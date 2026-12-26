@@ -51,6 +51,18 @@ type Deps struct {
 	// PlainHTTPCookies drops the __Host- prefix and Secure flag from the
 	// session cookie, for a dashboard on http:// in local development only.
 	PlainHTTPCookies bool
+	// TwoFactor is what the console's Security settings can offer.
+	TwoFactor TwoFactorOptions
+}
+
+// TwoFactorOptions describe the IdP's two-factor support (ADR-0003 amendment, P12).
+type TwoFactorOptions struct {
+	// SetupAvailable: a twoFactorSetup sign-in runs the IdP's authenticator setup.
+	SetupAvailable bool
+	// ManageURL is the IdP page for changing or removing factors ("" if none).
+	ManageURL string
+	// RequiredForStepUp: approvals and other step-up actions need a sign-in with a second factor.
+	RequiredForStepUp bool
 }
 
 // Mount registers this surface on r: REST operations from api/customer.v1.yaml
@@ -87,7 +99,7 @@ func Mount(r chi.Router, d Deps) {
 		return c.Identity.ID.String()
 	}
 	opts := append(rpcx.HandlerOptions(), connect.WithInterceptors(web.Interceptor(), rpcx.RateLimit(d.Limits, RPCLimit, byIdentity, log)))
-	path, handler := customerv1connect.NewSessionHandler(sessionRPC{web: web}, opts...)
+	path, handler := customerv1connect.NewSessionHandler(sessionRPC{web: web, twoFactor: d.TwoFactor}, opts...)
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewOrganizationsHandler(organizationRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)

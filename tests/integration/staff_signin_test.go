@@ -64,8 +64,7 @@ func TestStaffSignInEndToEnd(t *testing.T) {
 // requires an ACR the realm never issues must refuse the real sign-in.
 func TestStaffSignInWithoutTheRequiredACRIsRefused(t *testing.T) {
 	srv := staffServer(t, "phishing-resistant")
-	cb := idpCallback(t, srv, "/", staffAccount)
-	res := get(t, noRedirect, srv.URL+"/v1/auth/callback?"+cb.RawQuery)
+	res := idpCallback(t, srv, "/", staffAccount).finish(t, srv, "")
 	if res.StatusCode != http.StatusBadRequest {
 		t.Fatalf("callback with acr %q = %d, want 400", "mfa", res.StatusCode)
 	}

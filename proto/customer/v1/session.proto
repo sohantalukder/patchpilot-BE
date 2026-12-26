@@ -12,6 +12,9 @@ service Session {
   rpc GetMe(GetMeRequest) returns (GetMeResponse);
   // Logout revokes the current session and clears its cookie.
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // LogoutEverywhere ends every session of the signed-in identity, on every
+  // device, the current one included, and clears this browser's cookie.
+  rpc LogoutEverywhere(LogoutEverywhereRequest) returns (LogoutEverywhereResponse);
 }
 
 // GetMeRequest has no fields.
@@ -25,6 +28,23 @@ message GetMeData {
   string email = 2;
   // display_name comes from the IdP profile.
   string display_name = 3;
+  // two_factor is the person's two-factor authentication status.
+  TwoFactor two_factor = 4;
+}
+
+// TwoFactor is two-factor authentication at the identity provider, which
+// holds the factor; PatchPilot only reads what each sign-in proved.
+message TwoFactor {
+  // enabled: the latest sign-in proved a second factor (ID token amr or acr).
+  bool enabled = 1;
+  // setup_available: signing in with twoFactorSetup=true runs the provider's
+  // authenticator setup, so the console can offer "Turn on".
+  bool setup_available = 2;
+  // manage_url is the provider page for changing or removing factors; empty if none.
+  string manage_url = 3;
+  // required_for_step_up: approvals, exports and other step-up actions need a
+  // sign-in that proved a second factor.
+  bool required_for_step_up = 4;
 }
 
 // GetMeResponse is GetMe's data and the response meta (ADR-0018).
@@ -45,6 +65,20 @@ message LogoutData {}
 message LogoutResponse {
   // data is the result.
   LogoutData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// LogoutEverywhereRequest has no fields.
+message LogoutEverywhereRequest {}
+
+// LogoutEverywhereData has no fields.
+message LogoutEverywhereData {}
+
+// LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
+message LogoutEverywhereResponse {
+  // data is the result.
+  LogoutEverywhereData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

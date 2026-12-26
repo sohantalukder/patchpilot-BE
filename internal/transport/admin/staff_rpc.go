@@ -91,6 +91,17 @@ func (h staffRPC) RevokeStaffRole(ctx context.Context, r *connect.Request[adminv
 	return connect.NewResponse(&adminv1.RevokeStaffRoleResponse{Data: &adminv1.RevokeStaffRoleData{}}), nil
 }
 
+func (h staffRPC) EndStaffSessions(ctx context.Context, r *connect.Request[adminv1.EndStaffSessionsRequest]) (*connect.Response[adminv1.EndStaffSessionsResponse], error) {
+	me, target, err := callerAndTarget(ctx, r.Msg.GetIdentityId())
+	if err != nil {
+		return nil, err
+	}
+	if err := h.roles.EndSessions(ctx, me.ID, me.AuthTime, target); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&adminv1.EndStaffSessionsResponse{Data: &adminv1.EndStaffSessionsData{}}), nil
+}
+
 func callerID(ctx context.Context) (uuid.UUID, error) {
 	c, err := websession.CallerFrom(ctx)
 	if err != nil {

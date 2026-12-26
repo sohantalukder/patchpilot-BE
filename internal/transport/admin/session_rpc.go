@@ -47,3 +47,12 @@ func (s sessionRPC) Logout(ctx context.Context, _ *connect.Request[adminv1.Logou
 	}
 	return res, nil
 }
+
+// LogoutEverywhere ends every session of the caller and clears the cookie.
+func (s sessionRPC) LogoutEverywhere(ctx context.Context, _ *connect.Request[adminv1.LogoutEverywhereRequest]) (*connect.Response[adminv1.LogoutEverywhereResponse], error) {
+	res := connect.NewResponse(&adminv1.LogoutEverywhereResponse{Data: &adminv1.LogoutEverywhereData{}})
+	if err := s.web.LogoutEverywhere(ctx, res.Header()); err != nil {
+		return nil, err
+	}
+	return res, nil
+}

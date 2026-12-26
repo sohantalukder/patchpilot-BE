@@ -17,6 +17,10 @@ service Staff {
   rpc GrantStaffRole(GrantStaffRoleRequest) returns (GrantStaffRoleResponse);
   // RevokeStaffRole removes a role from another staff identity.
   rpc RevokeStaffRole(RevokeStaffRoleRequest) returns (RevokeStaffRoleResponse);
+  // EndStaffSessions ends every session of another staff identity at once
+  // (kill switch for a lost device or a compromised account). Needs a recent
+  // sign-in (step-up) and is audited.
+  rpc EndStaffSessions(EndStaffSessionsRequest) returns (EndStaffSessionsResponse);
 }
 
 // StaffRole is a staff role.
@@ -94,6 +98,23 @@ message RevokeStaffRoleData {}
 message RevokeStaffRoleResponse {
   // data is the result.
   RevokeStaffRoleData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// EndStaffSessionsRequest names the staff identity.
+message EndStaffSessionsRequest {
+  // identity_id of another staff member.
+  string identity_id = 1;
+}
+
+// EndStaffSessionsData has no fields.
+message EndStaffSessionsData {}
+
+// EndStaffSessionsResponse is EndStaffSessions's data and the response meta (ADR-0018).
+message EndStaffSessionsResponse {
+  // data is the result.
+  EndStaffSessionsData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

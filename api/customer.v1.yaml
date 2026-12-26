@@ -113,6 +113,12 @@ paths:
           description: Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
           schema:
             type: boolean
+        - name: twoFactorSetup
+          in: query
+          required: false
+          description: Turn on two-factor authentication. A step-up that also runs the identity provider's authenticator setup; the session it creates shows two-factor as on. Without a configured setup (GetMe reports none) it is an ordinary step-up.
+          schema:
+            type: boolean
       responses:
         "302":
           description: Redirect to the identity provider's authorization endpoint.
@@ -166,6 +172,48 @@ paths:
                 type: string
         "400":
           $ref: "#/components/responses/InvalidLogin"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/SignInUnavailable"
+  /v1/auth/backchannel-logout:
+    post:
+      operationId: backchannelLogout
+      summary: OIDC back-channel logout
+      description: |
+        The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+        there or their account is disabled. The logout token must be signed by the provider, name this client
+        as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+        old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [logout_token]
+              properties:
+                logout_token:
+                  type: string
+                  maxLength: 16384
+                  description: The provider's signed logout token (JWT).
+      responses:
+        "200":
+          description: Sessions ended (or none to end).
+          headers:
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+        "400":
+          description: The logout token is missing or invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "503":

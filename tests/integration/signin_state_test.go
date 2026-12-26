@@ -16,7 +16,7 @@ import (
 // our own state handling rather than the IdP's single-use authorization codes.
 type acceptAnyCode struct{}
 
-func (acceptAnyCode) AuthCodeURL(_ context.Context, state, _, _ string, _ bool) (string, error) {
+func (acceptAnyCode) AuthCodeURL(_ context.Context, state, _, _ string, _ identity.LoginMode) (string, error) {
 	return "https://idp.invalid/auth?state=" + url.QueryEscape(state), nil
 }
 
@@ -24,9 +24,13 @@ func (acceptAnyCode) Exchange(context.Context, string, string, string) (identity
 	return identity.Claims{Issuer: "https://idp.invalid", Subject: "state-test-user"}, nil
 }
 
+func (acceptAnyCode) VerifyLogoutToken(context.Context, string) (string, string, error) {
+	return "", "", identity.ErrInvalidLogout
+}
+
 func startFlow(t *testing.T, svc *identity.Service) string {
 	t.Helper()
-	authURL, err := svc.StartLogin(context.Background(), "/", false)
+	authURL, _, err := svc.StartLogin(context.Background(), "/", identity.LoginNormal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,10 +42,10 @@ func TestLoginStateIsSingleUseEvenWithFreshCodes(t *testing.T) {
 	svc := identity.NewService(authstore.NewIdentityStore(pool(t, customerURL)), acceptAnyCode{}, identity.CustomerTimeouts)
 	state := startFlow(t, svc)
 
-	if _, err := svc.CompleteLogin(context.Background(), state, "code-1"); err != nil {
+	if _, err := svc.CompleteLogin(context.Background(), identity.Callback{State: state, Code: "code-1", BoundState: state}); err != nil {
 		t.Fatalf("first use: %v", err)
 	}
-	if _, err := svc.CompleteLogin(context.Background(), state, "code-2"); !errors.Is(err, identity.ErrInvalidLogin) {
+	if _, err := svc.CompleteLogin(context.Background(), identity.Callback{State: state, Code: "code-2", BoundState: state}); !errors.Is(err, identity.ErrInvalidLogin) {
 		t.Fatalf("second use of the same state: err = %v, want ErrInvalidLogin", err)
 	}
 }
@@ -54,7 +58,7 @@ func TestExpiredLoginFlowIsRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.CompleteLogin(context.Background(), state, "code"); !errors.Is(err, identity.ErrInvalidLogin) {
+	if _, err := svc.CompleteLogin(context.Background(), identity.Callback{State: state, Code: "code", BoundState: state}); !errors.Is(err, identity.ErrInvalidLogin) {
 		t.Fatalf("expired flow: err = %v, want ErrInvalidLogin", err)
 	}
 }

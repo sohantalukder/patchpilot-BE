@@ -19,6 +19,9 @@ type Identity struct {
 	// AuthTime is when the person last authenticated at the IdP (ID token
 	// auth_time); zero if the IdP did not say. Step-up checks use it.
 	AuthTime time.Time
+	// TwoFactor says the person's latest sign-in proved a second factor.
+	// Customers only; staff always sign in with MFA (required acr).
+	TwoFactor bool
 }
 
 // Errors returned to transports. Their text is safe to show; causes are logged.
@@ -26,6 +29,7 @@ var (
 	ErrUnauthenticated     = errors.New("sign-in required")
 	ErrInvalidLogin        = errors.New("sign-in could not be completed; start again")
 	ErrProviderUnavailable = errors.New("sign-in is temporarily unavailable")
+	ErrInvalidLogout       = errors.New("logout token rejected")
 )
 
 // Timeouts for login flows and sessions.

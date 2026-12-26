@@ -70,3 +70,42 @@ func TestLoadStaffOIDCRequiresACR(t *testing.T) {
 		t.Fatalf("config = %+v, err %v", c, err)
 	}
 }
+
+func TestLoadCustomerOIDCRequiresStepUpTwoFactorOutsideDevelopment(t *testing.T) {
+	if _, err := LoadCustomerOIDC(oidcEnv(nil), Production); err == nil || !strings.Contains(err.Error(), "OIDC_STEPUP_REQUIRE_2FA=true is required") {
+		t.Fatalf("error = %v, want OIDC_STEPUP_REQUIRE_2FA=true is required", err)
+	}
+	if _, err := LoadCustomerOIDC(oidcEnv(nil), Development); err != nil {
+		t.Fatalf("development: %v", err)
+	}
+	c, err := LoadCustomerOIDC(oidcEnv(map[string]string{"OIDC_STEPUP_REQUIRE_2FA": "true", "OIDC_STEPUP_ACR": "mfa"}), Production)
+	if err != nil || !c.StepUpRequiresTwoFactor || c.StepUpACR != "mfa" {
+		t.Fatalf("config = %+v, err %v", c, err)
+	}
+	for name, env := range map[string]map[string]string{
+		"ACR with a space": {"OIDC_STEPUP_REQUIRE_2FA": "true", "OIDC_STEPUP_ACR": "mfa level"},
+		"not a boolean":    {"OIDC_STEPUP_REQUIRE_2FA": "yes"},
+	} {
+		if _, err := LoadCustomerOIDC(oidcEnv(env), Production); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestLoadOIDCTwoFactorOptions(t *testing.T) {
+	c, err := LoadOIDC(oidcEnv(map[string]string{
+		"OIDC_2FA_SETUP_PARAMS": "kc_action=CONFIGURE_TOTP", "OIDC_ACCOUNT_SECURITY_URL": "https://idp.example.com/account/security",
+	}), Production)
+	if err != nil || c.TwoFactorSetupParams.Get("kc_action") != "CONFIGURE_TOTP" || c.AccountSecurityURL != "https://idp.example.com/account/security" {
+		t.Fatalf("config = %+v, err %v", c, err)
+	}
+	for name, env := range map[string]map[string]string{
+		"overrides prompt":        {"OIDC_2FA_SETUP_PARAMS": "prompt=none"},
+		"overrides redirect":      {"OIDC_2FA_SETUP_PARAMS": "kc_action=CONFIGURE_TOTP&redirect_uri=https://evil.example"},
+		"plain http account page": {"OIDC_ACCOUNT_SECURITY_URL": "http://idp.example.com/account"},
+	} {
+		if _, err := LoadOIDC(oidcEnv(env), Production); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

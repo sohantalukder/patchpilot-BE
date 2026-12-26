@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"time"
@@ -25,21 +26,22 @@ func NewService(store Store, provider Provider, timeouts Timeouts) *Service {
 }
 
 // StartLogin records a single-use login flow and returns the IdP URL to send
-// the browser to. reauth forces a fresh IdP authentication (step-up).
-func (s *Service) StartLogin(ctx context.Context, returnTo string, reauth bool) (string, error) {
+// the browser to and the flow's state, which the transport binds to the
+// browser. mode says whether it is a step-up or a two-factor setup.
+func (s *Service) StartLogin(ctx context.Context, returnTo string, mode LoginMode) (authURL, state string, err error) {
 	state, nonce, verifier := newSecret(), newSecret(), oauth2.GenerateVerifier()
-	authURL, err := s.provider.AuthCodeURL(ctx, state, nonce, verifier, reauth)
+	authURL, err = s.provider.AuthCodeURL(ctx, state, nonce, verifier, mode)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if err := s.store.DeleteExpiredLoginFlows(ctx); err != nil {
-		return "", fmt.Errorf("delete expired login flows: %w", err)
+		return "", "", fmt.Errorf("delete expired login flows: %w", err)
 	}
 	flow := LoginFlow{StateHash: hashSecret(state), CodeVerifier: verifier, Nonce: nonce, ReturnTo: SafeReturnTo(returnTo)}
 	if err := s.store.InsertLoginFlow(ctx, flow, s.timeouts.LoginFlow); err != nil {
-		return "", fmt.Errorf("insert login flow: %w", err)
+		return "", "", fmt.Errorf("insert login flow: %w", err)
 	}
-	return authURL, nil
+	return authURL, state, nil
 }
 
 // Session is a newly issued session token and where to send the browser next.
@@ -48,10 +50,35 @@ type Session struct {
 	ReturnTo string
 }
 
-// CompleteLogin consumes the flow for state, verifies the IdP's answer and
-// issues a session. Rejected sign-ins and new sessions are recorded as events.
-func (s *Service) CompleteLogin(ctx context.Context, state, code string) (Session, error) {
-	session, identityID, err := s.completeLogin(ctx, state, code)
+// Callback is what the browser brought back from the IdP.
+type Callback struct {
+	State, Code string
+	// BoundState is the state from the browser's login cookie; it must equal
+	// State, so a callback started in another browser is refused (login CSRF).
+	BoundState string
+	// Previous is the session token the browser already held ("" if none). It
+	// is revoked, so a step-up or new sign-in never leaves an older session alive.
+	Previous string
+}
+
+// CompleteLogin consumes the flow for the callback's state, verifies the IdP's
+// answer and issues a session. Rejected sign-ins and new sessions are recorded as events.
+func (s *Service) CompleteLogin(ctx context.Context, cb Callback) (Session, error) {
+	var (
+		session    Session
+		identityID uuid.UUID
+		err        error
+	)
+	if cb.BoundState == "" || subtle.ConstantTimeCompare([]byte(cb.BoundState), []byte(cb.State)) != 1 {
+		err = fmt.Errorf("%w: state not bound to this browser", ErrInvalidLogin)
+	} else {
+		session, identityID, err = s.completeLogin(ctx, cb.State, cb.Code)
+	}
+	if err == nil && cb.Previous != "" && len(cb.Previous) <= 128 {
+		if rerr := s.store.RevokeSession(ctx, hashSecret(cb.Previous)); rerr != nil {
+			err = fmt.Errorf("revoke previous session: %w", rerr)
+		}
+	}
 	switch {
 	case err == nil:
 		err = s.record(ctx, identityID, "session.sign_in", "success")
@@ -121,6 +148,37 @@ func (s *Service) Logout(ctx context.Context, token string, identityID uuid.UUID
 	return s.record(ctx, identityID, "session.sign_out", "success")
 }
 
+// LogoutEverywhere ends every session of identityID, the current one included.
+func (s *Service) LogoutEverywhere(ctx context.Context, identityID uuid.UUID) error {
+	if err := s.store.RevokeIdentitySessions(ctx, identityID); err != nil {
+		return fmt.Errorf("revoke identity sessions: %w", err)
+	}
+	return s.record(ctx, identityID, "session.sign_out_all", "success")
+}
+
+// BackchannelLogout handles an OIDC back-channel logout token from the IdP: it
+// verifies the token and ends every session of the identity it names, so
+// disabling or signing a person out at the IdP reaches PatchPilot at once. An
+// identity PatchPilot never saw is not an error. A replayed token can only end
+// sessions again, and the provider refuses tokens older than a few minutes.
+func (s *Service) BackchannelLogout(ctx context.Context, rawToken string) error {
+	if rawToken == "" || len(rawToken) > 16<<10 {
+		return ErrInvalidLogout
+	}
+	issuer, subject, err := s.provider.VerifyLogoutToken(ctx, rawToken)
+	if err != nil {
+		return err
+	}
+	identityID, err := s.store.RevokeSubjectSessions(ctx, issuer, subject)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("revoke subject sessions: %w", err)
+	}
+	return s.record(ctx, identityID, "session.backchannel_logout", "success")
+}
+
 func (s *Service) record(ctx context.Context, identityID uuid.UUID, action, outcome string) error {
 	requestID := httpx.RequestID(ctx)
 	if requestID == "" {
@@ -130,6 +188,11 @@ func (s *Service) record(ctx context.Context, identityID uuid.UUID, action, outc
 		return fmt.Errorf("record %s event: %w", action, err)
 	}
 	return nil
+}
+
+// LoginFlowMaxAge is how long the browser keeps the login binding cookie.
+func (s *Service) LoginFlowMaxAge() time.Duration {
+	return s.timeouts.LoginFlow
 }
 
 // SessionMaxAge is how long the browser should keep the session cookie: the

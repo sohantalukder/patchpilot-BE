@@ -58,6 +58,22 @@ WHERE id = sqlc.arg(id);
 UPDATE staff.sessions SET revoked_at = now()
 WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL;
 
+-- name: RevokeIdentitySessions :exec
+-- Ends every live session of one identity (sign out everywhere, kill switch).
+UPDATE staff.sessions SET revoked_at = now()
+WHERE identity_id = sqlc.arg(identity_id) AND revoked_at IS NULL;
+
+-- name: RevokeSubjectSessions :one
+-- Ends every live session of the identity the IdP knows as (issuer, subject),
+-- for OIDC back-channel logout. Returns the identity ID; no row if unknown.
+WITH target AS (
+    SELECT id FROM staff.identities WHERE issuer = sqlc.arg(issuer) AND subject = sqlc.arg(subject)
+), revoked AS (
+    UPDATE staff.sessions SET revoked_at = now()
+    WHERE identity_id = (SELECT id FROM target) AND revoked_at IS NULL
+)
+SELECT id FROM target;
+
 -- Staff roles and audit (P2.3).
 
 -- name: ListStaffRoles :many

@@ -41,7 +41,7 @@ func (s IdentityStore) TakeLoginFlow(ctx context.Context, stateHash []byte) (ide
 }
 
 func (s IdentityStore) UpsertIdentity(ctx context.Context, c identity.Claims) (uuid.UUID, error) {
-	return s.q.UpsertIdentity(ctx, UpsertIdentityParams{Issuer: c.Issuer, Subject: c.Subject, Email: c.Email, DisplayName: c.Name})
+	return s.q.UpsertIdentity(ctx, UpsertIdentityParams{Issuer: c.Issuer, Subject: c.Subject, Email: c.Email, DisplayName: c.Name, TwoFactor: c.TwoFactor})
 }
 
 func (s IdentityStore) InsertSession(ctx context.Context, identityID uuid.UUID, tokenHash []byte, authTime time.Time, idle, absolute time.Duration) error {
@@ -58,13 +58,25 @@ func (s IdentityStore) ActiveSession(ctx context.Context, tokenHash []byte) (ide
 	}
 	return identity.ActiveSession{
 		ID:         row.ID,
-		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time},
+		Identity:   identity.Identity{ID: row.IdentityID, Email: row.Email, DisplayName: row.DisplayName, AuthTime: row.AuthTime.Time, TwoFactor: row.TwoFactor},
 		NeedsTouch: row.NeedsTouch,
 	}, nil
 }
 
 func (s IdentityStore) TouchSession(ctx context.Context, id uuid.UUID, idle time.Duration) error {
 	return s.q.TouchSession(ctx, TouchSessionParams{ID: id, IdleSeconds: idle.Seconds()})
+}
+
+func (s IdentityStore) RevokeIdentitySessions(ctx context.Context, identityID uuid.UUID) error {
+	return s.q.RevokeIdentitySessions(ctx, identityID)
+}
+
+func (s IdentityStore) RevokeSubjectSessions(ctx context.Context, issuer, subject string) (uuid.UUID, error) {
+	id, err := s.q.RevokeSubjectSessions(ctx, RevokeSubjectSessionsParams{Issuer: issuer, Subject: subject})
+	if err != nil {
+		return uuid.Nil, notFound(err)
+	}
+	return id, nil
 }
 
 func (s IdentityStore) RevokeSession(ctx context.Context, tokenHash []byte) error {

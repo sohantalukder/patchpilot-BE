@@ -35,7 +35,21 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://127.0.0.1:3000/"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "introspection.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -55,6 +69,123 @@
         }
       ],
       "requiredActions": []
+    },
+    {
+      "id": "7b3e2a51-5c0d-4f7e-9a8c-2d6f1e4b9c30",
+      "username": "dev-customer-2fa",
+      "enabled": true,
+      "email": "dev-customer-2fa@example.test",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Customer 2FA",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-customer-2fa-local-dev-only",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "local dev TOTP",
+          "secretData": "{\"value\": \"patchpilot-customer-totp-local-dev-only\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ],
+      "requiredActions": []
+    }
+  ],
+  "browserFlow": "customer browser",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyCodeReusable": false,
+  "authenticationFlows": [
+    {
+      "alias": "customer browser",
+      "description": "Password, then a one-time code if the person has turned on two-factor authentication. The ID token amr says which factors were used (ADR-0003, P12).",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-cookie"
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "customer forms"
+        }
+      ]
+    },
+    {
+      "alias": "customer forms",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form",
+          "authenticatorConfig": "customer amr pwd"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "customer two-factor"
+        }
+      ]
+    },
+    {
+      "alias": "customer two-factor",
+      "description": "Only for people with an authenticator set up.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-configured"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "customer amr otp"
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "customer amr pwd",
+      "config": {
+        "default.reference.value": "pwd"
+      }
+    },
+    {
+      "alias": "customer amr otp",
+      "config": {
+        "default.reference.value": "otp"
+      }
     }
   ]
 }

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/staff.proto.
  */
 export const file_admin_v1_staff: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9zdGFmZi5wcm90bxIIYWRtaW4udjEioAEKC1N0YWZmTWVtYmVyEhMKC2lkZW50aXR5X2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIzCg9sYXN0X2xvZ2luX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiIKBXJvbGVzGAUgAygOMhMuYWRtaW4udjEuU3RhZmZSb2xlIhIKEExpc3RTdGFmZlJlcXVlc3QiNQoNTGlzdFN0YWZmRGF0YRIkCgVzdGFmZhgBIAMoCzIVLmFkbWluLnYxLlN0YWZmTWVtYmVyIlkKEUxpc3RTdGFmZlJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5hZG1pbi52MS5MaXN0U3RhZmZEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJPChVHcmFudFN0YWZmUm9sZVJlcXVlc3QSEwoLaWRlbnRpdHlfaWQYASABKAkSIQoEcm9sZRgCIAEoDjITLmFkbWluLnYxLlN0YWZmUm9sZSIUChJHcmFudFN0YWZmUm9sZURhdGEiYwoWR3JhbnRTdGFmZlJvbGVSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuYWRtaW4udjEuR3JhbnRTdGFmZlJvbGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJQChZSZXZva2VTdGFmZlJvbGVSZXF1ZXN0EhMKC2lkZW50aXR5X2lkGAEgASgJEiEKBHJvbGUYAiABKA4yEy5hZG1pbi52MS5TdGFmZlJvbGUiFQoTUmV2b2tlU3RhZmZSb2xlRGF0YSJlChdSZXZva2VTdGFmZlJvbGVSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uYWRtaW4udjEuUmV2b2tlU3RhZmZSb2xlRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEqpwEKCVN0YWZmUm9sZRIaChZTVEFGRl9ST0xFX1VOU1BFQ0lGSUVEEAASFgoSU1RBRkZfUk9MRV9TVVBQT1JUEAESFgoSU1RBRkZfUk9MRV9CSUxMSU5HEAISGQoVU1RBRkZfUk9MRV9PUEVSQVRJT05TEAMSFwoTU1RBRkZfUk9MRV9TRUNVUklUWRAEEhoKFlNUQUZGX1JPTEVfU1RBRkZfQURNSU4QBTL6AQoFU3RhZmYSRAoJTGlzdFN0YWZmEhouYWRtaW4udjEuTGlzdFN0YWZmUmVxdWVzdBobLmFkbWluLnYxLkxpc3RTdGFmZlJlc3BvbnNlElMKDkdyYW50U3RhZmZSb2xlEh8uYWRtaW4udjEuR3JhbnRTdGFmZlJvbGVSZXF1ZXN0GiAuYWRtaW4udjEuR3JhbnRTdGFmZlJvbGVSZXNwb25zZRJWCg9SZXZva2VTdGFmZlJvbGUSIC5hZG1pbi52MS5SZXZva2VTdGFmZlJvbGVSZXF1ZXN0GiEuYWRtaW4udjEuUmV2b2tlU3RhZmZSb2xlUmVzcG9uc2VCngEKDGNvbS5hZG1pbi52MUIKU3RhZmZQcm90b1ABWkFnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vYWRtaW4vdjE7YWRtaW52MaICA0FYWKoCCEFkbWluLlYxygIIQWRtaW5cVjHiAhRBZG1pblxWMVxHUEJNZXRhZGF0YeoCCUFkbWluOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChRhZG1pbi92MS9zdGFmZi5wcm90bxIIYWRtaW4udjEioAEKC1N0YWZmTWVtYmVyEhMKC2lkZW50aXR5X2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIzCg9sYXN0X2xvZ2luX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiIKBXJvbGVzGAUgAygOMhMuYWRtaW4udjEuU3RhZmZSb2xlIhIKEExpc3RTdGFmZlJlcXVlc3QiNQoNTGlzdFN0YWZmRGF0YRIkCgVzdGFmZhgBIAMoCzIVLmFkbWluLnYxLlN0YWZmTWVtYmVyIlkKEUxpc3RTdGFmZlJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5hZG1pbi52MS5MaXN0U3RhZmZEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJPChVHcmFudFN0YWZmUm9sZVJlcXVlc3QSEwoLaWRlbnRpdHlfaWQYASABKAkSIQoEcm9sZRgCIAEoDjITLmFkbWluLnYxLlN0YWZmUm9sZSIUChJHcmFudFN0YWZmUm9sZURhdGEiYwoWR3JhbnRTdGFmZlJvbGVSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuYWRtaW4udjEuR3JhbnRTdGFmZlJvbGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJQChZSZXZva2VTdGFmZlJvbGVSZXF1ZXN0EhMKC2lkZW50aXR5X2lkGAEgASgJEiEKBHJvbGUYAiABKA4yEy5hZG1pbi52MS5TdGFmZlJvbGUiFQoTUmV2b2tlU3RhZmZSb2xlRGF0YSJlChdSZXZva2VTdGFmZlJvbGVSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uYWRtaW4udjEuUmV2b2tlU3RhZmZSb2xlRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiLgoXRW5kU3RhZmZTZXNzaW9uc1JlcXVlc3QSEwoLaWRlbnRpdHlfaWQYASABKAkiFgoURW5kU3RhZmZTZXNzaW9uc0RhdGEiZwoYRW5kU3RhZmZTZXNzaW9uc1Jlc3BvbnNlEiwKBGRhdGEYASABKAsyHi5hZG1pbi52MS5FbmRTdGFmZlNlc3Npb25zRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEqpwEKCVN0YWZmUm9sZRIaChZTVEFGRl9ST0xFX1VOU1BFQ0lGSUVEEAASFgoSU1RBRkZfUk9MRV9TVVBQT1JUEAESFgoSU1RBRkZfUk9MRV9CSUxMSU5HEAISGQoVU1RBRkZfUk9MRV9PUEVSQVRJT05TEAMSFwoTU1RBRkZfUk9MRV9TRUNVUklUWRAEEhoKFlNUQUZGX1JPTEVfU1RBRkZfQURNSU4QBTLVAgoFU3RhZmYSRAoJTGlzdFN0YWZmEhouYWRtaW4udjEuTGlzdFN0YWZmUmVxdWVzdBobLmFkbWluLnYxLkxpc3RTdGFmZlJlc3BvbnNlElMKDkdyYW50U3RhZmZSb2xlEh8uYWRtaW4udjEuR3JhbnRTdGFmZlJvbGVSZXF1ZXN0GiAuYWRtaW4udjEuR3JhbnRTdGFmZlJvbGVSZXNwb25zZRJWCg9SZXZva2VTdGFmZlJvbGUSIC5hZG1pbi52MS5SZXZva2VTdGFmZlJvbGVSZXF1ZXN0GiEuYWRtaW4udjEuUmV2b2tlU3RhZmZSb2xlUmVzcG9uc2USWQoQRW5kU3RhZmZTZXNzaW9ucxIhLmFkbWluLnYxLkVuZFN0YWZmU2Vzc2lvbnNSZXF1ZXN0GiIuYWRtaW4udjEuRW5kU3RhZmZTZXNzaW9uc1Jlc3BvbnNlQp4BCgxjb20uYWRtaW4udjFCClN0YWZmUHJvdG9QAVpBZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2FkbWluL3YxO2FkbWludjGiAgNBWFiqAghBZG1pbi5WMcoCCEFkbWluXFYx4gIUQWRtaW5cVjFcR1BCTWV0YWRhdGHqAglBZG1pbjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * StaffMember is a staff identity and its roles.
@@ -272,6 +272,70 @@ export const RevokeStaffRoleResponseSchema: GenMessage<RevokeStaffRoleResponse> 
   messageDesc(file_admin_v1_staff, 9);
 
 /**
+ * EndStaffSessionsRequest names the staff identity.
+ *
+ * @generated from message admin.v1.EndStaffSessionsRequest
+ */
+export type EndStaffSessionsRequest = Message<"admin.v1.EndStaffSessionsRequest"> & {
+  /**
+   * identity_id of another staff member.
+   *
+   * @generated from field: string identity_id = 1;
+   */
+  identityId: string;
+};
+
+/**
+ * Describes the message admin.v1.EndStaffSessionsRequest.
+ * Use `create(EndStaffSessionsRequestSchema)` to create a new message.
+ */
+export const EndStaffSessionsRequestSchema: GenMessage<EndStaffSessionsRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_staff, 10);
+
+/**
+ * EndStaffSessionsData has no fields.
+ *
+ * @generated from message admin.v1.EndStaffSessionsData
+ */
+export type EndStaffSessionsData = Message<"admin.v1.EndStaffSessionsData"> & {
+};
+
+/**
+ * Describes the message admin.v1.EndStaffSessionsData.
+ * Use `create(EndStaffSessionsDataSchema)` to create a new message.
+ */
+export const EndStaffSessionsDataSchema: GenMessage<EndStaffSessionsData> = /*@__PURE__*/
+  messageDesc(file_admin_v1_staff, 11);
+
+/**
+ * EndStaffSessionsResponse is EndStaffSessions's data and the response meta (ADR-0018).
+ *
+ * @generated from message admin.v1.EndStaffSessionsResponse
+ */
+export type EndStaffSessionsResponse = Message<"admin.v1.EndStaffSessionsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: admin.v1.EndStaffSessionsData data = 1;
+   */
+  data?: EndStaffSessionsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message admin.v1.EndStaffSessionsResponse.
+ * Use `create(EndStaffSessionsResponseSchema)` to create a new message.
+ */
+export const EndStaffSessionsResponseSchema: GenMessage<EndStaffSessionsResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_staff, 12);
+
+/**
  * StaffRole is a staff role.
  *
  * @generated from enum admin.v1.StaffRole
@@ -353,6 +417,18 @@ export const Staff: GenService<{
     methodKind: "unary";
     input: typeof RevokeStaffRoleRequestSchema;
     output: typeof RevokeStaffRoleResponseSchema;
+  },
+  /**
+   * EndStaffSessions ends every session of another staff identity at once
+   * (kill switch for a lost device or a compromised account). Needs a recent
+   * sign-in (step-up) and is audited.
+   *
+   * @generated from rpc admin.v1.Staff.EndStaffSessions
+   */
+  endStaffSessions: {
+    methodKind: "unary";
+    input: typeof EndStaffSessionsRequestSchema;
+    output: typeof EndStaffSessionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_admin_v1_staff, 0);

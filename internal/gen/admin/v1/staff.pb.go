@@ -596,6 +596,144 @@ func (x *RevokeStaffRoleResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// EndStaffSessionsRequest names the staff identity.
+type EndStaffSessionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// identity_id of another staff member.
+	IdentityId    string `protobuf:"bytes,1,opt,name=identity_id,json=identityId,proto3" json:"identity_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndStaffSessionsRequest) Reset() {
+	*x = EndStaffSessionsRequest{}
+	mi := &file_admin_v1_staff_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndStaffSessionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndStaffSessionsRequest) ProtoMessage() {}
+
+func (x *EndStaffSessionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_staff_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndStaffSessionsRequest.ProtoReflect.Descriptor instead.
+func (*EndStaffSessionsRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_staff_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *EndStaffSessionsRequest) GetIdentityId() string {
+	if x != nil {
+		return x.IdentityId
+	}
+	return ""
+}
+
+// EndStaffSessionsData has no fields.
+type EndStaffSessionsData struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndStaffSessionsData) Reset() {
+	*x = EndStaffSessionsData{}
+	mi := &file_admin_v1_staff_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndStaffSessionsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndStaffSessionsData) ProtoMessage() {}
+
+func (x *EndStaffSessionsData) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_staff_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndStaffSessionsData.ProtoReflect.Descriptor instead.
+func (*EndStaffSessionsData) Descriptor() ([]byte, []int) {
+	return file_admin_v1_staff_proto_rawDescGZIP(), []int{11}
+}
+
+// EndStaffSessionsResponse is EndStaffSessions's data and the response meta (ADR-0018).
+type EndStaffSessionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *EndStaffSessionsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndStaffSessionsResponse) Reset() {
+	*x = EndStaffSessionsResponse{}
+	mi := &file_admin_v1_staff_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndStaffSessionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndStaffSessionsResponse) ProtoMessage() {}
+
+func (x *EndStaffSessionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_staff_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndStaffSessionsResponse.ProtoReflect.Descriptor instead.
+func (*EndStaffSessionsResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_staff_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *EndStaffSessionsResponse) GetData() *EndStaffSessionsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *EndStaffSessionsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_admin_v1_staff_proto protoreflect.FileDescriptor
 
 const file_admin_v1_staff_proto_rawDesc = "" +
@@ -629,6 +767,13 @@ const file_admin_v1_staff_proto_rawDesc = "" +
 	"\x13RevokeStaffRoleData\"q\n" +
 	"\x17RevokeStaffRoleResponse\x121\n" +
 	"\x04data\x18\x01 \x01(\v2\x1d.admin.v1.RevokeStaffRoleDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\":\n" +
+	"\x17EndStaffSessionsRequest\x12\x1f\n" +
+	"\videntity_id\x18\x01 \x01(\tR\n" +
+	"identityId\"\x16\n" +
+	"\x14EndStaffSessionsData\"s\n" +
+	"\x18EndStaffSessionsResponse\x122\n" +
+	"\x04data\x18\x01 \x01(\v2\x1e.admin.v1.EndStaffSessionsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta*\xa7\x01\n" +
 	"\tStaffRole\x12\x1a\n" +
 	"\x16STAFF_ROLE_UNSPECIFIED\x10\x00\x12\x16\n" +
@@ -636,11 +781,12 @@ const file_admin_v1_staff_proto_rawDesc = "" +
 	"\x12STAFF_ROLE_BILLING\x10\x02\x12\x19\n" +
 	"\x15STAFF_ROLE_OPERATIONS\x10\x03\x12\x17\n" +
 	"\x13STAFF_ROLE_SECURITY\x10\x04\x12\x1a\n" +
-	"\x16STAFF_ROLE_STAFF_ADMIN\x10\x052\xfa\x01\n" +
+	"\x16STAFF_ROLE_STAFF_ADMIN\x10\x052\xd5\x02\n" +
 	"\x05Staff\x12D\n" +
 	"\tListStaff\x12\x1a.admin.v1.ListStaffRequest\x1a\x1b.admin.v1.ListStaffResponse\x12S\n" +
 	"\x0eGrantStaffRole\x12\x1f.admin.v1.GrantStaffRoleRequest\x1a .admin.v1.GrantStaffRoleResponse\x12V\n" +
-	"\x0fRevokeStaffRole\x12 .admin.v1.RevokeStaffRoleRequest\x1a!.admin.v1.RevokeStaffRoleResponseB\x9e\x01\n" +
+	"\x0fRevokeStaffRole\x12 .admin.v1.RevokeStaffRoleRequest\x1a!.admin.v1.RevokeStaffRoleResponse\x12Y\n" +
+	"\x10EndStaffSessions\x12!.admin.v1.EndStaffSessionsRequest\x1a\".admin.v1.EndStaffSessionsResponseB\x9e\x01\n" +
 	"\fcom.admin.v1B\n" +
 	"StaffProtoP\x01ZAgithub.com/sohantalukder/patchpilot/internal/gen/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
 
@@ -657,45 +803,52 @@ func file_admin_v1_staff_proto_rawDescGZIP() []byte {
 }
 
 var file_admin_v1_staff_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_admin_v1_staff_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_admin_v1_staff_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_admin_v1_staff_proto_goTypes = []any{
-	(StaffRole)(0),                  // 0: admin.v1.StaffRole
-	(*StaffMember)(nil),             // 1: admin.v1.StaffMember
-	(*ListStaffRequest)(nil),        // 2: admin.v1.ListStaffRequest
-	(*ListStaffData)(nil),           // 3: admin.v1.ListStaffData
-	(*ListStaffResponse)(nil),       // 4: admin.v1.ListStaffResponse
-	(*GrantStaffRoleRequest)(nil),   // 5: admin.v1.GrantStaffRoleRequest
-	(*GrantStaffRoleData)(nil),      // 6: admin.v1.GrantStaffRoleData
-	(*GrantStaffRoleResponse)(nil),  // 7: admin.v1.GrantStaffRoleResponse
-	(*RevokeStaffRoleRequest)(nil),  // 8: admin.v1.RevokeStaffRoleRequest
-	(*RevokeStaffRoleData)(nil),     // 9: admin.v1.RevokeStaffRoleData
-	(*RevokeStaffRoleResponse)(nil), // 10: admin.v1.RevokeStaffRoleResponse
-	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                 // 12: common.v1.Meta
+	(StaffRole)(0),                   // 0: admin.v1.StaffRole
+	(*StaffMember)(nil),              // 1: admin.v1.StaffMember
+	(*ListStaffRequest)(nil),         // 2: admin.v1.ListStaffRequest
+	(*ListStaffData)(nil),            // 3: admin.v1.ListStaffData
+	(*ListStaffResponse)(nil),        // 4: admin.v1.ListStaffResponse
+	(*GrantStaffRoleRequest)(nil),    // 5: admin.v1.GrantStaffRoleRequest
+	(*GrantStaffRoleData)(nil),       // 6: admin.v1.GrantStaffRoleData
+	(*GrantStaffRoleResponse)(nil),   // 7: admin.v1.GrantStaffRoleResponse
+	(*RevokeStaffRoleRequest)(nil),   // 8: admin.v1.RevokeStaffRoleRequest
+	(*RevokeStaffRoleData)(nil),      // 9: admin.v1.RevokeStaffRoleData
+	(*RevokeStaffRoleResponse)(nil),  // 10: admin.v1.RevokeStaffRoleResponse
+	(*EndStaffSessionsRequest)(nil),  // 11: admin.v1.EndStaffSessionsRequest
+	(*EndStaffSessionsData)(nil),     // 12: admin.v1.EndStaffSessionsData
+	(*EndStaffSessionsResponse)(nil), // 13: admin.v1.EndStaffSessionsResponse
+	(*timestamppb.Timestamp)(nil),    // 14: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                  // 15: common.v1.Meta
 }
 var file_admin_v1_staff_proto_depIdxs = []int32{
-	11, // 0: admin.v1.StaffMember.last_login_time:type_name -> google.protobuf.Timestamp
+	14, // 0: admin.v1.StaffMember.last_login_time:type_name -> google.protobuf.Timestamp
 	0,  // 1: admin.v1.StaffMember.roles:type_name -> admin.v1.StaffRole
 	1,  // 2: admin.v1.ListStaffData.staff:type_name -> admin.v1.StaffMember
 	3,  // 3: admin.v1.ListStaffResponse.data:type_name -> admin.v1.ListStaffData
-	12, // 4: admin.v1.ListStaffResponse.meta:type_name -> common.v1.Meta
+	15, // 4: admin.v1.ListStaffResponse.meta:type_name -> common.v1.Meta
 	0,  // 5: admin.v1.GrantStaffRoleRequest.role:type_name -> admin.v1.StaffRole
 	6,  // 6: admin.v1.GrantStaffRoleResponse.data:type_name -> admin.v1.GrantStaffRoleData
-	12, // 7: admin.v1.GrantStaffRoleResponse.meta:type_name -> common.v1.Meta
+	15, // 7: admin.v1.GrantStaffRoleResponse.meta:type_name -> common.v1.Meta
 	0,  // 8: admin.v1.RevokeStaffRoleRequest.role:type_name -> admin.v1.StaffRole
 	9,  // 9: admin.v1.RevokeStaffRoleResponse.data:type_name -> admin.v1.RevokeStaffRoleData
-	12, // 10: admin.v1.RevokeStaffRoleResponse.meta:type_name -> common.v1.Meta
-	2,  // 11: admin.v1.Staff.ListStaff:input_type -> admin.v1.ListStaffRequest
-	5,  // 12: admin.v1.Staff.GrantStaffRole:input_type -> admin.v1.GrantStaffRoleRequest
-	8,  // 13: admin.v1.Staff.RevokeStaffRole:input_type -> admin.v1.RevokeStaffRoleRequest
-	4,  // 14: admin.v1.Staff.ListStaff:output_type -> admin.v1.ListStaffResponse
-	7,  // 15: admin.v1.Staff.GrantStaffRole:output_type -> admin.v1.GrantStaffRoleResponse
-	10, // 16: admin.v1.Staff.RevokeStaffRole:output_type -> admin.v1.RevokeStaffRoleResponse
-	14, // [14:17] is the sub-list for method output_type
-	11, // [11:14] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	15, // 10: admin.v1.RevokeStaffRoleResponse.meta:type_name -> common.v1.Meta
+	12, // 11: admin.v1.EndStaffSessionsResponse.data:type_name -> admin.v1.EndStaffSessionsData
+	15, // 12: admin.v1.EndStaffSessionsResponse.meta:type_name -> common.v1.Meta
+	2,  // 13: admin.v1.Staff.ListStaff:input_type -> admin.v1.ListStaffRequest
+	5,  // 14: admin.v1.Staff.GrantStaffRole:input_type -> admin.v1.GrantStaffRoleRequest
+	8,  // 15: admin.v1.Staff.RevokeStaffRole:input_type -> admin.v1.RevokeStaffRoleRequest
+	11, // 16: admin.v1.Staff.EndStaffSessions:input_type -> admin.v1.EndStaffSessionsRequest
+	4,  // 17: admin.v1.Staff.ListStaff:output_type -> admin.v1.ListStaffResponse
+	7,  // 18: admin.v1.Staff.GrantStaffRole:output_type -> admin.v1.GrantStaffRoleResponse
+	10, // 19: admin.v1.Staff.RevokeStaffRole:output_type -> admin.v1.RevokeStaffRoleResponse
+	13, // 20: admin.v1.Staff.EndStaffSessions:output_type -> admin.v1.EndStaffSessionsResponse
+	17, // [17:21] is the sub-list for method output_type
+	13, // [13:17] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_admin_v1_staff_proto_init() }
@@ -709,7 +862,7 @@ func file_admin_v1_staff_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_staff_proto_rawDesc), len(file_admin_v1_staff_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

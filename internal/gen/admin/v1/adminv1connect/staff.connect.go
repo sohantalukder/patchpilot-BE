@@ -39,6 +39,8 @@ const (
 	StaffGrantStaffRoleProcedure = "/admin.v1.Staff/GrantStaffRole"
 	// StaffRevokeStaffRoleProcedure is the fully-qualified name of the Staff's RevokeStaffRole RPC.
 	StaffRevokeStaffRoleProcedure = "/admin.v1.Staff/RevokeStaffRole"
+	// StaffEndStaffSessionsProcedure is the fully-qualified name of the Staff's EndStaffSessions RPC.
+	StaffEndStaffSessionsProcedure = "/admin.v1.Staff/EndStaffSessions"
 )
 
 // StaffClient is a client for the admin.v1.Staff service.
@@ -49,6 +51,10 @@ type StaffClient interface {
 	GrantStaffRole(context.Context, *connect.Request[v1.GrantStaffRoleRequest]) (*connect.Response[v1.GrantStaffRoleResponse], error)
 	// RevokeStaffRole removes a role from another staff identity.
 	RevokeStaffRole(context.Context, *connect.Request[v1.RevokeStaffRoleRequest]) (*connect.Response[v1.RevokeStaffRoleResponse], error)
+	// EndStaffSessions ends every session of another staff identity at once
+	// (kill switch for a lost device or a compromised account). Needs a recent
+	// sign-in (step-up) and is audited.
+	EndStaffSessions(context.Context, *connect.Request[v1.EndStaffSessionsRequest]) (*connect.Response[v1.EndStaffSessionsResponse], error)
 }
 
 // NewStaffClient constructs a client for the admin.v1.Staff service. By default, it uses the
@@ -80,14 +86,21 @@ func NewStaffClient(httpClient connect.HTTPClient, baseURL string, opts ...conne
 			connect.WithSchema(staffMethods.ByName("RevokeStaffRole")),
 			connect.WithClientOptions(opts...),
 		),
+		endStaffSessions: connect.NewClient[v1.EndStaffSessionsRequest, v1.EndStaffSessionsResponse](
+			httpClient,
+			baseURL+StaffEndStaffSessionsProcedure,
+			connect.WithSchema(staffMethods.ByName("EndStaffSessions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // staffClient implements StaffClient.
 type staffClient struct {
-	listStaff       *connect.Client[v1.ListStaffRequest, v1.ListStaffResponse]
-	grantStaffRole  *connect.Client[v1.GrantStaffRoleRequest, v1.GrantStaffRoleResponse]
-	revokeStaffRole *connect.Client[v1.RevokeStaffRoleRequest, v1.RevokeStaffRoleResponse]
+	listStaff        *connect.Client[v1.ListStaffRequest, v1.ListStaffResponse]
+	grantStaffRole   *connect.Client[v1.GrantStaffRoleRequest, v1.GrantStaffRoleResponse]
+	revokeStaffRole  *connect.Client[v1.RevokeStaffRoleRequest, v1.RevokeStaffRoleResponse]
+	endStaffSessions *connect.Client[v1.EndStaffSessionsRequest, v1.EndStaffSessionsResponse]
 }
 
 // ListStaff calls admin.v1.Staff.ListStaff.
@@ -105,6 +118,11 @@ func (c *staffClient) RevokeStaffRole(ctx context.Context, req *connect.Request[
 	return c.revokeStaffRole.CallUnary(ctx, req)
 }
 
+// EndStaffSessions calls admin.v1.Staff.EndStaffSessions.
+func (c *staffClient) EndStaffSessions(ctx context.Context, req *connect.Request[v1.EndStaffSessionsRequest]) (*connect.Response[v1.EndStaffSessionsResponse], error) {
+	return c.endStaffSessions.CallUnary(ctx, req)
+}
+
 // StaffHandler is an implementation of the admin.v1.Staff service.
 type StaffHandler interface {
 	// ListStaff lists staff identities and their roles.
@@ -113,6 +131,10 @@ type StaffHandler interface {
 	GrantStaffRole(context.Context, *connect.Request[v1.GrantStaffRoleRequest]) (*connect.Response[v1.GrantStaffRoleResponse], error)
 	// RevokeStaffRole removes a role from another staff identity.
 	RevokeStaffRole(context.Context, *connect.Request[v1.RevokeStaffRoleRequest]) (*connect.Response[v1.RevokeStaffRoleResponse], error)
+	// EndStaffSessions ends every session of another staff identity at once
+	// (kill switch for a lost device or a compromised account). Needs a recent
+	// sign-in (step-up) and is audited.
+	EndStaffSessions(context.Context, *connect.Request[v1.EndStaffSessionsRequest]) (*connect.Response[v1.EndStaffSessionsResponse], error)
 }
 
 // NewStaffHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -140,6 +162,12 @@ func NewStaffHandler(svc StaffHandler, opts ...connect.HandlerOption) (string, h
 		connect.WithSchema(staffMethods.ByName("RevokeStaffRole")),
 		connect.WithHandlerOptions(opts...),
 	)
+	staffEndStaffSessionsHandler := connect.NewUnaryHandler(
+		StaffEndStaffSessionsProcedure,
+		svc.EndStaffSessions,
+		connect.WithSchema(staffMethods.ByName("EndStaffSessions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/admin.v1.Staff/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case StaffListStaffProcedure:
@@ -148,6 +176,8 @@ func NewStaffHandler(svc StaffHandler, opts ...connect.HandlerOption) (string, h
 			staffGrantStaffRoleHandler.ServeHTTP(w, r)
 		case StaffRevokeStaffRoleProcedure:
 			staffRevokeStaffRoleHandler.ServeHTTP(w, r)
+		case StaffEndStaffSessionsProcedure:
+			staffEndStaffSessionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -167,4 +197,8 @@ func (UnimplementedStaffHandler) GrantStaffRole(context.Context, *connect.Reques
 
 func (UnimplementedStaffHandler) RevokeStaffRole(context.Context, *connect.Request[v1.RevokeStaffRoleRequest]) (*connect.Response[v1.RevokeStaffRoleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.Staff.RevokeStaffRole is not implemented"))
+}
+
+func (UnimplementedStaffHandler) EndStaffSessions(context.Context, *connect.Request[v1.EndStaffSessionsRequest]) (*connect.Response[v1.EndStaffSessionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.Staff.EndStaffSessions is not implemented"))
 }

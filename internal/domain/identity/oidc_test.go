@@ -9,7 +9,7 @@ import (
 
 func TestAuthCodeURLCarriesStateNonceAndS256(t *testing.T) {
 	idp := newFakeIdP(t)
-	raw, err := idp.provider().AuthCodeURL(context.Background(), "st", "nn", "verifier-verifier-verifier-verifier-verifier", false)
+	raw, err := idp.provider().AuthCodeURL(context.Background(), "st", "nn", "verifier-verifier-verifier-verifier-verifier", LoginNormal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,11 +66,11 @@ func TestDiscoveryFailureIsUnavailableThenRetried(t *testing.T) {
 	idp := newFakeIdP(t)
 	idp.down.Store(true)
 	p := idp.provider()
-	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", false); !errors.Is(err, ErrProviderUnavailable) {
+	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", LoginNormal); !errors.Is(err, ErrProviderUnavailable) {
 		t.Fatalf("err = %v, want ErrProviderUnavailable", err)
 	}
 	idp.down.Store(false)
-	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", false); err != nil {
+	if _, err := p.AuthCodeURL(context.Background(), "s", "n", "v", LoginNormal); err != nil {
 		t.Fatalf("after the IdP recovered: %v", err)
 	}
 }
@@ -80,7 +80,7 @@ func TestRequiredACRIsRequestedAndEnforced(t *testing.T) {
 	p := idp.provider()
 	p.cfg.RequiredACR = "mfa"
 
-	raw, err := p.AuthCodeURL(context.Background(), "s", "n", "v", false)
+	raw, err := p.AuthCodeURL(context.Background(), "s", "n", "v", LoginNormal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestRequiredACRIsRequestedAndEnforced(t *testing.T) {
 func TestNoRequiredACRIgnoresACR(t *testing.T) {
 	idp := newFakeIdP(t)
 	idp.claims["acr"] = "0"
-	raw, _ := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v", false)
+	raw, _ := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v", LoginNormal)
 	if u, _ := url.Parse(raw); u.Query().Has("acr_values") {
 		t.Fatalf("customer authorization URL must not request acr_values: %s", raw)
 	}
@@ -121,7 +121,7 @@ func TestNoRequiredACRIgnoresACR(t *testing.T) {
 
 func TestReauthForcesFreshAuthentication(t *testing.T) {
 	idp := newFakeIdP(t)
-	raw, err := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v", true)
+	raw, err := idp.provider().AuthCodeURL(context.Background(), "s", "n", "v", LoginReauth)
 	if err != nil {
 		t.Fatal(err)
 	}

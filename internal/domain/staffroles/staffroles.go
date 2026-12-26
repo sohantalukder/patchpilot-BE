@@ -176,6 +176,24 @@ func (s *Service) Revoke(ctx context.Context, actor uuid.UUID, authTime time.Tim
 	})
 }
 
+// EndSessions ends every session of another staff identity (kill switch). Like
+// a role change it needs staff_admin and a recent sign-in, and is audited.
+func (s *Service) EndSessions(ctx context.Context, actor uuid.UUID, authTime time.Time, target uuid.UUID) error {
+	const action = "staff_session.end_all"
+	if err := s.requireRecentAuth(ctx, actor, authTime, action, target); err != nil {
+		return err
+	}
+	return s.asStaffAdmin(ctx, actor, action, target, func(q *staffstore.Queries) error {
+		if err := changeable(ctx, q, actor, target); err != nil {
+			return err
+		}
+		if err := q.RevokeIdentitySessions(ctx, target); err != nil {
+			return fmt.Errorf("revoke staff sessions: %w", err)
+		}
+		return audit(ctx, q, actor, action, "success", target)
+	})
+}
+
 // asStaffAdmin runs fn in a transaction if actor holds staff_admin. A refusal
 // is audited in its own transaction. Role changes are serialized by a
 // transaction-scoped advisory lock, so two admins cannot remove each other at once.

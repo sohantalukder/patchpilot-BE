@@ -23,7 +23,18 @@ type OIDCProvider struct {
 	mu       sync.Mutex
 	oauth    *oauth2.Config
 	verifier *oidc.IDTokenVerifier
+	logout   *oidc.IDTokenVerifier
 }
+
+// signingAlgs are the only ID token and logout token algorithms accepted,
+// whatever the IdP's discovery document advertises.
+var signingAlgs = []string{oidc.RS256, oidc.PS256, oidc.ES256}
+
+// backchannelLogoutEvent is the events member every logout token must carry.
+const backchannelLogoutEvent = "http://schemas.openid.net/event/backchannel-logout"
+
+// logoutTokenMaxAge bounds how old (by iat) a logout token may be.
+const logoutTokenMaxAge = 5 * time.Minute
 
 // NewOIDCProvider prepares a provider; it makes no network calls.
 func NewOIDCProvider(cfg config.OIDC) *OIDCProvider {
@@ -50,12 +61,15 @@ func (p *OIDCProvider) ready() (*oauth2.Config, *oidc.IDTokenVerifier, error) {
 		RedirectURL:  p.cfg.RedirectURL,
 		Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
 	}
-	p.verifier = prov.Verifier(&oidc.Config{ClientID: p.cfg.ClientID})
+	p.verifier = prov.Verifier(&oidc.Config{ClientID: p.cfg.ClientID, SupportedSigningAlgs: signingAlgs})
+	// Logout tokens may omit exp (OIDC Back-Channel Logout 1.0 §2.4), so
+	// freshness is checked on iat in VerifyLogoutToken instead.
+	p.logout = prov.Verifier(&oidc.Config{ClientID: p.cfg.ClientID, SupportedSigningAlgs: signingAlgs, SkipExpiryCheck: true})
 	return p.oauth, p.verifier, nil
 }
 
 // AuthCodeURL builds the authorization request with state, nonce and PKCE S256.
-func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier string, reauth bool) (string, error) {
+func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier string, mode LoginMode) (string, error) {
 	oc, _, err := p.ready()
 	if err != nil {
 		return "", err
@@ -64,15 +78,24 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 	if p.cfg.RequiredACR != "" {
 		opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.RequiredACR))
 	}
-	if reauth {
+	if mode == LoginReauth || mode == LoginTwoFactorSetup {
 		opts = append(opts, oauth2.SetAuthURLParam("max_age", "0"), oauth2.SetAuthURLParam("prompt", "login"))
+		if p.cfg.StepUpACR != "" {
+			opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.StepUpACR))
+		}
+	}
+	if mode == LoginTwoFactorSetup {
+		for k, vs := range p.cfg.TwoFactorSetupParams {
+			opts = append(opts, oauth2.SetAuthURLParam(k, vs[0]))
+		}
 	}
 	return oc.AuthCodeURL(state, opts...), nil
 }
 
 // Exchange redeems the code with the PKCE verifier and verifies the ID token
 // (signature, issuer, audience, expiry), its nonce and, when configured, that
-// its acr is the required one.
+// its acr is the required one. When step-up requires 2FA, AuthTime is kept
+// only if the sign-in proved a second factor.
 func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce string) (Claims, error) {
 	oc, verifier, err := p.ready()
 	if err != nil {
@@ -95,11 +118,12 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 		return Claims{}, fmt.Errorf("%w: nonce mismatch", ErrInvalidLogin)
 	}
 	var extra struct {
-		Email         string `json:"email"`
-		EmailVerified bool   `json:"email_verified"`
-		Name          string `json:"name"`
-		ACR           string `json:"acr"`
-		AuthTime      int64  `json:"auth_time"`
+		Email         string   `json:"email"`
+		EmailVerified bool     `json:"email_verified"`
+		Name          string   `json:"name"`
+		ACR           string   `json:"acr"`
+		AMR           []string `json:"amr"`
+		AuthTime      int64    `json:"auth_time"`
 	}
 	if err := idt.Claims(&extra); err != nil {
 		return Claims{}, fmt.Errorf("%w: claims: %v", ErrInvalidLogin, err)
@@ -108,13 +132,61 @@ func (p *OIDCProvider) Exchange(ctx context.Context, code, codeVerifier, nonce s
 		return Claims{}, fmt.Errorf("%w: acr %q is not the required %q", ErrInvalidLogin, truncate(extra.ACR, 64), p.cfg.RequiredACR)
 	}
 	c := Claims{Issuer: idt.Issuer, Subject: idt.Subject, Name: truncate(extra.Name, 200)}
-	if extra.AuthTime > 0 {
+	c.TwoFactor = (p.cfg.StepUpACR != "" && extra.ACR == p.cfg.StepUpACR) || provesSecondFactor(extra.AMR)
+	// When step-up requires 2FA, only an authentication that proved a second
+	// factor counts as recent for step-up checks; any other sign-in still works
+	// but carries no auth_time.
+	if extra.AuthTime > 0 && (!p.cfg.StepUpRequiresTwoFactor || c.TwoFactor) {
 		c.AuthTime = time.Unix(extra.AuthTime, 0)
 	}
 	if extra.EmailVerified {
 		c.Email = truncate(extra.Email, 320)
 	}
 	return c, nil
+}
+
+// VerifyLogoutToken checks a back-channel logout token: signature, issuer and
+// audience as for ID tokens, a recent iat, the back-channel logout event, a
+// subject, and no nonce (so an ID token can't be passed off as one).
+func (p *OIDCProvider) VerifyLogoutToken(ctx context.Context, rawToken string) (string, string, error) {
+	if _, _, err := p.ready(); err != nil {
+		return "", "", err
+	}
+	tok, err := p.logout.Verify(ctx, rawToken)
+	if err != nil {
+		return "", "", fmt.Errorf("%w: %v", ErrInvalidLogout, err)
+	}
+	var c struct {
+		Events map[string]any `json:"events"`
+		Nonce  *string        `json:"nonce"`
+	}
+	if err := tok.Claims(&c); err != nil {
+		return "", "", fmt.Errorf("%w: claims: %v", ErrInvalidLogout, err)
+	}
+	switch {
+	case c.Events == nil || c.Events[backchannelLogoutEvent] == nil:
+		return "", "", fmt.Errorf("%w: no back-channel logout event", ErrInvalidLogout)
+	case c.Nonce != nil:
+		return "", "", fmt.Errorf("%w: nonce present", ErrInvalidLogout)
+	case tok.Subject == "":
+		// shortcut: sid-only tokens are refused because sessions are not keyed by IdP sid; store sid if an IdP sends only sid.
+		return "", "", fmt.Errorf("%w: no subject", ErrInvalidLogout)
+	case tok.IssuedAt.IsZero() || time.Since(tok.IssuedAt) > logoutTokenMaxAge || time.Until(tok.IssuedAt) > time.Minute:
+		return "", "", fmt.Errorf("%w: iat outside the accepted window", ErrInvalidLogout)
+	}
+	return tok.Issuer, tok.Subject, nil
+}
+
+// secondFactors are the RFC 8176 amr values that prove a factor beyond a password.
+var secondFactors = map[string]bool{"otp": true, "mfa": true, "hwk": true, "swk": true, "sc": true, "fpt": true, "face": true}
+
+func provesSecondFactor(amr []string) bool {
+	for _, m := range amr {
+		if secondFactors[m] {
+			return true
+		}
+	}
+	return false
 }
 
 func truncate(s string, n int) string {

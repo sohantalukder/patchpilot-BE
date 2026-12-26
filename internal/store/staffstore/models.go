@@ -153,6 +153,7 @@ type AuthIdentity struct {
 	DisplayName string
 	CreatedAt   pgtype.Timestamptz
 	LastLoginAt pgtype.Timestamptz
+	TwoFactor   bool
 }
 
 type AuthLoginFlow struct {

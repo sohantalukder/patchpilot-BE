@@ -3,7 +3,9 @@
 package integration
 
 import (
+	"crypto/sha1"
 	"crypto/sha256"
+	"hash"
 	"html"
 	"io"
 	"log/slog"
@@ -12,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -72,11 +75,18 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker) *httptest.Server
 // account is a seeded Keycloak user (infra/docker/keycloak).
 type account struct {
 	username, password string
-	totpSecret         string // raw TOTP secret; empty when the realm asks for no second factor
-	cookie             string // the API session cookie the sign-in should set
+	totpSecret         string           // raw TOTP secret; empty when the realm asks for no second factor
+	totpHash           func() hash.Hash // the realm's TOTP algorithm (staff SHA-256, customer SHA-1)
+	cookie             string           // the API session cookie the sign-in should set
 }
 
 var customerAccount = account{username: "dev-customer", password: "dev-customer-local-dev-only", cookie: "__Host-pp_session"}
+
+// customer2FAAccount has an authenticator app set up (seeded TOTP, SHA-1).
+var customer2FAAccount = account{
+	username: "dev-customer-2fa", password: "dev-customer-2fa-local-dev-only", cookie: "__Host-pp_session",
+	totpSecret: "patchpilot-customer-totp-local-dev-only", totpHash: sha1.New,
+}
 
 var kcForm = regexp.MustCompile(`<form[^>]*id="(kc-form-login|kc-otp-login-form)"[^>]*action="([^"]+)"`)
 
@@ -99,7 +109,7 @@ func signIn(t *testing.T, srv *httptest.Server, returnTo string) signedInResult 
 func signInAs(t *testing.T, srv *httptest.Server, returnTo string, a account) signedInResult {
 	t.Helper()
 	cb := idpCallback(t, srv, returnTo, a)
-	done := get(t, noRedirect, srv.URL+"/v1/auth/callback?"+cb.RawQuery)
+	done := cb.finish(t, srv, "")
 	if done.StatusCode != http.StatusFound {
 		t.Fatalf("callback = %d, want 302", done.StatusCode)
 	}
@@ -112,13 +122,58 @@ func signInAs(t *testing.T, srv *httptest.Server, returnTo string, a account) si
 	return signedInResult{}
 }
 
+// pendingLogin is a sign-in the IdP has finished: its callback URL and the
+// login binding cookie the API set on the browser that started it.
+type pendingLogin struct {
+	*url.URL
+	Login *http.Cookie
+}
+
+// finish delivers the callback like the starting browser would: with the login
+// cookie and, when session is not "", the session cookie it already holds.
+func (p pendingLogin) finish(t *testing.T, srv *httptest.Server, session string) *http.Response {
+	t.Helper()
+	return callbackWith(t, srv, p.RawQuery, p.Login, session)
+}
+
+// callbackWith calls the callback with the given query, login cookie (may be nil) and session cookie value.
+func callbackWith(t *testing.T, srv *httptest.Server, query string, login *http.Cookie, session string) *http.Response {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/v1/auth/callback?"+query, nil)
+	if login != nil {
+		req.AddCookie(login)
+	}
+	if session != "" {
+		req.AddCookie(&http.Cookie{Name: strings.TrimSuffix(login.Name, "_login"), Value: session})
+	}
+	res, err := noRedirect.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	return res
+}
+
+// loginCookie returns the login binding cookie a /v1/auth/login response set.
+func loginCookie(t *testing.T, res *http.Response) *http.Cookie {
+	t.Helper()
+	for _, c := range res.Cookies() {
+		if strings.HasSuffix(c.Name, "_login") && c.Value != "" {
+			return c
+		}
+	}
+	t.Fatalf("login response set no login binding cookie: %v", res.Header.Values("Set-Cookie"))
+	return nil
+}
+
 // idpCallback drives Keycloak from the API's login redirect to the callback URL it issues.
-func idpCallback(t *testing.T, srv *httptest.Server, returnTo string, a account) *url.URL {
+func idpCallback(t *testing.T, srv *httptest.Server, returnTo string, a account) pendingLogin {
 	t.Helper()
 	res := get(t, noRedirect, srv.URL+"/v1/auth/login?returnTo="+url.QueryEscape(returnTo))
 	if res.StatusCode != http.StatusFound {
 		t.Fatalf("login = %d, want 302", res.StatusCode)
 	}
+	login := loginCookie(t, res)
 	jar, _ := cookiejar.New(nil)
 	browser := &http.Client{Jar: jar, CheckRedirect: noRedirect.CheckRedirect}
 	page := get(t, browser, res.Header.Get("Location"))
@@ -126,7 +181,7 @@ func idpCallback(t *testing.T, srv *httptest.Server, returnTo string, a account)
 	for range 5 {
 		if loc := page.Header.Get("Location"); page.StatusCode == http.StatusFound {
 			if u, err := url.Parse(loc); err == nil && u.Query().Get("code") != "" {
-				return u
+				return pendingLogin{URL: u, Login: login}
 			}
 			page = get(t, browser, loc)
 			continue
@@ -145,7 +200,7 @@ func idpCallback(t *testing.T, srv *httptest.Server, returnTo string, a account)
 			if a.totpSecret == "" {
 				t.Fatal("Keycloak asked for a one-time code but the account has no TOTP secret")
 			}
-			fields = url.Values{"otp": {nextTOTP(t, a.totpSecret)}}
+			fields = url.Values{"otp": {nextTOTP(t, a.totpSecret, a.totpHash)}}
 		}
 		posted, err := browser.PostForm(html.UnescapeString(string(m[2])), fields)
 		if err != nil {
@@ -155,7 +210,7 @@ func idpCallback(t *testing.T, srv *httptest.Server, returnTo string, a account)
 		page = posted
 	}
 	t.Fatalf("Keycloak did not redirect to the callback with a code (last status %d)", page.StatusCode)
-	return nil
+	return pendingLogin{}
 }
 
 func get(t *testing.T, c *http.Client, u string) *http.Response {

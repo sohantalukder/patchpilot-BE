@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"crypto/sha256"
 	"io"
 	"log/slog"
 	"net/http/httptest"
@@ -32,7 +33,7 @@ const (
 // staffAccount has a seeded TOTP credential; the realm requires it (acr "mfa").
 var staffAccount = account{
 	username: "dev-staff", password: "dev-staff-local-dev-only",
-	totpSecret: "patchpilot-staff-totp-local-dev-only", cookie: "__Host-pp_staff_session",
+	totpSecret: "patchpilot-staff-totp-local-dev-only", totpHash: sha256.New, cookie: "__Host-pp_staff_session",
 }
 
 // staffServer serves the real staff surface: pp_admin_api role, real Keycloak

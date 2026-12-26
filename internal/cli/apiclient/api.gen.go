@@ -1827,6 +1827,12 @@ type Unauthenticated = Problem
 // Unavailable RFC 9457 problem details. Never contains internal error text.
 type Unavailable = Problem
 
+// BackchannelLogoutFormdataBody defines body for BackchannelLogout for application/x-www-form-urlencoded ContentType.
+type BackchannelLogoutFormdataBody struct {
+	// LogoutToken The provider's signed logout token (JWT).
+	LogoutToken string `form:"logout_token" json:"logout_token"`
+}
+
 // CompleteLoginParams defines parameters for CompleteLogin.
 type CompleteLoginParams struct {
 	Code  *string `form:"code,omitempty" json:"code,omitempty"`
@@ -1843,6 +1849,9 @@ type StartLoginParams struct {
 
 	// Reauth Step-up. When true the identity provider must authenticate again even with a live session (max_age=0, prompt=login). Approving a deployment needs an authentication less than 10 minutes old.
 	Reauth *bool `form:"reauth,omitempty" json:"reauth,omitempty"`
+
+	// TwoFactorSetup Turn on two-factor authentication. A step-up that also runs the identity provider's authenticator setup; the session it creates shows two-factor as on. Without a configured setup (GetMe reports none) it is an ordinary step-up.
+	TwoFactorSetup *bool `form:"twoFactorSetup,omitempty" json:"twoFactorSetup,omitempty"`
 }
 
 // ReceivePaddleWebhookParams defines parameters for ReceivePaddleWebhook.
@@ -1904,6 +1913,9 @@ type ValidateUpdateJSONRequestBody = DraftUpdateRequest
 
 // SignUpdateJSONRequestBody defines body for SignUpdate for application/json ContentType.
 type SignUpdateJSONRequestBody = Envelope
+
+// BackchannelLogoutFormdataRequestBody defines body for BackchannelLogout for application/x-www-form-urlencoded ContentType.
+type BackchannelLogoutFormdataRequestBody BackchannelLogoutFormdataBody
 
 // ReceivePaddleWebhookJSONRequestBody defines body for ReceivePaddleWebhook for application/json ContentType.
 type ReceivePaddleWebhookJSONRequestBody = PaddleEvent
@@ -2563,6 +2575,30 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/updates/{updateId}/signature (the `SignUpdate` operationId).
 	SignUpdate(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, body SignUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BackchannelLogoutWithBody OIDC back-channel logout
+	//
+	// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+	// there or their account is disabled. The logout token must be signed by the provider, name this client
+	// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+	// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+	BackchannelLogoutWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BackchannelLogoutWithFormdataBody OIDC back-channel logout
+	//
+	// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+	// there or their account is disabled. The logout token must be signed by the provider, name this client
+	// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+	// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+	//
+	// Takes a body of the `application/x-www-form-urlencoded` content type.
+	//
+	// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+	BackchannelLogoutWithFormdataBody(ctx context.Context, body BackchannelLogoutFormdataRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CompleteLogin Finish customer sign-in
 	//
@@ -3816,6 +3852,50 @@ func (c *Client) SignUpdateWithBody(ctx context.Context, appId openapi_types.UUI
 // Corresponds with POST /v1/apps/{appId}/updates/{updateId}/signature (the `SignUpdate` operationId).
 func (c *Client) SignUpdate(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, body SignUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSignUpdateRequest(c.Server, appId, updateId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// BackchannelLogoutWithBody OIDC back-channel logout
+//
+// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+// there or their account is disabled. The logout token must be signed by the provider, name this client
+// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+func (c *Client) BackchannelLogoutWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBackchannelLogoutRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// BackchannelLogoutWithFormdataBody OIDC back-channel logout
+//
+// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+// there or their account is disabled. The logout token must be signed by the provider, name this client
+// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+//
+// Takes a body of the `application/x-www-form-urlencoded` content type.
+//
+// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+func (c *Client) BackchannelLogoutWithFormdataBody(ctx context.Context, body BackchannelLogoutFormdataRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBackchannelLogoutRequestWithFormdataBody(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5765,6 +5845,46 @@ func NewSignUpdateRequestWithBody(server string, appId openapi_types.UUID, updat
 	return req, nil
 }
 
+// NewBackchannelLogoutRequestWithFormdataBody calls the generic BackchannelLogout builder with application/x-www-form-urlencoded body
+func NewBackchannelLogoutRequestWithFormdataBody(server string, body BackchannelLogoutFormdataRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	bodyStr, err := runtime.MarshalForm(body, nil)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = strings.NewReader(bodyStr.Encode())
+	return NewBackchannelLogoutRequestWithBody(server, "application/x-www-form-urlencoded", bodyReader)
+}
+
+// NewBackchannelLogoutRequestWithBody constructs an http.Request for the BackchannelLogout method, with any body, and a specified content type
+func NewBackchannelLogoutRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/auth/backchannel-logout"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewCompleteLoginRequest constructs an http.Request for the CompleteLogin method
 func NewCompleteLoginRequest(server string, params *CompleteLoginParams) (*http.Request, error) {
 	var err error
@@ -5886,6 +6006,18 @@ func NewStartLoginRequest(server string, params *StartLoginParams) (*http.Reques
 		if params.Reauth != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "reauth", *params.Reauth, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TwoFactorSetup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "twoFactorSetup", *params.TwoFactorSetup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -6737,6 +6869,30 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/updates/{updateId}/signature (the `SignUpdate` operationId).
 	SignUpdateWithResponse(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, body SignUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*SignUpdateResponse, error)
+
+	// BackchannelLogoutWithBodyWithResponse OIDC back-channel logout
+	//
+	// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+	// there or their account is disabled. The logout token must be signed by the provider, name this client
+	// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+	// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+	BackchannelLogoutWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BackchannelLogoutResponse, error)
+
+	// BackchannelLogoutWithFormdataBodyWithResponse OIDC back-channel logout
+	//
+	// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+	// there or their account is disabled. The logout token must be signed by the provider, name this client
+	// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+	// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+	//
+	// Takes a body of the `application/x-www-form-urlencoded` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+	BackchannelLogoutWithFormdataBodyWithResponse(ctx context.Context, body BackchannelLogoutFormdataRequestBody, reqEditors ...RequestEditorFn) (*BackchannelLogoutResponse, error)
 
 	// CompleteLoginWithResponse Finish customer sign-in
 	//
@@ -10899,6 +11055,75 @@ func (r SignUpdateResponse) ContentType() string {
 	return ""
 }
 
+// BackchannelLogoutResponse200Headers the declared response headers of an HTTP 200 response for BackchannelLogout
+type BackchannelLogoutResponse200Headers struct {
+	CacheControl *string
+}
+
+// BackchannelLogoutResponse429Headers the declared response headers of an HTTP 429 response for BackchannelLogout
+type BackchannelLogoutResponse429Headers struct {
+	RetryAfter *int
+}
+
+type BackchannelLogoutResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *SignInUnavailable
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *BackchannelLogoutResponse200Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *BackchannelLogoutResponse429Headers
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r BackchannelLogoutResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r BackchannelLogoutResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r BackchannelLogoutResponse) GetApplicationproblemJSON503() *SignInUnavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r BackchannelLogoutResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r BackchannelLogoutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BackchannelLogoutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BackchannelLogoutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CompleteLoginResponse302Headers the declared response headers of an HTTP 302 response for CompleteLogin
 type CompleteLoginResponse302Headers struct {
 	Location  *string
@@ -12356,6 +12581,42 @@ func (c *ClientWithResponses) SignUpdateWithResponse(ctx context.Context, appId 
 		return nil, err
 	}
 	return ParseSignUpdateResponse(rsp)
+}
+
+// BackchannelLogoutWithBodyWithResponse OIDC back-channel logout
+//
+// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+// there or their account is disabled. The logout token must be signed by the provider, name this client
+// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+func (c *ClientWithResponses) BackchannelLogoutWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BackchannelLogoutResponse, error) {
+	rsp, err := c.BackchannelLogoutWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBackchannelLogoutResponse(rsp)
+}
+
+// BackchannelLogoutWithFormdataBodyWithResponse OIDC back-channel logout
+//
+// The identity provider calls this (OpenID Connect Back-Channel Logout 1.0) when a person signs out
+// there or their account is disabled. The logout token must be signed by the provider, name this client
+// as audience, carry the back-channel logout event and a subject, have no nonce and be at most 5 minutes
+// old. Every PatchPilot session of that person ends. A person PatchPilot has never seen still answers 200.
+//
+// Takes a body of the `application/x-www-form-urlencoded` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/auth/backchannel-logout (the `BackchannelLogout` operationId).
+func (c *ClientWithResponses) BackchannelLogoutWithFormdataBodyWithResponse(ctx context.Context, body BackchannelLogoutFormdataRequestBody, reqEditors ...RequestEditorFn) (*BackchannelLogoutResponse, error) {
+	rsp, err := c.BackchannelLogoutWithFormdataBody(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBackchannelLogoutResponse(rsp)
 }
 
 // CompleteLoginWithResponse Finish customer sign-in
@@ -16256,6 +16517,72 @@ func ParseSignUpdateResponse(rsp *http.Response) (*SignUpdateResponse, error) {
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers SignUpdateResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseBackchannelLogoutResponse parses an HTTP response from a BackchannelLogoutWithResponse call
+func ParseBackchannelLogoutResponse(rsp *http.Response) (*BackchannelLogoutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BackchannelLogoutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest SignInUnavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers BackchannelLogoutResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 429:
+		var headers BackchannelLogoutResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

@@ -46,11 +46,16 @@ LOCAL_STORE_KEY := store-credentials-key-local-dev-only-0001
 local_s3 = S3_ENDPOINT=http://127.0.0.1:58333 S3_ACCESS_KEY_ID=$(1) S3_SECRET_ACCESS_KEY=$(1)-local-dev-only \
 	S3_STAGING_BUCKET=pp-staging S3_VERIFIED_BUCKET=pp-verified
 
+# STEPUP_2FA=true makes approvals and other step-up actions need two-factor, as in production.
+STEPUP_2FA ?= false
+
 run-customer: ## Run customer-api on :8080 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_customer_api,patchpilot)' \
 	OIDC_ISSUER_URL=$(IDP_URL)/realms/patchpilot-customer OIDC_CLIENT_ID=patchpilot-customer-api \
 	OIDC_CLIENT_SECRET=patchpilot-customer-api-local-dev-only \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
+	OIDC_2FA_SETUP_PARAMS=kc_action=CONFIGURE_TOTP OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in \
+	OIDC_STEPUP_REQUIRE_2FA=$(STEPUP_2FA) \
 	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
 
 run-delivery: ## Run delivery-api on :8082 against the local stack (needs make dev migrate)

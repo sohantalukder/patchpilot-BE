@@ -28,7 +28,7 @@ func main() {
 
 // mount wires customer sign-in (P2.1), organizations (P2.3), artifact uploads (P4.1) and billing (P8) to the customer surface.
 func mount(r chi.Router, rt service.Runtime) error {
-	oidcCfg, err := config.LoadOIDC(rt.Getenv, rt.Config.Env)
+	oidcCfg, err := config.LoadCustomerOIDC(rt.Getenv, rt.Config.Env)
 	if err != nil {
 		return fmt.Errorf("invalid sign-in configuration: %w", err)
 	}
@@ -84,6 +84,9 @@ func mount(r chi.Router, rt service.Runtime) error {
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
 		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),
+		TwoFactor: customer.TwoFactorOptions{
+			SetupAvailable: len(oidcCfg.TwoFactorSetupParams) > 0, ManageURL: oidcCfg.AccountSecurityURL, RequiredForStepUp: oidcCfg.StepUpRequiresTwoFactor,
+		},
 	})
 	return nil
 }

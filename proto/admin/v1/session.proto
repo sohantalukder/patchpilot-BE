@@ -13,6 +13,9 @@ service Session {
   rpc GetMe(GetMeRequest) returns (GetMeResponse);
   // Logout revokes the current session and clears its cookie.
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // LogoutEverywhere ends every session of the signed-in identity, on every
+  // device, the current one included, and clears this browser's cookie.
+  rpc LogoutEverywhere(LogoutEverywhereRequest) returns (LogoutEverywhereResponse);
 }
 
 // GetMeRequest has no fields.
@@ -48,6 +51,20 @@ message LogoutData {}
 message LogoutResponse {
   // data is the result.
   LogoutData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// LogoutEverywhereRequest has no fields.
+message LogoutEverywhereRequest {}
+
+// LogoutEverywhereData has no fields.
+message LogoutEverywhereData {}
+
+// LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
+message LogoutEverywhereResponse {
+  // data is the result.
+  LogoutEverywhereData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

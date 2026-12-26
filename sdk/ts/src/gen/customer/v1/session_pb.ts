@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/session.proto.
  */
 export const file_customer_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("ChljdXN0b21lci92MS9zZXNzaW9uLnByb3RvEgtjdXN0b21lci52MSIOCgxHZXRNZVJlcXVlc3QiRQoJR2V0TWVEYXRhEhMKC2lkZW50aXR5X2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCSJUCg1HZXRNZVJlc3BvbnNlEiQKBGRhdGEYASABKAsyFi5jdXN0b21lci52MS5HZXRNZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIg8KDUxvZ291dFJlcXVlc3QiDAoKTG9nb3V0RGF0YSJWCg5Mb2dvdXRSZXNwb25zZRIlCgRkYXRhGAEgASgLMhcuY3VzdG9tZXIudjEuTG9nb3V0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEyjAEKB1Nlc3Npb24SPgoFR2V0TWUSGS5jdXN0b21lci52MS5HZXRNZVJlcXVlc3QaGi5jdXN0b21lci52MS5HZXRNZVJlc3BvbnNlEkEKBkxvZ291dBIaLmN1c3RvbWVyLnYxLkxvZ291dFJlcXVlc3QaGy5jdXN0b21lci52MS5Mb2dvdXRSZXNwb25zZUK1AQoPY29tLmN1c3RvbWVyLnYxQgxTZXNzaW9uUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta]);
+  fileDesc("ChljdXN0b21lci92MS9zZXNzaW9uLnByb3RvEgtjdXN0b21lci52MSIOCgxHZXRNZVJlcXVlc3QicQoJR2V0TWVEYXRhEhMKC2lkZW50aXR5X2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIqCgp0d29fZmFjdG9yGAQgASgLMhYuY3VzdG9tZXIudjEuVHdvRmFjdG9yImcKCVR3b0ZhY3RvchIPCgdlbmFibGVkGAEgASgIEhcKD3NldHVwX2F2YWlsYWJsZRgCIAEoCBISCgptYW5hZ2VfdXJsGAMgASgJEhwKFHJlcXVpcmVkX2Zvcl9zdGVwX3VwGAQgASgIIlQKDUdldE1lUmVzcG9uc2USJAoEZGF0YRgBIAEoCzIWLmN1c3RvbWVyLnYxLkdldE1lRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiDwoNTG9nb3V0UmVxdWVzdCIMCgpMb2dvdXREYXRhIlYKDkxvZ291dFJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5jdXN0b21lci52MS5Mb2dvdXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIZChdMb2dvdXRFdmVyeXdoZXJlUmVxdWVzdCIWChRMb2dvdXRFdmVyeXdoZXJlRGF0YSJqChhMb2dvdXRFdmVyeXdoZXJlUmVzcG9uc2USLwoEZGF0YRgBIAEoCzIhLmN1c3RvbWVyLnYxLkxvZ291dEV2ZXJ5d2hlcmVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTLtAQoHU2Vzc2lvbhI+CgVHZXRNZRIZLmN1c3RvbWVyLnYxLkdldE1lUmVxdWVzdBoaLmN1c3RvbWVyLnYxLkdldE1lUmVzcG9uc2USQQoGTG9nb3V0EhouY3VzdG9tZXIudjEuTG9nb3V0UmVxdWVzdBobLmN1c3RvbWVyLnYxLkxvZ291dFJlc3BvbnNlEl8KEExvZ291dEV2ZXJ5d2hlcmUSJC5jdXN0b21lci52MS5Mb2dvdXRFdmVyeXdoZXJlUmVxdWVzdBolLmN1c3RvbWVyLnYxLkxvZ291dEV2ZXJ5d2hlcmVSZXNwb25zZUK1AQoPY29tLmN1c3RvbWVyLnYxQgxTZXNzaW9uUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta]);
 
 /**
  * GetMeRequest has no fields.
@@ -55,6 +55,13 @@ export type GetMeData = Message<"customer.v1.GetMeData"> & {
    * @generated from field: string display_name = 3;
    */
   displayName: string;
+
+  /**
+   * two_factor is the person's two-factor authentication status.
+   *
+   * @generated from field: customer.v1.TwoFactor two_factor = 4;
+   */
+  twoFactor?: TwoFactor | undefined;
 };
 
 /**
@@ -63,6 +70,51 @@ export type GetMeData = Message<"customer.v1.GetMeData"> & {
  */
 export const GetMeDataSchema: GenMessage<GetMeData> = /*@__PURE__*/
   messageDesc(file_customer_v1_session, 1);
+
+/**
+ * TwoFactor is two-factor authentication at the identity provider, which
+ * holds the factor; PatchPilot only reads what each sign-in proved.
+ *
+ * @generated from message customer.v1.TwoFactor
+ */
+export type TwoFactor = Message<"customer.v1.TwoFactor"> & {
+  /**
+   * enabled: the latest sign-in proved a second factor (ID token amr or acr).
+   *
+   * @generated from field: bool enabled = 1;
+   */
+  enabled: boolean;
+
+  /**
+   * setup_available: signing in with twoFactorSetup=true runs the provider's
+   * authenticator setup, so the console can offer "Turn on".
+   *
+   * @generated from field: bool setup_available = 2;
+   */
+  setupAvailable: boolean;
+
+  /**
+   * manage_url is the provider page for changing or removing factors; empty if none.
+   *
+   * @generated from field: string manage_url = 3;
+   */
+  manageUrl: string;
+
+  /**
+   * required_for_step_up: approvals, exports and other step-up actions need a
+   * sign-in that proved a second factor.
+   *
+   * @generated from field: bool required_for_step_up = 4;
+   */
+  requiredForStepUp: boolean;
+};
+
+/**
+ * Describes the message customer.v1.TwoFactor.
+ * Use `create(TwoFactorSchema)` to create a new message.
+ */
+export const TwoFactorSchema: GenMessage<TwoFactor> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 2);
 
 /**
  * GetMeResponse is GetMe's data and the response meta (ADR-0018).
@@ -90,7 +142,7 @@ export type GetMeResponse = Message<"customer.v1.GetMeResponse"> & {
  * Use `create(GetMeResponseSchema)` to create a new message.
  */
 export const GetMeResponseSchema: GenMessage<GetMeResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 2);
+  messageDesc(file_customer_v1_session, 3);
 
 /**
  * LogoutRequest has no fields.
@@ -105,7 +157,7 @@ export type LogoutRequest = Message<"customer.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 3);
+  messageDesc(file_customer_v1_session, 4);
 
 /**
  * LogoutData has no fields.
@@ -120,7 +172,7 @@ export type LogoutData = Message<"customer.v1.LogoutData"> & {
  * Use `create(LogoutDataSchema)` to create a new message.
  */
 export const LogoutDataSchema: GenMessage<LogoutData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 4);
+  messageDesc(file_customer_v1_session, 5);
 
 /**
  * LogoutResponse is Logout's data and the response meta (ADR-0018).
@@ -148,7 +200,65 @@ export type LogoutResponse = Message<"customer.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_session, 5);
+  messageDesc(file_customer_v1_session, 6);
+
+/**
+ * LogoutEverywhereRequest has no fields.
+ *
+ * @generated from message customer.v1.LogoutEverywhereRequest
+ */
+export type LogoutEverywhereRequest = Message<"customer.v1.LogoutEverywhereRequest"> & {
+};
+
+/**
+ * Describes the message customer.v1.LogoutEverywhereRequest.
+ * Use `create(LogoutEverywhereRequestSchema)` to create a new message.
+ */
+export const LogoutEverywhereRequestSchema: GenMessage<LogoutEverywhereRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 7);
+
+/**
+ * LogoutEverywhereData has no fields.
+ *
+ * @generated from message customer.v1.LogoutEverywhereData
+ */
+export type LogoutEverywhereData = Message<"customer.v1.LogoutEverywhereData"> & {
+};
+
+/**
+ * Describes the message customer.v1.LogoutEverywhereData.
+ * Use `create(LogoutEverywhereDataSchema)` to create a new message.
+ */
+export const LogoutEverywhereDataSchema: GenMessage<LogoutEverywhereData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 8);
+
+/**
+ * LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.LogoutEverywhereResponse
+ */
+export type LogoutEverywhereResponse = Message<"customer.v1.LogoutEverywhereResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.LogoutEverywhereData data = 1;
+   */
+  data?: LogoutEverywhereData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.LogoutEverywhereResponse.
+ * Use `create(LogoutEverywhereResponseSchema)` to create a new message.
+ */
+export const LogoutEverywhereResponseSchema: GenMessage<LogoutEverywhereResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_session, 9);
 
 /**
  * Session is the signed-in customer's own session. Every method needs
@@ -177,6 +287,17 @@ export const Session: GenService<{
     methodKind: "unary";
     input: typeof LogoutRequestSchema;
     output: typeof LogoutResponseSchema;
+  },
+  /**
+   * LogoutEverywhere ends every session of the signed-in identity, on every
+   * device, the current one included, and clears this browser's cookie.
+   *
+   * @generated from rpc customer.v1.Session.LogoutEverywhere
+   */
+  logoutEverywhere: {
+    methodKind: "unary";
+    input: typeof LogoutEverywhereRequestSchema;
+    output: typeof LogoutEverywhereResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_session, 0);

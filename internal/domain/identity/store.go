@@ -41,6 +41,11 @@ type Store interface {
 	// TouchSession slides the idle expiry, never past the absolute expiry.
 	TouchSession(ctx context.Context, id uuid.UUID, idle time.Duration) error
 	RevokeSession(ctx context.Context, tokenHash []byte) error
+	// RevokeIdentitySessions ends every live session of identityID.
+	RevokeIdentitySessions(ctx context.Context, identityID uuid.UUID) error
+	// RevokeSubjectSessions ends every live session of the identity known as
+	// (issuer, subject) and returns its ID; ErrNotFound if there is none.
+	RevokeSubjectSessions(ctx context.Context, issuer, subject string) (uuid.UUID, error)
 	// RecordEvent appends a sign-in or sign-out event; identityID may be uuid.Nil.
 	RecordEvent(ctx context.Context, identityID uuid.UUID, action, outcome, requestID string) error
 }

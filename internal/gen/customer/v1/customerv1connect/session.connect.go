@@ -37,6 +37,9 @@ const (
 	SessionGetMeProcedure = "/customer.v1.Session/GetMe"
 	// SessionLogoutProcedure is the fully-qualified name of the Session's Logout RPC.
 	SessionLogoutProcedure = "/customer.v1.Session/Logout"
+	// SessionLogoutEverywhereProcedure is the fully-qualified name of the Session's LogoutEverywhere
+	// RPC.
+	SessionLogoutEverywhereProcedure = "/customer.v1.Session/LogoutEverywhere"
 )
 
 // SessionClient is a client for the customer.v1.Session service.
@@ -45,6 +48,9 @@ type SessionClient interface {
 	GetMe(context.Context, *connect.Request[v1.GetMeRequest]) (*connect.Response[v1.GetMeResponse], error)
 	// Logout revokes the current session and clears its cookie.
 	Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error)
+	// LogoutEverywhere ends every session of the signed-in identity, on every
+	// device, the current one included, and clears this browser's cookie.
+	LogoutEverywhere(context.Context, *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error)
 }
 
 // NewSessionClient constructs a client for the customer.v1.Session service. By default, it uses the
@@ -70,13 +76,20 @@ func NewSessionClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			connect.WithSchema(sessionMethods.ByName("Logout")),
 			connect.WithClientOptions(opts...),
 		),
+		logoutEverywhere: connect.NewClient[v1.LogoutEverywhereRequest, v1.LogoutEverywhereResponse](
+			httpClient,
+			baseURL+SessionLogoutEverywhereProcedure,
+			connect.WithSchema(sessionMethods.ByName("LogoutEverywhere")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // sessionClient implements SessionClient.
 type sessionClient struct {
-	getMe  *connect.Client[v1.GetMeRequest, v1.GetMeResponse]
-	logout *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
+	getMe            *connect.Client[v1.GetMeRequest, v1.GetMeResponse]
+	logout           *connect.Client[v1.LogoutRequest, v1.LogoutResponse]
+	logoutEverywhere *connect.Client[v1.LogoutEverywhereRequest, v1.LogoutEverywhereResponse]
 }
 
 // GetMe calls customer.v1.Session.GetMe.
@@ -89,12 +102,20 @@ func (c *sessionClient) Logout(ctx context.Context, req *connect.Request[v1.Logo
 	return c.logout.CallUnary(ctx, req)
 }
 
+// LogoutEverywhere calls customer.v1.Session.LogoutEverywhere.
+func (c *sessionClient) LogoutEverywhere(ctx context.Context, req *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error) {
+	return c.logoutEverywhere.CallUnary(ctx, req)
+}
+
 // SessionHandler is an implementation of the customer.v1.Session service.
 type SessionHandler interface {
 	// GetMe returns the signed-in identity.
 	GetMe(context.Context, *connect.Request[v1.GetMeRequest]) (*connect.Response[v1.GetMeResponse], error)
 	// Logout revokes the current session and clears its cookie.
 	Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error)
+	// LogoutEverywhere ends every session of the signed-in identity, on every
+	// device, the current one included, and clears this browser's cookie.
+	LogoutEverywhere(context.Context, *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error)
 }
 
 // NewSessionHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -116,12 +137,20 @@ func NewSessionHandler(svc SessionHandler, opts ...connect.HandlerOption) (strin
 		connect.WithSchema(sessionMethods.ByName("Logout")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sessionLogoutEverywhereHandler := connect.NewUnaryHandler(
+		SessionLogoutEverywhereProcedure,
+		svc.LogoutEverywhere,
+		connect.WithSchema(sessionMethods.ByName("LogoutEverywhere")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Session/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SessionGetMeProcedure:
 			sessionGetMeHandler.ServeHTTP(w, r)
 		case SessionLogoutProcedure:
 			sessionLogoutHandler.ServeHTTP(w, r)
+		case SessionLogoutEverywhereProcedure:
+			sessionLogoutEverywhereHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -137,4 +166,8 @@ func (UnimplementedSessionHandler) GetMe(context.Context, *connect.Request[v1.Ge
 
 func (UnimplementedSessionHandler) Logout(context.Context, *connect.Request[v1.LogoutRequest]) (*connect.Response[v1.LogoutResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.Logout is not implemented"))
+}
+
+func (UnimplementedSessionHandler) LogoutEverywhere(context.Context, *connect.Request[v1.LogoutEverywhereRequest]) (*connect.Response[v1.LogoutEverywhereResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Session.LogoutEverywhere is not implemented"))
 }

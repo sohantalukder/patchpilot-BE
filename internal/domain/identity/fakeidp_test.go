@@ -22,6 +22,10 @@ type fakeIdP struct {
 	claims   map[string]any // ID token claims; iss/iat/exp are filled in
 	down     atomic.Bool    // when true, discovery answers 503
 	verifier atomic.Value   // last code_verifier received at the token endpoint
+	// signAlg and signKey override how tokens are signed (default RS256 with key),
+	// for forged and wrong-algorithm tokens.
+	signAlg jose.SignatureAlgorithm
+	signKey any
 }
 
 func newFakeIdP(t *testing.T) *fakeIdP {
@@ -63,8 +67,23 @@ func (f *fakeIdP) sign(t *testing.T) string {
 	for k, v := range f.claims {
 		claims[k] = v
 	}
+	return f.signClaims(t, claims)
+}
+
+// signClaims signs exactly claims (nil values are dropped).
+func (f *fakeIdP) signClaims(t *testing.T, claims map[string]any) string {
+	t.Helper()
+	for k, v := range claims {
+		if v == nil {
+			delete(claims, k)
+		}
+	}
+	alg, key := jose.RS256, any(f.key)
+	if f.signAlg != "" {
+		alg, key = f.signAlg, f.signKey
+	}
 	payload, _ := json.Marshal(claims)
-	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: f.key, KeyID: "k1"}}, (&jose.SignerOptions{}).WithType("JWT"))
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: alg, Key: jose.JSONWebKey{Key: key, KeyID: "k1"}}, (&jose.SignerOptions{}).WithType("JWT"))
 	if err != nil {
 		t.Fatal(err)
 	}

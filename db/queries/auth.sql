@@ -18,10 +18,10 @@ WHERE state_hash = sqlc.arg(state_hash) AND expires_at > now()
 RETURNING code_verifier, nonce, return_to;
 
 -- name: UpsertIdentity :one
-INSERT INTO auth.identities (issuer, subject, email, display_name)
-VALUES (sqlc.arg(issuer), sqlc.arg(subject), sqlc.arg(email), sqlc.arg(display_name))
+INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor)
+VALUES (sqlc.arg(issuer), sqlc.arg(subject), sqlc.arg(email), sqlc.arg(display_name), sqlc.arg(two_factor))
 ON CONFLICT (issuer, subject) DO UPDATE
-SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, last_login_at = now()
+SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, two_factor = EXCLUDED.two_factor, last_login_at = now()
 RETURNING id;
 
 -- name: InsertSession :exec
@@ -38,6 +38,7 @@ SELECT
     i.id AS identity_id,
     i.email,
     i.display_name,
+    i.two_factor,
     s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
@@ -57,6 +58,22 @@ WHERE id = sqlc.arg(id);
 -- name: RevokeSession :exec
 UPDATE auth.sessions SET revoked_at = now()
 WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL;
+
+-- name: RevokeIdentitySessions :exec
+-- Ends every live session of one identity (sign out everywhere, kill switch).
+UPDATE auth.sessions SET revoked_at = now()
+WHERE identity_id = sqlc.arg(identity_id) AND revoked_at IS NULL;
+
+-- name: RevokeSubjectSessions :one
+-- Ends every live session of the identity the IdP knows as (issuer, subject),
+-- for OIDC back-channel logout. Returns the identity ID; no row if unknown.
+WITH target AS (
+    SELECT id FROM auth.identities WHERE issuer = sqlc.arg(issuer) AND subject = sqlc.arg(subject)
+), revoked AS (
+    UPDATE auth.sessions SET revoked_at = now()
+    WHERE identity_id = (SELECT id FROM target) AND revoked_at IS NULL
+)
+SELECT id FROM target;
 
 -- name: InsertEvent :exec
 -- Sign-in and sign-out events (P2.4). IDs only.

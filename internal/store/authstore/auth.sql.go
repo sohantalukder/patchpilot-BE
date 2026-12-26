@@ -30,6 +30,7 @@ SELECT
     i.id AS identity_id,
     i.email,
     i.display_name,
+    i.two_factor,
     s.auth_time,
     (now() - s.last_seen_at) > interval '1 minute' AS needs_touch
 FROM auth.sessions s
@@ -45,6 +46,7 @@ type GetActiveSessionRow struct {
 	IdentityID  uuid.UUID
 	Email       string
 	DisplayName string
+	TwoFactor   bool
 	AuthTime    pgtype.Timestamptz
 	NeedsTouch  bool
 }
@@ -57,6 +59,7 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (GetAc
 		&i.IdentityID,
 		&i.Email,
 		&i.DisplayName,
+		&i.TwoFactor,
 		&i.AuthTime,
 		&i.NeedsTouch,
 	)
@@ -141,6 +144,17 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 	return err
 }
 
+const revokeIdentitySessions = `-- name: RevokeIdentitySessions :exec
+UPDATE auth.sessions SET revoked_at = now()
+WHERE identity_id = $1 AND revoked_at IS NULL
+`
+
+// Ends every live session of one identity (sign out everywhere, kill switch).
+func (q *Queries) RevokeIdentitySessions(ctx context.Context, identityID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, revokeIdentitySessions, identityID)
+	return err
+}
+
 const revokeSession = `-- name: RevokeSession :exec
 UPDATE auth.sessions SET revoked_at = now()
 WHERE token_hash = $1 AND revoked_at IS NULL
@@ -149,6 +163,30 @@ WHERE token_hash = $1 AND revoked_at IS NULL
 func (q *Queries) RevokeSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, revokeSession, tokenHash)
 	return err
+}
+
+const revokeSubjectSessions = `-- name: RevokeSubjectSessions :one
+WITH target AS (
+    SELECT id FROM auth.identities WHERE issuer = $1 AND subject = $2
+), revoked AS (
+    UPDATE auth.sessions SET revoked_at = now()
+    WHERE identity_id = (SELECT id FROM target) AND revoked_at IS NULL
+)
+SELECT id FROM target
+`
+
+type RevokeSubjectSessionsParams struct {
+	Issuer  string
+	Subject string
+}
+
+// Ends every live session of the identity the IdP knows as (issuer, subject),
+// for OIDC back-channel logout. Returns the identity ID; no row if unknown.
+func (q *Queries) RevokeSubjectSessions(ctx context.Context, arg RevokeSubjectSessionsParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, revokeSubjectSessions, arg.Issuer, arg.Subject)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const takeLoginFlow = `-- name: TakeLoginFlow :one
@@ -190,10 +228,10 @@ func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) erro
 }
 
 const upsertIdentity = `-- name: UpsertIdentity :one
-INSERT INTO auth.identities (issuer, subject, email, display_name)
-VALUES ($1, $2, $3, $4)
+INSERT INTO auth.identities (issuer, subject, email, display_name, two_factor)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (issuer, subject) DO UPDATE
-SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, last_login_at = now()
+SET email = EXCLUDED.email, display_name = EXCLUDED.display_name, two_factor = EXCLUDED.two_factor, last_login_at = now()
 RETURNING id
 `
 
@@ -202,6 +240,7 @@ type UpsertIdentityParams struct {
 	Subject     string
 	Email       string
 	DisplayName string
+	TwoFactor   bool
 }
 
 func (q *Queries) UpsertIdentity(ctx context.Context, arg UpsertIdentityParams) (uuid.UUID, error) {
@@ -210,6 +249,7 @@ func (q *Queries) UpsertIdentity(ctx context.Context, arg UpsertIdentityParams) 
 		arg.Subject,
 		arg.Email,
 		arg.DisplayName,
+		arg.TwoFactor,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)

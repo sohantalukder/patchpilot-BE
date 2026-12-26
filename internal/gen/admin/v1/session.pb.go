@@ -316,6 +316,135 @@ func (x *LogoutResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// LogoutEverywhereRequest has no fields.
+type LogoutEverywhereRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LogoutEverywhereRequest) Reset() {
+	*x = LogoutEverywhereRequest{}
+	mi := &file_admin_v1_session_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LogoutEverywhereRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LogoutEverywhereRequest) ProtoMessage() {}
+
+func (x *LogoutEverywhereRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_session_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LogoutEverywhereRequest.ProtoReflect.Descriptor instead.
+func (*LogoutEverywhereRequest) Descriptor() ([]byte, []int) {
+	return file_admin_v1_session_proto_rawDescGZIP(), []int{6}
+}
+
+// LogoutEverywhereData has no fields.
+type LogoutEverywhereData struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LogoutEverywhereData) Reset() {
+	*x = LogoutEverywhereData{}
+	mi := &file_admin_v1_session_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LogoutEverywhereData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LogoutEverywhereData) ProtoMessage() {}
+
+func (x *LogoutEverywhereData) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_session_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LogoutEverywhereData.ProtoReflect.Descriptor instead.
+func (*LogoutEverywhereData) Descriptor() ([]byte, []int) {
+	return file_admin_v1_session_proto_rawDescGZIP(), []int{7}
+}
+
+// LogoutEverywhereResponse is LogoutEverywhere's data and the response meta (ADR-0018).
+type LogoutEverywhereResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *LogoutEverywhereData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LogoutEverywhereResponse) Reset() {
+	*x = LogoutEverywhereResponse{}
+	mi := &file_admin_v1_session_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LogoutEverywhereResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LogoutEverywhereResponse) ProtoMessage() {}
+
+func (x *LogoutEverywhereResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_session_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LogoutEverywhereResponse.ProtoReflect.Descriptor instead.
+func (*LogoutEverywhereResponse) Descriptor() ([]byte, []int) {
+	return file_admin_v1_session_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *LogoutEverywhereResponse) GetData() *LogoutEverywhereData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *LogoutEverywhereResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_admin_v1_session_proto protoreflect.FileDescriptor
 
 const file_admin_v1_session_proto_rawDesc = "" +
@@ -336,10 +465,16 @@ const file_admin_v1_session_proto_rawDesc = "" +
 	"LogoutData\"_\n" +
 	"\x0eLogoutResponse\x12(\n" +
 	"\x04data\x18\x01 \x01(\v2\x14.admin.v1.LogoutDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\x80\x01\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x19\n" +
+	"\x17LogoutEverywhereRequest\"\x16\n" +
+	"\x14LogoutEverywhereData\"s\n" +
+	"\x18LogoutEverywhereResponse\x122\n" +
+	"\x04data\x18\x01 \x01(\v2\x1e.admin.v1.LogoutEverywhereDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xdb\x01\n" +
 	"\aSession\x128\n" +
 	"\x05GetMe\x12\x16.admin.v1.GetMeRequest\x1a\x17.admin.v1.GetMeResponse\x12;\n" +
-	"\x06Logout\x12\x17.admin.v1.LogoutRequest\x1a\x18.admin.v1.LogoutResponseB\xa0\x01\n" +
+	"\x06Logout\x12\x17.admin.v1.LogoutRequest\x1a\x18.admin.v1.LogoutResponse\x12Y\n" +
+	"\x10LogoutEverywhere\x12!.admin.v1.LogoutEverywhereRequest\x1a\".admin.v1.LogoutEverywhereResponseB\xa0\x01\n" +
 	"\fcom.admin.v1B\fSessionProtoP\x01ZAgithub.com/sohantalukder/patchpilot/internal/gen/admin/v1;adminv1\xa2\x02\x03AXX\xaa\x02\bAdmin.V1\xca\x02\bAdmin\\V1\xe2\x02\x14Admin\\V1\\GPBMetadata\xea\x02\tAdmin::V1b\x06proto3"
 
 var (
@@ -354,32 +489,39 @@ func file_admin_v1_session_proto_rawDescGZIP() []byte {
 	return file_admin_v1_session_proto_rawDescData
 }
 
-var file_admin_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_admin_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_admin_v1_session_proto_goTypes = []any{
-	(*GetMeRequest)(nil),   // 0: admin.v1.GetMeRequest
-	(*GetMeData)(nil),      // 1: admin.v1.GetMeData
-	(*GetMeResponse)(nil),  // 2: admin.v1.GetMeResponse
-	(*LogoutRequest)(nil),  // 3: admin.v1.LogoutRequest
-	(*LogoutData)(nil),     // 4: admin.v1.LogoutData
-	(*LogoutResponse)(nil), // 5: admin.v1.LogoutResponse
-	(StaffRole)(0),         // 6: admin.v1.StaffRole
-	(*v1.Meta)(nil),        // 7: common.v1.Meta
+	(*GetMeRequest)(nil),             // 0: admin.v1.GetMeRequest
+	(*GetMeData)(nil),                // 1: admin.v1.GetMeData
+	(*GetMeResponse)(nil),            // 2: admin.v1.GetMeResponse
+	(*LogoutRequest)(nil),            // 3: admin.v1.LogoutRequest
+	(*LogoutData)(nil),               // 4: admin.v1.LogoutData
+	(*LogoutResponse)(nil),           // 5: admin.v1.LogoutResponse
+	(*LogoutEverywhereRequest)(nil),  // 6: admin.v1.LogoutEverywhereRequest
+	(*LogoutEverywhereData)(nil),     // 7: admin.v1.LogoutEverywhereData
+	(*LogoutEverywhereResponse)(nil), // 8: admin.v1.LogoutEverywhereResponse
+	(StaffRole)(0),                   // 9: admin.v1.StaffRole
+	(*v1.Meta)(nil),                  // 10: common.v1.Meta
 }
 var file_admin_v1_session_proto_depIdxs = []int32{
-	6, // 0: admin.v1.GetMeData.roles:type_name -> admin.v1.StaffRole
-	1, // 1: admin.v1.GetMeResponse.data:type_name -> admin.v1.GetMeData
-	7, // 2: admin.v1.GetMeResponse.meta:type_name -> common.v1.Meta
-	4, // 3: admin.v1.LogoutResponse.data:type_name -> admin.v1.LogoutData
-	7, // 4: admin.v1.LogoutResponse.meta:type_name -> common.v1.Meta
-	0, // 5: admin.v1.Session.GetMe:input_type -> admin.v1.GetMeRequest
-	3, // 6: admin.v1.Session.Logout:input_type -> admin.v1.LogoutRequest
-	2, // 7: admin.v1.Session.GetMe:output_type -> admin.v1.GetMeResponse
-	5, // 8: admin.v1.Session.Logout:output_type -> admin.v1.LogoutResponse
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	9,  // 0: admin.v1.GetMeData.roles:type_name -> admin.v1.StaffRole
+	1,  // 1: admin.v1.GetMeResponse.data:type_name -> admin.v1.GetMeData
+	10, // 2: admin.v1.GetMeResponse.meta:type_name -> common.v1.Meta
+	4,  // 3: admin.v1.LogoutResponse.data:type_name -> admin.v1.LogoutData
+	10, // 4: admin.v1.LogoutResponse.meta:type_name -> common.v1.Meta
+	7,  // 5: admin.v1.LogoutEverywhereResponse.data:type_name -> admin.v1.LogoutEverywhereData
+	10, // 6: admin.v1.LogoutEverywhereResponse.meta:type_name -> common.v1.Meta
+	0,  // 7: admin.v1.Session.GetMe:input_type -> admin.v1.GetMeRequest
+	3,  // 8: admin.v1.Session.Logout:input_type -> admin.v1.LogoutRequest
+	6,  // 9: admin.v1.Session.LogoutEverywhere:input_type -> admin.v1.LogoutEverywhereRequest
+	2,  // 10: admin.v1.Session.GetMe:output_type -> admin.v1.GetMeResponse
+	5,  // 11: admin.v1.Session.Logout:output_type -> admin.v1.LogoutResponse
+	8,  // 12: admin.v1.Session.LogoutEverywhere:output_type -> admin.v1.LogoutEverywhereResponse
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_admin_v1_session_proto_init() }
@@ -394,7 +536,7 @@ func file_admin_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_session_proto_rawDesc), len(file_admin_v1_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

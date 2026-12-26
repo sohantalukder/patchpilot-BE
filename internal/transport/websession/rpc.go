@@ -63,8 +63,29 @@ func (s Surface) Logout(ctx context.Context, h http.Header) error {
 		s.Log.ErrorContext(ctx, "logout failed", "error", err)
 		return internalError()
 	}
-	h.Set("Set-Cookie", s.Cookie.Clear())
+	clearBrowser(h, s.Cookie)
 	return nil
+}
+
+// LogoutEverywhere ends every session of the caller and clears this browser's cookie.
+func (s Surface) LogoutEverywhere(ctx context.Context, h http.Header) error {
+	c, err := CallerFrom(ctx)
+	if err != nil {
+		return err
+	}
+	if err := s.Auth.LogoutEverywhere(ctx, c.Identity.ID); err != nil {
+		s.Log.ErrorContext(ctx, "logout everywhere failed", "error", err)
+		return internalError()
+	}
+	clearBrowser(h, s.Cookie)
+	return nil
+}
+
+// clearBrowser deletes the session cookie and asks the browser to drop this
+// origin's cache and storage (ASVS V14.3.1), so nothing of the session stays.
+func clearBrowser(h http.Header, c Cookie) {
+	h.Set("Set-Cookie", c.Clear())
+	h.Set("Clear-Site-Data", `"cache", "storage"`)
 }
 
 func internalError() error {

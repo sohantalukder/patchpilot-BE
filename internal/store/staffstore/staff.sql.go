@@ -265,6 +265,17 @@ func (q *Queries) PlatformUsage(ctx context.Context, since pgtype.Date) ([]Telem
 	return items, nil
 }
 
+const revokeIdentitySessions = `-- name: RevokeIdentitySessions :exec
+UPDATE staff.sessions SET revoked_at = now()
+WHERE identity_id = $1 AND revoked_at IS NULL
+`
+
+// Ends every live session of one identity (sign out everywhere, kill switch).
+func (q *Queries) RevokeIdentitySessions(ctx context.Context, identityID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, revokeIdentitySessions, identityID)
+	return err
+}
+
 const revokeSession = `-- name: RevokeSession :exec
 UPDATE staff.sessions SET revoked_at = now()
 WHERE token_hash = $1 AND revoked_at IS NULL
@@ -290,6 +301,30 @@ func (q *Queries) RevokeStaffRole(ctx context.Context, arg RevokeStaffRoleParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const revokeSubjectSessions = `-- name: RevokeSubjectSessions :one
+WITH target AS (
+    SELECT id FROM staff.identities WHERE issuer = $1 AND subject = $2
+), revoked AS (
+    UPDATE staff.sessions SET revoked_at = now()
+    WHERE identity_id = (SELECT id FROM target) AND revoked_at IS NULL
+)
+SELECT id FROM target
+`
+
+type RevokeSubjectSessionsParams struct {
+	Issuer  string
+	Subject string
+}
+
+// Ends every live session of the identity the IdP knows as (issuer, subject),
+// for OIDC back-channel logout. Returns the identity ID; no row if unknown.
+func (q *Queries) RevokeSubjectSessions(ctx context.Context, arg RevokeSubjectSessionsParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, revokeSubjectSessions, arg.Issuer, arg.Subject)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const staffGetPlan = `-- name: StaffGetPlan :one
