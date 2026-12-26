@@ -97,3 +97,77 @@ Every call has a timeout: one minute for metadata calls, ten minutes for one upl
 - **Uploads.** Uploads go only to testing tracks (`--track production` is refused; production goes through `promote`) and to TestFlight. The `.aab` and `.ipa` go straight to Google and Apple; PatchPilot never receives them.
 - **Not done.** The CLI does not read the version from the `.ipa`'s `Info.plist` (Xcode writes it as a binary plist, which needs a parser the standard library lacks), so `--version` and `--build` are required. The Android version name isn't read from the bundle either; `--version` records it, and the version code is used without it.
 - **Tests.** `go test ./internal/cli -run TestStore` (fake stores and a stub API) and `TestStoreWholeFlowThroughTheCLI` in `make integration` (the real CLI against the customer API and the fake stores, with a second member approving every production step through `DecideStoreAction`).
+
+## Slice 6: real-store smoke test runbook (not run yet)
+
+Slice 6 tested everything against the fake stores only. The founder hasn't provided Play or App Store Connect credentials, so no call has gone to Google or Apple, and the items under "Uncertain API facts" above are still open. Until this runbook has been run, the real-store smoke test is not done; never report it as passed.
+
+### What the founder prepares
+
+Play:
+- A Play Console app for a test package (for example `dev.patchpilot.smoketest`), with its first `.aab` uploaded by hand. Play's API can't create an app or take its first upload.
+- A Google Cloud service account linked to the developer account, with access to that one app and only "Release apps to testing tracks", plus "Release to production…" if the promote step runs too. Download its JSON key once.
+- Two more `.aab` builds of the same package with higher version codes, signed with the upload key.
+
+App Store Connect:
+- An app record with a bundle ID, and a TestFlight internal group (for example `Smoke`).
+- A team API key with the App Manager role. Note the key ID and issuer ID, and download the `.p8` once.
+- An `.ipa` exported for App Store Connect with a version and build that haven't been uploaded yet.
+
+PatchPilot:
+- A PatchPilot app whose platforms use the same package and bundle ID, linked with `patchpilot init --app <slug>`, and an API token with `apps:read` and `store:write`.
+- A second member who can approve store requests in the console, unless production approval is turned off for the test.
+
+### Where the keys go
+
+The keys never go into chat, the repository, shell history or a ticket. Keep the files outside the repository with mode 600, and pass them through the environment from the Keychain. For example, store each value once with `security add-generic-password -s patchpilot-smoke -a <name> -w` (with no value after `-w`, it prompts) and read it back in the shell that runs the test:
+
+```sh
+export PATCHPILOT_API_URL=http://127.0.0.1:8080
+export PATCHPILOT_TOKEN="$(security find-generic-password -s patchpilot-smoke -a api-token -w)"
+export PATCHPILOT_PLAY_KEY_FILE=~/.patchpilot-smoke/play-service-account.json
+export PATCHPILOT_ASC_KEY_FILE=~/.patchpilot-smoke/AuthKey.p8
+export PATCHPILOT_ASC_KEY_ID="$(security find-generic-password -s patchpilot-smoke -a asc-key-id -w)"
+export PATCHPILOT_ASC_ISSUER_ID="$(security find-generic-password -s patchpilot-smoke -a asc-issuer-id -w)"
+```
+
+Delete the key files and revoke the service account key and the API key when the test is over, unless they are kept on purpose for the next one.
+
+### Commands
+
+From the linked project directory, with `make build`'s `bin/patchpilot`:
+
+```sh
+PP=bin/patchpilot
+$PP store status                                       # the store answers, and the key works
+
+# Play: upload to internal testing, then read it back.
+$PP store upload --platform android --file app-v2.aab --track internal --version 1.0.1
+$PP store status --platform android
+
+# Play production (optional): a staged rollout needs an approval first.
+$PP store promote --platform android --to production --version-code <code> --rollout 10 --priority 2
+#   exit 3 prints a request ID; approve it in the console, then:
+$PP store promote --platform android --to production --version-code <code> --rollout 10 --priority 2 --request <id>
+$PP store rollout --platform android --pause      # each production step asks for approval the same way
+$PP store rollout --platform android --resume
+
+# App Store Connect: upload to TestFlight, then read it back.
+$PP store upload --platform ios --file App.ipa --version 1.0.1 --build 2 --testflight-group Smoke
+$PP store status --platform ios
+```
+
+`submit` sends a build to App Review. Leave it out unless the founder wants a review of the test app.
+
+### What to record
+
+- Each command's exit code and output, with key IDs shortened. Grep the output for `PRIVATE KEY` and for the service account's key ID; neither may appear.
+- The Store page and the audit log in the console after each step, and the webhook deliveries if a webhook is set up.
+- For each item under "Uncertain API facts":
+  - Build Uploads: the real `buildUploads` response shape (`state`, `errors[]`, the `build` relationship), which `upload --platform ios` waits on.
+  - Play's error message when a review is in progress. Submit a production change by hand in Play Console first, then run `store rollout`.
+  - Play's error for an ended edit. Open and commit an edit in Play Console while an upload runs.
+  - What Play answers for an unknown package: run `store status` against a package the service account can't see.
+  - Whether App Manager is enough for every step, and whether Developer is enough for upload and TestFlight.
+  - The internal track's name in `tracks.list` (`internal` or `qa`).
+- Update this note and ADR-0031 where the real answers differ from the fake.
