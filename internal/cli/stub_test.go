@@ -47,8 +47,8 @@ func newStubAPI(t *testing.T, routes map[string]stubReply) *stubAPI {
 		_ = json.Unmarshal(raw, &req.Body)
 		s.mu.Lock()
 		s.requests = append(s.requests, req)
-		s.mu.Unlock()
 		reply, ok := s.routes[r.Method+" "+r.URL.Path]
+		s.mu.Unlock()
 		if !ok {
 			reply = stubReply{404, `{"type":"about:blank","title":"Not Found","status":404,"code":"not_found"}`}
 		}
