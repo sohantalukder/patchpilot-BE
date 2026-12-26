@@ -83,6 +83,8 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 		opts = append(opts, oauth2.SetAuthURLParam("max_age", "0"), oauth2.SetAuthURLParam("prompt", "login"))
 	case LoginSignUp:
 		opts = append(opts, oauth2.SetAuthURLParam("prompt", "create"))
+	case LoginSwitchAccount:
+		opts = append(opts, oauth2.SetAuthURLParam("prompt", "login"))
 	case LoginTwoFactorSetup:
 		// No forced sign-in: the live IdP session is enough to add a factor
 		// (founder decision 2026-12-26, a recorded deviation from ASVS V7.5.1).

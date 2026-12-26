@@ -241,3 +241,17 @@ func tokenHash(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
 }
+
+// wantProblemPage checks that a failed sign-in sent the browser to the app's
+// problem page for reason and set no session cookie.
+func wantProblemPage(t *testing.T, what string, res *http.Response, reason string) {
+	t.Helper()
+	if res.StatusCode != http.StatusFound || res.Header.Get("Location") != "/sign-in/problem?reason="+reason {
+		t.Fatalf("%s = %d to %q, want a redirect to the %s problem page", what, res.StatusCode, res.Header.Get("Location"), reason)
+	}
+	for _, c := range res.Cookies() {
+		if (c.Name == customerAccount.cookie || c.Name == staffAccount.cookie) && c.Value != "" {
+			t.Fatalf("%s set a session cookie", what)
+		}
+	}
+}

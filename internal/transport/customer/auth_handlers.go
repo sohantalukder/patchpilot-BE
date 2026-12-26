@@ -4,13 +4,12 @@ import (
 	"net/http"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
-	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 )
 
 // StartLogin redirects the browser to the customer identity provider.
 func (s server) StartLogin(w http.ResponseWriter, r *http.Request, p StartLoginParams) {
 	if p.Account != nil && !p.Account.Valid() {
-		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_request", "account must be profile, email or password")
+		s.web.SignInProblem(w, r, identity.ErrActionUnavailable)
 		return
 	}
 	mode := identity.LoginNormal
@@ -21,6 +20,8 @@ func (s server) StartLogin(w http.ResponseWriter, r *http.Request, p StartLoginP
 		}[*p.Account]
 	case p.Signup != nil && *p.Signup:
 		mode = identity.LoginSignUp
+	case p.SwitchAccount != nil && *p.SwitchAccount:
+		mode = identity.LoginSwitchAccount
 	case p.TwoFactorSetup != nil && *p.TwoFactorSetup:
 		mode = identity.LoginTwoFactorSetup
 	case p.Reauth != nil && *p.Reauth:

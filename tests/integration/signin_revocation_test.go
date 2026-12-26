@@ -27,9 +27,7 @@ func TestCallbackFromAnotherBrowserIsRefused(t *testing.T) {
 	other := get(t, noRedirect, srv.URL+"/v1/auth/login")
 	for name, login := range map[string]*http.Cookie{"no login cookie": nil, "another flow's cookie": loginCookie(t, other)} {
 		res := callbackWith(t, srv, cb.RawQuery, login, "")
-		if res.StatusCode != http.StatusBadRequest {
-			t.Fatalf("%s: callback = %d, want 400", name, res.StatusCode)
-		}
+		wantProblemPage(t, name+": callback", res, "expired")
 		for _, c := range res.Cookies() {
 			if c.Name == customerAccount.cookie && c.Value != "" {
 				t.Fatalf("%s: a refused callback set a session cookie", name)

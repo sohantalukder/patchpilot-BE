@@ -99,16 +99,14 @@ paths:
             type: boolean
       responses:
         "302":
-          description: Redirect to the identity provider's authorization endpoint.
+          description: Redirect to the identity provider's authorization endpoint, or, when the provider is down, to the app's `/sign-in/problem?reason=unavailable` page.
           headers:
             Location:
-              description: Authorization URL with state, nonce, a PKCE S256 challenge and acr_values.
+              description: Authorization URL with state, nonce, a PKCE S256 challenge and acr_values, or the problem page.
               schema:
                 type: string
         "429":
           $ref: "#/components/responses/TooManyRequests"
-        "503":
-          $ref: "#/components/responses/SignInUnavailable"
   /v1/auth/callback:
     get:
       operationId: completeLogin
@@ -138,7 +136,11 @@ paths:
             maxLength: 256
       responses:
         "302":
-          description: Signed in; redirect to the path requested at login.
+          description: |
+            Signed in: redirect to the path requested at login. A sign-in that fails (cancelled at the provider,
+            a used, expired or foreign state, no multi-factor acr, the provider down) sets no session and
+            redirects to the app's `/sign-in/problem?reason=` page instead, with reason cancelled, expired,
+            unavailable or internal.
           headers:
             Location:
               description: Local path on the staff app.
@@ -148,12 +150,8 @@ paths:
               description: The session cookie `__Host-pp_staff_session` (Secure, HttpOnly, SameSite=Strict, Path=/).
               schema:
                 type: string
-        "400":
-          $ref: "#/components/responses/InvalidLogin"
         "429":
           $ref: "#/components/responses/TooManyRequests"
-        "503":
-          $ref: "#/components/responses/SignInUnavailable"
   /v1/client-errors:
     post:
       operationId: reportClientError
@@ -263,18 +261,6 @@ components:
   responses:
     NotReady:
       description: A dependency is unreachable. Retry later.
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
-    InvalidLogin:
-      description: Unknown, used or expired state, or the identity provider rejected the sign-in (including one without the required second factor). Start again.
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Problem"
-    SignInUnavailable:
-      description: The identity provider or the rate limiter is unavailable; sign-in is refused rather than allowed. Retry later.
       content:
         application/problem+json:
           schema:

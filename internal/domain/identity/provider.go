@@ -45,6 +45,10 @@ const (
 	// LoginSignUp opens the IdP's registration form (OIDC prompt=create); the
 	// new account then signs in like any other.
 	LoginSignUp
+	// LoginSwitchAccount shows the IdP's login form even with a live IdP
+	// session (OIDC prompt=login), so the person can sign in as someone else.
+	// It is an ordinary sign-in, not a step-up.
+	LoginSwitchAccount
 )
 
 // accountAction is the config key of each account-change mode.

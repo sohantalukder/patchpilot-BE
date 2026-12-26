@@ -22,9 +22,7 @@ func TestSignInEventsAreRecorded(t *testing.T) {
 	if _, err := sessionClient(srv, customerOrigin, s.Token).Logout(ctx, connect.NewRequest(&customerv1.LogoutRequest{})); err != nil {
 		t.Fatal(err)
 	}
-	if res := get(t, noRedirect, srv.URL+"/v1/auth/callback?code=x&state="+randomSuffix()); res.StatusCode != http.StatusBadRequest {
-		t.Fatalf("forged callback = %d", res.StatusCode)
-	}
+	wantProblemPage(t, "forged callback", get(t, noRedirect, srv.URL+"/v1/auth/callback?code=x&state="+randomSuffix()), "expired")
 
 	var in, out, failed int
 	err := pool(t, ownerURL).QueryRow(ctx, `SELECT

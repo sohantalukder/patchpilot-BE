@@ -4,7 +4,6 @@ package integration
 
 import (
 	"context"
-	"net/http"
 	"testing"
 
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
@@ -27,8 +26,6 @@ func TestAccountDetailsComeFromTheIdP(t *testing.T) {
 		t.Fatalf("a server with no account actions configured offers %+v", a)
 	}
 	for _, q := range []string{"account=password", "account=delete"} {
-		if r := get(t, noRedirect, srv.URL+"/v1/auth/login?"+q); r.StatusCode != http.StatusBadRequest {
-			t.Errorf("%s: %d, want 400", q, r.StatusCode)
-		}
+		wantProblemPage(t, q, get(t, noRedirect, srv.URL+"/v1/auth/login?"+q), "action_unavailable")
 	}
 }

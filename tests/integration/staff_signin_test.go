@@ -65,9 +65,7 @@ func TestStaffSignInEndToEnd(t *testing.T) {
 func TestStaffSignInWithoutTheRequiredACRIsRefused(t *testing.T) {
 	srv := staffServer(t, "phishing-resistant")
 	res := idpCallback(t, srv, "/", staffAccount).finish(t, srv, "")
-	if res.StatusCode != http.StatusBadRequest {
-		t.Fatalf("callback with acr %q = %d, want 400", "mfa", res.StatusCode)
-	}
+	wantProblemPage(t, "callback without the required acr", res, "expired")
 	for _, c := range res.Cookies() {
 		if c.Name == staffAccount.cookie {
 			t.Fatal("a refused staff sign-in set a session cookie")

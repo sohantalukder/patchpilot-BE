@@ -4,7 +4,6 @@ package integration
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"testing"
 
@@ -22,24 +21,17 @@ func getMe(client customerv1connect.SessionClient) error {
 func TestReplayedCallbackIsRejected(t *testing.T) {
 	srv := customerServer(t)
 	s := signIn(t, srv, "/")
-	if res := get(t, noRedirect, srv.URL+"/v1/auth/callback?"+s.CallbackQuery); res.StatusCode != http.StatusBadRequest {
-		t.Fatalf("replayed callback = %d, want 400", res.StatusCode)
-	}
+	wantProblemPage(t, "replayed callback", get(t, noRedirect, srv.URL+"/v1/auth/callback?"+s.CallbackQuery), "expired")
 }
 
 func TestUnknownStateIsRejected(t *testing.T) {
 	srv := customerServer(t)
-	res := get(t, noRedirect, srv.URL+"/v1/auth/callback?state=forged-state-value&code=forged-code")
-	if res.StatusCode != http.StatusBadRequest || len(res.Cookies()) != 0 {
-		t.Fatalf("forged state = %d with cookies %v, want 400 and no cookie", res.StatusCode, res.Cookies())
-	}
+	wantProblemPage(t, "forged state", get(t, noRedirect, srv.URL+"/v1/auth/callback?state=forged-state-value&code=forged-code"), "expired")
 }
 
 func TestIdPErrorCallbackIsRejected(t *testing.T) {
 	srv := customerServer(t)
-	if res := get(t, noRedirect, srv.URL+"/v1/auth/callback?error=access_denied&state=x"); res.StatusCode != http.StatusBadRequest {
-		t.Fatalf("IdP error callback = %d, want 400", res.StatusCode)
-	}
+	wantProblemPage(t, "IdP error callback", get(t, noRedirect, srv.URL+"/v1/auth/callback?error=access_denied&state=x"), "cancelled")
 }
 
 func TestOpenRedirectIsNeutralised(t *testing.T) {

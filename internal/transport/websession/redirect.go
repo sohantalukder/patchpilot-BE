@@ -12,7 +12,7 @@ import (
 func (s Surface) StartLogin(w http.ResponseWriter, r *http.Request, returnTo *string, mode identity.LoginMode) {
 	authURL, state, err := s.Auth.StartLogin(r.Context(), deref(returnTo), mode)
 	if err != nil {
-		s.signInFailed(w, r, err)
+		s.SignInProblem(w, r, err)
 		return
 	}
 	w.Header().Add("Set-Cookie", s.loginCookie().Issue(state, s.Auth.LoginFlowMaxAge()))
@@ -30,15 +30,20 @@ func (s Surface) CompleteLogin(w http.ResponseWriter, r *http.Request, code, sta
 	if bound != "" {
 		w.Header().Add("Set-Cookie", login.Clear())
 	}
-	if idpError != nil || code == nil || state == nil {
-		s.signInFailed(w, r, identity.ErrInvalidLogin)
+	if idpError != nil {
+		s.Log.InfoContext(r.Context(), "sign-in cancelled or refused at the identity provider", "idp_error", clip(*idpError, 64))
+		redirect(w, problemPath("cancelled"))
+		return
+	}
+	if code == nil || state == nil {
+		s.SignInProblem(w, r, identity.ErrInvalidLogin)
 		return
 	}
 	session, err := s.Auth.CompleteLogin(r.Context(), identity.Callback{
 		State: *state, Code: *code, BoundState: bound, Previous: s.Cookie.Read(r.Header),
 	})
 	if err != nil {
-		s.signInFailed(w, r, err)
+		s.SignInProblem(w, r, err)
 		return
 	}
 	if session.Pending {
@@ -69,7 +74,8 @@ func (s Surface) BackchannelLogout(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// signInFailed maps sign-in errors to safe problem responses; causes are only logged.
+// signInFailed maps errors to safe problem responses for machine callers
+// (back-channel logout); causes are only logged.
 func (s Surface) signInFailed(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, identity.ErrProviderUnavailable):
@@ -86,6 +92,38 @@ func (s Surface) signInFailed(w http.ResponseWriter, r *http.Request, err error)
 		s.Log.ErrorContext(r.Context(), "sign-in failed", "error", err)
 		httpx.WriteProblem(w, r, http.StatusInternalServerError, "internal", "")
 	}
+}
+
+// SignInProblem sends the browser to the console's sign-in problem page
+// (/sign-in/problem?reason=...), which explains what happened and offers a
+// fresh sign-in. The login and callback endpoints are page loads, so they never
+// answer a person with a problem document. Causes are only logged.
+func (s Surface) SignInProblem(w http.ResponseWriter, r *http.Request, err error) {
+	reason := "expired"
+	switch {
+	case errors.Is(err, identity.ErrProviderUnavailable):
+		s.Log.WarnContext(r.Context(), "sign-in unavailable", "error", err)
+		reason = "unavailable"
+	case errors.Is(err, identity.ErrActionUnavailable):
+		reason = "action_unavailable"
+	case errors.Is(err, identity.ErrNoVerifiedEmail):
+		reason = "email_not_verified"
+	case errors.Is(err, identity.ErrInvalidLogin):
+		s.Log.InfoContext(r.Context(), "sign-in rejected", "error", err)
+	default:
+		s.Log.ErrorContext(r.Context(), "sign-in failed", "error", err)
+		reason = "internal"
+	}
+	redirect(w, problemPath(reason))
+}
+
+func problemPath(reason string) string { return "/sign-in/problem?reason=" + reason }
+
+func clip(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
 }
 
 // redirect answers 302 without a body, so the response matches the contract.

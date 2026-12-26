@@ -1837,9 +1837,6 @@ type Forbidden = Problem
 // InvalidBody RFC 9457 problem details. Never contains internal error text.
 type InvalidBody = Problem
 
-// InvalidLogin RFC 9457 problem details. Never contains internal error text.
-type InvalidLogin = Problem
-
 // InvalidRequest RFC 9457 problem details. Never contains internal error text.
 type InvalidRequest = Problem
 
@@ -1900,6 +1897,9 @@ type StartLoginParams struct {
 
 	// Account Open the identity provider's own form to change the profile (name, username), the sign-in email or the password, then come back. Only the changes GetMe lists as available work; others answer 400.
 	Account *StartLoginParamsAccount `form:"account,omitempty" json:"account,omitempty"`
+
+	// SwitchAccount Sign in as someone else. The identity provider shows its login form even when it still has a session (OIDC prompt=login). An ordinary sign-in, not a step-up.
+	SwitchAccount *bool `form:"switchAccount,omitempty" json:"switchAccount,omitempty"`
 
 	// TwoFactorSetup Turn on two-factor authentication. A step-up that also runs the identity provider's authenticator setup; the session it creates shows two-factor as on. Without a configured setup (GetMe reports none) it is an ordinary step-up.
 	TwoFactorSetup *bool `form:"twoFactorSetup,omitempty" json:"twoFactorSetup,omitempty"`
@@ -6289,6 +6289,18 @@ func NewStartLoginRequest(server string, params *StartLoginParams) (*http.Reques
 		if params.Account != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "account", *params.Account, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SwitchAccount != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "switchAccount", *params.SwitchAccount, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -11459,31 +11471,17 @@ type CompleteLoginResponse429Headers struct {
 type CompleteLoginResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
-	ApplicationproblemJSON400 *InvalidLogin
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *TooManyRequests
-	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
-	ApplicationproblemJSON503 *SignInUnavailable
 	// Headers302 the parsed response headers for an HTTP 302 response
 	Headers302 *CompleteLoginResponse302Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *CompleteLoginResponse429Headers
 }
 
-// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
-func (r CompleteLoginResponse) GetApplicationproblemJSON400() *InvalidLogin {
-	return r.ApplicationproblemJSON400
-}
-
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
 func (r CompleteLoginResponse) GetApplicationproblemJSON429() *TooManyRequests {
 	return r.ApplicationproblemJSON429
-}
-
-// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
-func (r CompleteLoginResponse) GetApplicationproblemJSON503() *SignInUnavailable {
-	return r.ApplicationproblemJSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -11741,31 +11739,17 @@ type StartLoginResponse429Headers struct {
 type StartLoginResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
-	ApplicationproblemJSON400 *Problem
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *TooManyRequests
-	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
-	ApplicationproblemJSON503 *SignInUnavailable
 	// Headers302 the parsed response headers for an HTTP 302 response
 	Headers302 *StartLoginResponse302Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *StartLoginResponse429Headers
 }
 
-// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
-func (r StartLoginResponse) GetApplicationproblemJSON400() *Problem {
-	return r.ApplicationproblemJSON400
-}
-
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
 func (r StartLoginResponse) GetApplicationproblemJSON429() *TooManyRequests {
 	return r.ApplicationproblemJSON429
-}
-
-// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
-func (r StartLoginResponse) GetApplicationproblemJSON503() *SignInUnavailable {
-	return r.ApplicationproblemJSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -17216,26 +17200,12 @@ func ParseCompleteLoginResponse(rsp *http.Response) (*CompleteLoginResponse, err
 	case rsp.StatusCode == 302:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest InvalidLogin
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON400 = &dest
-
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest TooManyRequests
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.ApplicationproblemJSON429 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest SignInUnavailable
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON503 = &dest
 
 	}
 
@@ -17472,26 +17442,12 @@ func ParseStartLoginResponse(rsp *http.Response) (*StartLoginResponse, error) {
 	case rsp.StatusCode == 302:
 		break // No content-type
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Problem
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON400 = &dest
-
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest TooManyRequests
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.ApplicationproblemJSON429 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest SignInUnavailable
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON503 = &dest
 
 	}
 
