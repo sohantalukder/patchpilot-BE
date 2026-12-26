@@ -608,6 +608,53 @@ struct ChangeMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// A newer store build; priority and stalenessDays come from Play (Android).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct StoreUpdateMessage: Hashable, CustomStringConvertible {
+  var latestVersion: String
+  var priority: Int64? = nil
+  var stalenessDays: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> StoreUpdateMessage? {
+    let latestVersion = pigeonVar_list[0] as! String
+    let priority: Int64? = nilOrValue(pigeonVar_list[1])
+    let stalenessDays: Int64? = nilOrValue(pigeonVar_list[2])
+
+    return StoreUpdateMessage(
+      latestVersion: latestVersion,
+      priority: priority,
+      stalenessDays: stalenessDays
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      latestVersion,
+      priority,
+      stalenessDays,
+    ]
+  }
+  static func == (lhs: StoreUpdateMessage, rhs: StoreUpdateMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.latestVersion, rhs.latestVersion) && MessagesPigeonInternal.deepEquals(lhs.priority, rhs.priority) && MessagesPigeonInternal.deepEquals(lhs.stalenessDays, rhs.stalenessDays)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("StoreUpdateMessage")
+    MessagesPigeonInternal.deepHash(value: latestVersion, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: priority, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: stalenessDays, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "StoreUpdateMessage(latestVersion: \(String(describing: latestVersion)), priority: \(String(describing: priority)), stalenessDays: \(String(describing: stalenessDays)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -617,6 +664,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       return RefreshMessage.fromList(self.readValue() as! [Any?])
     case 131:
       return ChangeMessage.fromList(self.readValue() as! [Any?])
+    case 132:
+      return StoreUpdateMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -633,6 +682,9 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? ChangeMessage {
       super.writeByte(131)
+      super.writeValue(value.toList())
+    } else if let value = value as? StoreUpdateMessage {
+      super.writeByte(132)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -849,5 +901,107 @@ class PatchPilotDataHostApiSetup {
         }
       }
     )
+  }
+}
+/// Calls into the native store module (Play In-App Updates, App Store page).
+///
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol PatchPilotStoreHostApi {
+  func check() async throws -> StoreUpdateMessage?
+  /// Play's flexible flow; true when the user accepted. False on iOS.
+  func startFlexible() async throws -> Bool
+  /// Play's immediate flow; false when the user left it. False on iOS.
+  func startImmediate() async throws -> Bool
+  /// Installs a downloaded flexible update (Android).
+  func completeUpdate() async throws
+  /// Opens the app's store page; false when it can't (no appStoreId on iOS).
+  func openStore() async throws -> Bool
+}
+
+/// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
+class PatchPilotStoreHostApiSetup {
+  static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
+  /// Sets up an instance of `PatchPilotStoreHostApi` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: PatchPilotStoreHostApi?, messageChannelSuffix: String = "") {
+    let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+    let checkChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.check\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      checkChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.check()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      checkChannel.setMessageHandler(nil)
+    }
+    /// Play's flexible flow; true when the user accepted. False on iOS.
+    let startFlexibleChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startFlexible\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startFlexibleChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.startFlexible()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startFlexibleChannel.setMessageHandler(nil)
+    }
+    /// Play's immediate flow; false when the user left it. False on iOS.
+    let startImmediateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startImmediate\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      startImmediateChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.startImmediate()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      startImmediateChannel.setMessageHandler(nil)
+    }
+    /// Installs a downloaded flexible update (Android).
+    let completeUpdateChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.completeUpdate\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      completeUpdateChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            try await api.completeUpdate()
+            reply(wrapResult(nil))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      completeUpdateChannel.setMessageHandler(nil)
+    }
+    /// Opens the app's store page; false when it can't (no appStoreId on iOS).
+    let openStoreChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.openStore\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openStoreChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.openStore()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      openStoreChannel.setMessageHandler(nil)
+    }
   }
 }

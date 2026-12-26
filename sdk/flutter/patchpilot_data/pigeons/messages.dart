@@ -64,3 +64,39 @@ abstract class PatchPilotDataHostApi {
   /// The active revision ID, starting with the current one.
   Stream<ChangeMessage> changes();
 }
+
+/// A newer store build; priority and stalenessDays come from Play (Android).
+class StoreUpdateMessage {
+  StoreUpdateMessage({
+    required this.latestVersion,
+    this.priority,
+    this.stalenessDays,
+  });
+
+  String latestVersion;
+  int? priority;
+  int? stalenessDays;
+}
+
+/// Calls into the native store module (Play In-App Updates, App Store page).
+@HostApi()
+abstract class PatchPilotStoreHostApi {
+  @async
+  StoreUpdateMessage? check();
+
+  /// Play's flexible flow; true when the user accepted. False on iOS.
+  @async
+  bool startFlexible();
+
+  /// Play's immediate flow; false when the user left it. False on iOS.
+  @async
+  bool startImmediate();
+
+  /// Installs a downloaded flexible update (Android).
+  @async
+  void completeUpdate();
+
+  /// Opens the app's store page; false when it can't (no appStoreId on iOS).
+  @async
+  bool openStore();
+}

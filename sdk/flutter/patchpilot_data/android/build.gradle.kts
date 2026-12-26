@@ -14,9 +14,9 @@ buildscript {
     }
 }
 
-// io.github.sohantalukder:patchpilot-data isn't on a public repository yet; it comes from the local Maven repository
-// (`./gradlew publishToMavenLocal` in sdk/kotlin). The app's project resolves this plugin's dependencies, so the
-// repository is added to every project, limited to the io.github.sohantalukder group.
+// io.github.sohantalukder:patchpilot-data and patchpilot-store aren't on a public repository yet; they come from the
+// local Maven repository (`./gradlew publishToMavenLocal` in sdk/kotlin). The app's project resolves this plugin's
+// dependencies, so the repository is added to every project, limited to the io.github.sohantalukder group.
 rootProject.allprojects {
     repositories {
         google()
@@ -60,5 +60,6 @@ kotlin {
 
 dependencies {
     implementation("io.github.sohantalukder:patchpilot-data:0.1.0")
+    implementation("io.github.sohantalukder:patchpilot-store:0.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }

@@ -460,6 +460,62 @@ class ChangeMessage {
   }
 }
 
+/// A newer store build; priority and stalenessDays come from Play (Android).
+class StoreUpdateMessage {
+  StoreUpdateMessage({
+    required this.latestVersion,
+    this.priority,
+    this.stalenessDays,
+  });
+
+  String latestVersion;
+
+  int? priority;
+
+  int? stalenessDays;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      latestVersion,
+      priority,
+      stalenessDays,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static StoreUpdateMessage decode(Object result) {
+    result as List<Object?>;
+    return StoreUpdateMessage(
+      latestVersion: result[0]! as String,
+      priority: result[1] as int?,
+      stalenessDays: result[2] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StoreUpdateMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(latestVersion, other.latestVersion) && _deepEquals(priority, other.priority) && _deepEquals(stalenessDays, other.stalenessDays);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StoreUpdateMessage(latestVersion: $latestVersion, priority: $priority, stalenessDays: $stalenessDays)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -477,6 +533,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is ChangeMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
+    }    else if (value is StoreUpdateMessage) {
+      buffer.putUint8(132);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -491,6 +550,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return RefreshMessage.decode(readValue(buffer)!);
       case 131:
         return ChangeMessage.decode(readValue(buffer)!);
+      case 132:
+        return StoreUpdateMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -689,5 +750,117 @@ class PatchPilotDataHostApi {
       arguments: const <Object?>[],
       decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as ChangeMessage,
     );
+  }
+}
+
+/// Calls into the native store module (Play In-App Updates, App Store page).
+class PatchPilotStoreHostApi {
+  /// Constructor for [PatchPilotStoreHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  PatchPilotStoreHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<StoreUpdateMessage?> check() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.check$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as StoreUpdateMessage?;
+  }
+
+  /// Play's flexible flow; true when the user accepted. False on iOS.
+  Future<bool> startFlexible() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startFlexible$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Play's immediate flow; false when the user left it. False on iOS.
+  Future<bool> startImmediate() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startImmediate$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Installs a downloaded flexible update (Android).
+  Future<void> completeUpdate() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.completeUpdate$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Opens the app's store page; false when it can't (no appStoreId on iOS).
+  Future<bool> openStore() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.openStore$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 }

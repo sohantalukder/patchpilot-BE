@@ -543,6 +543,55 @@ data class ChangeMessage (
     return "ChangeMessage(revisionId=$revisionId)"
   }
 }
+
+/**
+ * A newer store build; priority and stalenessDays come from Play (Android).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class StoreUpdateMessage (
+  val latestVersion: String,
+  val priority: Long? = null,
+  val stalenessDays: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): StoreUpdateMessage {
+      val latestVersion = pigeonVar_list[0] as String
+      val priority = pigeonVar_list[1] as Long?
+      val stalenessDays = pigeonVar_list[2] as Long?
+      return StoreUpdateMessage(latestVersion, priority, stalenessDays)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      latestVersion,
+      priority,
+      stalenessDays,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as StoreUpdateMessage
+    return MessagesPigeonUtils.deepEquals(this.latestVersion, other.latestVersion) && MessagesPigeonUtils.deepEquals(this.priority, other.priority) && MessagesPigeonUtils.deepEquals(this.stalenessDays, other.stalenessDays)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.latestVersion)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.priority)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.stalenessDays)
+    return result
+  }
+  override fun toString(): String {
+    return "StoreUpdateMessage(latestVersion=$latestVersion, priority=$priority, stalenessDays=$stalenessDays)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -561,6 +610,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           ChangeMessage.fromList(it)
         }
       }
+      132.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          StoreUpdateMessage.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -576,6 +630,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       is ChangeMessage -> {
         stream.write(131)
+        writeValue(stream, value.toList())
+      }
+      is StoreUpdateMessage -> {
+        stream.write(132)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -776,6 +834,120 @@ interface PatchPilotDataHostApi {
           api.changes()
         },
       )
+    }
+  }
+}
+/**
+ * Calls into the native store module (Play In-App Updates, App Store page).
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface PatchPilotStoreHostApi {
+  suspend fun check(): StoreUpdateMessage?
+  /** Play's flexible flow; true when the user accepted. False on iOS. */
+  suspend fun startFlexible(): Boolean
+  /** Play's immediate flow; false when the user left it. False on iOS. */
+  suspend fun startImmediate(): Boolean
+  /** Installs a downloaded flexible update (Android). */
+  suspend fun completeUpdate()
+  /** Opens the app's store page; false when it can't (no appStoreId on iOS). */
+  suspend fun openStore(): Boolean
+
+  companion object {
+    /** The codec used by PatchPilotStoreHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      MessagesPigeonCodec()
+    }
+    /** Sets up an instance of `PatchPilotStoreHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: PatchPilotStoreHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.check$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.check())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startFlexible$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startFlexible())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startImmediate$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startImmediate())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.completeUpdate$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.completeUpdate()
+                listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.openStore$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openStore())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }

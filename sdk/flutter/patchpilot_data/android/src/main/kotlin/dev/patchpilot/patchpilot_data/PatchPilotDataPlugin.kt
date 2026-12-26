@@ -9,12 +9,15 @@ import dev.patchpilot.data.PatchPilotData
 import dev.patchpilot.data.StringValue
 import dev.patchpilot.data.create
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** Forwards the Pigeon host API to the PatchPilot Kotlin data SDK; all verification happens there. */
-class PatchPilotDataPlugin : FlutterPlugin, PatchPilotDataHostApi {
+class PatchPilotDataPlugin : FlutterPlugin, ActivityAware, PatchPilotDataHostApi {
     private lateinit var context: Context
+    private var store: StoreHost? = null
 
     /** One SDK per process: it owns its state directory, and every Flutter engine shares it. */
     private val data: PatchPilotData get() = shared(context)
@@ -22,10 +25,29 @@ class PatchPilotDataPlugin : FlutterPlugin, PatchPilotDataHostApi {
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
         PatchPilotDataHostApi.setUp(binding.binaryMessenger, this)
+        store = StoreHost(context).also { PatchPilotStoreHostApi.setUp(binding.binaryMessenger, it) }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         PatchPilotDataHostApi.setUp(binding.binaryMessenger, null)
+        PatchPilotStoreHostApi.setUp(binding.binaryMessenger, null)
+        store = null
+    }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        store?.activity = binding.activity
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() {
+        store?.activity = null
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        store?.activity = binding.activity
+    }
+
+    override fun onDetachedFromActivity() {
+        store?.activity = null
     }
 
     override fun getBool(key: String): Boolean? = (value(key) as? BoolValue)?.value
@@ -65,7 +87,7 @@ class PatchPilotDataPlugin : FlutterPlugin, PatchPilotDataHostApi {
     companion object {
         @Volatile private var instance: PatchPilotData? = null
 
-        private fun shared(context: Context): PatchPilotData =
+        internal fun shared(context: Context): PatchPilotData =
             instance ?: synchronized(this) { instance ?: PatchPilotData.create(context).also { instance = it } }
     }
 }

@@ -4,11 +4,13 @@ import PatchPilotData
 /// Forwards the Pigeon host API to the PatchPilot Swift data SDK; all verification happens there.
 public final class PatchPilotDataPlugin: NSObject, FlutterPlugin, PatchPilotDataHostApi {
     public static func register(with registrar: FlutterPluginRegistrar) {
-        PatchPilotDataHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: PatchPilotDataPlugin())
+        let plugin = PatchPilotDataPlugin()
+        PatchPilotDataHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: plugin)
+        PatchPilotStoreHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: StoreHost(configure: plugin.ready))
     }
 
     /// Configures the shared SDK from the main bundle on first use; a failure is retried on the next call.
-    private func ready() throws -> PatchPilotData {
+    func ready() throws -> PatchPilotData {
         try Self.configureOnce()
         return PatchPilotData.shared
     }

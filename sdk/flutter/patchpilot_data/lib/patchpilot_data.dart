@@ -12,6 +12,8 @@ import 'package:flutter/foundation.dart';
 
 import 'src/messages.g.dart';
 
+export 'src/store.dart' show PatchPilotStore, StoreUpdate;
+
 /// The variant a flag serves on this device and its value.
 ///
 /// The value is a bool, int, double, String, or the decoded JSON of a

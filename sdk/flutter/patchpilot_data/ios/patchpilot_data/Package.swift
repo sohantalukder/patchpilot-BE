@@ -22,6 +22,7 @@ let package = Package(
             dependencies: [
                 .product(name: "FlutterFramework", package: "FlutterFramework"),
                 .product(name: "PatchPilotData", package: "PatchPilotData"),
+                .product(name: "PatchPilotStore", package: "PatchPilotData"),
             ]
         )
     ]
