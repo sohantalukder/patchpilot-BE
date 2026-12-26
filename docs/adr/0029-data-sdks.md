@@ -23,6 +23,15 @@ ADR-0027 defines the signed data protocol and ADR-0028 the server side. P10 also
 8. **Refresh results.** `refresh()` never throws and returns one of `data_available` (a new or the same revision is active), `withdrawn` (back to the embedded defaults), `no_update`, `temporarily_unavailable` (HTTP 429 or 503) or `error` with a failure class (`network`, `http_<status>`, `parse`, `signature`, `threshold`, `expired`, `generation`, `target`, `digest`, `url`, and the other classes of the protocol vectors). Both native SDKs use the same strings; the Kotlin SDK said `updated` until slice 7.
 9. **Not in P10.** Store release adapters (Play In-App Updates, App Store links and App Store Connect status), server-driven UI, executable payloads of any kind, a Dart-native verifier, CocoaPods for the Flutter plugin, and publishing to Maven Central, SwiftPM registries or pub.dev.
 
+## Amendment 2026-12-26: a React Native data SDK (P10.1)
+
+Founder decision 2026-12-26: React Native apps get the data SDK too. `sdk/react-native-data` (`@sohantalukder/patchpilot-react-native-data`) is a TurboModule over the Kotlin SDK on Android and the Swift SDK on iOS, built the same way as the Flutter plugin (point 3): JavaScript does no parsing, verification or cryptography, and each getter reads one snapshot so a refresh can't mix revisions.
+
+- **A separate package, not part of the OTA SDK.** Putting it into `@sohantalukder/patchpilot-react-native` would make every OTA app pull the unpublished Kotlin artifact from local Maven and an extra pod. Apps install the two packages independently.
+- **iOS through a local podspec.** CocoaPods can't depend on a SwiftPM package, and the Swift data SDK's types (`Json`, `Codec`, `Engine`, `Fail`) clash with the OTA SDK's Swift core, so its sources can't be compiled into the React Native pod. `sdk/swift/PatchPilotData.podspec` compiles them as their own pod; the app's Podfile points at it by path until it is published.
+- **Android** depends on `io.github.sohantalukder:patchpilot-data:0.1.0` from local Maven, limited to that group, like the Flutter plugin.
+- **Tests:** the JavaScript API over a fake native module (`node --test`, no npm dependencies). The native SDKs keep their own suites; the module has no device run yet.
+
 ## Options not taken
 
 - **KMP for iOS too, no Swift package.** One implementation, but every native iOS app would embed a Kotlin/Native framework, and Swift callers would get Kotlin types through Objective-C headers.
