@@ -32,7 +32,15 @@ cd patchpilot-BE/sdk/kotlin
 ANDROID_HOME=~/Library/Android/sdk ./gradlew publishToMavenLocal
 ```
 
-The module's `android/build.gradle` reads `mavenLocal()` for the `io.github.sohantalukder` group only.
+The module's `android/build.gradle` reads `mavenLocal()` for the `io.github.sohantalukder` group only. The app resolves that library too, so add the same repository for every project in `android/build.gradle`:
+
+```groovy
+allprojects {
+    repositories {
+        mavenLocal { content { includeGroup("io.github.sohantalukder") } }
+    }
+}
+```
 
 ### iOS
 
@@ -42,7 +50,7 @@ CocoaPods can't depend on a SwiftPM package, so `sdk/swift` carries a local pods
 pod 'PatchPilotData', :path => '../../patchpilot-BE/sdk/swift'
 ```
 
-Then run `pod install`.
+The SDK needs iOS 16, and a React Native 0.89 template sets 15.1. Raise it in the Podfile (`platform :ios, '16.0'`) and in the app target's deployment target, then run `pod install`.
 
 ## Before every store build
 

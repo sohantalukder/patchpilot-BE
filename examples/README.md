@@ -1,6 +1,6 @@
 # PatchPilot examples
 
-`bare-rn/` is the React Native code-update sample (see its own README). The other folders are the data demos: four small apps that read signed remote config, a feature flag and two resource files through the PatchPilot data SDKs, against the local stack.
+`bare-rn/` is the React Native code-update sample (see its own README); it also reads a config value and a flag through the React Native data SDK and shows the store banner. The other folders are the data demos: four small apps that read signed remote config, a feature flag and two resource files through the PatchPilot data SDKs, against the local stack.
 
 | Folder | App | SDK |
 |---|---|---|
@@ -10,7 +10,7 @@
 | `flutter/` | Flutter | `sdk/flutter/patchpilot_data` by path |
 | `data-demo/` | the scripts that set up and change the data | the `patchpilot` CLI |
 
-Every app has the same screen: the title, a banner in the configured colour, an item count and ratio, the theme JSON, the `checkout.v2` flag's variant, the promo image and the catalog JSON from the resources, the active revision, and a Refresh button. Until a signed revision arrives it shows the defaults embedded in the build. It never refreshes by itself, so you see exactly when new data lands.
+Every app has the same screen: an "Update available" banner when the store has a newer build, the title, a banner in the configured colour, an item count and ratio, the theme JSON, the `checkout.v2` flag's variant, the promo image and the catalog JSON from the resources, the active revision, and a Refresh button. Until a signed revision arrives it shows the defaults embedded in the build. It never refreshes by itself, so you see exactly when new data lands.
 
 None of this is production setup. The keys are throwaway local test keys, the apps allow plain http to the device's own loopback, and the SDKs haven't had their security review (ADR-0005).
 
@@ -32,6 +32,8 @@ cd examples/data-demo
 The script signs in to the local Keycloak as the seeded `dev-customer` user with curl, the way the console does, and creates an organization, an app and a 7-day API token. It turns off two-person approval on the app's `production` channel so the demo can deploy alone. Then it makes a root key, content key and deployment key, signs root v1 and uploads it, creates schema `demo@1`, and writes `PatchPilotData.embedded.json` into each app (`patchpilot data embed`). Everything it makes is kept in `data-demo/.local/`, which git ignores; run it again and it reuses what is there. It refuses to run against anything but 127.0.0.1 or localhost.
 
 The schema keys are `home.title` (string), `banner.enabled` (bool), `banner.color` (string), `maxItems` (int), `ratio` (double) and `theme` (json).
+
+It also reports a completed production store release 2.0.0 for the demo app and for the bare-rn sample app, the way `patchpilot store` reports one after a real store change, so `POST /v1/store/check` answers `update_available` to the installed builds (1.0.0, 1.0 and the Flutter app's 0.1.0). The iOS embedded files get `appStoreId` 1234567890 (`APP_STORE_ID=… ./setup.sh` picks another); any number works, because only the banner's button uses it. And it writes the data embedded files for `bare-rn` into `bare-rn/patchpilot/<platform>/`, next to its code-update files.
 
 ## 2. Build and start an app
 
@@ -85,9 +87,25 @@ SIMCTL_CHILD_PATCHPILOT_DEMO_REFRESH=1 xcrun simctl launch booted dev.patchpilot
 
 The Flutter app reads the variable on the iOS side and passes it over a method channel, because Dart's `Platform.environment` is empty on iOS.
 
+## The store banner
+
+Each app asks for a newer store build at launch and shows a banner above the data.
+
+- iOS (`ios-swift`, `kmp`, `flutter`, `bare-rn`): the banner shows version 2.0.0, and its button calls `openStore`. That presents `SKStoreProductViewController`, which can't load a product on the simulator. The SDK then dismisses it and tries the App Store app, which the simulator doesn't have either, so the sheet closes and the app carries on. Launch `ios-swift` with `SIMCTL_CHILD_PATCHPILOT_DEMO_OPEN_STORE=1` to press the button once at launch.
+- Android, Kotlin and KMP: the banner shows the server's answer (`PatchPilotData.storeStatus()`, or the KMP shared module's `storeVersion()`), then what Play says. Play's in-app update only answers for an app installed from Play, so a build installed with adb gets error -6 (`ERROR_INSTALL_NOT_ALLOWED`) and the button opens the Play listing.
+- Android, Flutter and bare-rn: `PatchPilotStore.check()` and `checkStoreUpdate()` only offer an update that Play also offers, and neither SDK exposes the server's answer on its own. On an adb install the banner says that no update is offered here, with Play's error code.
+
+To see Play's real flow, upload the build to a Play internal testing track or internal app sharing and install it from there.
+
 ## How the KMP demo is split
 
 `kmp/shared` depends on the SDK and turns its values into one `DemoState` (`DemoData.state()` and `refresh()`). The Android app renders it with Compose. The iOS app is SwiftUI over the `Shared` framework, which Xcode builds with Gradle's `embedAndSignAppleFrameworkForXcode`. Compose Multiplatform would share the UI too, but it adds a plugin and a version matrix for a one-screen demo.
+
+## React Native data in bare-rn
+
+`bare-rn` depends on `@sohantalukder/patchpilot-react-native-data` (`file:../../sdk/react-native-data`). Its data embedded file belongs to the data demo app, not to the sample's own app, so the config values and the `checkout.v2` flag come from `data-demo/setup.sh` and `change.sh`. The app refreshes once at launch and shows `home.title`, the flag's variant, the active revision and the refresh outcome.
+
+The Podfile points at `sdk/swift/PatchPilotData.podspec` and raises the iOS target to 16.0, which the data SDK needs. `android/build.gradle` adds Maven Local for the `io.github.sohantalukder` group, because the app resolves the Kotlin SDK too. Build it as the sample's README says: `cd ios && pod install`, then the Release simulator build, and `./gradlew assembleRelease` for Android.
 
 ## Versions
 
