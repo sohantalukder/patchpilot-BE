@@ -8,8 +8,8 @@ import (
 	"slices"
 )
 
-// Event types an endpoint can subscribe to. Migration 00021 maps audit
-// actions to the deployment and guardrail types; the worker emits quota ones.
+// Event types an endpoint can subscribe to. Migrations 00021 and 00026 map
+// audit actions to the deployment, guardrail and store types; the worker emits quota ones.
 const (
 	DeploymentApproved  = "deployment.approved"
 	DeploymentPublished = "deployment.published"
@@ -20,13 +20,23 @@ const (
 	DeploymentReleased  = "deployment.released"
 	GuardrailPaused     = "guardrail.paused"
 	QuotaThreshold      = "quota.threshold"
+	// Store release changes (ADR-0031), mapped from store_release.* audit
+	// actions by migration 00026: the CLI's reports, the worker's actions and syncs.
+	StoreUploaded       = "store.uploaded"
+	StorePromoted       = "store.promoted"
+	StoreRolloutChanged = "store.rollout_changed"
+	StoreHalted         = "store.halted"
+	StoreCompleted      = "store.completed"
+	StoreSubmitted      = "store.submitted"
+	StoreSynced         = "store.synced"
 	// Test is sent only by "send test event"; nobody subscribes to it.
 	Test = "webhook.test"
 )
 
 // Types lists the subscribable event types in display order.
 var Types = []string{DeploymentApproved, DeploymentPublished, DeploymentPaused, DeploymentResumed, DeploymentWithdrawn,
-	DeploymentHeld, DeploymentReleased, GuardrailPaused, QuotaThreshold}
+	DeploymentHeld, DeploymentReleased, GuardrailPaused, QuotaThreshold,
+	StoreUploaded, StorePromoted, StoreRolloutChanged, StoreHalted, StoreCompleted, StoreSubmitted, StoreSynced}
 
 // QuotaThresholds are the percentages of a month's activations that send quota.threshold once each.
 var QuotaThresholds = []int{80, 100}
