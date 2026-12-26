@@ -36,8 +36,10 @@ type Channel struct {
 
 // NewApp is what CreateApp needs.
 type NewApp struct {
-	Name      string
-	Slug      string
+	Name string
+	Slug string
+	// Framework is one of Frameworks; empty means react_native.
+	Framework string
 	Platforms map[string]string
 }
 
@@ -66,6 +68,12 @@ func (s *Service) CreateApp(ctx context.Context, a Actor, orgID uuid.UUID, in Ne
 	if !slugPattern.MatchString(in.Slug) {
 		return App{}, fmt.Errorf("%w: slug must be 3 to 40 lowercase letters, digits or '-', starting and ending with a letter or digit", ErrInvalidArgument)
 	}
+	if in.Framework == "" {
+		in.Framework = FrameworkReactNative
+	}
+	if !validFramework(in.Framework) {
+		return App{}, fmt.Errorf("%w: framework must be one of react_native, flutter, native, kotlin_multiplatform", ErrInvalidArgument)
+	}
 	if len(in.Platforms) == 0 {
 		return App{}, fmt.Errorf("%w: register at least one platform (android or ios)", ErrInvalidArgument)
 	}
@@ -82,7 +90,7 @@ func (s *Service) CreateApp(ctx context.Context, a Actor, orgID uuid.UUID, in Ne
 		if err := allowApp(ctx, q, orgID); err != nil {
 			return err
 		}
-		row, err := q.InsertApp(ctx, tenantstore.InsertAppParams{OrgID: orgID, Name: name, Slug: in.Slug, CreatedBy: m.identityID})
+		row, err := q.InsertApp(ctx, tenantstore.InsertAppParams{OrgID: orgID, Name: name, Slug: in.Slug, Framework: in.Framework, CreatedBy: m.identityID})
 		if isUniqueViolation(err) {
 			return fmt.Errorf("%w: an app with slug %q already exists in this organization", ErrAlreadyExists, in.Slug)
 		}

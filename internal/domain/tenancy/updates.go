@@ -88,7 +88,7 @@ func (s *Service) DraftUpdate(ctx context.Context, a Actor, orgID, appID uuid.UU
 	}
 	var out Update
 	err := s.as(ctx, a, orgID, needUpdatesWrite, action, func(q *tenantstore.Queries, m member) error {
-		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+		if err := requireReactNative(ctx, q, orgID, appID); err != nil {
 			return err
 		}
 		if err := checkRuntime(ctx, q, orgID, appID, in.Platform, in.RuntimeID); err != nil {

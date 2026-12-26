@@ -81,6 +81,9 @@ func (s *Service) RegisterRelease(ctx context.Context, a Actor, orgID, appID uui
 
 	var out Registered
 	err := s.as(ctx, a, orgID, needReleasesWrite, "release.register", func(q *tenantstore.Queries, m member) error {
+		if err := requireReactNative(ctx, q, orgID, appID); err != nil {
+			return err
+		}
 		app, err := loadApp(ctx, q, orgID, appID)
 		if err != nil {
 			return err
@@ -122,6 +125,9 @@ func (s *Service) RegisterRuntime(ctx context.Context, a Actor, orgID, appID uui
 	var out Runtime
 	var created bool
 	err := s.as(ctx, a, orgID, needReleasesWrite, "runtime.register", func(q *tenantstore.Queries, m member) error {
+		if err := requireReactNative(ctx, q, orgID, appID); err != nil {
+			return err
+		}
 		app, err := loadApp(ctx, q, orgID, appID)
 		if err != nil {
 			return err
