@@ -46,17 +46,21 @@ func (m *memStore) TakeLoginFlow(_ context.Context, h []byte) (LoginFlow, error)
 	delete(m.flows, string(h))
 	return f, nil
 }
-func (m *memStore) UpsertIdentity(context.Context, Claims) (uuid.UUID, error) { return uuid.MustParse("00000000-0000-0000-0000-000000000001"), nil }
+func (m *memStore) UpsertIdentity(context.Context, Claims) (uuid.UUID, error) {
+	return uuid.MustParse("00000000-0000-0000-0000-000000000001"), nil
+}
 func (m *memStore) InsertSession(_ context.Context, _ uuid.UUID, h []byte, at time.Time, _, _ time.Duration) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sessions[string(h)] = at
 	return nil
 }
-func (m *memStore) ActiveSession(context.Context, []byte) (ActiveSession, error) { return ActiveSession{}, ErrNotFound }
-func (m *memStore) TouchSession(context.Context, uuid.UUID, time.Duration) error  { return nil }
-func (m *memStore) RevokeSession(context.Context, []byte) error                   { return nil }
-func (m *memStore) RevokeIdentitySessions(context.Context, uuid.UUID) error       { return nil }
+func (m *memStore) ActiveSession(context.Context, []byte) (ActiveSession, error) {
+	return ActiveSession{}, ErrNotFound
+}
+func (m *memStore) TouchSession(context.Context, uuid.UUID, time.Duration) error { return nil }
+func (m *memStore) RevokeSession(context.Context, []byte) error                  { return nil }
+func (m *memStore) RevokeIdentitySessions(context.Context, uuid.UUID) error      { return nil }
 func (m *memStore) RevokeSubjectSessions(context.Context, string, string) (uuid.UUID, error) {
 	return uuid.Nil, ErrNotFound
 }
@@ -120,7 +124,9 @@ type stubProvider struct{ claims Claims }
 func (p stubProvider) AuthCodeURL(_ context.Context, state, _, _ string, _ LoginMode) (string, error) {
 	return "https://idp.test/auth?state=" + state, nil
 }
-func (p stubProvider) Exchange(context.Context, string, string, string) (Claims, error) { return p.claims, nil }
+func (p stubProvider) Exchange(context.Context, string, string, string) (Claims, error) {
+	return p.claims, nil
+}
 func (p stubProvider) VerifyLogoutToken(context.Context, string) (string, string, error) {
 	return "", "", ErrInvalidLogout
 }

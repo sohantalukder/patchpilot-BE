@@ -1300,6 +1300,19 @@ type DraftUpdateRequest struct {
 // DraftUpdateRequestFormat defines model for DraftUpdateRequest.Format.
 type DraftUpdateRequestFormat string
 
+// EmailCodeStatus defines model for EmailCodeStatus.
+type EmailCodeStatus struct {
+	AttemptsLeft   int       `json:"attemptsLeft"`
+	CodeExpireTime time.Time `json:"codeExpireTime"`
+
+	// Email The address the code went to, masked (d•••@example.test).
+	Email string `json:"email"`
+
+	// ResendTime When another code may be sent.
+	ResendTime  time.Time `json:"resendTime"`
+	ResendsLeft int       `json:"resendsLeft"`
+}
+
 // Envelope A DSSE envelope (docs/spec/update-protocol-v1.md). The signatures cover PAE(payloadType, payload bytes).
 type Envelope struct {
 	// Payload Standard base64 of the exact payload bytes.
@@ -1836,6 +1849,12 @@ type NotFound = Problem
 // NotReady RFC 9457 problem details. Never contains internal error text.
 type NotReady = Problem
 
+// OriginRefused RFC 9457 problem details. Never contains internal error text.
+type OriginRefused = Problem
+
+// SignInAgain RFC 9457 problem details. Never contains internal error text.
+type SignInAgain = Problem
+
 // SignInUnavailable RFC 9457 problem details. Never contains internal error text.
 type SignInUnavailable = Problem
 
@@ -1861,6 +1880,11 @@ type CompleteLoginParams struct {
 
 	// Error Set by the identity provider when sign-in failed or was cancelled.
 	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// VerifyEmailCodeJSONBody defines body for VerifyEmailCode for application/json ContentType.
+type VerifyEmailCodeJSONBody struct {
+	Code string `json:"code"`
 }
 
 // StartLoginParams defines parameters for StartLogin.
@@ -1946,6 +1970,9 @@ type SignUpdateJSONRequestBody = Envelope
 
 // BackchannelLogoutFormdataRequestBody defines body for BackchannelLogout for application/x-www-form-urlencoded ContentType.
 type BackchannelLogoutFormdataRequestBody BackchannelLogoutFormdataBody
+
+// VerifyEmailCodeJSONRequestBody defines body for VerifyEmailCode for application/json ContentType.
+type VerifyEmailCodeJSONRequestBody VerifyEmailCodeJSONBody
 
 // ReceivePaddleWebhookJSONRequestBody defines body for ReceivePaddleWebhook for application/json ContentType.
 type ReceivePaddleWebhookJSONRequestBody = PaddleEvent
@@ -2636,6 +2663,40 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/auth/callback (the `CompleteLogin` operationId).
 	CompleteLogin(ctx context.Context, params *CompleteLoginParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEmailCode Where the sign-in code went
+	//
+	// A sign-in that proved no second factor at the identity provider waits for a 6-digit code PatchPilot
+	// emails to the person's verified address (founder decision 2026-12-26). This describes the waiting
+	// sign-in named by the pending cookie. Browsers reach it through the customer app's /api proxy.
+	//
+	// Corresponds with GET /v1/auth/email-code (the `GetEmailCode` operationId).
+	GetEmailCode(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifyEmailCodeWithBody Finish signing in with the emailed code
+	//
+	// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+	VerifyEmailCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifyEmailCode Finish signing in with the emailed code
+	//
+	// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+	VerifyEmailCode(ctx context.Context, body VerifyEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResendEmailCode Email a new sign-in code
+	//
+	// At most three more codes, 30 seconds apart; the previous code stops working. Needs the customer app's Origin.
+	//
+	// Corresponds with POST /v1/auth/email-code/resend (the `ResendEmailCode` operationId).
+	ResendEmailCode(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// StartLogin Start customer sign-in
 	//
@@ -3943,6 +4004,80 @@ func (c *Client) BackchannelLogoutWithFormdataBody(ctx context.Context, body Bac
 // Corresponds with GET /v1/auth/callback (the `CompleteLogin` operationId).
 func (c *Client) CompleteLogin(ctx context.Context, params *CompleteLoginParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCompleteLoginRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEmailCode Where the sign-in code went
+//
+// A sign-in that proved no second factor at the identity provider waits for a 6-digit code PatchPilot
+// emails to the person's verified address (founder decision 2026-12-26). This describes the waiting
+// sign-in named by the pending cookie. Browsers reach it through the customer app's /api proxy.
+//
+// Corresponds with GET /v1/auth/email-code (the `GetEmailCode` operationId).
+func (c *Client) GetEmailCode(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEmailCodeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifyEmailCodeWithBody Finish signing in with the emailed code
+//
+// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+func (c *Client) VerifyEmailCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifyEmailCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifyEmailCode Finish signing in with the emailed code
+//
+// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+func (c *Client) VerifyEmailCode(ctx context.Context, body VerifyEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifyEmailCodeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ResendEmailCode Email a new sign-in code
+//
+// At most three more codes, 30 seconds apart; the previous code stops working. Needs the customer app's Origin.
+//
+// Corresponds with POST /v1/auth/email-code/resend (the `ResendEmailCode` operationId).
+func (c *Client) ResendEmailCode(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResendEmailCodeRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -5993,6 +6128,100 @@ func NewCompleteLoginRequest(server string, params *CompleteLoginParams) (*http.
 	return req, nil
 }
 
+// NewGetEmailCodeRequest constructs an http.Request for the GetEmailCode method
+func NewGetEmailCodeRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/auth/email-code"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewVerifyEmailCodeRequest calls the generic VerifyEmailCode builder with application/json body
+func NewVerifyEmailCodeRequest(server string, body VerifyEmailCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewVerifyEmailCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewVerifyEmailCodeRequestWithBody constructs an http.Request for the VerifyEmailCode method, with any body, and a specified content type
+func NewVerifyEmailCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/auth/email-code"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewResendEmailCodeRequest constructs an http.Request for the ResendEmailCode method
+func NewResendEmailCodeRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/auth/email-code/resend"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewStartLoginRequest constructs an http.Request for the StartLogin method
 func NewStartLoginRequest(server string, params *StartLoginParams) (*http.Request, error) {
 	var err error
@@ -6956,6 +7185,44 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /v1/auth/callback (the `CompleteLogin` operationId).
 	CompleteLoginWithResponse(ctx context.Context, params *CompleteLoginParams, reqEditors ...RequestEditorFn) (*CompleteLoginResponse, error)
+
+	// GetEmailCodeWithResponse Where the sign-in code went
+	//
+	// A sign-in that proved no second factor at the identity provider waits for a 6-digit code PatchPilot
+	// emails to the person's verified address (founder decision 2026-12-26). This describes the waiting
+	// sign-in named by the pending cookie. Browsers reach it through the customer app's /api proxy.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/auth/email-code (the `GetEmailCode` operationId).
+	GetEmailCodeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmailCodeResponse, error)
+
+	// VerifyEmailCodeWithBodyWithResponse Finish signing in with the emailed code
+	//
+	// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+	VerifyEmailCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifyEmailCodeResponse, error)
+
+	// VerifyEmailCodeWithResponse Finish signing in with the emailed code
+	//
+	// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+	VerifyEmailCodeWithResponse(ctx context.Context, body VerifyEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifyEmailCodeResponse, error)
+
+	// ResendEmailCodeWithResponse Email a new sign-in code
+	//
+	// At most three more codes, 30 seconds apart; the previous code stops working. Needs the customer app's Origin.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/auth/email-code/resend (the `ResendEmailCode` operationId).
+	ResendEmailCodeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ResendEmailCodeResponse, error)
 
 	// StartLoginWithResponse Start customer sign-in
 	//
@@ -11248,6 +11515,219 @@ func (r CompleteLoginResponse) ContentType() string {
 	return ""
 }
 
+// GetEmailCodeResponse429Headers the declared response headers of an HTTP 429 response for GetEmailCode
+type GetEmailCodeResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetEmailCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EmailCodeStatus
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *SignInAgain
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetEmailCodeResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEmailCodeResponse) GetJSON200() *EmailCodeStatus {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetEmailCodeResponse) GetApplicationproblemJSON401() *SignInAgain {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetEmailCodeResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEmailCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEmailCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEmailCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEmailCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// VerifyEmailCodeResponse200Headers the declared response headers of an HTTP 200 response for VerifyEmailCode
+type VerifyEmailCodeResponse200Headers struct {
+	SetCookie *string
+}
+
+// VerifyEmailCodeResponse429Headers the declared response headers of an HTTP 429 response for VerifyEmailCode
+type VerifyEmailCodeResponse429Headers struct {
+	RetryAfter *int
+}
+
+type VerifyEmailCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// ReturnTo Local path to open next.
+		ReturnTo string `json:"returnTo"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *SignInAgain
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *OriginRefused
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *VerifyEmailCodeResponse200Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *VerifyEmailCodeResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r VerifyEmailCodeResponse) GetJSON200() *struct {
+	// ReturnTo Local path to open next.
+	ReturnTo string `json:"returnTo"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r VerifyEmailCodeResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r VerifyEmailCodeResponse) GetApplicationproblemJSON401() *SignInAgain {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r VerifyEmailCodeResponse) GetApplicationproblemJSON403() *OriginRefused {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r VerifyEmailCodeResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r VerifyEmailCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r VerifyEmailCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r VerifyEmailCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r VerifyEmailCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ResendEmailCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *SignInAgain
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *OriginRefused
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *Problem
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ResendEmailCodeResponse) GetApplicationproblemJSON401() *SignInAgain {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ResendEmailCodeResponse) GetApplicationproblemJSON403() *OriginRefused {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ResendEmailCodeResponse) GetApplicationproblemJSON429() *Problem {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ResendEmailCodeResponse) GetApplicationproblemJSON503() *Problem {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ResendEmailCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResendEmailCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResendEmailCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResendEmailCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // StartLoginResponse302Headers the declared response headers of an HTTP 302 response for StartLogin
 type StartLoginResponse302Headers struct {
 	Location *string
@@ -12693,6 +13173,68 @@ func (c *ClientWithResponses) CompleteLoginWithResponse(ctx context.Context, par
 		return nil, err
 	}
 	return ParseCompleteLoginResponse(rsp)
+}
+
+// GetEmailCodeWithResponse Where the sign-in code went
+//
+// A sign-in that proved no second factor at the identity provider waits for a 6-digit code PatchPilot
+// emails to the person's verified address (founder decision 2026-12-26). This describes the waiting
+// sign-in named by the pending cookie. Browsers reach it through the customer app's /api proxy.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/auth/email-code (the `GetEmailCode` operationId).
+func (c *ClientWithResponses) GetEmailCodeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetEmailCodeResponse, error) {
+	rsp, err := c.GetEmailCode(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEmailCodeResponse(rsp)
+}
+
+// VerifyEmailCodeWithBodyWithResponse Finish signing in with the emailed code
+//
+// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+func (c *ClientWithResponses) VerifyEmailCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifyEmailCodeResponse, error) {
+	rsp, err := c.VerifyEmailCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifyEmailCodeResponse(rsp)
+}
+
+// VerifyEmailCodeWithResponse Finish signing in with the emailed code
+//
+// A right code ends the waiting sign-in and sets the session cookie. Five wrong codes end it. Needs the customer app's Origin.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/auth/email-code (the `VerifyEmailCode` operationId).
+func (c *ClientWithResponses) VerifyEmailCodeWithResponse(ctx context.Context, body VerifyEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifyEmailCodeResponse, error) {
+	rsp, err := c.VerifyEmailCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifyEmailCodeResponse(rsp)
+}
+
+// ResendEmailCodeWithResponse Email a new sign-in code
+//
+// At most three more codes, 30 seconds apart; the previous code stops working. Needs the customer app's Origin.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/auth/email-code/resend (the `ResendEmailCode` operationId).
+func (c *ClientWithResponses) ResendEmailCodeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ResendEmailCodeResponse, error) {
+	rsp, err := c.ResendEmailCode(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResendEmailCodeResponse(rsp)
 }
 
 // StartLoginWithResponse Start customer sign-in
@@ -16725,6 +17267,189 @@ func ParseCompleteLoginResponse(rsp *http.Response) (*CompleteLoginResponse, err
 			headers.RetryAfter = &value
 		}
 		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetEmailCodeResponse parses an HTTP response from a GetEmailCodeWithResponse call
+func ParseGetEmailCodeResponse(rsp *http.Response) (*GetEmailCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEmailCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EmailCodeStatus
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest SignInAgain
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers GetEmailCodeResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseVerifyEmailCodeResponse parses an HTTP response from a VerifyEmailCodeWithResponse call
+func ParseVerifyEmailCodeResponse(rsp *http.Response) (*VerifyEmailCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &VerifyEmailCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// ReturnTo Local path to open next.
+			ReturnTo string `json:"returnTo"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest SignInAgain
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest OriginRefused
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers VerifyEmailCodeResponse200Headers
+		if values := rsp.Header.Values("Set-Cookie"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Set-Cookie", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.SetCookie = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 429:
+		var headers VerifyEmailCodeResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseResendEmailCodeResponse parses an HTTP response from a ResendEmailCodeWithResponse call
+func ParseResendEmailCodeResponse(rsp *http.Response) (*ResendEmailCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResendEmailCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest SignInAgain
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest OriginRefused
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
 	}
 
 	return response, nil

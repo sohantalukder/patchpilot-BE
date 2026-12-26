@@ -59,7 +59,6 @@ func TestTwoFactorComesFromAMROrTheStepUpACR(t *testing.T) {
 	}
 }
 
-
 func TestAccountModesOpenTheConfiguredIdPForm(t *testing.T) {
 	p := newFakeIdP(t).provider()
 	p.cfg.AccountActions = map[string]url.Values{"password": {"kc_action": {"UPDATE_PASSWORD"}}}

@@ -30,7 +30,12 @@ func (s Surface) pendingRedirect(w http.ResponseWriter, session identity.Session
 
 // EmailCodeStatus says where the code went and when another may be sent.
 func (s Surface) EmailCodeStatus(w http.ResponseWriter, r *http.Request) {
-	info, err := s.Auth.PendingEmailCode(r.Context(), s.pendingCookie().Read(r.Header))
+	token := s.pendingCookie().Read(r.Header)
+	if token == "" {
+		s.codeFailed(w, r, identity.ErrPendingGone, 0)
+		return
+	}
+	info, err := s.Auth.PendingEmailCode(r.Context(), token)
 	if err != nil {
 		s.codeFailed(w, r, err, 0)
 		return
