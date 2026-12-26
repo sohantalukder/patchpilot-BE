@@ -3,8 +3,14 @@ import Foundation
 /// URLSession with timeouts, no cache, no cookies and no redirects (a redirect could leave https). Bodies are
 /// streamed and capped.
 final class URLSessionHTTP: NSObject, DataHTTP, URLSessionTaskDelegate, @unchecked Sendable {
+    /// Tests put a stub URLProtocol first; apps never set it.
+    private let stubs: [AnyClass]
+
+    init(stubs: [AnyClass] = []) { self.stubs = stubs }
+
     private lazy var session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
+        c.protocolClasses = stubs + (c.protocolClasses ?? [])
         c.timeoutIntervalForRequest = 20
         c.timeoutIntervalForResource = 300
         c.requestCachePolicy = .reloadIgnoringLocalCacheData

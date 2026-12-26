@@ -52,6 +52,7 @@ public final class PatchPilotData: @unchecked Sendable {
     private let lock = NSLock()
     private var engine: Engine?
     private var embedded: Embedded?
+    private var http: DataHTTP?
     private var snapshot = Snapshot()
     private var installationId = ""
     private var listeners: [UUID: AsyncStream<String?>.Continuation] = [:]
@@ -85,10 +86,16 @@ public final class PatchPilotData: @unchecked Sendable {
         lock.lock()
         self.engine = engine
         self.embedded = e
+        self.http = http
         snapshot = engine.initial
         installationId = engine.installationId
         lock.unlock()
         publish(engine.initial.revisionId)
+    }
+
+    /// The embedded file and HTTP client, once configured (for the store check).
+    func configuredStore() -> (Embedded, DataHTTP)? {
+        locked { embedded.flatMap { e in http.map { (e, $0) } } }
     }
 
     private func locked<T>(_ body: () -> T) -> T {

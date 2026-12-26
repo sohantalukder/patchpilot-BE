@@ -73,14 +73,14 @@ final class EngineTests: XCTestCase {
         ]), rootKey)
     }
 
-    func embedded(major: Int64 = 2, title: String = "Default title") -> Data {
+    func embedded(major: Int64 = 2, title: String = "Default title", appStoreId: String? = nil) -> Data {
         JSONWriter.write([
             ("format", Int64(1)), ("deliveryUrl", "https://data.test/"), ("organizationId", org), ("appId", app), ("platform", "ios"),
             ("channel", "production"), ("schema", [("name", "main"), ("major", major)] as [(String, Any?)]),
             ("defaults", [("title", [("type", "string"), ("value", title)] as [(String, Any?)]),
                           ("limit", [("type", "int"), ("value", Int64(5))] as [(String, Any?)])] as [(String, Any?)]),
             ("root", root),
-        ] as [(String, Any?)])
+        ] + (appStoreId.map { [("appStoreId", $0)] } ?? []) as [(String, Any?)])
     }
 
     struct Revision {

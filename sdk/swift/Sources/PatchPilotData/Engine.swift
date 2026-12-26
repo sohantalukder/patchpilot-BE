@@ -15,13 +15,16 @@ struct Embedded {
     let schema: DataSpec.SchemaRef
     let defaults: [String: DataSpec.TypedValue]
     let root: UpdateProtocol.Envelope
+    /// The app's numeric App Store ID (optional), for PatchPilotStore's store page.
+    let appStoreId: String?
 
     /// The data target this build reads: app, platform, channel, schema name and major.
     var target: String { [appId, platform, channel, schema.name, String(schema.major)].joined(separator: "|") }
 
     static func parse(_ data: Data) throws -> Embedded {
         let (tree, raws) = try JSONReader.parseKeepingValues(data, maxDepth: 64)
-        let o = try tree.fields(["format", "deliveryUrl", "organizationId", "appId", "platform", "channel", "schema", "defaults", "root"])
+        let required: Set<String> = ["format", "deliveryUrl", "organizationId", "appId", "platform", "channel", "schema", "defaults", "root"]
+        let o = try tree.fields(required.union(["appStoreId"]), required: required)
         guard try o["format"].need().int() == 1 else { throw Fail("parse") }
         let org = try o["organizationId"].need().str(), app = try o["appId"].need().str()
         let platform = try o["platform"].need().str(), channel = try o["channel"].need().str()
@@ -39,8 +42,10 @@ struct Embedded {
         try Engine.checkURL(url)
         let root = try UpdateProtocol.envelope(try o["root"].need(), limit: UpdateProtocol.rootEnvelopeLimit)
         _ = try UpdateProtocol.embeddedRoot(root, appId: app)
+        let appStoreId = try o["appStoreId"].map { try $0.str() }
+        if let id = appStoreId, id.range(of: "^[1-9][0-9]{0,19}$", options: .regularExpression) == nil { throw Fail("parse") }
         return Embedded(deliveryUrl: url, organizationId: org, appId: app, platform: platform, channel: channel, schema: schema,
-                        defaults: defaults, root: root)
+                        defaults: defaults, root: root, appStoreId: appStoreId)
     }
 }
 
