@@ -4,6 +4,8 @@ Last checked: 2026-12-23. Nothing in this file is verified on a device yet. "Pla
 
 The P10 rows were updated on 2026-12-26 for the data SDKs (ADR-0029). Exact versions, test coverage and what is not supported: `docs/sdk/compatibility.md`.
 
+Each app records its framework when it is registered (ADR-0030). The API refuses runtimes, releases and updates for any app that is not `react_native`; Flutter, native and KMP apps use Data only.
+
 ## Capability by framework
 
 | Framework / platform | Delivery capability | Milestone | Status | Hard limits |
