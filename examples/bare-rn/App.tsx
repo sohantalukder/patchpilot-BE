@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -13,11 +14,15 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   checkForUpdate,
+  checkStoreUpdate,
   getStatus,
   markHealthy,
+  openStore,
+  startStoreUpdate,
   type CheckResult,
   type Status,
 } from '@sohantalukder/patchpilot-react-native';
+import * as PatchPilotData from '@sohantalukder/patchpilot-react-native-data';
 
 import { BUNDLE_LABEL, SHOW_BADGE } from './release';
 
@@ -94,6 +99,9 @@ function Home({ palette: c }: { palette: typeof light }) {
         <Text style={[styles.brandName, { color: c.text }]}>PatchPilot Sample</Text>
       </View>
 
+      <StoreBanner c={c} />
+      <DataCard c={c} />
+
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.rule }]}>
         {SHOW_BADGE ? (
           <Image source={require('./assets/badge.png')} style={styles.badge} accessibilityIgnoresInvertColors accessible={false} />
@@ -135,6 +143,75 @@ function Home({ palette: c }: { palette: typeof light }) {
         Updates download in the background and start the next time the app opens from scratch.
       </Text>
     </ScrollView>
+  );
+}
+
+// The demo's numeric App Store ID; any number will do on the simulator, which can't load store pages.
+const APP_STORE_ID = '1234567890';
+
+/** "Update available" from checkStoreUpdate(). On Android, Play only offers updates to apps installed from Play. */
+function StoreBanner({ c }: { c: typeof light }) {
+  const [latest, setLatest] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  useEffect(() => {
+    checkStoreUpdate().then(u => setLatest(u?.latestVersion ?? null), (e: Error) => setFailure(e.message));
+  }, []);
+  const open = async () => {
+    if (!(await startStoreUpdate('flexible'))) await openStore(APP_STORE_ID);
+  };
+  if (latest == null && failure == null) return null;
+  return (
+    <View style={[styles.card, styles.banner, { backgroundColor: c.card, borderColor: c.brand }]} accessibilityLiveRegion="polite">
+      <Text style={[styles.bannerTitle, { color: c.text }]}>
+        {latest ? `Update available: version ${latest}` : 'Store check: no update offered here'}
+      </Text>
+      <Text style={[styles.note, styles.left, { color: c.muted }]}>
+        {latest
+          ? Platform.OS === 'ios'
+            ? "Opens the App Store page. The simulator can't load store pages, so it may close at once."
+            : 'Play offers this update.'
+          : `Play's in-app update only runs for apps installed from Play; this build isn't. Play said: error ${failure?.match(/-\d+/)?.[0] ?? failure}.`}
+      </Text>
+      {latest ? (
+        <Pressable
+          onPress={open}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.button, { backgroundColor: c.brand, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Text style={[styles.buttonText, { color: c.buttonText }]}>{Platform.OS === 'ios' ? 'Open App Store' : 'Update'}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+type DataValues = { title: string; checkout: string; revision: string; refresh: string };
+
+/** A config value and a flag from @sohantalukder/patchpilot-react-native-data, refreshed once at launch. */
+function DataCard({ c }: { c: typeof light }) {
+  const [v, setV] = useState<DataValues | null>(null);
+  useEffect(() => {
+    const read = async (refresh: string) => {
+      const flag = await PatchPilotData.flag('checkout.v2');
+      setV({
+        title: (await PatchPilotData.getString('home.title')) ?? '—',
+        checkout: flag ? `variant ${flag.variant}` : 'no flag (defaults)',
+        revision: (await PatchPilotData.revisionId())?.slice(0, 8) ?? 'embedded defaults',
+        refresh,
+      });
+    };
+    read('refreshing…');
+    const sub = PatchPilotData.addChangeListener(() => read('new revision'));
+    PatchPilotData.refresh().then(r => read([r.status, r.error].filter(Boolean).join(' ')));
+    return () => sub.remove();
+  }, []);
+  return (
+    <View style={[styles.card, styles.list, { backgroundColor: c.card, borderColor: c.rule }]}>
+      <Row c={c} name="home.title" value={v?.title ?? '—'} />
+      <Row c={c} name="checkout.v2" value={v?.checkout ?? '—'} />
+      <Row c={c} name="Data revision" value={v?.revision ?? '—'} />
+      <Row c={c} name="Data refresh" value={v?.refresh ?? '—'} last />
+    </View>
   );
 }
 
@@ -195,4 +272,7 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '600' },
   outcome: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   note: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
+  left: { textAlign: 'left' },
+  banner: { gap: 10 },
+  bannerTitle: { fontSize: 17, fontWeight: '600' },
 });

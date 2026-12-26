@@ -19,3 +19,11 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// The data SDK's Kotlin library (io.github.sohantalukder:patchpilot-data) comes from `./gradlew publishToMavenLocal`
+// in sdk/kotlin. The app resolves it too, so the app's projects need Maven Local for that group.
+allprojects {
+    repositories {
+        mavenLocal { content { includeGroup("io.github.sohantalukder") } }
+    }
+}

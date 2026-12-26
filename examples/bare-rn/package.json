@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@sohantalukder/patchpilot-react-native": "file:../../sdk/react-native",
+    "@sohantalukder/patchpilot-react-native-data": "file:../../sdk/react-native-data",
     "react": "19.3.0",
     "react-native": "0.89.1",
     "react-native-safe-area-context": "^5.5.2"
