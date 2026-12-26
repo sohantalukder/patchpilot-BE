@@ -17,7 +17,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P8 Billing and usage metering | VERIFIED (founder approved gate 2026-12-25) | P2, P7, provider approval | ADR-0019; Paddle sandbox gate run 2026-12-25; seller eligibility and payouts (R6) still open before any paid launch |
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | VERIFIED (founder approved gate 2026-12-26) | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
-| P10.1 Store release adapters | NOT STARTED (next phase) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
+| P10.1 Store release adapters | IN PROGRESS (started 2026-12-26) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
 | P11 Flutter code-push research | NOT STARTED | specialist + policy | Not an MVP dependency |
 | P12 Hardening and launch | NOT STARTED | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
 
@@ -1125,3 +1125,20 @@ Slice 1, Go platform skeleton:
 Slice 2: OpenAPI files with health operations, oapi-codegen 3.1 spike, Redocly lint, TS client generation. Slice 3: independent Next.js scaffolds (customer, admin, marketing, docs) with separate env schemas and same-origin `/api` proxy. Slice 4: Keycloak realms in compose, secret scanning, SCA, SBOM.
 
 P1 gate (from the plan): reproducible local startup; Go binaries and customer/admin apps build separately; migrations succeed on a clean database; frontends never query the database; CI reports real results; no cross-surface routes.
+
+## P10.1
+
+Milestone: P10.1 Store release adapters (Google Play, App Store Connect) and in-app update prompts
+Status: IN PROGRESS. Started 2026-12-26 (founder: "start P10.1"; plan approved).
+Dependencies: P10 (verified).
+
+Founder decisions (2026-12-26): store credentials CLI first (customer's CLI/CI holds the key; PatchPilot never sees the .aab/.ipa), with optional sealed storage so the console can show status and run rollout actions; scope is upload, tracks, promotion, staged (Play) and phased (Apple) rollout with pause/resume/complete, status and a second approver for production, iOS stopping at "submitted for review"; update prompts in every SDK (Kotlin/KMP, Swift, Flutter, React Native), never forced.
+
+Slices:
+- [ ] 1. ADR-0031, security note, store clients (`internal/storeapi/play`, `internal/storeapi/appstore`) with fake stores.
+- [ ] 2. Backend model, API and worker (migration 00026): connections, store releases, production approvals, sealed credentials, sync and execute jobs, `/v1/store/check`.
+- [ ] 3. CLI `patchpilot store …`.
+- [ ] 4. Console Store page and docs.
+- [ ] 5. SDK update prompts (Kotlin `patchpilot-store`, Swift `PatchPilotStore`, Flutter, React Native).
+- [ ] 6. Demos and gate evidence; real-store smoke test needs the founder's Play and App Store Connect test credentials.
+
