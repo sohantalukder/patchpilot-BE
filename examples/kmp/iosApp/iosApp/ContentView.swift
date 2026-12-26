@@ -17,6 +17,7 @@ struct ContentView: View {
         let banner = Color(hex: state.bannerColor) ?? .gray
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                UpdateBanner(demo: demo)
                 Text(state.title).font(.largeTitle.bold())
                 Text("Revision: \(state.revision)").font(.caption)
                 if state.bannerEnabled {
@@ -59,6 +60,38 @@ struct ContentView: View {
             status = (try? await demo.refresh()) ?? "error"
             state = demo.state()
             refreshing = false
+        }
+    }
+}
+
+/// The store banner, from the shared module's `storeVersion()`.
+struct UpdateBanner: View {
+    let demo: DemoData
+    @State private var latest: String?
+    @State private var note = "Opens the App Store page. The simulator can't load store pages, so it may close at once."
+
+    var body: some View {
+        // A VStack, not a Group: an empty Group is no view, and its .task would never run.
+        VStack {
+            if let latest {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Update available: version \(latest)").font(.headline)
+                    Text(note).font(.footnote)
+                    Button(action: open) { Text("Open App Store").frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding()
+                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .task { latest = try? await demo.storeVersion() }
+    }
+
+    private func open() {
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        guard let root = scene?.keyWindow?.rootViewController, DemoDataIosKt.openStore(demo: demo, from: root) else {
+            note = "This build has no App Store ID to open."
+            return
         }
     }
 }

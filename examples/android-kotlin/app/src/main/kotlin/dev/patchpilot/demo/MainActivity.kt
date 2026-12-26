@@ -1,5 +1,6 @@
 package dev.patchpilot.demo
 
+import android.app.Activity
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,9 +35,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.patchpilot.data.PatchPilotData
 import dev.patchpilot.data.create
+import dev.patchpilot.store.StoreUpdates
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -68,6 +72,7 @@ fun DemoScreen(data: PatchPilotData) {
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        UpdateBanner(data)
         Text(data.string("home.title", "Welcome"), style = MaterialTheme.typography.headlineMedium)
         Text("Revision: ${snapshot.revisionId ?: "embedded defaults"}", style = MaterialTheme.typography.bodySmall)
         if (data.bool("banner.enabled", false)) {
@@ -100,5 +105,38 @@ fun DemoScreen(data: PatchPilotData) {
                 status = listOfNotNull(r.status, r.error).joinToString(" ")
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Refresh") }
+    }
+}
+
+/** The store banner: PatchPilot's answer from `/v1/store/check`, and whether Play also offers the update here. */
+@Composable
+fun UpdateBanner(data: PatchPilotData) {
+    val activity = LocalContext.current as Activity
+    val store = remember { StoreUpdates(activity, data) }
+    var latest by remember { mutableStateOf<String?>(null) }
+    var play by remember { mutableStateOf("checking…") }
+    var offered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        latest = runCatching { data.storeStatus() }.getOrNull()?.takeIf { it.status == "update_available" }?.latestVersion
+        if (latest == null) return@LaunchedEffect
+        play = runCatching { store.check() }.fold(
+            { if (it != null) "offers it".also { offered = true } else "has no update for this install" },
+            { "can't check here (error ${it.message?.substringBefore(':') ?: it.javaClass.simpleName})" },
+        )
+    }
+    val version = latest ?: return
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Update available: version $version", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(
+            "Play $play. Play's in-app update only runs for apps installed from Play; this demo build isn't.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        val scope = rememberCoroutineScope()
+        Button(onClick = {
+            if (offered) scope.launch { store.startFlexible(activity) } else store.openStore(activity)
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (offered) "Update" else "Open Play listing") }
     }
 }

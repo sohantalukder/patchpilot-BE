@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		D0000000000000000000B001 /* PatchPilotData in Frameworks */ = {isa = PBXBuildFile; productRef = D0000000000000000000C001 /* PatchPilotData */; };
+		D0000000000000000000B002 /* PatchPilotStore in Frameworks */ = {isa = PBXBuildFile; productRef = D0000000000000000000C002 /* PatchPilotStore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +26,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D0000000000000000000B001 /* PatchPilotData in Frameworks */,
+				D0000000000000000000B002 /* PatchPilotStore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -69,6 +71,7 @@
 			name = DataDemo;
 			packageProductDependencies = (
 				D0000000000000000000C001 /* PatchPilotData */,
+				D0000000000000000000C002 /* PatchPilotStore */,
 			);
 			productName = DataDemo;
 			productReference = D0000000000000000000A001 /* DataDemo.app */;
@@ -232,6 +235,10 @@
 		D0000000000000000000C001 /* PatchPilotData */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PatchPilotData;
+		};
+		D0000000000000000000C002 /* PatchPilotStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PatchPilotStore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

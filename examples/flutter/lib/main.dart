@@ -130,6 +130,7 @@ class _DemoPageState extends State<DemoPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                const UpdateBanner(),
                 Text(v.title, style: text.headlineMedium),
                 const SizedBox(height: 8),
                 Text('Revision: ${v.revision}', style: text.bodySmall),
@@ -192,6 +193,87 @@ class _DemoPageState extends State<DemoPage> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// The store banner, from `PatchPilotStore.check()`.
+///
+/// On iOS the check is PatchPilot's answer and the button opens the App Store
+/// page. On Android Play must also offer the update, which it only does for an
+/// app installed from Play, so this demo build shows Play's answer instead.
+class UpdateBanner extends StatefulWidget {
+  /// Creates the banner.
+  const UpdateBanner({super.key});
+
+  @override
+  State<UpdateBanner> createState() => _UpdateBannerState();
+}
+
+class _UpdateBannerState extends State<UpdateBanner> {
+  final _store = PatchPilotStore.instance;
+  StoreUpdate? _update;
+  String? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    _store.check().then(
+      (u) => setState(() => _update = u),
+      onError: (Object e) => setState(
+        () => _failure = e is PlatformException ? (e.message ?? e.code) : '$e',
+      ),
+    );
+  }
+
+  Future<void> _open() async {
+    final started = Platform.isAndroid && await _store.startFlexible();
+    if (!started) await _store.openStore();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final update = _update;
+    final failure = _failure;
+    if (update == null && failure == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text(
+            update != null
+                ? 'Update available: version ${update.latestVersion}'
+                : 'Store check: no update offered here',
+            style: text.titleMedium?.copyWith(color: scheme.onPrimaryContainer),
+          ),
+          Text(
+            update != null
+                ? Platform.isIOS
+                      ? "Opens the App Store page. The simulator can't load store pages, so it may close at once."
+                      : 'Play offers this update.'
+                : "Play's in-app update only runs for apps installed from Play; this demo build isn't. "
+                      'Play said: error ${RegExp(r'-\d+').firstMatch(failure!)?[0] ?? failure}.',
+            style: text.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
+          ),
+          if (update != null)
+            FilledButton(
+              onPressed: _open,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: Text(Platform.isIOS ? 'Open App Store' : 'Update'),
+            ),
+        ],
       ),
     );
   }

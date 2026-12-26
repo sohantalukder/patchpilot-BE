@@ -1,4 +1,5 @@
 import PatchPilotData
+import PatchPilotStore
 import SwiftUI
 import UIKit
 
@@ -13,6 +14,7 @@ struct ContentView: View {
         let banner = Color(hex: colorHex) ?? .gray
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                UpdateBanner()
                 Text(data.string("home.title") ?? "Welcome").font(.largeTitle.bold())
                 Text("Revision: \(data.revisionId ?? "embedded defaults")").font(.caption)
                 if data.bool("banner.enabled") == true {
@@ -56,6 +58,46 @@ struct ContentView: View {
             let r = await data.refresh()
             status = [r.status, r.error].compactMap { $0 }.joined(separator: " ")
             refreshing = false
+        }
+    }
+}
+
+/// The store banner: shown when PatchPilot knows a newer App Store build than this one.
+struct UpdateBanner: View {
+    private let store = PatchPilotStore()
+    @State private var latest: String?
+    @State private var note: String?
+    @State private var failure: String?
+
+    var body: some View {
+        // A VStack, not a Group: an empty Group is no view, and its .task would never run.
+        VStack {
+            if let latest {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Update available: version \(latest)").font(.headline)
+                    Text(note ?? "Opens the App Store page. The simulator can't load store pages, so it may close at once.")
+                        .font(.footnote)
+                    Button(action: open) { Text("Open App Store").frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding()
+                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+            } else if let failure {
+                Text("Store check failed: \(failure)").font(.footnote)
+            }
+        }
+        .task {
+            do { latest = try await store.check()?.latestVersion } catch { failure = "\(error)" }
+            // PATCHPILOT_DEMO_OPEN_STORE=1 taps the button once at launch, for scripted simulator runs.
+            if latest != nil, ProcessInfo.processInfo.environment["PATCHPILOT_DEMO_OPEN_STORE"] != nil { open() }
+        }
+    }
+
+    private func open() {
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        guard let root = scene?.keyWindow?.rootViewController, store.openStore(from: root) else {
+            note = "This build has no App Store ID to open."
+            return
         }
     }
 }

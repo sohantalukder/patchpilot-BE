@@ -18,7 +18,7 @@ data class DemoState(
 )
 
 /** The demo's shared logic over the PatchPilot data SDK; both apps render [state] and call [refresh]. */
-class DemoData(private val data: PatchPilotData) {
+class DemoData(val data: PatchPilotData) {
     fun state(): DemoState = DemoState(
         title = data.string("home.title", "Welcome"),
         revision = data.changes.value.revisionId ?: "embedded defaults",
@@ -31,6 +31,13 @@ class DemoData(private val data: PatchPilotData) {
         promoPath = data.resource("img/promo.png"),
         catalogPath = data.resource("catalog.json"),
     )
+
+    /**
+     * The newer store version PatchPilot knows (`/v1/store/check`), or null when there is none or the check failed.
+     * This is the server's answer only; on Android, Play decides separately whether this install can update.
+     */
+    suspend fun storeVersion(): String? =
+        runCatching { data.storeStatus() }.getOrNull()?.takeIf { it.status == "update_available" }?.latestVersion
 
     /** Checks for new signed data; returns the outcome as text ("data_available", "error network", ...). */
     suspend fun refresh(): String = data.refresh().let { listOfNotNull(it.status, it.error).joinToString(" ") }
