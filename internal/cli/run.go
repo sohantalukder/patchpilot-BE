@@ -36,6 +36,8 @@ Usage:
   patchpilot deploy create|list|step|sign|pause|resume ...
                                                      deploy a signed update or data revision and sign each rollout step
   patchpilot data schema|pull|push|sign|resource|embed ...  remote config, feature flags and resources (signed with the content key)
+  patchpilot store upload|promote|submit|rollout|status ...
+                                                     Google Play and App Store releases with your own store key
   patchpilot version
 
 In CI, set PATCHPILOT_API_URL and PATCHPILOT_TOKEN instead of running login.
@@ -52,7 +54,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
-		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "embed": embed, "bundle": bundle,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "embed": embed, "bundle": bundle, "store": store,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil
@@ -69,6 +71,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return 0
 	case errors.Is(err, errUsage), errors.Is(err, flag.ErrHelp):
 		return 2
+	case errors.Is(err, errApprovalPending):
+		return 3
 	default:
 		fmt.Fprintf(env.Stderr, "patchpilot: %v\n", err)
 		return 1

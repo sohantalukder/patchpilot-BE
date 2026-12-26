@@ -9,6 +9,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"github.com/sohantalukder/patchpilot/internal/storeapi/appstore"
+	"github.com/sohantalukder/patchpilot/internal/storeapi/play"
 )
 
 // Env is everything the CLI touches outside itself, so tests can replace it.
@@ -22,6 +25,15 @@ type Env struct {
 	// WorkDir is the directory commands treat as the project root by default.
 	WorkDir string
 	HTTP    *http.Client
+	// Stores points the store clients at fake servers. Tests only: when
+	// empty they talk to Google's and Apple's own hosts.
+	Stores StoreOptions
+}
+
+// StoreOptions are extra options for the Play and App Store Connect clients.
+type StoreOptions struct {
+	Play     []play.Option
+	AppStore []appstore.Option
 }
 
 // OSEnv is the real process environment.
