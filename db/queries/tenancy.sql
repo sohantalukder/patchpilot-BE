@@ -98,18 +98,28 @@ VALUES (
 );
 
 -- name: ListAuditEvents :many
--- actor_name says who in words, so the console never shows an ID.
-SELECT e.id, e.occurred_at, e.action, e.outcome, e.actor_type, e.actor_id, e.target_type, e.target_id, e.request_id,
-       (CASE e.actor_type
-          WHEN 'identity' THEN coalesce(nullif(i.display_name, ''), i.email, 'A former member')
-          WHEN 'api_token' THEN coalesce('API token "' || t.name || '"', 'An API token')
-          ELSE 'PatchPilot'
-        END)::text AS actor_name
-FROM audit_events e
-LEFT JOIN auth.identities i ON e.actor_type = 'identity' AND i.id = e.actor_id
-LEFT JOIN api_tokens t ON e.actor_type = 'api_token' AND t.org_id = e.org_id AND t.id = e.actor_id
-WHERE e.org_id = sqlc.arg(org_id)
-ORDER BY e.occurred_at DESC, e.id DESC
+-- actor_name says who in words, so the console never shows an ID. Pages go
+-- newest first by (occurred_at, id) below an optional cursor. search (a LIKE
+-- pattern, already escaped) matches actor_name or the action in words, as the
+-- console shows it ("deployment.hold" reads "deployment hold"); empty lists everything.
+SELECT * FROM (
+    SELECT e.id, e.occurred_at, e.action, e.outcome, e.actor_type, e.actor_id, e.target_type, e.target_id, e.request_id,
+           (CASE e.actor_type
+              WHEN 'identity' THEN coalesce(nullif(i.display_name, ''), i.email, 'A former member')
+              WHEN 'api_token' THEN coalesce('API token "' || t.name || '"', 'An API token')
+              ELSE 'PatchPilot'
+            END)::text AS actor_name
+    FROM audit_events e
+    LEFT JOIN auth.identities i ON e.actor_type = 'identity' AND i.id = e.actor_id
+    LEFT JOIN api_tokens t ON e.actor_type = 'api_token' AND t.org_id = e.org_id AND t.id = e.actor_id
+    WHERE e.org_id = sqlc.arg(org_id)
+      AND (sqlc.narg(before_time)::timestamptz IS NULL
+           OR (e.occurred_at, e.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+) x
+WHERE sqlc.arg(search)::text = ''
+   OR x.actor_name ILIKE sqlc.arg(search)::text
+   OR translate(x.action, '._', '  ') ILIKE sqlc.arg(search)::text
+ORDER BY x.occurred_at DESC, x.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: InsertAPIToken :one

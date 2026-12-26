@@ -2114,7 +2114,12 @@ type ListAuditEventsRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// page_size is 1 to 200 (default 100).
-	PageSize      int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest events.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches who acted or what happened in
+	// words, as the console shows them (part of either, any case). Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2163,11 +2168,27 @@ func (x *ListAuditEventsRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListAuditEventsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListAuditEventsData lists events, newest first.
 type ListAuditEventsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// events, newest first.
-	Events        []*AuditEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	Events []*AuditEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// next_page_token fetches the next, older page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2207,6 +2228,13 @@ func (x *ListAuditEventsData) GetEvents() []*AuditEvent {
 		return x.Events
 	}
 	return nil
+}
+
+func (x *ListAuditEventsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListAuditEventsResponse is ListAuditEvents's data and the response meta (ADR-0018).
@@ -2390,12 +2418,16 @@ const file_customer_v1_organization_proto_rawDesc = "" +
 	"\forganization\x18\x01 \x01(\v2\x19.customer.v1.OrganizationR\forganization\"v\n" +
 	"\x18AcceptInvitationResponse\x125\n" +
 	"\x04data\x18\x01 \x01(\v2!.customer.v1.AcceptInvitationDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"^\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x95\x01\n" +
 	"\x16ListAuditEventsRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"F\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"n\n" +
 	"\x13ListAuditEventsData\x12/\n" +
-	"\x06events\x18\x01 \x03(\v2\x17.customer.v1.AuditEventR\x06events\"t\n" +
+	"\x06events\x18\x01 \x03(\v2\x17.customer.v1.AuditEventR\x06events\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"t\n" +
 	"\x17ListAuditEventsResponse\x124\n" +
 	"\x04data\x18\x01 \x01(\v2 .customer.v1.ListAuditEventsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta*\xad\x01\n" +

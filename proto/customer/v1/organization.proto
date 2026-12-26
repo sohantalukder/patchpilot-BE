@@ -346,12 +346,19 @@ message ListAuditEventsRequest {
   string organization_id = 1;
   // page_size is 1 to 200 (default 100).
   int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the newest events.
+  string page_token = 3;
+  // search, at most 100 characters, matches who acted or what happened in
+  // words, as the console shows them (part of either, any case). Empty lists everything.
+  string search = 4;
 }
 
 // ListAuditEventsData lists events, newest first.
 message ListAuditEventsData {
   // events, newest first.
   repeated AuditEvent events = 1;
+  // next_page_token fetches the next, older page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListAuditEventsResponse is ListAuditEvents's data and the response meta (ADR-0018).

@@ -355,23 +355,33 @@ func (q *Queries) ListAPITokens(ctx context.Context, orgID uuid.UUID) ([]ListAPI
 }
 
 const listAuditEvents = `-- name: ListAuditEvents :many
-SELECT e.id, e.occurred_at, e.action, e.outcome, e.actor_type, e.actor_id, e.target_type, e.target_id, e.request_id,
-       (CASE e.actor_type
-          WHEN 'identity' THEN coalesce(nullif(i.display_name, ''), i.email, 'A former member')
-          WHEN 'api_token' THEN coalesce('API token "' || t.name || '"', 'An API token')
-          ELSE 'PatchPilot'
-        END)::text AS actor_name
-FROM audit_events e
-LEFT JOIN auth.identities i ON e.actor_type = 'identity' AND i.id = e.actor_id
-LEFT JOIN api_tokens t ON e.actor_type = 'api_token' AND t.org_id = e.org_id AND t.id = e.actor_id
-WHERE e.org_id = $1
-ORDER BY e.occurred_at DESC, e.id DESC
-LIMIT $2
+SELECT id, occurred_at, action, outcome, actor_type, actor_id, target_type, target_id, request_id, actor_name FROM (
+    SELECT e.id, e.occurred_at, e.action, e.outcome, e.actor_type, e.actor_id, e.target_type, e.target_id, e.request_id,
+           (CASE e.actor_type
+              WHEN 'identity' THEN coalesce(nullif(i.display_name, ''), i.email, 'A former member')
+              WHEN 'api_token' THEN coalesce('API token "' || t.name || '"', 'An API token')
+              ELSE 'PatchPilot'
+            END)::text AS actor_name
+    FROM audit_events e
+    LEFT JOIN auth.identities i ON e.actor_type = 'identity' AND i.id = e.actor_id
+    LEFT JOIN api_tokens t ON e.actor_type = 'api_token' AND t.org_id = e.org_id AND t.id = e.actor_id
+    WHERE e.org_id = $1
+      AND ($2::timestamptz IS NULL
+           OR (e.occurred_at, e.id) < ($2::timestamptz, $3::uuid))
+) x
+WHERE $4::text = ''
+   OR x.actor_name ILIKE $4::text
+   OR translate(x.action, '._', '  ') ILIKE $4::text
+ORDER BY x.occurred_at DESC, x.id DESC
+LIMIT $5
 `
 
 type ListAuditEventsParams struct {
-	OrgID   uuid.UUID
-	MaxRows int32
+	OrgID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListAuditEventsRow struct {
@@ -387,9 +397,18 @@ type ListAuditEventsRow struct {
 	ActorName  string
 }
 
-// actor_name says who in words, so the console never shows an ID.
+// actor_name says who in words, so the console never shows an ID. Pages go
+// newest first by (occurred_at, id) below an optional cursor. search (a LIKE
+// pattern, already escaped) matches actor_name or the action in words, as the
+// console shows it ("deployment.hold" reads "deployment hold"); empty lists everything.
 func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]ListAuditEventsRow, error) {
-	rows, err := q.db.Query(ctx, listAuditEvents, arg.OrgID, arg.MaxRows)
+	rows, err := q.db.Query(ctx, listAuditEvents,
+		arg.OrgID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

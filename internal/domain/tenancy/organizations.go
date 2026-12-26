@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
@@ -97,18 +98,40 @@ func (s *Service) RenameOrganization(ctx context.Context, identityID, orgID uuid
 }
 
 // ListAuditEvents returns the organization's most recent audit events.
-func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UUID, limit int32) ([]AuditEvent, error) {
+func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UUID, q AuditQuery) (AuditPage, error) {
+	limit := q.PageSize
 	if limit <= 0 || limit > 200 {
 		limit = 100
 	}
-	var out []AuditEvent
-	err := s.withMember(ctx, identityID, orgID, authz.AuditRead, "audit.read", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListAuditEvents(ctx, tenantstore.ListAuditEventsParams{OrgID: orgID, MaxRows: limit})
+	params := tenantstore.ListAuditEventsParams{OrgID: orgID, MaxRows: limit + 1}
+	if q.PageToken != "" {
+		t, id, err := parseAuditCursor(q.PageToken)
+		if err != nil {
+			return AuditPage{}, err
+		}
+		params.BeforeTime = pgtype.Timestamptz{Time: t, Valid: true}
+		params.BeforeID = uuid.NullUUID{UUID: id, Valid: true}
+	}
+	search := strings.TrimSpace(q.Search)
+	if utf8.RuneCountInString(search) > 100 {
+		return AuditPage{}, fmt.Errorf("%w: search is at most 100 characters", ErrInvalidArgument)
+	}
+	if search != "" {
+		params.Search = "%" + likeEscaper.Replace(search) + "%"
+	}
+	var page AuditPage
+	err := s.withMember(ctx, identityID, orgID, authz.AuditRead, "audit.read", func(qs *tenantstore.Queries, _ member) error {
+		rows, err := qs.ListAuditEvents(ctx, params)
 		if err != nil {
 			return fmt.Errorf("list audit events: %w", err)
 		}
+		if len(rows) > int(limit) {
+			rows = rows[:limit]
+			last := rows[len(rows)-1]
+			page.NextPageToken = auditCursor(last.OccurredAt.Time, last.ID)
+		}
 		for _, r := range rows {
-			out = append(out, AuditEvent{
+			page.Events = append(page.Events, AuditEvent{
 				ID: r.ID, OccurredAt: r.OccurredAt.Time, Action: r.Action, Outcome: r.Outcome,
 				ActorType: r.ActorType, ActorID: r.ActorID.UUID, ActorName: r.ActorName, TargetType: r.TargetType.String,
 				TargetID: r.TargetID.UUID, RequestID: r.RequestID,
@@ -116,7 +139,7 @@ func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UU
 		}
 		return nil
 	})
-	return out, err
+	return page, err
 }
 
 // orgName trims and validates a display name: 1–100 characters, no control characters.

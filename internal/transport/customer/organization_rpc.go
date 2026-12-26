@@ -204,12 +204,14 @@ func (h organizationRPC) ListAuditEvents(ctx context.Context, r *connect.Request
 		if err != nil {
 			return nil, err
 		}
-		events, err := h.orgs.ListAuditEvents(ctx, me, orgID, m.GetPageSize())
+		page, err := h.orgs.ListAuditEvents(ctx, me, orgID, tenancy.AuditQuery{
+			PageSize: m.GetPageSize(), PageToken: m.GetPageToken(), Search: m.GetSearch(),
+		})
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListAuditEventsResponse{Data: &customerv1.ListAuditEventsData{}}
-		for _, e := range events {
+		res := &customerv1.ListAuditEventsResponse{Data: &customerv1.ListAuditEventsData{NextPageToken: page.NextPageToken}}
+		for _, e := range page.Events {
 			res.Data.Events = append(res.Data.Events, auditToProto(e))
 		}
 		return res, nil
