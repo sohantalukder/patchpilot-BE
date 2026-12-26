@@ -279,9 +279,16 @@ func (x *RequestAccessResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
-// ListMyGrantsRequest is empty.
+// ListMyGrantsRequest is one page of the caller's grants.
 type ListMyGrantsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest requests.
+	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the organization name, purpose or status, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -316,11 +323,34 @@ func (*ListMyGrantsRequest) Descriptor() ([]byte, []int) {
 	return file_admin_v1_support_proto_rawDescGZIP(), []int{4}
 }
 
+func (x *ListMyGrantsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMyGrantsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListMyGrantsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListMyGrantsData is the caller's grants.
 type ListMyGrantsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// grants, newest first, at most 50.
-	Grants        []*SupportGrant `protobuf:"bytes,1,rep,name=grants,proto3" json:"grants,omitempty"`
+	// grants, newest first.
+	Grants []*SupportGrant `protobuf:"bytes,1,rep,name=grants,proto3" json:"grants,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -360,6 +390,13 @@ func (x *ListMyGrantsData) GetGrants() []*SupportGrant {
 		return x.Grants
 	}
 	return nil
+}
+
+func (x *ListMyGrantsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListMyGrantsResponse is ListMyGrants's data and the response meta (ADR-0018).
@@ -949,10 +986,15 @@ const file_admin_v1_support_proto_rawDesc = "" +
 	"\x05grant\x18\x01 \x01(\v2\x16.admin.v1.SupportGrantR\x05grant\"m\n" +
 	"\x15RequestAccessResponse\x12/\n" +
 	"\x04data\x18\x01 \x01(\v2\x1b.admin.v1.RequestAccessDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x15\n" +
-	"\x13ListMyGrantsRequest\"B\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"i\n" +
+	"\x13ListMyGrantsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"j\n" +
 	"\x10ListMyGrantsData\x12.\n" +
-	"\x06grants\x18\x01 \x03(\v2\x16.admin.v1.SupportGrantR\x06grants\"k\n" +
+	"\x06grants\x18\x01 \x03(\v2\x16.admin.v1.SupportGrantR\x06grants\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"k\n" +
 	"\x14ListMyGrantsResponse\x12.\n" +
 	"\x04data\x18\x01 \x01(\v2\x1a.admin.v1.ListMyGrantsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"@\n" +

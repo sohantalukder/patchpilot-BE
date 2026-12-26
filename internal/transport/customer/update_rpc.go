@@ -18,11 +18,11 @@ func (h appRPC) ListUpdates(ctx context.Context, r *connect.Request[customerv1.L
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListUpdates(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListUpdates(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListUpdatesResponse{Data: &customerv1.ListUpdatesData{}}
+		out := &customerv1.ListUpdatesResponse{Data: &customerv1.ListUpdatesData{NextPageToken: next}}
 		for _, u := range list {
 			out.Data.Updates = append(out.Data.Updates, updateProto(u))
 		}

@@ -53,7 +53,8 @@ func (s *Service) SetStoreKeys(sealer *sealing.Sealer) { s.storeKeys = sealer }
 func (s *Service) StoreKeysEnabled() bool { return s.storeKeys != nil }
 
 // ListStoreConnections returns the store settings of every platform of the
-// app. A platform nobody set up has no key and production approval on.
+// app. A platform nobody set up has no key and production approval on. Not
+// paged: at most one connection per platform.
 func (s *Service) ListStoreConnections(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]StoreConnection, error) {
 	var out []StoreConnection
 	err := s.as(ctx, a, orgID, needStoreRead, "store_connection.list", func(q *tenantstore.Queries, _ member) error {

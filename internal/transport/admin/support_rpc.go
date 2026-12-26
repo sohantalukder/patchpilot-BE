@@ -35,16 +35,16 @@ func (h supportRPC) RequestAccess(ctx context.Context, r *connect.Request[adminv
 	return connect.NewResponse(&adminv1.RequestAccessResponse{Data: &adminv1.RequestAccessData{Grant: grantProto(g)}}), nil
 }
 
-func (h supportRPC) ListMyGrants(ctx context.Context, _ *connect.Request[adminv1.ListMyGrantsRequest]) (*connect.Response[adminv1.ListMyGrantsResponse], error) {
+func (h supportRPC) ListMyGrants(ctx context.Context, r *connect.Request[adminv1.ListMyGrantsRequest]) (*connect.Response[adminv1.ListMyGrantsResponse], error) {
 	me, err := callerID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	grants, err := h.roles.MyGrants(ctx, me)
+	grants, next, err := h.roles.MyGrants(ctx, me, pageOf(r.Msg))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	out := &adminv1.ListMyGrantsResponse{Data: &adminv1.ListMyGrantsData{}}
+	out := &adminv1.ListMyGrantsResponse{Data: &adminv1.ListMyGrantsData{NextPageToken: next}}
 	for _, g := range grants {
 		out.Data.Grants = append(out.Data.Grants, grantProto(g))
 	}

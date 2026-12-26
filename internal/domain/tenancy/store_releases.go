@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -55,18 +56,29 @@ func (s *Service) ReportStoreRelease(ctx context.Context, a Actor, orgID, appID 
 	return out, err
 }
 
-// ListStoreReleases lists an app's store releases, most recently changed first (at most 200).
-func (s *Service) ListStoreReleases(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]StoreRelease, error) {
+// ListStoreReleases lists one page of an app's store releases, most recently
+// changed first, and the token for the next page ("" at the end).
+func (s *Service) ListStoreReleases(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]StoreRelease, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []StoreRelease
-	err := s.as(ctx, a, orgID, needStoreRead, "store_release.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needStoreRead, "store_release.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
 		var err error
-		out, err = storeReleases(ctx, q, orgID, appID)
+		out, err = storeReleases(ctx, q, tenantstore.ListStoreReleasesParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
+		if len(out) > int(limit) {
+			out = out[:limit]
+			next = paging.TimeToken(out[limit-1].UpdatedAt, out[limit-1].ID)
+		}
 		return err
 	})
-	return out, err
+	return out, next, err
 }
 
 func upsertStoreRelease(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, r storerelease.Release, source string) (uuid.UUID, error) {
@@ -95,8 +107,8 @@ func upsertStoreRelease(ctx context.Context, q *tenantstore.Queries, orgID, appI
 	return id, nil
 }
 
-func storeReleases(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID) ([]StoreRelease, error) {
-	rows, err := q.ListStoreReleases(ctx, tenantstore.ListStoreReleasesParams{OrgID: orgID, AppID: appID})
+func storeReleases(ctx context.Context, q *tenantstore.Queries, params tenantstore.ListStoreReleasesParams) ([]StoreRelease, error) {
+	rows, err := q.ListStoreReleases(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("list store releases: %w", err)
 	}
@@ -119,7 +131,8 @@ func storeReleases(ctx context.Context, q *tenantstore.Queries, orgID, appID uui
 }
 
 func findStoreRelease(ctx context.Context, q *tenantstore.Queries, orgID, appID, id uuid.UUID) (StoreRelease, error) {
-	list, err := storeReleases(ctx, q, orgID, appID)
+	// shortcut: looks among the 200 most recently changed releases only; add a get-by-ID query if an app keeps more.
+	list, err := storeReleases(ctx, q, tenantstore.ListStoreReleasesParams{OrgID: orgID, AppID: appID, MaxRows: 200})
 	if err != nil {
 		return StoreRelease{}, err
 	}

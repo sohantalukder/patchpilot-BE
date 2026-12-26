@@ -28,11 +28,11 @@ func (h ticketsRPC) ListTickets(ctx context.Context, r *connect.Request[adminv1.
 	if err != nil {
 		return nil, err
 	}
-	list, people, err := h.roles.Tickets(ctx, me, r.Msg.GetStatus(), r.Msg.GetAssignee())
+	list, people, next, err := h.roles.Tickets(ctx, me, r.Msg.GetStatus(), r.Msg.GetAssignee(), pageOf(r.Msg))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	d := &adminv1.ListTicketsData{}
+	d := &adminv1.ListTicketsData{NextPageToken: next}
 	for _, t := range list {
 		d.Tickets = append(d.Tickets, staffTicketProto(t))
 	}

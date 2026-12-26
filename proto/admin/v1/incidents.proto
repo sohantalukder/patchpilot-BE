@@ -82,13 +82,23 @@ message ReleaseHoldResponse {
   common.v1.Meta meta = 2;
 }
 
-// ListHoldsRequest is empty.
-message ListHoldsRequest {}
+// ListHoldsRequest is one page of holds.
+message ListHoldsRequest {
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 1;
+  // page_token is the previous page's next_page_token; empty for open holds, then the latest released ones.
+  string page_token = 2;
+  // search, at most 100 characters, matches part of the reason or who held it, in any case.
+  // Empty lists everything.
+  string search = 3;
+}
 
 // ListHoldsData is the holds.
 message ListHoldsData {
-  // holds, open first, then newest first; at most 100.
+  // holds, open first, then newest first.
   repeated DeploymentHold holds = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListHoldsResponse is ListHolds's data and the response meta (ADR-0018).

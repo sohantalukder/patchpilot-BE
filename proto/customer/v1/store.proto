@@ -176,12 +176,21 @@ message ListStoreReleasesRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the most recently changed releases.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the version, build, track, status or platform, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListStoreReleasesData is the release list.
 message ListStoreReleasesData {
   // releases are the app's store releases.
   repeated StoreRelease releases = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListStoreReleasesResponse is the release list.
@@ -348,12 +357,21 @@ message ListStoreActionsRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the newest actions.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the operation, state or platform, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListStoreActionsData is the request list.
 message ListStoreActionsData {
   // actions are the newest requests first.
   repeated StoreAction actions = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListStoreActionsResponse is the request list.

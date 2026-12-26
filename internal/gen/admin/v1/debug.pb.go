@@ -946,7 +946,14 @@ func (x *CrashGroup) GetMessage() string {
 type ListCrashGroupsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// days back, 1 to 90 (default 7).
-	Days          int32 `protobuf:"varint,1,opt,name=days,proto3" json:"days,omitempty"`
+	Days int32 `protobuf:"varint,1,opt,name=days,proto3" json:"days,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the most recently seen groups.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the message, service, source or fingerprint, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -988,11 +995,34 @@ func (x *ListCrashGroupsRequest) GetDays() int32 {
 	return 0
 }
 
+func (x *ListCrashGroupsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListCrashGroupsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListCrashGroupsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListCrashGroupsData is the groups.
 type ListCrashGroupsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// groups, most recently seen first.
-	Groups        []*CrashGroup `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
+	Groups []*CrashGroup `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1032,6 +1062,13 @@ func (x *ListCrashGroupsData) GetGroups() []*CrashGroup {
 		return x.Groups
 	}
 	return nil
+}
+
+func (x *ListCrashGroupsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListCrashGroupsResponse is ListCrashGroups's data and the response meta (ADR-0018).
@@ -1093,7 +1130,14 @@ func (x *ListCrashGroupsResponse) GetMeta() *v1.Meta {
 type ListCrashesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// fingerprint names the group.
-	Fingerprint   string `protobuf:"bytes,1,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	Fingerprint string `protobuf:"bytes,1,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest crashes.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the message, URL, release or request ID, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1135,11 +1179,34 @@ func (x *ListCrashesRequest) GetFingerprint() string {
 	return ""
 }
 
+func (x *ListCrashesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListCrashesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListCrashesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListCrashesData is the crashes.
 type ListCrashesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// crashes, newest first, at most 20.
-	Crashes       []*Crash `protobuf:"bytes,1,rep,name=crashes,proto3" json:"crashes,omitempty"`
+	// crashes, newest first.
+	Crashes []*Crash `protobuf:"bytes,1,rep,name=crashes,proto3" json:"crashes,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1179,6 +1246,13 @@ func (x *ListCrashesData) GetCrashes() []*Crash {
 		return x.Crashes
 	}
 	return nil
+}
+
+func (x *ListCrashesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListCrashesResponse is ListCrashes's data and the response meta (ADR-0018).
@@ -1329,18 +1403,28 @@ const file_admin_v1_debug_proto_rawDesc = "" +
 	"\tlast_seen\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\x12\x16\n" +
 	"\x06source\x18\x05 \x01(\tR\x06source\x12\x18\n" +
 	"\aservice\x18\x06 \x01(\tR\aservice\x12\x18\n" +
-	"\amessage\x18\a \x01(\tR\amessage\",\n" +
+	"\amessage\x18\a \x01(\tR\amessage\"\x80\x01\n" +
 	"\x16ListCrashGroupsRequest\x12\x12\n" +
-	"\x04days\x18\x01 \x01(\x05R\x04days\"C\n" +
+	"\x04days\x18\x01 \x01(\x05R\x04days\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"k\n" +
 	"\x13ListCrashGroupsData\x12,\n" +
-	"\x06groups\x18\x01 \x03(\v2\x14.admin.v1.CrashGroupR\x06groups\"q\n" +
+	"\x06groups\x18\x01 \x03(\v2\x14.admin.v1.CrashGroupR\x06groups\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"q\n" +
 	"\x17ListCrashGroupsResponse\x121\n" +
 	"\x04data\x18\x01 \x01(\v2\x1d.admin.v1.ListCrashGroupsDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"6\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x8a\x01\n" +
 	"\x12ListCrashesRequest\x12 \n" +
-	"\vfingerprint\x18\x01 \x01(\tR\vfingerprint\"<\n" +
+	"\vfingerprint\x18\x01 \x01(\tR\vfingerprint\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"d\n" +
 	"\x0fListCrashesData\x12)\n" +
-	"\acrashes\x18\x01 \x03(\v2\x0f.admin.v1.CrashR\acrashes\"i\n" +
+	"\acrashes\x18\x01 \x03(\v2\x0f.admin.v1.CrashR\acrashes\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"i\n" +
 	"\x13ListCrashesResponse\x12-\n" +
 	"\x04data\x18\x01 \x01(\v2\x19.admin.v1.ListCrashesDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xc9\x02\n" +

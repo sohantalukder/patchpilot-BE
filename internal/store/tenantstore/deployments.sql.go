@@ -548,12 +548,21 @@ SELECT d.id, d.platform, d.runtime_id, d.update_id, d.revision_id, d.state, d.ma
 FROM deployments d JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
 LEFT JOIN data_schemas s ON s.org_id = d.org_id AND s.id = d.schema_id
 WHERE d.org_id = $1 AND d.app_id = $2
-ORDER BY d.created_at DESC, d.id DESC LIMIT 200
+  AND ($3::timestamptz IS NULL
+       OR (d.created_at, d.id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR c.name ILIKE $5::text
+       OR translate(d.state, '_', ' ') ILIKE $5::text OR s.name ILIKE $5::text)
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT $6
 `
 
 type ListDeploymentsParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListDeploymentsRow struct {
@@ -576,8 +585,17 @@ type ListDeploymentsRow struct {
 	LatestGeneration   int64
 }
 
+// One page, newest first by (created_at, id). search matches the channel
+// name, state (in words) or data schema name.
 func (q *Queries) ListDeployments(ctx context.Context, arg ListDeploymentsParams) ([]ListDeploymentsRow, error) {
-	rows, err := q.db.Query(ctx, listDeployments, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listDeployments,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

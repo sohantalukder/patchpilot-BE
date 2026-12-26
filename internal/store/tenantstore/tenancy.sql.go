@@ -309,8 +309,20 @@ func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganization
 const listAPITokens = `-- name: ListAPITokens :many
 SELECT id, name, prefix, scopes, created_by, created_at, expires_at, last_used_at, revoked_at
 FROM api_tokens WHERE org_id = $1
+  AND ($2::timestamptz IS NULL
+       OR (created_at, id) < ($2::timestamptz, $3::uuid))
+  AND ($4::text = '' OR name ILIKE $4::text OR prefix ILIKE $4::text)
 ORDER BY created_at DESC, id DESC
+LIMIT $5
 `
+
+type ListAPITokensParams struct {
+	OrgID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
+}
 
 type ListAPITokensRow struct {
 	ID         uuid.UUID
@@ -324,8 +336,15 @@ type ListAPITokensRow struct {
 	RevokedAt  pgtype.Timestamptz
 }
 
-func (q *Queries) ListAPITokens(ctx context.Context, orgID uuid.UUID) ([]ListAPITokensRow, error) {
-	rows, err := q.db.Query(ctx, listAPITokens, orgID)
+// One page, newest first by (created_at, id). search matches the name or prefix.
+func (q *Queries) ListAPITokens(ctx context.Context, arg ListAPITokensParams) ([]ListAPITokensRow, error) {
+	rows, err := q.db.Query(ctx, listAPITokens,
+		arg.OrgID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -439,12 +458,25 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 }
 
 const listMembers = `-- name: ListMembers :many
-SELECT m.id, m.identity_id, m.role, m.created_at, i.email, i.display_name
+SELECT m.id, m.identity_id, m.role, m.created_at, i.email, i.display_name,
+       lower(coalesce(nullif(i.display_name, ''), i.email))::text AS sort_key
 FROM memberships m
 JOIN auth.identities i ON i.id = m.identity_id
 WHERE m.org_id = $1
-ORDER BY m.created_at, m.id
+  AND ($2::text IS NULL
+       OR (lower(coalesce(nullif(i.display_name, ''), i.email)), m.id) > ($2::text, $3::uuid))
+  AND ($4::text = '' OR i.display_name ILIKE $4::text OR i.email ILIKE $4::text)
+ORDER BY lower(coalesce(nullif(i.display_name, ''), i.email)), m.id
+LIMIT $5
 `
+
+type ListMembersParams struct {
+	OrgID    uuid.UUID
+	AfterKey pgtype.Text
+	AfterID  uuid.NullUUID
+	Search   string
+	MaxRows  int32
+}
 
 type ListMembersRow struct {
 	ID          uuid.UUID
@@ -453,10 +485,19 @@ type ListMembersRow struct {
 	CreatedAt   pgtype.Timestamptz
 	Email       string
 	DisplayName string
+	SortKey     string
 }
 
-func (q *Queries) ListMembers(ctx context.Context, orgID uuid.UUID) ([]ListMembersRow, error) {
-	rows, err := q.db.Query(ctx, listMembers, orgID)
+// One page by the shown name (display name, else email), lowercased, then id.
+// search matches the display name or email.
+func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]ListMembersRow, error) {
+	rows, err := q.db.Query(ctx, listMembers,
+		arg.OrgID,
+		arg.AfterKey,
+		arg.AfterID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -471,6 +512,7 @@ func (q *Queries) ListMembers(ctx context.Context, orgID uuid.UUID) ([]ListMembe
 			&i.CreatedAt,
 			&i.Email,
 			&i.DisplayName,
+			&i.SortKey,
 		); err != nil {
 			return nil, err
 		}
@@ -483,22 +525,42 @@ func (q *Queries) ListMembers(ctx context.Context, orgID uuid.UUID) ([]ListMembe
 }
 
 const listMyOrganizations = `-- name: ListMyOrganizations :many
-SELECT o.id, o.name, o.created_at, m.role
+SELECT o.id, o.name, o.created_at, m.role, lower(o.name)::text AS sort_key
 FROM memberships m
 JOIN organizations o ON o.id = m.org_id
 WHERE m.identity_id = $1
-ORDER BY o.name, o.id
+  AND ($2::text IS NULL
+       OR (lower(o.name), o.id) > ($2::text, $3::uuid))
+  AND ($4::text = '' OR o.name ILIKE $4::text)
+ORDER BY lower(o.name), o.id
+LIMIT $5
 `
+
+type ListMyOrganizationsParams struct {
+	IdentityID uuid.UUID
+	AfterKey   pgtype.Text
+	AfterID    uuid.NullUUID
+	Search     string
+	MaxRows    int32
+}
 
 type ListMyOrganizationsRow struct {
 	ID        uuid.UUID
 	Name      string
 	CreatedAt pgtype.Timestamptz
 	Role      string
+	SortKey   string
 }
 
-func (q *Queries) ListMyOrganizations(ctx context.Context, identityID uuid.UUID) ([]ListMyOrganizationsRow, error) {
-	rows, err := q.db.Query(ctx, listMyOrganizations, identityID)
+// One page by (lower(name), id) after an optional cursor; search matches the name.
+func (q *Queries) ListMyOrganizations(ctx context.Context, arg ListMyOrganizationsParams) ([]ListMyOrganizationsRow, error) {
+	rows, err := q.db.Query(ctx, listMyOrganizations,
+		arg.IdentityID,
+		arg.AfterKey,
+		arg.AfterID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -511,6 +573,7 @@ func (q *Queries) ListMyOrganizations(ctx context.Context, identityID uuid.UUID)
 			&i.Name,
 			&i.CreatedAt,
 			&i.Role,
+			&i.SortKey,
 		); err != nil {
 			return nil, err
 		}
@@ -526,8 +589,20 @@ const listPendingInvitations = `-- name: ListPendingInvitations :many
 SELECT id, email, role, created_at, expires_at
 FROM invitations
 WHERE org_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+  AND ($2::timestamptz IS NULL
+       OR (created_at, id) > ($2::timestamptz, $3::uuid))
+  AND ($4::text = '' OR email ILIKE $4::text OR role ILIKE $4::text)
 ORDER BY created_at, id
+LIMIT $5
 `
+
+type ListPendingInvitationsParams struct {
+	OrgID     uuid.UUID
+	AfterTime pgtype.Timestamptz
+	AfterID   uuid.NullUUID
+	Search    string
+	MaxRows   int32
+}
 
 type ListPendingInvitationsRow struct {
 	ID        uuid.UUID
@@ -537,8 +612,15 @@ type ListPendingInvitationsRow struct {
 	ExpiresAt pgtype.Timestamptz
 }
 
-func (q *Queries) ListPendingInvitations(ctx context.Context, orgID uuid.UUID) ([]ListPendingInvitationsRow, error) {
-	rows, err := q.db.Query(ctx, listPendingInvitations, orgID)
+// One page, oldest first by (created_at, id). search matches the email or role.
+func (q *Queries) ListPendingInvitations(ctx context.Context, arg ListPendingInvitationsParams) ([]ListPendingInvitationsRow, error) {
+	rows, err := q.db.Query(ctx, listPendingInvitations,
+		arg.OrgID,
+		arg.AfterTime,
+		arg.AfterID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

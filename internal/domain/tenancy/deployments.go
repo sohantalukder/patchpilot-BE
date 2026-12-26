@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -281,18 +282,26 @@ func (s *Service) DecideDeployment(ctx context.Context, identityID uuid.UUID, au
 	return out, err
 }
 
-// ListDeployments lists an app's deployments, newest first. CurrentBasisPoints
+// ListDeployments lists one page of an app's deployments, newest first, and the
+// token for the next page ("" at the end). CurrentBasisPoints
 // is the rollout of the latest published activation.
-func (s *Service) ListDeployments(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]Deployment, error) {
+func (s *Service) ListDeployments(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]Deployment, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Deployment
-	err := s.as(ctx, a, orgID, needAppsRead, "deployment.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needAppsRead, "deployment.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListDeployments(ctx, tenantstore.ListDeploymentsParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListDeployments(ctx, tenantstore.ListDeploymentsParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list deployments: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListDeploymentsRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			d := Deployment{ID: r.ID, Track: trackOf(r.RevisionID), Platform: r.Platform, RuntimeID: r.RuntimeID.UUID, Channel: r.ChannelName,
 				UpdateID: r.UpdateID.UUID, UpdateNumber: int(r.UpdateNumber), RevisionID: r.RevisionID.UUID, RevisionNumber: int(r.RevisionNumber),
@@ -305,7 +314,7 @@ func (s *Service) ListDeployments(ctx context.Context, a Actor, orgID, appID uui
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // GetDeployment returns a deployment with its prepared and published steps.

@@ -10,6 +10,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/platform/sealing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -95,18 +96,29 @@ func (s *Service) CreateWebhook(ctx context.Context, identityID, orgID uuid.UUID
 	return out, err
 }
 
-// ListWebhooks lists the organization's endpoints, oldest first.
-func (s *Service) ListWebhooks(ctx context.Context, identityID, orgID uuid.UUID) ([]WebhookEndpoint, error) {
+// ListWebhooks lists one page of the organization's endpoints, oldest first,
+// and the token for the next page ("" at the end).
+func (s *Service) ListWebhooks(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) ([]WebhookEndpoint, string, error) {
+	at, aid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []WebhookEndpoint
-	err := s.withMember(ctx, identityID, orgID, authz.WebhooksManage, "webhook.list", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListWebhookEndpoints(ctx, orgID)
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.WebhooksManage, "webhook.list", func(q *tenantstore.Queries, _ member) error {
+		rows, err := q.ListWebhookEndpoints(ctx, tenantstore.ListWebhookEndpointsParams{OrgID: orgID, AfterTime: at, AfterID: aid, Search: search, MaxRows: limit + 1})
+		if err != nil {
+			return fmt.Errorf("list webhooks: %w", err)
+		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListWebhookEndpointsRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, WebhookEndpoint{ID: r.ID, URL: r.Url, EventTypes: r.EventTypes, SecretHint: r.SecretHint,
 				CreatedAt: r.CreatedAt.Time, SecretRotatedAt: r.SecretRotatedAt.Time})
 		}
-		return err
+		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // RotateWebhookSecret replaces an endpoint's secret at once and returns the new one.
@@ -143,14 +155,25 @@ func (s *Service) DeleteWebhook(ctx context.Context, identityID, orgID, endpoint
 	})
 }
 
-// ListWebhookDeliveries returns an endpoint's 25 newest deliveries.
-func (s *Service) ListWebhookDeliveries(ctx context.Context, identityID, orgID, endpointID uuid.UUID) ([]WebhookDelivery, error) {
+// ListWebhookDeliveries returns one page of an endpoint's deliveries, newest
+// first, and the token for the next page ("" at the end).
+func (s *Service) ListWebhookDeliveries(ctx context.Context, identityID, orgID, endpointID uuid.UUID, p paging.Request) ([]WebhookDelivery, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []WebhookDelivery
-	err := s.withMember(ctx, identityID, orgID, authz.WebhooksManage, "webhook.deliveries", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.WebhooksManage, "webhook.deliveries", func(q *tenantstore.Queries, _ member) error {
 		if err := endpointExists(ctx, q, orgID, endpointID); err != nil {
 			return err
 		}
-		rows, err := q.ListWebhookDeliveries(ctx, tenantstore.ListWebhookDeliveriesParams{OrgID: orgID, EndpointID: endpointID})
+		rows, err := q.ListWebhookDeliveries(ctx, tenantstore.ListWebhookDeliveriesParams{OrgID: orgID, EndpointID: endpointID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
+		if err != nil {
+			return fmt.Errorf("list webhook deliveries: %w", err)
+		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListWebhookDeliveriesRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			d := WebhookDelivery{ID: r.ID, EventType: r.Type, State: r.State, Attempts: int(r.Attempts), StatusCode: int(r.StatusCode.Int32),
 				DurationMs: int(r.DurationMs.Int32), Error: r.Error.String, ResponseSnippet: r.ResponseSnippet.String,
@@ -160,9 +183,9 @@ func (s *Service) ListWebhookDeliveries(ctx context.Context, identityID, orgID, 
 			}
 			out = append(out, d)
 		}
-		return err
+		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // SendTestWebhook queues a webhook.test event for one endpoint.

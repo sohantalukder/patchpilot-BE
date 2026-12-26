@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -76,21 +79,48 @@ func (s *Service) ReleaseHold(ctx context.Context, actor, holdID uuid.UUID, note
 	})
 }
 
-// Holds lists the latest 100 holds, open ones first.
-func (s *Service) Holds(ctx context.Context, actor uuid.UUID) ([]Hold, error) {
-	if err := s.requireAny(ctx, actor, holdReaders, "incident.list", uuid.Nil); err != nil {
-		return nil, err
-	}
-	rows, err := staffstore.New(s.pool).StaffListHolds(ctx)
+// Holds lists one page of holds, open ones first, then newest first, and the
+// token for the next page ("" at the end).
+func (s *Service) Holds(ctx context.Context, actor uuid.UUID, p paging.Request) ([]Hold, string, error) {
+	params, err := holdCursor(p.Token)
+	limit, search, err := checkPage(p, 200, err)
 	if err != nil {
-		return nil, fmt.Errorf("list holds: %w", err)
+		return nil, "", err
 	}
+	if err := s.requireAny(ctx, actor, holdReaders, "incident.list", uuid.Nil); err != nil {
+		return nil, "", err
+	}
+	params.Search, params.MaxRows = search, limit+1
+	rows, err := staffstore.New(s.pool).StaffListHolds(ctx, params)
+	if err != nil {
+		return nil, "", fmt.Errorf("list holds: %w", err)
+	}
+	rows, next := paging.Trim(rows, limit, func(r staffstore.StaffListHoldsRow) string {
+		return paging.TextToken(strconv.FormatBool(!r.ReleasedAt.Valid)+" "+r.HeldAt.Time.UTC().Format(time.RFC3339Nano), r.ID)
+	})
 	out := make([]Hold, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Hold{ID: r.ID, OrgID: r.OrgID, DeploymentID: r.DeploymentID, StaffName: r.StaffName, Reason: r.Reason,
 			HeldAt: r.HeldAt.Time, ReleasedAt: r.ReleasedAt.Time, ReleaseNote: r.ReleaseNote.String})
 	}
-	return out, nil
+	return out, next, nil
+}
+
+// holdCursor reads a holds page token, "<open> <held at>" and the hold's ID,
+// into the query's cursor arguments.
+func holdCursor(token string) (staffstore.StaffListHoldsParams, error) {
+	key, id, ok, err := paging.ParseTextToken(token)
+	if !ok || err != nil {
+		return staffstore.StaffListHoldsParams{}, err
+	}
+	open, at, _ := strings.Cut(key, " ")
+	o, err1 := strconv.ParseBool(open)
+	t, err2 := time.Parse(time.RFC3339Nano, at)
+	if err1 != nil || err2 != nil {
+		return staffstore.StaffListHoldsParams{}, paging.ErrInvalid
+	}
+	return staffstore.StaffListHoldsParams{BeforeOpen: pgtype.Bool{Bool: o, Valid: true}, BeforeTime: pgtype.Timestamptz{Time: t, Valid: true},
+		BeforeID: uuid.NullUUID{UUID: id, Valid: true}}, nil
 }
 
 // noData maps the functions' no_data_found (no such active deployment or open hold) to ErrNotFound.

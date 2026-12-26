@@ -14,6 +14,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/tickets"
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -67,21 +68,29 @@ func (s *Service) send(ctx context.Context, e notify.Email) {
 }
 
 // Tickets lists the tickets the caller can see: their own, or all of the
-// organization's for owners and admins.
-func (s *Service) Tickets(ctx context.Context, identityID, orgID uuid.UUID) ([]TicketSummary, error) {
+// organization's for owners and admins; one page, most recently updated first,
+// and the token for the next page.
+func (s *Service) Tickets(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) ([]TicketSummary, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []TicketSummary
-	err := s.withMember(ctx, identityID, orgID, authz.OrgRead, "ticket.list", func(q *tenantstore.Queries, m member) error {
-		rows, err := q.ListTickets(ctx, tenantstore.ListTicketsParams{OrgID: orgID, IdentityID: identityID, SeeAll: m.role.Can(authz.SupportGrants)})
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.OrgRead, "ticket.list", func(q *tenantstore.Queries, m member) error {
+		rows, err := q.ListTickets(ctx, tenantstore.ListTicketsParams{OrgID: orgID, IdentityID: identityID, SeeAll: m.role.Can(authz.SupportGrants), BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list tickets: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListTicketsRow) string { return paging.TimeToken(r.UpdatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, TicketSummary{Number: r.Number, Subject: r.Subject, Status: r.Status, CreatedByName: r.CreatedByName,
 				CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, Unread: r.Unread})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // GetTicket returns a ticket's thread and marks it read for the caller.

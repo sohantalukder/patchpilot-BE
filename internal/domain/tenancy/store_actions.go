@@ -13,6 +13,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -241,23 +242,31 @@ func (s *Service) GetStoreAction(ctx context.Context, a Actor, orgID, appID, act
 	return out, err
 }
 
-// ListStoreActions lists an app's 50 newest store action requests.
-func (s *Service) ListStoreActions(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]StoreAction, error) {
+// ListStoreActions lists one page of an app's store action requests, newest
+// first, and the token for the next page ("" at the end).
+func (s *Service) ListStoreActions(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]StoreAction, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []StoreAction
-	err := s.as(ctx, a, orgID, needStoreRead, "store_action.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needStoreRead, "store_action.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListStoreActions(ctx, tenantstore.ListStoreActionsParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListStoreActions(ctx, tenantstore.ListStoreActionsParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list store actions: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListStoreActionsRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, storeActionOf(tenantstore.GetStoreActionRow(r)))
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // stamp binds an action to its app and requester and checks it.

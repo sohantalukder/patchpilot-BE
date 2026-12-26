@@ -30,7 +30,8 @@ type SigningKey struct {
 	Roles []string // root, content, deployment
 }
 
-// ListRoots returns the app's root versions, newest first (any member).
+// ListRoots returns the app's root versions, newest first (any member). Not
+// paged: roots rotate rarely (the query caps it at 100).
 func (s *Service) ListRoots(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]SigningRoot, error) {
 	var out []SigningRoot
 	err := s.as(ctx, a, orgID, needAppsRead, "root.list", func(q *tenantstore.Queries, _ member) error {

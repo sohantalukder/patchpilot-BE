@@ -35,13 +35,23 @@ message FailedJob {
   google.protobuf.Timestamp finish_time = 8;
 }
 
-// ListFailedJobsRequest is empty.
-message ListFailedJobsRequest {}
+// ListFailedJobsRequest is one page of failed jobs.
+message ListFailedJobsRequest {
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 1;
+  // page_token is the previous page's next_page_token; empty for the newest jobs.
+  string page_token = 2;
+  // search, at most 100 characters, matches part of the job kind or its last error, in any case.
+  // Empty lists everything.
+  string search = 3;
+}
 
 // ListFailedJobsData is the jobs.
 message ListFailedJobsData {
   // jobs, newest first.
   repeated FailedJob jobs = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListFailedJobsResponse is ListFailedJobs's data and the response meta (ADR-0018).

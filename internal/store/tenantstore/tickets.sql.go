@@ -380,14 +380,22 @@ SELECT t.id, t.number, t.subject, t.status, t.created_by_name, t.created_at, t.u
           AND m.created_at > coalesce((SELECT r.read_at FROM ticket_reads r WHERE r.ticket_id = t.id AND r.identity_id = $1), '-infinity'))::int AS unread
 FROM tickets t
 WHERE t.org_id = $2 AND ($3::bool OR t.created_by = $1)
-ORDER BY t.updated_at DESC
-LIMIT 100
+  AND ($4::timestamptz IS NULL
+       OR (t.updated_at, t.id) < ($4::timestamptz, $5::uuid))
+  AND ($6::text = '' OR t.subject ILIKE $6::text
+       OR t.number::text ILIKE $6::text OR t.created_by_name ILIKE $6::text)
+ORDER BY t.updated_at DESC, t.id DESC
+LIMIT $7
 `
 
 type ListTicketsParams struct {
 	IdentityID uuid.UUID
 	OrgID      uuid.UUID
 	SeeAll     bool
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListTicketsRow struct {
@@ -401,8 +409,18 @@ type ListTicketsRow struct {
 	Unread        int32
 }
 
+// One page, most recently updated first by (updated_at, id). search matches
+// the subject, number or who opened it.
 func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]ListTicketsRow, error) {
-	rows, err := q.db.Query(ctx, listTickets, arg.IdentityID, arg.OrgID, arg.SeeAll)
+	rows, err := q.db.Query(ctx, listTickets,
+		arg.IdentityID,
+		arg.OrgID,
+		arg.SeeAll,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

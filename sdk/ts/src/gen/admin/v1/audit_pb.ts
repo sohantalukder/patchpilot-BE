@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/audit.proto.
  */
 export const file_admin_v1_audit: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9hdWRpdC5wcm90bxIIYWRtaW4udjEivgEKD1N0YWZmQXVkaXRFdmVudBIKCgJpZBgBIAEoCRIuCgpvY2N1cl90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgphY3Rvcl9uYW1lGAMgASgJEg4KBmFjdGlvbhgEIAEoCRIPCgdvdXRjb21lGAUgASgJEhMKC3RhcmdldF90eXBlGAYgASgJEhEKCXRhcmdldF9pZBgHIAEoCRISCgpyZXF1ZXN0X2lkGAggASgJIioKFUxpc3RTdGFmZkF1ZGl0UmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUiPwoSTGlzdFN0YWZmQXVkaXREYXRhEikKBmV2ZW50cxgBIAMoCzIZLmFkbWluLnYxLlN0YWZmQXVkaXRFdmVudCJjChZMaXN0U3RhZmZBdWRpdFJlc3BvbnNlEioKBGRhdGEYASABKAsyHC5hZG1pbi52MS5MaXN0U3RhZmZBdWRpdERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMlwKBUF1ZGl0ElMKDkxpc3RTdGFmZkF1ZGl0Eh8uYWRtaW4udjEuTGlzdFN0YWZmQXVkaXRSZXF1ZXN0GiAuYWRtaW4udjEuTGlzdFN0YWZmQXVkaXRSZXNwb25zZUKeAQoMY29tLmFkbWluLnYxQgpBdWRpdFByb3RvUAFaQWdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9hZG1pbi92MTthZG1pbnYxogIDQVhYqgIIQWRtaW4uVjHKAghBZG1pblxWMeICFEFkbWluXFYxXEdQQk1ldGFkYXRh6gIJQWRtaW46OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChRhZG1pbi92MS9hdWRpdC5wcm90bxIIYWRtaW4udjEivgEKD1N0YWZmQXVkaXRFdmVudBIKCgJpZBgBIAEoCRIuCgpvY2N1cl90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgphY3Rvcl9uYW1lGAMgASgJEg4KBmFjdGlvbhgEIAEoCRIPCgdvdXRjb21lGAUgASgJEhMKC3RhcmdldF90eXBlGAYgASgJEhEKCXRhcmdldF9pZBgHIAEoCRISCgpyZXF1ZXN0X2lkGAggASgJIk4KFUxpc3RTdGFmZkF1ZGl0UmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCRIOCgZzZWFyY2gYAyABKAkiWAoSTGlzdFN0YWZmQXVkaXREYXRhEikKBmV2ZW50cxgBIAMoCzIZLmFkbWluLnYxLlN0YWZmQXVkaXRFdmVudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiYwoWTGlzdFN0YWZmQXVkaXRSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuYWRtaW4udjEuTGlzdFN0YWZmQXVkaXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTJcCgVBdWRpdBJTCg5MaXN0U3RhZmZBdWRpdBIfLmFkbWluLnYxLkxpc3RTdGFmZkF1ZGl0UmVxdWVzdBogLmFkbWluLnYxLkxpc3RTdGFmZkF1ZGl0UmVzcG9uc2VCngEKDGNvbS5hZG1pbi52MUIKQXVkaXRQcm90b1ABWkFnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vYWRtaW4vdjE7YWRtaW52MaICA0FYWKoCCEFkbWluLlYxygIIQWRtaW5cVjHiAhRBZG1pblxWMVxHUEJNZXRhZGF0YeoCCUFkbWluOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * StaffAuditEvent is one staff action.
@@ -87,17 +87,32 @@ export const StaffAuditEventSchema: GenMessage<StaffAuditEvent> = /*@__PURE__*/
   messageDesc(file_admin_v1_audit, 0);
 
 /**
- * ListStaffAuditRequest sizes the page.
+ * ListStaffAuditRequest is one page of the staff audit log.
  *
  * @generated from message admin.v1.ListStaffAuditRequest
  */
 export type ListStaffAuditRequest = Message<"admin.v1.ListStaffAuditRequest"> & {
   /**
-   * page_size is 1 to 500 (default 200).
+   * page_size is 1 to 500 (default 50).
    *
    * @generated from field: int32 page_size = 1;
    */
   pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token; empty for the newest events.
+   *
+   * @generated from field: string page_token = 2;
+   */
+  pageToken: string;
+
+  /**
+   * search, at most 100 characters, matches part of who acted, what happened in words, or the target type, in any case.
+   * Empty lists everything.
+   *
+   * @generated from field: string search = 3;
+   */
+  search: string;
 };
 
 /**
@@ -119,6 +134,13 @@ export type ListStaffAuditData = Message<"admin.v1.ListStaffAuditData"> & {
    * @generated from field: repeated admin.v1.StaffAuditEvent events = 1;
    */
   events: StaffAuditEvent[];
+
+  /**
+   * next_page_token fetches the next page; empty when this is the last.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**

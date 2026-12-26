@@ -565,7 +565,14 @@ type ListSchemasRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the first schemas by name.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the schema name, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -614,11 +621,34 @@ func (x *ListSchemasRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListSchemasRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListSchemasRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListSchemasRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListSchemasData lists schemas.
 type ListSchemasData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// schemas, by name, newest major first.
-	Schemas       []*DataSchema `protobuf:"bytes,1,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	Schemas []*DataSchema `protobuf:"bytes,1,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -658,6 +688,13 @@ func (x *ListSchemasData) GetSchemas() []*DataSchema {
 		return x.Schemas
 	}
 	return nil
+}
+
+func (x *ListSchemasData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListSchemasResponse is ListSchemas's data and the response meta (ADR-0018).
@@ -1060,7 +1097,14 @@ type ListRevisionsRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest revisions.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the revision number, schema name or status, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1109,11 +1153,34 @@ func (x *ListRevisionsRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListRevisionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListRevisionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListRevisionsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListRevisionsData lists revisions.
 type ListRevisionsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// revisions, newest first, at most 200.
-	Revisions     []*DataRevision `protobuf:"bytes,1,rep,name=revisions,proto3" json:"revisions,omitempty"`
+	// revisions, newest first.
+	Revisions []*DataRevision `protobuf:"bytes,1,rep,name=revisions,proto3" json:"revisions,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1153,6 +1220,13 @@ func (x *ListRevisionsData) GetRevisions() []*DataRevision {
 		return x.Revisions
 	}
 	return nil
+}
+
+func (x *ListRevisionsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListRevisionsResponse is ListRevisions's data and the response meta (ADR-0018).
@@ -1664,7 +1738,14 @@ type ListResourcesRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest uploads.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the content type, SHA-256 or status, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1713,11 +1794,34 @@ func (x *ListResourcesRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListResourcesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListResourcesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListResourcesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListResourcesData lists resources.
 type ListResourcesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// resources, newest first, at most 500.
-	Resources     []*DataResource `protobuf:"bytes,1,rep,name=resources,proto3" json:"resources,omitempty"`
+	// resources, newest first.
+	Resources []*DataResource `protobuf:"bytes,1,rep,name=resources,proto3" json:"resources,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1757,6 +1861,13 @@ func (x *ListResourcesData) GetResources() []*DataResource {
 		return x.Resources
 	}
 	return nil
+}
+
+func (x *ListResourcesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListResourcesResponse is ListResources's data and the response meta (ADR-0018).
@@ -2290,12 +2401,17 @@ const file_customer_v1_data_proto_rawDesc = "" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x16\n" +
 	"\x06sha256\x18\x03 \x01(\tR\x06sha256\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18\x04 \x01(\x03R\tsizeBytes\"T\n" +
+	"size_bytes\x18\x04 \x01(\x03R\tsizeBytes\"\xa8\x01\n" +
 	"\x12ListSchemasRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"D\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"l\n" +
 	"\x0fListSchemasData\x121\n" +
-	"\aschemas\x18\x01 \x03(\v2\x17.customer.v1.DataSchemaR\aschemas\"l\n" +
+	"\aschemas\x18\x01 \x03(\v2\x17.customer.v1.DataSchemaR\aschemas\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"l\n" +
 	"\x13ListSchemasResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.customer.v1.ListSchemasDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x86\x01\n" +
@@ -2317,12 +2433,17 @@ const file_customer_v1_data_proto_rawDesc = "" +
 	"\x06schema\x18\x01 \x01(\v2\x17.customer.v1.DataSchemaR\x06schema\"n\n" +
 	"\x14CreateSchemaResponse\x121\n" +
 	"\x04data\x18\x01 \x01(\v2\x1d.customer.v1.CreateSchemaDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"V\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xaa\x01\n" +
 	"\x14ListRevisionsRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"L\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"t\n" +
 	"\x11ListRevisionsData\x127\n" +
-	"\trevisions\x18\x01 \x03(\v2\x19.customer.v1.DataRevisionR\trevisions\"p\n" +
+	"\trevisions\x18\x01 \x03(\v2\x19.customer.v1.DataRevisionR\trevisions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"p\n" +
 	"\x15ListRevisionsResponse\x122\n" +
 	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.ListRevisionsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"l\n" +
@@ -2357,12 +2478,17 @@ const file_customer_v1_data_proto_rawDesc = "" +
 	"\brevision\x18\x01 \x01(\v2\x19.customer.v1.DataRevisionR\brevision\"|\n" +
 	"\x1bCreateRevisionDraftResponse\x128\n" +
 	"\x04data\x18\x01 \x01(\v2$.customer.v1.CreateRevisionDraftDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"V\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xaa\x01\n" +
 	"\x14ListResourcesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"L\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"t\n" +
 	"\x11ListResourcesData\x127\n" +
-	"\tresources\x18\x01 \x03(\v2\x19.customer.v1.DataResourceR\tresources\"p\n" +
+	"\tresources\x18\x01 \x03(\v2\x19.customer.v1.DataResourceR\tresources\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"p\n" +
 	"\x15ListResourcesResponse\x122\n" +
 	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.ListResourcesDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xd4\x01\n" +

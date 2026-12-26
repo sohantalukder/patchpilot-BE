@@ -18,6 +18,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/artifacts"
 	"github.com/sohantalukder/patchpilot/internal/domain/dataschema"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -234,17 +235,25 @@ func (s *Service) GetDataRevision(ctx context.Context, a Actor, orgID, appID uui
 	return out, err
 }
 
-// ListDataRevisions lists an app's revisions, newest first, without payloads.
-func (s *Service) ListDataRevisions(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]DataRevision, error) {
+// ListDataRevisions lists one page of an app's revisions, highest number
+// first, without payloads, and the token for the next page ("" at the end).
+func (s *Service) ListDataRevisions(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]DataRevision, string, error) {
+	bn, err := paging.IntArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []DataRevision
-	err := s.as(ctx, a, orgID, needDataRead, "data.revision.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needDataRead, "data.revision.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListDataRevisions(ctx, tenantstore.ListDataRevisionsParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListDataRevisions(ctx, tenantstore.ListDataRevisionsParams{OrgID: orgID, AppID: appID, BeforeNumber: bn, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list data revisions: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListDataRevisionsRow) string { return paging.IntToken(int64(r.Number)) })
 		for _, r := range rows {
 			out = append(out, DataRevision{ID: r.ID, Number: int(r.Number), Platform: r.Platform, Schema: signing.SchemaRef{Name: r.SchemaName, Major: int(r.SchemaMajor)},
 				Status: r.Status, PayloadSHA256: r.PayloadSha256, RootVersion: r.RootVersion.Int64, SignedAt: optTime(r.SignedAt),
@@ -252,7 +261,7 @@ func (s *Service) ListDataRevisions(ctx context.Context, a Actor, orgID, appID u
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 func loadRevision(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, number int) (DataRevision, error) {

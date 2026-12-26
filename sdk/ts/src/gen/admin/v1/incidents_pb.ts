@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/incidents.proto.
  */
 export const file_admin_v1_incidents: GenFile = /*@__PURE__*/
-  fileDesc("ChhhZG1pbi92MS9pbmNpZGVudHMucHJvdG8SCGFkbWluLnYxIucBCg5EZXBsb3ltZW50SG9sZBIKCgJpZBgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSFQoNZGVwbG95bWVudF9pZBgDIAEoCRISCgpzdGFmZl9uYW1lGAQgASgJEg4KBnJlYXNvbhgFIAEoCRItCglob2xkX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDHJlbGVhc2VfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMcmVsZWFzZV9ub3RlGAggASgJIlcKFUhvbGREZXBsb3ltZW50UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSFQoNZGVwbG95bWVudF9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiJQoSSG9sZERlcGxveW1lbnREYXRhEg8KB2hvbGRfaWQYASABKAkiYwoWSG9sZERlcGxveW1lbnRSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuYWRtaW4udjEuSG9sZERlcGxveW1lbnREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIzChJSZWxlYXNlSG9sZFJlcXVlc3QSDwoHaG9sZF9pZBgBIAEoCRIMCgRub3RlGAIgASgJIhEKD1JlbGVhc2VIb2xkRGF0YSJdChNSZWxlYXNlSG9sZFJlc3BvbnNlEicKBGRhdGEYASABKAsyGS5hZG1pbi52MS5SZWxlYXNlSG9sZERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIhIKEExpc3RIb2xkc1JlcXVlc3QiOAoNTGlzdEhvbGRzRGF0YRInCgVob2xkcxgBIAMoCzIYLmFkbWluLnYxLkRlcGxveW1lbnRIb2xkIlkKEUxpc3RIb2xkc1Jlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5hZG1pbi52MS5MaXN0SG9sZHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTLyAQoJSW5jaWRlbnRzElMKDkhvbGREZXBsb3ltZW50Eh8uYWRtaW4udjEuSG9sZERlcGxveW1lbnRSZXF1ZXN0GiAuYWRtaW4udjEuSG9sZERlcGxveW1lbnRSZXNwb25zZRJKCgtSZWxlYXNlSG9sZBIcLmFkbWluLnYxLlJlbGVhc2VIb2xkUmVxdWVzdBodLmFkbWluLnYxLlJlbGVhc2VIb2xkUmVzcG9uc2USRAoJTGlzdEhvbGRzEhouYWRtaW4udjEuTGlzdEhvbGRzUmVxdWVzdBobLmFkbWluLnYxLkxpc3RIb2xkc1Jlc3BvbnNlQqIBCgxjb20uYWRtaW4udjFCDkluY2lkZW50c1Byb3RvUAFaQWdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9hZG1pbi92MTthZG1pbnYxogIDQVhYqgIIQWRtaW4uVjHKAghBZG1pblxWMeICFEFkbWluXFYxXEdQQk1ldGFkYXRh6gIJQWRtaW46OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChhhZG1pbi92MS9pbmNpZGVudHMucHJvdG8SCGFkbWluLnYxIucBCg5EZXBsb3ltZW50SG9sZBIKCgJpZBgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSFQoNZGVwbG95bWVudF9pZBgDIAEoCRISCgpzdGFmZl9uYW1lGAQgASgJEg4KBnJlYXNvbhgFIAEoCRItCglob2xkX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDHJlbGVhc2VfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMcmVsZWFzZV9ub3RlGAggASgJIlcKFUhvbGREZXBsb3ltZW50UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSFQoNZGVwbG95bWVudF9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiJQoSSG9sZERlcGxveW1lbnREYXRhEg8KB2hvbGRfaWQYASABKAkiYwoWSG9sZERlcGxveW1lbnRSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuYWRtaW4udjEuSG9sZERlcGxveW1lbnREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIzChJSZWxlYXNlSG9sZFJlcXVlc3QSDwoHaG9sZF9pZBgBIAEoCRIMCgRub3RlGAIgASgJIhEKD1JlbGVhc2VIb2xkRGF0YSJdChNSZWxlYXNlSG9sZFJlc3BvbnNlEicKBGRhdGEYASABKAsyGS5hZG1pbi52MS5SZWxlYXNlSG9sZERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIkkKEExpc3RIb2xkc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhIKCnBhZ2VfdG9rZW4YAiABKAkSDgoGc2VhcmNoGAMgASgJIlEKDUxpc3RIb2xkc0RhdGESJwoFaG9sZHMYASADKAsyGC5hZG1pbi52MS5EZXBsb3ltZW50SG9sZBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiWQoRTGlzdEhvbGRzUmVzcG9uc2USJQoEZGF0YRgBIAEoCzIXLmFkbWluLnYxLkxpc3RIb2xkc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMvIBCglJbmNpZGVudHMSUwoOSG9sZERlcGxveW1lbnQSHy5hZG1pbi52MS5Ib2xkRGVwbG95bWVudFJlcXVlc3QaIC5hZG1pbi52MS5Ib2xkRGVwbG95bWVudFJlc3BvbnNlEkoKC1JlbGVhc2VIb2xkEhwuYWRtaW4udjEuUmVsZWFzZUhvbGRSZXF1ZXN0Gh0uYWRtaW4udjEuUmVsZWFzZUhvbGRSZXNwb25zZRJECglMaXN0SG9sZHMSGi5hZG1pbi52MS5MaXN0SG9sZHNSZXF1ZXN0GhsuYWRtaW4udjEuTGlzdEhvbGRzUmVzcG9uc2VCogEKDGNvbS5hZG1pbi52MUIOSW5jaWRlbnRzUHJvdG9QAVpBZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2FkbWluL3YxO2FkbWludjGiAgNBWFiqAghBZG1pbi5WMcoCCEFkbWluXFYx4gIUQWRtaW5cVjFcR1BCTWV0YWRhdGHqAglBZG1pbjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * DeploymentHold is a staff incident hold.
@@ -242,11 +242,32 @@ export const ReleaseHoldResponseSchema: GenMessage<ReleaseHoldResponse> = /*@__P
   messageDesc(file_admin_v1_incidents, 6);
 
 /**
- * ListHoldsRequest is empty.
+ * ListHoldsRequest is one page of holds.
  *
  * @generated from message admin.v1.ListHoldsRequest
  */
 export type ListHoldsRequest = Message<"admin.v1.ListHoldsRequest"> & {
+  /**
+   * page_size is 1 to 200 (default 50).
+   *
+   * @generated from field: int32 page_size = 1;
+   */
+  pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token; empty for open holds, then the latest released ones.
+   *
+   * @generated from field: string page_token = 2;
+   */
+  pageToken: string;
+
+  /**
+   * search, at most 100 characters, matches part of the reason or who held it, in any case.
+   * Empty lists everything.
+   *
+   * @generated from field: string search = 3;
+   */
+  search: string;
 };
 
 /**
@@ -263,11 +284,18 @@ export const ListHoldsRequestSchema: GenMessage<ListHoldsRequest> = /*@__PURE__*
  */
 export type ListHoldsData = Message<"admin.v1.ListHoldsData"> & {
   /**
-   * holds, open first, then newest first; at most 100.
+   * holds, open first, then newest first.
    *
    * @generated from field: repeated admin.v1.DeploymentHold holds = 1;
    */
   holds: DeploymentHold[];
+
+  /**
+   * next_page_token fetches the next page; empty when this is the last.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**

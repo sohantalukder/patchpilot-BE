@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -26,21 +27,28 @@ type FailedJob struct {
 	CreatedAt, FinishedAt time.Time
 }
 
-// FailedJobs lists the latest 100 failed, retrying or cancelled jobs.
-func (s *Service) FailedJobs(ctx context.Context, actor uuid.UUID) ([]FailedJob, error) {
-	if err := s.requireAny(ctx, actor, jobReaders, "jobs.list", uuid.Nil); err != nil {
-		return nil, err
-	}
-	rows, err := staffstore.New(s.pool).StaffListFailedJobs(ctx)
+// FailedJobs lists one page of failed, retrying or cancelled jobs, newest
+// first, and the token for the next page ("" at the end).
+func (s *Service) FailedJobs(ctx context.Context, actor uuid.UUID, p paging.Request) ([]FailedJob, string, error) {
+	bid, err := paging.IntArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
 	if err != nil {
-		return nil, fmt.Errorf("failed jobs: %w", err)
+		return nil, "", err
 	}
+	if err := s.requireAny(ctx, actor, jobReaders, "jobs.list", uuid.Nil); err != nil {
+		return nil, "", err
+	}
+	rows, err := staffstore.New(s.pool).StaffListFailedJobs(ctx, staffstore.StaffListFailedJobsParams{BeforeID: bid, Search: search, MaxRows: limit + 1})
+	if err != nil {
+		return nil, "", fmt.Errorf("failed jobs: %w", err)
+	}
+	rows, next := paging.Trim(rows, limit, func(r staffstore.StaffListFailedJobsRow) string { return paging.IntToken(r.ID) })
 	out := make([]FailedJob, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, FailedJob{ID: r.ID, Kind: r.Kind, State: r.State, Attempt: int(r.Attempt), MaxAttempts: int(r.MaxAttempts),
 			LastError: truncateError(r.LastError), CreatedAt: r.CreatedAt.Time, FinishedAt: r.FinalizedAt.Time})
 	}
-	return out, nil
+	return out, next, nil
 }
 
 // RetryJob schedules a failed job of an allowlisted, idempotent kind to run

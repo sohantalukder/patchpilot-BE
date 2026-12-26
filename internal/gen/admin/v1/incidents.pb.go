@@ -444,9 +444,16 @@ func (x *ReleaseHoldResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
-// ListHoldsRequest is empty.
+// ListHoldsRequest is one page of holds.
 type ListHoldsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for open holds, then the latest released ones.
+	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the reason or who held it, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -481,11 +488,34 @@ func (*ListHoldsRequest) Descriptor() ([]byte, []int) {
 	return file_admin_v1_incidents_proto_rawDescGZIP(), []int{7}
 }
 
+func (x *ListHoldsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListHoldsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListHoldsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListHoldsData is the holds.
 type ListHoldsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// holds, open first, then newest first; at most 100.
-	Holds         []*DeploymentHold `protobuf:"bytes,1,rep,name=holds,proto3" json:"holds,omitempty"`
+	// holds, open first, then newest first.
+	Holds []*DeploymentHold `protobuf:"bytes,1,rep,name=holds,proto3" json:"holds,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -525,6 +555,13 @@ func (x *ListHoldsData) GetHolds() []*DeploymentHold {
 		return x.Holds
 	}
 	return nil
+}
+
+func (x *ListHoldsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListHoldsResponse is ListHolds's data and the response meta (ADR-0018).
@@ -612,10 +649,15 @@ const file_admin_v1_incidents_proto_rawDesc = "" +
 	"\x0fReleaseHoldData\"i\n" +
 	"\x13ReleaseHoldResponse\x12-\n" +
 	"\x04data\x18\x01 \x01(\v2\x19.admin.v1.ReleaseHoldDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x12\n" +
-	"\x10ListHoldsRequest\"?\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"f\n" +
+	"\x10ListHoldsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"g\n" +
 	"\rListHoldsData\x12.\n" +
-	"\x05holds\x18\x01 \x03(\v2\x18.admin.v1.DeploymentHoldR\x05holds\"e\n" +
+	"\x05holds\x18\x01 \x03(\v2\x18.admin.v1.DeploymentHoldR\x05holds\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"e\n" +
 	"\x11ListHoldsResponse\x12+\n" +
 	"\x04data\x18\x01 \x01(\v2\x17.admin.v1.ListHoldsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xf2\x01\n" +

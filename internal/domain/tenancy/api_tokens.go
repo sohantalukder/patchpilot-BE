@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -109,14 +110,22 @@ func (s *Service) CreateAPIToken(ctx context.Context, identityID, orgID uuid.UUI
 	return out, err
 }
 
-// ListAPITokens lists the organization's tokens, newest first, including revoked ones.
-func (s *Service) ListAPITokens(ctx context.Context, identityID, orgID uuid.UUID) ([]APIToken, error) {
+// ListAPITokens lists one page of the organization's tokens, newest first,
+// including revoked ones, and the token for the next page ("" at the end).
+func (s *Service) ListAPITokens(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) ([]APIToken, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []APIToken
-	err := s.withMember(ctx, identityID, orgID, authz.APITokensManage, "api_token.list", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListAPITokens(ctx, orgID)
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.APITokensManage, "api_token.list", func(q *tenantstore.Queries, _ member) error {
+		rows, err := q.ListAPITokens(ctx, tenantstore.ListAPITokensParams{OrgID: orgID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list api tokens: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListAPITokensRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, APIToken{
 				ID: r.ID, Name: r.Name, Prefix: r.Prefix, Scopes: r.Scopes, CreatedBy: r.CreatedBy,
@@ -125,7 +134,7 @@ func (s *Service) ListAPITokens(ctx context.Context, identityID, orgID uuid.UUID
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // RevokeAPIToken stops a token from working immediately.

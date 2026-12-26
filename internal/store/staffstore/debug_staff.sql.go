@@ -13,16 +13,30 @@ import (
 )
 
 const staffCrashGroups = `-- name: StaffCrashGroups :many
-SELECT fingerprint, count(*)::bigint AS occurrences, min(occurred_at)::timestamptz AS first_seen, max(occurred_at)::timestamptz AS last_seen,
-       (array_agg(source ORDER BY occurred_at DESC))[1]::text AS source,
-       (array_agg(service ORDER BY occurred_at DESC))[1]::text AS service,
-       (array_agg(message ORDER BY occurred_at DESC))[1]::text AS message
-FROM ops.crashes
-WHERE occurred_at >= $1
-GROUP BY fingerprint
-ORDER BY max(occurred_at) DESC
-LIMIT 100
+SELECT fingerprint, occurrences, first_seen, last_seen, source, service, message FROM (
+    SELECT fingerprint, count(*)::bigint AS occurrences, min(occurred_at)::timestamptz AS first_seen, max(occurred_at)::timestamptz AS last_seen,
+           (array_agg(source ORDER BY occurred_at DESC))[1]::text AS source,
+           (array_agg(service ORDER BY occurred_at DESC))[1]::text AS service,
+           (array_agg(message ORDER BY occurred_at DESC))[1]::text AS message
+    FROM ops.crashes
+    WHERE occurred_at >= $1
+    GROUP BY fingerprint
+) g
+WHERE ($2::timestamptz IS NULL
+       OR (g.last_seen, g.fingerprint) < ($2::timestamptz, $3::text))
+  AND ($4::text = '' OR g.message ILIKE $4::text OR g.service ILIKE $4::text
+       OR g.source ILIKE $4::text OR g.fingerprint ILIKE $4::text)
+ORDER BY g.last_seen DESC, g.fingerprint DESC
+LIMIT $5
 `
+
+type StaffCrashGroupsParams struct {
+	Since      pgtype.Timestamptz
+	BeforeTime pgtype.Timestamptz
+	BeforeKey  pgtype.Text
+	Search     string
+	MaxRows    int32
+}
 
 type StaffCrashGroupsRow struct {
 	Fingerprint string
@@ -34,8 +48,17 @@ type StaffCrashGroupsRow struct {
 	Message     string
 }
 
-func (q *Queries) StaffCrashGroups(ctx context.Context, since pgtype.Timestamptz) ([]StaffCrashGroupsRow, error) {
-	rows, err := q.db.Query(ctx, staffCrashGroups, since)
+// One page of groups, most recently seen first by (last_seen, fingerprint)
+// below an optional cursor. search matches the latest message, service,
+// source or the fingerprint.
+func (q *Queries) StaffCrashGroups(ctx context.Context, arg StaffCrashGroupsParams) ([]StaffCrashGroupsRow, error) {
+	rows, err := q.db.Query(ctx, staffCrashGroups,
+		arg.Since,
+		arg.BeforeTime,
+		arg.BeforeKey,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -107,8 +130,21 @@ func (q *Queries) StaffCrashesForRequest(ctx context.Context, requestID string) 
 
 const staffCrashesInGroup = `-- name: StaffCrashesInGroup :many
 SELECT id, occurred_at, source, service, message, stack, request_id, url, user_agent, release
-FROM ops.crashes WHERE fingerprint = $1 ORDER BY occurred_at DESC LIMIT 20
+FROM ops.crashes
+WHERE fingerprint = $1
+  AND ($2::bigint IS NULL OR id < $2::bigint)
+  AND ($3::text = '' OR message ILIKE $3::text OR url ILIKE $3::text
+       OR release ILIKE $3::text OR request_id ILIKE $3::text)
+ORDER BY id DESC
+LIMIT $4
 `
+
+type StaffCrashesInGroupParams struct {
+	Fingerprint string
+	BeforeID    pgtype.Int8
+	Search      string
+	MaxRows     int32
+}
 
 type StaffCrashesInGroupRow struct {
 	ID         int64
@@ -123,8 +159,15 @@ type StaffCrashesInGroupRow struct {
 	Release    string
 }
 
-func (q *Queries) StaffCrashesInGroup(ctx context.Context, fingerprint string) ([]StaffCrashesInGroupRow, error) {
-	rows, err := q.db.Query(ctx, staffCrashesInGroup, fingerprint)
+// One page of a group's crashes, newest first below an optional crash ID.
+// search matches the message, URL, release or request ID.
+func (q *Queries) StaffCrashesInGroup(ctx context.Context, arg StaffCrashesInGroupParams) ([]StaffCrashesInGroupRow, error) {
+	rows, err := q.db.Query(ctx, staffCrashesInGroup,
+		arg.Fingerprint,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

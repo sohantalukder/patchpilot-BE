@@ -60,6 +60,8 @@ WHERE d.org_id = sqlc.arg(org_id) AND d.app_id = sqlc.arg(app_id) AND d.id = sql
 SELECT id FROM deployments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) FOR UPDATE;
 
 -- name: ListDeployments :many
+-- One page, newest first by (created_at, id). search matches the channel
+-- name, state (in words) or data schema name.
 SELECT d.id, d.platform, d.runtime_id, d.update_id, d.revision_id, d.state, d.max_basis_points, d.approval_required, d.requested_by_type, d.created_at,
        c.name AS channel_name,
        coalesce((SELECT u.number FROM updates u WHERE u.org_id = d.org_id AND u.id = d.update_id), 0)::integer AS update_number,
@@ -71,7 +73,12 @@ SELECT d.id, d.platform, d.runtime_id, d.update_id, d.revision_id, d.state, d.ma
 FROM deployments d JOIN channels c ON c.org_id = d.org_id AND c.id = d.channel_id
 LEFT JOIN data_schemas s ON s.org_id = d.org_id AND s.id = d.schema_id
 WHERE d.org_id = sqlc.arg(org_id) AND d.app_id = sqlc.arg(app_id)
-ORDER BY d.created_at DESC, d.id DESC LIMIT 200;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (d.created_at, d.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR c.name ILIKE sqlc.arg(search)::text
+       OR translate(d.state, '_', ' ') ILIKE sqlc.arg(search)::text OR s.name ILIKE sqlc.arg(search)::text)
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: DecideDeployment :execrows
 UPDATE deployments

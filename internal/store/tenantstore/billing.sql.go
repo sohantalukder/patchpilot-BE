@@ -141,11 +141,13 @@ const currentPlans = `-- name: CurrentPlans :many
 SELECT id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at FROM (
     SELECT DISTINCT ON (code) id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at FROM plans WHERE status = 'published' ORDER BY code, version DESC
 ) current ORDER BY price_cents, code
+LIMIT 100
 `
 
 // Plans, entitlements, usage and invoices for the customer API (ADR-0019),
 // inside the tenant context set by the authorization gate. Plans are global.
-// The highest published version of each plan code, cheapest first.
+// The highest published version of each plan code, cheapest first. Not paged:
+// a fixed catalog of a few plans, capped all the same.
 func (q *Queries) CurrentPlans(ctx context.Context) ([]Plan, error) {
 	rows, err := q.db.Query(ctx, currentPlans)
 	if err != nil {

@@ -98,12 +98,21 @@ message Ticket {
 message ListTicketsRequest {
   // organization_id is the organization.
   string organization_id = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the most recently updated tickets.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the subject, ticket number or who opened it, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListTicketsData is the tickets.
 message ListTicketsData {
-  // tickets, at most 100.
+  // tickets, most recently updated first.
   repeated TicketSummary tickets = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListTicketsResponse is ListTickets's data and the response meta (ADR-0018).

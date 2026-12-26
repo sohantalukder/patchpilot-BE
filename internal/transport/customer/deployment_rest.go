@@ -18,7 +18,7 @@ func (s server) ListDeployments(w http.ResponseWriter, r *http.Request, appID op
 	if !ok {
 		return
 	}
-	list, err := s.orgs.ListDeployments(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	list, _, err := s.orgs.ListDeployments(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if s.signingError(w, r, err) {
 		return
 	}

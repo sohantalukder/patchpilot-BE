@@ -14,13 +14,26 @@ import (
 
 const staffListAudit = `-- name: StaffListAudit :many
 
-SELECT e.id, e.occurred_at, e.action, e.outcome, e.target_type, e.target_id, e.request_id,
-       coalesce(nullif(i.display_name, ''), i.email, 'System')::text AS actor_name
-FROM staff.audit_events e
-LEFT JOIN staff.identities i ON i.id = e.actor_id
-ORDER BY e.occurred_at DESC, e.id DESC
-LIMIT $1
+SELECT id, occurred_at, action, outcome, target_type, target_id, request_id, actor_name FROM (
+    SELECT e.id, e.occurred_at, e.action, e.outcome, e.target_type, e.target_id, e.request_id,
+           coalesce(nullif(i.display_name, ''), i.email, 'System')::text AS actor_name
+    FROM staff.audit_events e
+    LEFT JOIN staff.identities i ON i.id = e.actor_id
+    WHERE ($1::timestamptz IS NULL
+           OR (e.occurred_at, e.id) < ($1::timestamptz, $2::uuid))
+) x
+WHERE $3::text = '' OR x.actor_name ILIKE $3::text
+   OR translate(x.action, '._', '  ') ILIKE $3::text OR x.target_type ILIKE $3::text
+ORDER BY x.occurred_at DESC, x.id DESC
+LIMIT $4
 `
+
+type StaffListAuditParams struct {
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
+}
 
 type StaffListAuditRow struct {
 	ID         uuid.UUID
@@ -34,8 +47,15 @@ type StaffListAuditRow struct {
 }
 
 // The staff audit log (P9.3), for staff admins and security.
-func (q *Queries) StaffListAudit(ctx context.Context, maxRows int32) ([]StaffListAuditRow, error) {
-	rows, err := q.db.Query(ctx, staffListAudit, maxRows)
+// One page, newest first by (occurred_at, id). search matches who acted, the
+// action in words ("staff.role_grant" reads "staff role grant") or the target type.
+func (q *Queries) StaffListAudit(ctx context.Context, arg StaffListAuditParams) ([]StaffListAuditRow, error) {
+	rows, err := q.db.Query(ctx, staffListAudit,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

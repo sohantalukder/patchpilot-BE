@@ -45,9 +45,20 @@ func (q *Queries) StaffHoldDeployment(ctx context.Context, arg StaffHoldDeployme
 const staffListHolds = `-- name: StaffListHolds :many
 SELECT id, org_id, deployment_id, staff_name, reason, held_at, released_at, release_note
 FROM deployment_holds
-ORDER BY (released_at IS NULL) DESC, held_at DESC
-LIMIT 100
+WHERE ($1::timestamptz IS NULL
+       OR (released_at IS NULL, held_at, id) < ($2::bool, $1::timestamptz, $3::uuid))
+  AND ($4::text = '' OR reason ILIKE $4::text OR staff_name ILIKE $4::text)
+ORDER BY (released_at IS NULL) DESC, held_at DESC, id DESC
+LIMIT $5
 `
+
+type StaffListHoldsParams struct {
+	BeforeTime pgtype.Timestamptz
+	BeforeOpen pgtype.Bool
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
+}
 
 type StaffListHoldsRow struct {
 	ID           uuid.UUID
@@ -60,8 +71,16 @@ type StaffListHoldsRow struct {
 	ReleaseNote  pgtype.Text
 }
 
-func (q *Queries) StaffListHolds(ctx context.Context) ([]StaffListHoldsRow, error) {
-	rows, err := q.db.Query(ctx, staffListHolds)
+// One page, open holds first, then newest first, by (open, held_at, id) below
+// an optional cursor. search matches the reason or who held it.
+func (q *Queries) StaffListHolds(ctx context.Context, arg StaffListHoldsParams) ([]StaffListHoldsRow, error) {
+	rows, err := q.db.Query(ctx, staffListHolds,
+		arg.BeforeTime,
+		arg.BeforeOpen,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

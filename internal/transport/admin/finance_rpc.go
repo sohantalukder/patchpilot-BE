@@ -106,11 +106,11 @@ func (h financeRPC) ListBillingEvents(ctx context.Context, r *connect.Request[ad
 	if err != nil {
 		return nil, err
 	}
-	evs, err := h.roles.ListBillingEvents(ctx, me, r.Msg.GetStatus())
+	evs, next, err := h.roles.ListBillingEvents(ctx, me, r.Msg.GetStatus(), pageOf(r.Msg))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	out := &adminv1.ListBillingEventsResponse{Data: &adminv1.ListBillingEventsData{}}
+	out := &adminv1.ListBillingEventsResponse{Data: &adminv1.ListBillingEventsData{NextPageToken: next}}
 	for _, e := range evs {
 		out.Data.Events = append(out.Data.Events, &adminv1.BillingEvent{Id: e.ID, Type: e.Type, Status: e.Status, Error: e.Error, Attempts: int32(e.Attempts),
 			OccurTime: optTime(e.OccurredAt), ReceiveTime: optTime(e.ReceivedAt), ProcessTime: optTime(e.ProcessedAt)})

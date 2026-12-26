@@ -136,13 +136,23 @@ message CreateOrganizationResponse {
   common.v1.Meta meta = 2;
 }
 
-// ListOrganizationsRequest has no fields.
-message ListOrganizationsRequest {}
+// ListOrganizationsRequest is one page of the caller's organizations.
+message ListOrganizationsRequest {
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 1;
+  // page_token is the previous page's next_page_token; empty for the first organizations by name.
+  string page_token = 2;
+  // search, at most 100 characters, matches part of the organization's name, in any case.
+  // Empty lists everything.
+  string search = 3;
+}
 
 // ListOrganizationsData lists the caller's organizations.
 message ListOrganizationsData {
   // organizations the caller belongs to.
   repeated Organization organizations = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListOrganizationsResponse is ListOrganizations's data and the response meta (ADR-0018).
@@ -199,12 +209,21 @@ message RenameOrganizationResponse {
 message ListMembersRequest {
   // organization_id is the organization ID.
   string organization_id = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the first members by name.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the member's name or email, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListMembersData lists members.
 message ListMembersData {
   // members of the organization.
   repeated Member members = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListMembersResponse is ListMembers's data and the response meta (ADR-0018).
@@ -285,12 +304,21 @@ message CreateInvitationResponse {
 message ListInvitationsRequest {
   // organization_id is the organization ID.
   string organization_id = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the oldest invitations.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the email or role, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListInvitationsData lists pending invitations.
 message ListInvitationsData {
   // invitations that can still be accepted.
   repeated Invitation invitations = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListInvitationsResponse is ListInvitations's data and the response meta (ADR-0018).

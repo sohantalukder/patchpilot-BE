@@ -27,11 +27,11 @@ func (h supportRPC) ListGrants(ctx context.Context, r *connect.Request[customerv
 		if err != nil {
 			return nil, err
 		}
-		grants, err := h.orgs.SupportGrants(ctx, me, orgID)
+		grants, next, err := h.orgs.SupportGrants(ctx, me, orgID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListGrantsResponse{Data: &customerv1.ListGrantsData{}}
+		out := &customerv1.ListGrantsResponse{Data: &customerv1.ListGrantsData{NextPageToken: next}}
 		for _, g := range grants {
 			out.Data.Grants = append(out.Data.Grants, supportGrantProto(g))
 		}

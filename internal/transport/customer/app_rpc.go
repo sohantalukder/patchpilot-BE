@@ -56,11 +56,11 @@ func (h appRPC) ListApps(ctx context.Context, r *connect.Request[customerv1.List
 		if err != nil {
 			return nil, err
 		}
-		apps, err := h.orgs.ListApps(ctx, tenancy.IdentityActor(me), orgID)
+		apps, next, err := h.orgs.ListApps(ctx, tenancy.IdentityActor(me), orgID, platformNames[m.GetPlatform()], pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListAppsResponse{Data: &customerv1.ListAppsData{}}
+		out := &customerv1.ListAppsResponse{Data: &customerv1.ListAppsData{NextPageToken: next}}
 		for _, a := range apps {
 			out.Data.Apps = append(out.Data.Apps, appProto(a))
 		}
@@ -88,11 +88,11 @@ func (h appRPC) ListRuntimes(ctx context.Context, r *connect.Request[customerv1.
 		if err != nil {
 			return nil, err
 		}
-		runtimes, err := h.orgs.ListRuntimes(ctx, tenancy.IdentityActor(me), orgID, appID)
+		runtimes, next, err := h.orgs.ListRuntimes(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListRuntimesResponse{Data: &customerv1.ListRuntimesData{}}
+		out := &customerv1.ListRuntimesResponse{Data: &customerv1.ListRuntimesData{NextPageToken: next}}
 		for _, rt := range runtimes {
 			out.Data.Runtimes = append(out.Data.Runtimes, &customerv1.Runtime{
 				Id: rt.ID.String(), Platform: platformProto(rt.Platform), Fingerprint: rt.Fingerprint, FrameworkVersion: rt.FrameworkVersion,
@@ -109,11 +109,11 @@ func (h appRPC) ListReleases(ctx context.Context, r *connect.Request[customerv1.
 		if err != nil {
 			return nil, err
 		}
-		releases, err := h.orgs.ListReleases(ctx, tenancy.IdentityActor(me), orgID, appID)
+		releases, next, err := h.orgs.ListReleases(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListReleasesResponse{Data: &customerv1.ListReleasesData{}}
+		out := &customerv1.ListReleasesResponse{Data: &customerv1.ListReleasesData{NextPageToken: next}}
 		for _, rel := range releases {
 			out.Data.Releases = append(out.Data.Releases, &customerv1.Release{
 				Id: rel.ID.String(), Platform: platformProto(rel.Platform), Version: rel.Version, Build: rel.Build,

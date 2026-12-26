@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/fingerprint"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -174,42 +175,58 @@ func ensureRuntime(ctx context.Context, q *tenantstore.Queries, m member, orgID,
 	return row.ID, true, nil
 }
 
-// ListRuntimes lists an app's runtimes, newest first.
-func (s *Service) ListRuntimes(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]Runtime, error) {
+// ListRuntimes lists one page of an app's runtimes, newest first, and the
+// token for the next page ("" at the end).
+func (s *Service) ListRuntimes(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]Runtime, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Runtime
-	err := s.as(ctx, a, orgID, needAppsRead, "runtime.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needAppsRead, "runtime.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListRuntimes(ctx, tenantstore.ListRuntimesParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListRuntimes(ctx, tenantstore.ListRuntimesParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list runtimes: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListRuntimesRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, Runtime{ID: r.ID, Platform: r.Platform, Fingerprint: r.Fingerprint, FrameworkVersion: r.FrameworkVersion,
 				EngineVersion: r.EngineVersion, BuildVariant: r.BuildVariant, CreatedAt: r.CreatedAt.Time, ReleaseCount: int(r.ReleaseCount)})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
-// ListReleases lists an app's releases, newest first.
-func (s *Service) ListReleases(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]Release, error) {
+// ListReleases lists one page of an app's releases, newest first, and the
+// token for the next page ("" at the end).
+func (s *Service) ListReleases(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]Release, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Release
-	err := s.as(ctx, a, orgID, needAppsRead, "release.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needAppsRead, "release.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListReleases(ctx, tenantstore.ListReleasesParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListReleases(ctx, tenantstore.ListReleasesParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list releases: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListReleasesRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, Release{ID: r.ID, Platform: r.Platform, Version: r.Version, Build: r.Build, RuntimeID: r.RuntimeID,
 				Fingerprint: r.Fingerprint, CreatedBy: r.CreatedByType, CreatedAt: r.CreatedAt.Time})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }

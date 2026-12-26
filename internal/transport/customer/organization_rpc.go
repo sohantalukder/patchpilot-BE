@@ -12,6 +12,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
@@ -53,11 +54,11 @@ func (h organizationRPC) CreateOrganization(ctx context.Context, r *connect.Requ
 
 func (h organizationRPC) ListOrganizations(ctx context.Context, r *connect.Request[customerv1.ListOrganizationsRequest]) (*connect.Response[customerv1.ListOrganizationsResponse], error) {
 	return call(ctx, h, r.Msg, func(me uuid.UUID, _ *customerv1.ListOrganizationsRequest) (*customerv1.ListOrganizationsResponse, error) {
-		orgs, err := h.orgs.ListMyOrganizations(ctx, me)
+		orgs, next, err := h.orgs.ListMyOrganizations(ctx, me, pageOf(r.Msg))
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListOrganizationsResponse{Data: &customerv1.ListOrganizationsData{}}
+		res := &customerv1.ListOrganizationsResponse{Data: &customerv1.ListOrganizationsData{NextPageToken: next}}
 		for _, o := range orgs {
 			res.Data.Organizations = append(res.Data.Organizations, orgToProto(o))
 		}
@@ -102,11 +103,11 @@ func (h organizationRPC) ListMembers(ctx context.Context, r *connect.Request[cus
 		if err != nil {
 			return nil, err
 		}
-		members, err := h.orgs.ListMembers(ctx, me, orgID)
+		members, next, err := h.orgs.ListMembers(ctx, me, orgID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListMembersResponse{Data: &customerv1.ListMembersData{}}
+		res := &customerv1.ListMembersResponse{Data: &customerv1.ListMembersData{NextPageToken: next}}
 		for _, x := range members {
 			res.Data.Members = append(res.Data.Members, memberToProto(x))
 		}
@@ -162,11 +163,11 @@ func (h organizationRPC) ListInvitations(ctx context.Context, r *connect.Request
 		if err != nil {
 			return nil, err
 		}
-		invs, err := h.orgs.ListInvitations(ctx, me, orgID)
+		invs, next, err := h.orgs.ListInvitations(ctx, me, orgID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListInvitationsResponse{Data: &customerv1.ListInvitationsData{}}
+		res := &customerv1.ListInvitationsResponse{Data: &customerv1.ListInvitationsData{NextPageToken: next}}
 		for _, i := range invs {
 			res.Data.Invitations = append(res.Data.Invitations, invitationToProto(i))
 		}
@@ -204,9 +205,7 @@ func (h organizationRPC) ListAuditEvents(ctx context.Context, r *connect.Request
 		if err != nil {
 			return nil, err
 		}
-		page, err := h.orgs.ListAuditEvents(ctx, me, orgID, tenancy.AuditQuery{
-			PageSize: m.GetPageSize(), PageToken: m.GetPageToken(), Search: m.GetSearch(),
-		})
+		page, err := h.orgs.ListAuditEvents(ctx, me, orgID, paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken(), Search: m.GetSearch()})
 		if err != nil {
 			return nil, err
 		}

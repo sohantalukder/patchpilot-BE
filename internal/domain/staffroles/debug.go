@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -140,44 +141,61 @@ func (s *Service) Request(ctx context.Context, actor uuid.UUID, id int64) (Reque
 	return d, nil
 }
 
-// CrashGroups returns crash groups seen in the last days days (1 to 90). Audited.
-func (s *Service) CrashGroups(ctx context.Context, actor uuid.UUID, days int) ([]CrashGroup, error) {
+// CrashGroups returns one page of crash groups seen in the last days days (1
+// to 90), most recently seen first, and the token for the next page. Audited.
+func (s *Service) CrashGroups(ctx context.Context, actor uuid.UUID, days int, p paging.Request) ([]CrashGroup, string, error) {
 	if days < 1 || days > 90 {
-		return nil, fmt.Errorf("%w: days must be 1 to 90", ErrInvalidArgument)
+		return nil, "", fmt.Errorf("%w: days must be 1 to 90", ErrInvalidArgument)
+	}
+	bt, bk, err := paging.TimeTextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
 	}
 	if err := s.requireDebug(ctx, actor, "debug.crashes"); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	rows, err := staffstore.New(s.pool).StaffCrashGroups(ctx, pgtype.Timestamptz{Time: time.Now().AddDate(0, 0, -days), Valid: true})
+	rows, err := staffstore.New(s.pool).StaffCrashGroups(ctx, staffstore.StaffCrashGroupsParams{
+		Since: pgtype.Timestamptz{Time: time.Now().AddDate(0, 0, -days), Valid: true}, BeforeTime: bt, BeforeKey: bk, Search: search, MaxRows: limit + 1})
 	if err != nil {
-		return nil, fmt.Errorf("crash groups: %w", err)
+		return nil, "", fmt.Errorf("crash groups: %w", err)
 	}
+	rows, next := paging.Trim(rows, limit, func(r staffstore.StaffCrashGroupsRow) string {
+		return paging.TimeTextToken(r.LastSeen.Time, r.Fingerprint)
+	})
 	out := make([]CrashGroup, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, CrashGroup{Fingerprint: r.Fingerprint, Source: r.Source, Service: r.Service, Message: r.Message, Occurrences: r.Occurrences,
 			FirstSeen: r.FirstSeen.Time, LastSeen: r.LastSeen.Time})
 	}
-	return out, nil
+	return out, next, nil
 }
 
-// Crashes returns the latest 20 crashes with one fingerprint. Audited.
-func (s *Service) Crashes(ctx context.Context, actor uuid.UUID, fingerprint string) ([]CrashRecord, error) {
+// Crashes returns one page of the crashes with one fingerprint, newest first,
+// and the token for the next page. Audited.
+func (s *Service) Crashes(ctx context.Context, actor uuid.UUID, fingerprint string, p paging.Request) ([]CrashRecord, string, error) {
 	if len(fingerprint) != 16 {
-		return nil, ErrNotFound
+		return nil, "", ErrNotFound
+	}
+	bid, err := paging.IntArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
 	}
 	if err := s.requireDebug(ctx, actor, "debug.crashes"); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	rows, err := staffstore.New(s.pool).StaffCrashesInGroup(ctx, fingerprint)
+	rows, err := staffstore.New(s.pool).StaffCrashesInGroup(ctx, staffstore.StaffCrashesInGroupParams{Fingerprint: fingerprint, BeforeID: bid, Search: search, MaxRows: limit + 1})
 	if err != nil {
-		return nil, fmt.Errorf("crashes: %w", err)
+		return nil, "", fmt.Errorf("crashes: %w", err)
 	}
+	rows, next := paging.Trim(rows, limit, func(c staffstore.StaffCrashesInGroupRow) string { return paging.IntToken(c.ID) })
 	out := make([]CrashRecord, 0, len(rows))
 	for _, c := range rows {
 		out = append(out, CrashRecord{ID: c.ID, At: c.OccurredAt.Time, Source: c.Source, Service: c.Service, Message: c.Message, Stack: c.Stack,
 			Fingerprint: fingerprint, RequestID: c.RequestID, URL: c.Url, UserAgent: c.UserAgent, Release: c.Release})
 	}
-	return out, nil
+	return out, next, nil
 }
 
 // requireDebug checks the role and audits the read: logs hold customers' requests.

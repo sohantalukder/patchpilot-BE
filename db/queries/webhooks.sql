@@ -9,8 +9,14 @@ VALUES (sqlc.arg(id), sqlc.arg(org_id), sqlc.arg(url), sqlc.arg(event_types), sq
 RETURNING created_at;
 
 -- name: ListWebhookEndpoints :many
+-- One page, oldest first by (created_at, id). search matches the URL.
 SELECT id, url, event_types, secret_hint, created_at, secret_rotated_at
-FROM webhook_endpoints WHERE org_id = sqlc.arg(org_id) ORDER BY created_at, id;
+FROM webhook_endpoints WHERE org_id = sqlc.arg(org_id)
+  AND (sqlc.narg(after_time)::timestamptz IS NULL
+       OR (created_at, id) > (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR url ILIKE sqlc.arg(search)::text)
+ORDER BY created_at, id
+LIMIT sqlc.arg(max_rows);
 
 -- name: RotateWebhookSecret :one
 UPDATE webhook_endpoints SET secret_sealed = sqlc.arg(secret_sealed), secret_hint = sqlc.arg(secret_hint), secret_rotated_at = now()
@@ -34,9 +40,15 @@ RETURNING id;
 SELECT endpoint_id, event_id FROM webhook_deliveries WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id);
 
 -- name: ListWebhookDeliveries :many
--- The endpoint's newest deliveries with their event's type. No payload and no secret.
+-- One page of the endpoint's deliveries, newest first, with their event's
+-- type. No payload and no secret. search matches the event type, state or HTTP status.
 SELECT d.id, ev.type, d.state, d.attempts, d.status_code, d.duration_ms, d.error, d.response_snippet,
        d.created_at, d.last_attempt_at, d.next_attempt_at
 FROM webhook_deliveries d JOIN webhook_events ev ON ev.org_id = d.org_id AND ev.id = d.event_id
 WHERE d.org_id = sqlc.arg(org_id) AND d.endpoint_id = sqlc.arg(endpoint_id)
-ORDER BY d.created_at DESC, d.id DESC LIMIT 25;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (d.created_at, d.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR ev.type ILIKE sqlc.arg(search)::text
+       OR d.state ILIKE sqlc.arg(search)::text OR d.status_code::text ILIKE sqlc.arg(search)::text)
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT sqlc.arg(max_rows);

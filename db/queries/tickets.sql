@@ -15,14 +15,20 @@ FROM organizations o WHERE o.id = sqlc.arg(org_id)
 RETURNING id, number, created_at;
 
 -- name: ListTickets :many
+-- One page, most recently updated first by (updated_at, id). search matches
+-- the subject, number or who opened it.
 SELECT t.id, t.number, t.subject, t.status, t.created_by_name, t.created_at, t.updated_at,
        (SELECT count(*) FROM ticket_messages m
         WHERE m.ticket_id = t.id AND m.author_type = 'staff'
           AND m.created_at > coalesce((SELECT r.read_at FROM ticket_reads r WHERE r.ticket_id = t.id AND r.identity_id = sqlc.arg(identity_id)), '-infinity'))::int AS unread
 FROM tickets t
 WHERE t.org_id = sqlc.arg(org_id) AND (sqlc.arg(see_all)::bool OR t.created_by = sqlc.arg(identity_id))
-ORDER BY t.updated_at DESC
-LIMIT 100;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (t.updated_at, t.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR t.subject ILIKE sqlc.arg(search)::text
+       OR t.number::text ILIKE sqlc.arg(search)::text OR t.created_by_name ILIKE sqlc.arg(search)::text)
+ORDER BY t.updated_at DESC, t.id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: GetTicketByNumber :one
 SELECT id, number, subject, status, created_by, created_by_name, created_at, updated_at, resolved_at

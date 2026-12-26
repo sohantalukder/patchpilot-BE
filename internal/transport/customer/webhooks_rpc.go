@@ -28,11 +28,11 @@ func (h webhooksRPC) ListWebhooks(ctx context.Context, r *connect.Request[custom
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListWebhooks(ctx, me, orgID)
+		list, next, err := h.orgs.ListWebhooks(ctx, me, orgID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		data := &customerv1.ListWebhooksData{EventTypes: webhooks.Types, Enabled: h.orgs.WebhooksEnabled()}
+		data := &customerv1.ListWebhooksData{NextPageToken: next, EventTypes: webhooks.Types, Enabled: h.orgs.WebhooksEnabled()}
 		for _, w := range list {
 			data.Webhooks = append(data.Webhooks, webhookToProto(w))
 		}
@@ -86,11 +86,11 @@ func (h webhooksRPC) ListWebhookDeliveries(ctx context.Context, r *connect.Reque
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListWebhookDeliveries(ctx, me, orgID, id)
+		list, next, err := h.orgs.ListWebhookDeliveries(ctx, me, orgID, id, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		data := &customerv1.ListWebhookDeliveriesData{}
+		data := &customerv1.ListWebhookDeliveriesData{NextPageToken: next}
 		for _, d := range list {
 			data.Deliveries = append(data.Deliveries, &customerv1.WebhookDelivery{
 				Id: d.ID.String(), EventType: d.EventType, State: d.State, Attempts: int32(d.Attempts), StatusCode: int32(d.StatusCode),

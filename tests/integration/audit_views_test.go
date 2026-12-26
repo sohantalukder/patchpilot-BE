@@ -65,8 +65,10 @@ func TestAuditViewsNameTheActor(t *testing.T) {
 	}
 	_, err = auditClient(staff, sam).ListStaffAudit(ctx, req(&adminv1.ListStaffAuditRequest{}))
 	wantCode(t, "support reading the staff audit log", err, connect.CodePermissionDenied)
-	_, err = auditClient(staff, admin).ListStaffAudit(ctx, req(&adminv1.ListStaffAuditRequest{PageSize: 501}))
-	wantCode(t, "page too large", err, connect.CodeInvalidArgument)
+	// Like every paged list, a size out of range falls back to the default page of 50.
+	if big, err := auditClient(staff, admin).ListStaffAudit(ctx, req(&adminv1.ListStaffAuditRequest{PageSize: 501})); err != nil || len(big.Msg.GetData().GetEvents()) > 50 {
+		t.Fatalf("page too large: %v, want at most the default 50 events", err)
+	}
 	log, err := auditClient(staff, admin).ListStaffAudit(ctx, req(&adminv1.ListStaffAuditRequest{PageSize: 500}))
 	if err != nil {
 		t.Fatal(err)

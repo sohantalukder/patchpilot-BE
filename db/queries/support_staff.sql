@@ -12,12 +12,18 @@ VALUES ($1, $2, $3, $4)
 RETURNING id, requested_at;
 
 -- name: SupportListMyGrants :many
+-- One page, newest request first by (requested_at, id). search matches the
+-- organization name, purpose or status.
 SELECT g.id, g.org_id, o.name AS org_name, g.purpose, g.status, g.requested_at, g.decided_at, g.expires_at, g.revoked_at
 FROM support_grants g
 LEFT JOIN organizations o ON o.id = g.org_id
-WHERE g.staff_id = $1
-ORDER BY g.requested_at DESC
-LIMIT 50;
+WHERE g.staff_id = sqlc.arg(staff_id)
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (g.requested_at, g.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR o.name ILIKE sqlc.arg(search)::text
+       OR g.purpose ILIKE sqlc.arg(search)::text OR g.status ILIKE sqlc.arg(search)::text)
+ORDER BY g.requested_at DESC, g.id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: SupportViewOrganization :one
 SELECT id, name FROM organizations WHERE id = $1;

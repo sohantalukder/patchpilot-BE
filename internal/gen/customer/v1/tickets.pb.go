@@ -383,8 +383,15 @@ type ListTicketsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// organization_id is the organization.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the most recently updated tickets.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the subject, ticket number or who opened it, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListTicketsRequest) Reset() {
@@ -424,11 +431,34 @@ func (x *ListTicketsRequest) GetOrganizationId() string {
 	return ""
 }
 
+func (x *ListTicketsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListTicketsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListTicketsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListTicketsData is the tickets.
 type ListTicketsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// tickets, at most 100.
-	Tickets       []*TicketSummary `protobuf:"bytes,1,rep,name=tickets,proto3" json:"tickets,omitempty"`
+	// tickets, most recently updated first.
+	Tickets []*TicketSummary `protobuf:"bytes,1,rep,name=tickets,proto3" json:"tickets,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -468,6 +498,13 @@ func (x *ListTicketsData) GetTickets() []*TicketSummary {
 		return x.Tickets
 	}
 	return nil
+}
+
+func (x *ListTicketsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListTicketsResponse is ListTickets's data and the response meta (ADR-0018).
@@ -1817,11 +1854,16 @@ const file_customer_v1_tickets_proto_rawDesc = "" +
 	"\x06Ticket\x124\n" +
 	"\asummary\x18\x01 \x01(\v2\x1a.customer.v1.TicketSummaryR\asummary\x126\n" +
 	"\bmessages\x18\x02 \x03(\v2\x1a.customer.v1.TicketMessageR\bmessages\x12B\n" +
-	"\x0faccess_requests\x18\x03 \x03(\v2\x19.customer.v1.SupportGrantR\x0eaccessRequests\"=\n" +
+	"\x0faccess_requests\x18\x03 \x03(\v2\x19.customer.v1.SupportGrantR\x0eaccessRequests\"\x91\x01\n" +
 	"\x12ListTicketsRequest\x12'\n" +
-	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"G\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"o\n" +
 	"\x0fListTicketsData\x124\n" +
-	"\atickets\x18\x01 \x03(\v2\x1a.customer.v1.TicketSummaryR\atickets\"l\n" +
+	"\atickets\x18\x01 \x03(\v2\x1a.customer.v1.TicketSummaryR\atickets\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"l\n" +
 	"\x13ListTicketsResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.customer.v1.ListTicketsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"S\n" +

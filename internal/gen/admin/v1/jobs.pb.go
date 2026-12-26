@@ -132,9 +132,16 @@ func (x *FailedJob) GetFinishTime() *timestamppb.Timestamp {
 	return nil
 }
 
-// ListFailedJobsRequest is empty.
+// ListFailedJobsRequest is one page of failed jobs.
 type ListFailedJobsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest jobs.
+	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the job kind or its last error, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -169,11 +176,34 @@ func (*ListFailedJobsRequest) Descriptor() ([]byte, []int) {
 	return file_admin_v1_jobs_proto_rawDescGZIP(), []int{1}
 }
 
+func (x *ListFailedJobsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListFailedJobsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListFailedJobsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListFailedJobsData is the jobs.
 type ListFailedJobsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// jobs, newest first.
-	Jobs          []*FailedJob `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	Jobs []*FailedJob `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -213,6 +243,13 @@ func (x *ListFailedJobsData) GetJobs() []*FailedJob {
 		return x.Jobs
 	}
 	return nil
+}
+
+func (x *ListFailedJobsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListFailedJobsResponse is ListFailedJobs's data and the response meta (ADR-0018).
@@ -424,10 +461,15 @@ const file_admin_v1_jobs_proto_rawDesc = "" +
 	"\vcreate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12;\n" +
 	"\vfinish_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"finishTime\"\x17\n" +
-	"\x15ListFailedJobsRequest\"=\n" +
+	"finishTime\"k\n" +
+	"\x15ListFailedJobsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"e\n" +
 	"\x12ListFailedJobsData\x12'\n" +
-	"\x04jobs\x18\x01 \x03(\v2\x13.admin.v1.FailedJobR\x04jobs\"o\n" +
+	"\x04jobs\x18\x01 \x03(\v2\x13.admin.v1.FailedJobR\x04jobs\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"o\n" +
 	"\x16ListFailedJobsResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.admin.v1.ListFailedJobsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"!\n" +

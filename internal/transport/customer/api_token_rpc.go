@@ -49,11 +49,11 @@ func (h apiTokenRPC) ListApiTokens(ctx context.Context, r *connect.Request[custo
 		if err != nil {
 			return nil, err
 		}
-		toks, err := h.orgs.ListAPITokens(ctx, me, orgID)
+		toks, next, err := h.orgs.ListAPITokens(ctx, me, orgID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		res := &customerv1.ListApiTokensResponse{Data: &customerv1.ListApiTokensData{}}
+		res := &customerv1.ListApiTokensResponse{Data: &customerv1.ListApiTokensData{NextPageToken: next}}
 		for _, t := range toks {
 			res.Data.ApiTokens = append(res.Data.ApiTokens, apiTokenToProto(t))
 		}

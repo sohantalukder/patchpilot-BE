@@ -53,7 +53,8 @@ type Invoice struct {
 	BilledAt                     time.Time
 }
 
-// ListPlans returns the plans on sale now (any member).
+// ListPlans returns the plans on sale now (any member). Not paged: the catalog
+// is a few fixed plans (the query caps it).
 func (s *Service) ListPlans(ctx context.Context, identityID, orgID uuid.UUID) ([]billing.Plan, error) {
 	var out []billing.Plan
 	err := s.as(ctx, IdentityActor(identityID), orgID, needOrgRead, "billing.plans", func(q *tenantstore.Queries, _ member) error {

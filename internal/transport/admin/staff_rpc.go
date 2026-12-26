@@ -50,16 +50,16 @@ func rolesToProto(rs []staffroles.Role) []adminv1.StaffRole {
 	return out
 }
 
-func (h staffRPC) ListStaff(ctx context.Context, _ *connect.Request[adminv1.ListStaffRequest]) (*connect.Response[adminv1.ListStaffResponse], error) {
+func (h staffRPC) ListStaff(ctx context.Context, r *connect.Request[adminv1.ListStaffRequest]) (*connect.Response[adminv1.ListStaffResponse], error) {
 	me, err := callerID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	staff, err := h.roles.ListStaff(ctx, me)
+	staff, next, err := h.roles.ListStaff(ctx, me, pageOf(r.Msg))
 	if err != nil {
 		return nil, h.rpcError(ctx, err)
 	}
-	res := &adminv1.ListStaffResponse{Data: &adminv1.ListStaffData{}}
+	res := &adminv1.ListStaffResponse{Data: &adminv1.ListStaffData{NextPageToken: next}}
 	for _, s := range staff {
 		res.Data.Staff = append(res.Data.Staff, &adminv1.StaffMember{
 			IdentityId: s.ID.String(), Email: s.Email, DisplayName: s.DisplayName,

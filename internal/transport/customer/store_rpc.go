@@ -30,11 +30,11 @@ func (h storeRPC) ListStoreReleases(ctx context.Context, r *connect.Request[cust
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListStoreReleases(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListStoreReleases(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		data := &customerv1.ListStoreReleasesData{}
+		data := &customerv1.ListStoreReleasesData{NextPageToken: next}
 		for _, rel := range list {
 			data.Releases = append(data.Releases, storeReleaseProto(rel))
 		}
@@ -140,11 +140,11 @@ func (h storeRPC) ListStoreActions(ctx context.Context, r *connect.Request[custo
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListStoreActions(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListStoreActions(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		data := &customerv1.ListStoreActionsData{}
+		data := &customerv1.ListStoreActionsData{NextPageToken: next}
 		for _, a := range list {
 			data.Actions = append(data.Actions, storeActionProto(a, me))
 		}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -22,22 +23,26 @@ type AuditEvent struct {
 	TargetID                   uuid.UUID
 }
 
-// Audit returns the latest limit (1 to 500) staff audit events, newest first.
-func (s *Service) Audit(ctx context.Context, actor uuid.UUID, limit int) ([]AuditEvent, error) {
-	if limit < 1 || limit > 500 {
-		return nil, fmt.Errorf("%w: limit must be 1 to 500", ErrInvalidArgument)
+// Audit returns one page (1 to 500, default 50) of staff audit events, newest
+// first, and the token for the next page ("" at the end).
+func (s *Service) Audit(ctx context.Context, actor uuid.UUID, p paging.Request) ([]AuditEvent, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 500, err)
+	if err != nil {
+		return nil, "", err
 	}
 	if err := s.requireAny(ctx, actor, auditReaders, "audit.read", uuid.Nil); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	rows, err := staffstore.New(s.pool).StaffListAudit(ctx, int32(limit))
+	rows, err := staffstore.New(s.pool).StaffListAudit(ctx, staffstore.StaffListAuditParams{BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 	if err != nil {
-		return nil, fmt.Errorf("staff audit: %w", err)
+		return nil, "", fmt.Errorf("staff audit: %w", err)
 	}
+	rows, next := paging.Trim(rows, limit, func(r staffstore.StaffListAuditRow) string { return paging.TimeToken(r.OccurredAt.Time, r.ID) })
 	out := make([]AuditEvent, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, AuditEvent{ID: r.ID, OccurredAt: r.OccurredAt.Time, ActorName: r.ActorName, Action: r.Action, Outcome: r.Outcome,
 			TargetType: r.TargetType.String, TargetID: r.TargetID.UUID, RequestID: r.RequestID})
 	}
-	return out, nil
+	return out, next, nil
 }

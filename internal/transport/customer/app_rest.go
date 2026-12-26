@@ -32,7 +32,7 @@ func (s server) ListApps(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	apps, err := s.orgs.ListApps(r.Context(), tenancy.TokenActor(p), p.OrgID)
+	apps, _, err := s.orgs.ListApps(r.Context(), tenancy.TokenActor(p), p.OrgID, "", restPage)
 	if err != nil {
 		s.tokenError(w, r, err)
 		return
@@ -64,7 +64,7 @@ func (s server) ListRuntimes(w http.ResponseWriter, r *http.Request, appID opena
 	if !ok {
 		return
 	}
-	runtimes, err := s.orgs.ListRuntimes(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	runtimes, _, err := s.orgs.ListRuntimes(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if err != nil {
 		s.tokenError(w, r, err)
 		return
@@ -85,7 +85,7 @@ func (s server) ListReleases(w http.ResponseWriter, r *http.Request, appID opena
 	if !ok {
 		return
 	}
-	releases, err := s.orgs.ListReleases(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	releases, _, err := s.orgs.ListReleases(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if err != nil {
 		s.tokenError(w, r, err)
 		return

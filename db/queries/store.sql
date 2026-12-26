@@ -16,9 +16,11 @@ SELECT id, credential_set_at, status, production_approval FROM store_connections
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform);
 
 -- name: ListStoreConnections :many
+-- Not paged: at most one connection per platform.
 SELECT id, platform, kind, credential_hint, credential_set_at, status, last_error, last_checked_at, last_synced_at,
        production_approval, created_at, updated_at
-FROM store_connections WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) ORDER BY platform;
+FROM store_connections WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) ORDER BY platform
+LIMIT 10;
 
 -- name: SetStoreCredential :exec
 UPDATE store_connections
@@ -67,10 +69,17 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = 'io
 RETURNING id;
 
 -- name: ListStoreReleases :many
+-- One page, most recently changed first by (updated_at, id). search matches
+-- the version, build, track, status or platform.
 SELECT id, platform, version, build, store_build_id, track, status, rollout_fraction, phased_state, phased_day, review_state,
        in_app_priority, source, created_at, updated_at
 FROM store_releases WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
-ORDER BY updated_at DESC, id DESC LIMIT 200;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (updated_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR version ILIKE sqlc.arg(search)::text OR build ILIKE sqlc.arg(search)::text
+       OR track ILIKE sqlc.arg(search)::text OR status ILIKE sqlc.arg(search)::text OR platform ILIKE sqlc.arg(search)::text)
+ORDER BY updated_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: InsertStoreAction :one
 INSERT INTO store_actions (org_id, app_id, platform, op, request, digest, production, approval_required, runner, state,
@@ -89,10 +98,17 @@ FROM store_actions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
 SELECT id FROM store_actions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) FOR UPDATE;
 
 -- name: ListStoreActions :many
+-- One page, newest first by (created_at, id). search matches the operation,
+-- state (in words) or platform.
 SELECT id, app_id, platform, op, request, digest, production, approval_required, runner, state, requested_by_type,
        requested_by, requested_by_identity, decided_by, decided_at, expires_at, result, started_at, finished_at, created_at
 FROM store_actions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
-ORDER BY created_at DESC, id DESC LIMIT 50;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (created_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR translate(op, '_', ' ') ILIKE sqlc.arg(search)::text
+       OR translate(state, '_', ' ') ILIKE sqlc.arg(search)::text OR platform ILIKE sqlc.arg(search)::text)
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: DecideStoreAction :execrows
 UPDATE store_actions SET state = sqlc.arg(state), decided_by = sqlc.arg(decided_by), decided_at = now()

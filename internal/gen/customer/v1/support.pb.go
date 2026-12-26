@@ -119,8 +119,15 @@ type ListGrantsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// organization_id is the organization.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest requests.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the staff member's name, the purpose or the status, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListGrantsRequest) Reset() {
@@ -160,11 +167,34 @@ func (x *ListGrantsRequest) GetOrganizationId() string {
 	return ""
 }
 
+func (x *ListGrantsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListGrantsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListGrantsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListGrantsData is the grants.
 type ListGrantsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// grants, newest first, at most 50.
-	Grants        []*SupportGrant `protobuf:"bytes,1,rep,name=grants,proto3" json:"grants,omitempty"`
+	Grants []*SupportGrant `protobuf:"bytes,1,rep,name=grants,proto3" json:"grants,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -204,6 +234,13 @@ func (x *ListGrantsData) GetGrants() []*SupportGrant {
 		return x.Grants
 	}
 	return nil
+}
+
+func (x *ListGrantsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListGrantsResponse is ListGrants's data and the response meta (ADR-0018).
@@ -724,11 +761,16 @@ const file_customer_v1_support_proto_rawDesc = "" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12=\n" +
 	"\frequest_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vrequestTime\x12;\n" +
 	"\vexpire_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime\"<\n" +
+	"expireTime\"\x90\x01\n" +
 	"\x11ListGrantsRequest\x12'\n" +
-	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"C\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"k\n" +
 	"\x0eListGrantsData\x121\n" +
-	"\x06grants\x18\x01 \x03(\v2\x19.customer.v1.SupportGrantR\x06grants\"j\n" +
+	"\x06grants\x18\x01 \x03(\v2\x19.customer.v1.SupportGrantR\x06grants\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"j\n" +
 	"\x12ListGrantsResponse\x12/\n" +
 	"\x04data\x18\x01 \x01(\v2\x1b.customer.v1.ListGrantsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"o\n" +

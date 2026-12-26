@@ -42,12 +42,21 @@ message SupportGrant {
 message ListGrantsRequest {
   // organization_id is the organization.
   string organization_id = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the newest requests.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the staff member's name, the purpose or the status, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListGrantsData is the grants.
 message ListGrantsData {
   // grants, newest first, at most 50.
   repeated SupportGrant grants = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListGrantsResponse is ListGrants's data and the response meta (ADR-0018).

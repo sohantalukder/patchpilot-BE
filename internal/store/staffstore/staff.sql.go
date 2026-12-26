@@ -169,9 +169,19 @@ SELECT i.id, i.email, i.display_name, i.last_login_at,
        coalesce(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL), '{}')::text[] AS roles
 FROM staff.identities i
 LEFT JOIN staff.role_assignments r ON r.identity_id = i.id
+WHERE ($1::text IS NULL OR (i.email, i.id) > ($1::text, $2::uuid))
+  AND ($3::text = '' OR i.email ILIKE $3::text OR i.display_name ILIKE $3::text)
 GROUP BY i.id
 ORDER BY i.email, i.id
+LIMIT $4
 `
+
+type ListStaffMembersParams struct {
+	AfterKey pgtype.Text
+	AfterID  uuid.NullUUID
+	Search   string
+	MaxRows  int32
+}
 
 type ListStaffMembersRow struct {
 	ID          uuid.UUID
@@ -181,8 +191,14 @@ type ListStaffMembersRow struct {
 	Roles       []string
 }
 
-func (q *Queries) ListStaffMembers(ctx context.Context) ([]ListStaffMembersRow, error) {
-	rows, err := q.db.Query(ctx, listStaffMembers)
+// One page by (email, id) after an optional cursor. search matches the name or email.
+func (q *Queries) ListStaffMembers(ctx context.Context, arg ListStaffMembersParams) ([]ListStaffMembersRow, error) {
+	rows, err := q.db.Query(ctx, listStaffMembers,
+		arg.AfterKey,
+		arg.AfterID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -420,9 +436,22 @@ func (q *Queries) StaffInsertPlan(ctx context.Context, arg StaffInsertPlanParams
 
 const staffListBillingEvents = `-- name: StaffListBillingEvents :many
 SELECT event_id, event_type, occurred_at, received_at, status, error, attempts, processed_at FROM billing_events
-WHERE $1::text = '' OR status = $1
-ORDER BY received_at DESC LIMIT 100
+WHERE ($1::text = '' OR status = $1)
+  AND ($2::timestamptz IS NULL
+       OR (received_at, event_id) < ($2::timestamptz, $3::text))
+  AND ($4::text = '' OR event_type ILIKE $4::text
+       OR event_id ILIKE $4::text OR error ILIKE $4::text)
+ORDER BY received_at DESC, event_id DESC
+LIMIT $5
 `
+
+type StaffListBillingEventsParams struct {
+	Status     string
+	BeforeTime pgtype.Timestamptz
+	BeforeKey  pgtype.Text
+	Search     string
+	MaxRows    int32
+}
 
 type StaffListBillingEventsRow struct {
 	EventID     string
@@ -435,8 +464,16 @@ type StaffListBillingEventsRow struct {
 	ProcessedAt pgtype.Timestamptz
 }
 
-func (q *Queries) StaffListBillingEvents(ctx context.Context, status string) ([]StaffListBillingEventsRow, error) {
-	rows, err := q.db.Query(ctx, staffListBillingEvents, status)
+// One page, most recently received first by (received_at, event_id). search
+// matches the event type, event ID or error.
+func (q *Queries) StaffListBillingEvents(ctx context.Context, arg StaffListBillingEventsParams) ([]StaffListBillingEventsRow, error) {
+	rows, err := q.db.Query(ctx, staffListBillingEvents,
+		arg.Status,
+		arg.BeforeTime,
+		arg.BeforeKey,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -466,11 +503,12 @@ func (q *Queries) StaffListBillingEvents(ctx context.Context, status string) ([]
 
 const staffListPlans = `-- name: StaffListPlans :many
 
-SELECT id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at FROM plans ORDER BY code, version DESC
+SELECT id, code, version, name, price_cents, max_apps, monthly_activations, seats, retention_days, provider_price_id, status, proposed_by, approved_by, created_at, published_at FROM plans ORDER BY code, version DESC LIMIT 500
 `
 
 // Staff finance (ADR-0019 §7): plans, subscription states and webhook status.
 // No customer names, emails, payloads or payment data are read here.
+// Every plan version. Not paged: a fixed catalog of a few plans, capped all the same.
 func (q *Queries) StaffListPlans(ctx context.Context) ([]Plan, error) {
 	rows, err := q.db.Query(ctx, staffListPlans)
 	if err != nil {

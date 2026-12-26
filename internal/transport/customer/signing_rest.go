@@ -99,7 +99,7 @@ func (s server) ListUpdates(w http.ResponseWriter, r *http.Request, appID openap
 	if !ok {
 		return
 	}
-	list, err := s.orgs.ListUpdates(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	list, _, err := s.orgs.ListUpdates(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if s.signingError(w, r, err) {
 		return
 	}

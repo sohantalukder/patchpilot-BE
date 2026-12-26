@@ -101,14 +101,23 @@ message ListTicketsRequest {
   string status = 1;
   // assignee is "me", "unassigned" or empty for everyone.
   string assignee = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the most recently updated tickets.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the subject, ticket number, organization or who opened it, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListTicketsData is the inbox.
 message ListTicketsData {
-  // tickets, at most 200.
+  // tickets, most recently updated first.
   repeated TicketSummary tickets = 1;
   // people who can be assigned tickets.
   repeated SupportPerson assignees = 2;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 3;
 }
 
 // ListTicketsResponse is ListTickets's data and the response meta (ADR-0018).

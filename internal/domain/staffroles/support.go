@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -101,24 +102,32 @@ func (s *Service) RequestAccess(ctx context.Context, actor, orgID uuid.UUID, pur
 	return g, err
 }
 
-// MyGrants lists the caller's requests and grants, newest first.
-func (s *Service) MyGrants(ctx context.Context, actor uuid.UUID) ([]Grant, error) {
+// MyGrants lists one page of the caller's requests and grants, newest first,
+// and the token for the next page ("" at the end).
+func (s *Service) MyGrants(ctx context.Context, actor uuid.UUID, p paging.Request) ([]Grant, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	if err := s.requireAny(ctx, actor, []Role{Support}, "support.list", uuid.Nil); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	var out []Grant
-	err := s.asStaff(ctx, actor, func(q *staffstore.Queries) error {
-		rows, err := q.SupportListMyGrants(ctx, actor)
+	var next string
+	err = s.asStaff(ctx, actor, func(q *staffstore.Queries) error {
+		rows, err := q.SupportListMyGrants(ctx, staffstore.SupportListMyGrantsParams{StaffID: actor, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list grants: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r staffstore.SupportListMyGrantsRow) string { return paging.TimeToken(r.RequestedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, Grant{ID: r.ID, OrgID: r.OrgID, OrgName: r.OrgName.String, Purpose: r.Purpose,
 				Status: grantStatus(r.Status, r.ExpiresAt.Time), RequestedAt: r.RequestedAt.Time, ExpiresAt: r.ExpiresAt.Time})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // View reads an organization's setup under the caller's active grant and
@@ -138,7 +147,7 @@ func (s *Service) View(ctx context.Context, actor, orgID uuid.UUID) (SupportView
 			return fmt.Errorf("support view: %w", err)
 		}
 		v.OrgName = org.Name
-		grants, err := q.SupportListMyGrants(ctx, actor)
+		grants, err := q.SupportListMyGrants(ctx, staffstore.SupportListMyGrantsParams{StaffID: actor, MaxRows: 50})
 		if err != nil {
 			return fmt.Errorf("list grants: %w", err)
 		}

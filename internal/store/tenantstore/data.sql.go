@@ -223,16 +223,34 @@ func (q *Queries) InsertDataSchema(ctx context.Context, arg InsertDataSchemaPara
 const listDataResources = `-- name: ListDataResources :many
 SELECT id, org_id, app_id, kind, sha256, size_bytes, status, reject_reason, media_type, bytecode_version, upload_expires_at, created_by_type, created_by, created_at, verified_at, content_type FROM artifacts
 WHERE org_id = $1 AND app_id = $2 AND kind = 'data_resource'
-ORDER BY created_at DESC, id DESC LIMIT 500
+  AND ($3::timestamptz IS NULL
+       OR (created_at, id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR content_type ILIKE $5::text
+       OR sha256 ILIKE $5::text OR status ILIKE $5::text)
+ORDER BY created_at DESC, id DESC
+LIMIT $6
 `
 
 type ListDataResourcesParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
+// One page, newest first by (created_at, id). search matches the content type,
+// SHA-256 or status.
 func (q *Queries) ListDataResources(ctx context.Context, arg ListDataResourcesParams) ([]Artifact, error) {
-	rows, err := q.db.Query(ctx, listDataResources, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listDataResources,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -273,12 +291,19 @@ SELECT r.id, r.number, r.platform, r.status, r.payload_sha256, r.root_version, r
        s.name AS schema_name, s.major AS schema_major
 FROM data_revisions r JOIN data_schemas s ON s.org_id = r.org_id AND s.id = r.schema_id
 WHERE r.org_id = $1 AND r.app_id = $2
-ORDER BY r.number DESC LIMIT 200
+  AND ($3::bigint IS NULL OR r.number < $3::bigint)
+  AND ($4::text = '' OR r.number::text ILIKE $4::text
+       OR s.name ILIKE $4::text OR r.status ILIKE $4::text)
+ORDER BY r.number DESC
+LIMIT $5
 `
 
 type ListDataRevisionsParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	BeforeNumber pgtype.Int8
+	Search       string
+	MaxRows      int32
 }
 
 type ListDataRevisionsRow struct {
@@ -295,8 +320,16 @@ type ListDataRevisionsRow struct {
 	SchemaMajor   int32
 }
 
+// One page, highest number first below an optional cursor. search matches the
+// number, schema name or status.
 func (q *Queries) ListDataRevisions(ctx context.Context, arg ListDataRevisionsParams) ([]ListDataRevisionsRow, error) {
-	rows, err := q.db.Query(ctx, listDataRevisions, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listDataRevisions,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeNumber,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -328,35 +361,59 @@ func (q *Queries) ListDataRevisions(ctx context.Context, arg ListDataRevisionsPa
 }
 
 const listDataSchemas = `-- name: ListDataSchemas :many
-SELECT id, org_id, app_id, name, major, keys, created_by_type, created_by, created_at FROM data_schemas
+SELECT data_schemas.id, data_schemas.org_id, data_schemas.app_id, data_schemas.name, data_schemas.major, data_schemas.keys, data_schemas.created_by_type, data_schemas.created_by, data_schemas.created_at, (lower(name) || '/' || lpad((2147483647 - major)::text, 10, '0'))::text AS sort_key FROM data_schemas
 WHERE org_id = $1 AND app_id = $2
-ORDER BY name, major DESC LIMIT 200
+  AND ($3::text IS NULL
+       OR (lower(name) || '/' || lpad((2147483647 - major)::text, 10, '0'), id) > ($3::text, $4::uuid))
+  AND ($5::text = '' OR name ILIKE $5::text)
+ORDER BY lower(name) || '/' || lpad((2147483647 - major)::text, 10, '0'), id
+LIMIT $6
 `
 
 type ListDataSchemasParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	AfterKey pgtype.Text
+	AfterID  uuid.NullUUID
+	Search   string
+	MaxRows  int32
 }
 
-func (q *Queries) ListDataSchemas(ctx context.Context, arg ListDataSchemasParams) ([]DataSchema, error) {
-	rows, err := q.db.Query(ctx, listDataSchemas, arg.OrgID, arg.AppID)
+type ListDataSchemasRow struct {
+	DataSchema DataSchema
+	SortKey    string
+}
+
+// One page by name, newest major first: the key is the lowercased name and the
+// major counted down (zero-padded so text order is number order), then id.
+// search matches the name.
+func (q *Queries) ListDataSchemas(ctx context.Context, arg ListDataSchemasParams) ([]ListDataSchemasRow, error) {
+	rows, err := q.db.Query(ctx, listDataSchemas,
+		arg.OrgID,
+		arg.AppID,
+		arg.AfterKey,
+		arg.AfterID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []DataSchema
+	var items []ListDataSchemasRow
 	for rows.Next() {
-		var i DataSchema
+		var i ListDataSchemasRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.OrgID,
-			&i.AppID,
-			&i.Name,
-			&i.Major,
-			&i.Keys,
-			&i.CreatedByType,
-			&i.CreatedBy,
-			&i.CreatedAt,
+			&i.DataSchema.ID,
+			&i.DataSchema.OrgID,
+			&i.DataSchema.AppID,
+			&i.DataSchema.Name,
+			&i.DataSchema.Major,
+			&i.DataSchema.Keys,
+			&i.DataSchema.CreatedByType,
+			&i.DataSchema.CreatedBy,
+			&i.DataSchema.CreatedAt,
+			&i.SortKey,
 		); err != nil {
 			return nil, err
 		}

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -51,20 +52,28 @@ func (s *Service) CreateInvitation(ctx context.Context, identityID, orgID uuid.U
 	return out, err
 }
 
-// ListInvitations returns pending, unexpired invitations.
-func (s *Service) ListInvitations(ctx context.Context, identityID, orgID uuid.UUID) ([]Invitation, error) {
+// ListInvitations returns one page of pending, unexpired invitations, oldest
+// first, and the token for the next page ("" at the end).
+func (s *Service) ListInvitations(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) ([]Invitation, string, error) {
+	at, aid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Invitation
-	err := s.withMember(ctx, identityID, orgID, authz.InvitationsManage, "invitation.list", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListPendingInvitations(ctx, orgID)
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.InvitationsManage, "invitation.list", func(q *tenantstore.Queries, _ member) error {
+		rows, err := q.ListPendingInvitations(ctx, tenantstore.ListPendingInvitationsParams{OrgID: orgID, AfterTime: at, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list invitations: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListPendingInvitationsRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, Invitation{ID: r.ID, Email: r.Email, Role: authz.Role(r.Role), CreatedAt: r.CreatedAt.Time, ExpiresAt: r.ExpiresAt.Time})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // RevokeInvitation stops a pending invitation from being accepted.

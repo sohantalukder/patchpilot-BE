@@ -20,6 +20,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -86,14 +87,22 @@ func (s *Service) Roles(ctx context.Context, identityID uuid.UUID) ([]Role, erro
 	return out, nil
 }
 
-// ListStaff lists staff identities and roles (staff_admin only).
-func (s *Service) ListStaff(ctx context.Context, actor uuid.UUID) ([]StaffMember, error) {
+// ListStaff lists one page of staff identities and roles by email (staff_admin
+// only), and the token for the next page ("" at the end).
+func (s *Service) ListStaff(ctx context.Context, actor uuid.UUID, p paging.Request) ([]StaffMember, string, error) {
+	ak, aid, err := paging.TextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []StaffMember
-	err := s.asStaffAdmin(ctx, actor, "staff.list", uuid.Nil, func(q *staffstore.Queries) error {
-		rows, err := q.ListStaffMembers(ctx)
+	var next string
+	err = s.asStaffAdmin(ctx, actor, "staff.list", uuid.Nil, func(q *staffstore.Queries) error {
+		rows, err := q.ListStaffMembers(ctx, staffstore.ListStaffMembersParams{AfterKey: ak, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list staff: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r staffstore.ListStaffMembersRow) string { return paging.TextToken(r.Email, r.ID) })
 		for _, r := range rows {
 			m := StaffMember{ID: r.ID, Email: r.Email, DisplayName: r.DisplayName, LastLoginAt: r.LastLoginAt.Time}
 			for _, role := range r.Roles {
@@ -103,7 +112,7 @@ func (s *Service) ListStaff(ctx context.Context, actor uuid.UUID) ([]StaffMember
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // StepUpWindow is how recent the actor's IdP authentication must be for a

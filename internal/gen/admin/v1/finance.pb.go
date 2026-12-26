@@ -1324,7 +1324,14 @@ func (x *GetFinanceOverviewResponse) GetMeta() *v1.Meta {
 type ListBillingEventsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// status is pending, processed, ignored or failed; empty means all.
-	Status        string `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Status string `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the most recently received events.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the event type, event ID or error, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1366,11 +1373,34 @@ func (x *ListBillingEventsRequest) GetStatus() string {
 	return ""
 }
 
+func (x *ListBillingEventsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListBillingEventsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListBillingEventsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListBillingEventsData is the events.
 type ListBillingEventsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// events, newest first.
-	Events        []*BillingEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	Events []*BillingEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1410,6 +1440,13 @@ func (x *ListBillingEventsData) GetEvents() []*BillingEvent {
 		return x.Events
 	}
 	return nil
+}
+
+func (x *ListBillingEventsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListBillingEventsResponse is ListBillingEvents's data and the response meta (ADR-0018).
@@ -1707,11 +1744,16 @@ const file_admin_v1_finance_proto_rawDesc = "" +
 	"\rfailed_events\x18\x04 \x01(\x05R\ffailedEvents\"w\n" +
 	"\x1aGetFinanceOverviewResponse\x124\n" +
 	"\x04data\x18\x01 \x01(\v2 .admin.v1.GetFinanceOverviewDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"2\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x86\x01\n" +
 	"\x18ListBillingEventsRequest\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\"G\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"o\n" +
 	"\x15ListBillingEventsData\x12.\n" +
-	"\x06events\x18\x01 \x03(\v2\x16.admin.v1.BillingEventR\x06events\"u\n" +
+	"\x06events\x18\x01 \x03(\v2\x16.admin.v1.BillingEventR\x06events\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"u\n" +
 	"\x19ListBillingEventsResponse\x123\n" +
 	"\x04data\x18\x01 \x01(\v2\x1f.admin.v1.ListBillingEventsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"5\n" +

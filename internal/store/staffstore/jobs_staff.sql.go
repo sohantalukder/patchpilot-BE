@@ -13,14 +13,24 @@ import (
 
 const staffListFailedJobs = `-- name: StaffListFailedJobs :many
 
-SELECT id, kind, state::text AS state, attempt, max_attempts,
-       coalesce(errors[array_upper(errors, 1)] ->> 'error', '')::text AS last_error,
-       created_at, finalized_at
-FROM river.river_job
-WHERE state IN ('discarded', 'retryable', 'cancelled')
-ORDER BY id DESC
-LIMIT 100
+SELECT id, kind, state, attempt, max_attempts, last_error, created_at, finalized_at FROM (
+    SELECT id, kind, state::text AS state, attempt, max_attempts,
+           coalesce(errors[array_upper(errors, 1)] ->> 'error', '')::text AS last_error,
+           created_at, finalized_at
+    FROM river.river_job
+    WHERE state IN ('discarded', 'retryable', 'cancelled')
+      AND ($1::bigint IS NULL OR id < $1::bigint)
+) x
+WHERE $2::text = '' OR x.kind ILIKE $2::text OR x.last_error ILIKE $2::text
+ORDER BY x.id DESC
+LIMIT $3
 `
+
+type StaffListFailedJobsParams struct {
+	BeforeID pgtype.Int8
+	Search   string
+	MaxRows  int32
+}
 
 type StaffListFailedJobsRow struct {
 	ID          int64
@@ -34,8 +44,9 @@ type StaffListFailedJobsRow struct {
 }
 
 // Failed worker jobs for staff (P9.4). Never args or metadata.
-func (q *Queries) StaffListFailedJobs(ctx context.Context) ([]StaffListFailedJobsRow, error) {
-	rows, err := q.db.Query(ctx, staffListFailedJobs)
+// One page, newest first below an optional job ID. search matches the kind or the last error.
+func (q *Queries) StaffListFailedJobs(ctx context.Context, arg StaffListFailedJobsParams) ([]StaffListFailedJobsRow, error) {
+	rows, err := q.db.Query(ctx, staffListFailedJobs, arg.BeforeID, arg.Search, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}

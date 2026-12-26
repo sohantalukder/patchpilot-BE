@@ -80,12 +80,16 @@ SELECT id FROM target;
 SELECT role FROM staff.role_assignments WHERE identity_id = sqlc.arg(identity_id) ORDER BY role;
 
 -- name: ListStaffMembers :many
+-- One page by (email, id) after an optional cursor. search matches the name or email.
 SELECT i.id, i.email, i.display_name, i.last_login_at,
        coalesce(array_agg(r.role ORDER BY r.role) FILTER (WHERE r.role IS NOT NULL), '{}')::text[] AS roles
 FROM staff.identities i
 LEFT JOIN staff.role_assignments r ON r.identity_id = i.id
+WHERE (sqlc.narg(after_key)::text IS NULL OR (i.email, i.id) > (sqlc.narg(after_key)::text, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR i.email ILIKE sqlc.arg(search)::text OR i.display_name ILIKE sqlc.arg(search)::text)
 GROUP BY i.id
-ORDER BY i.email, i.id;
+ORDER BY i.email, i.id
+LIMIT sqlc.arg(max_rows);
 
 -- name: StaffIdentityExists :one
 SELECT EXISTS (SELECT 1 FROM staff.identities WHERE id = sqlc.arg(identity_id));
@@ -111,7 +115,8 @@ WHERE day >= sqlc.arg(since)::date ORDER BY day;
 -- No customer names, emails, payloads or payment data are read here.
 
 -- name: StaffListPlans :many
-SELECT * FROM plans ORDER BY code, version DESC;
+-- Every plan version. Not paged: a fixed catalog of a few plans, capped all the same.
+SELECT * FROM plans ORDER BY code, version DESC LIMIT 500;
 
 -- name: StaffGetPlan :one
 SELECT * FROM plans WHERE id = sqlc.arg(id) FOR UPDATE;
@@ -141,9 +146,16 @@ SELECT org_id, provider_adjustment_id, provider_transaction_id, action, status, 
 FROM billing_adjustments ORDER BY provider_updated_at DESC LIMIT 50;
 
 -- name: StaffListBillingEvents :many
+-- One page, most recently received first by (received_at, event_id). search
+-- matches the event type, event ID or error.
 SELECT event_id, event_type, occurred_at, received_at, status, error, attempts, processed_at FROM billing_events
-WHERE sqlc.arg(status)::text = '' OR status = sqlc.arg(status)
-ORDER BY received_at DESC LIMIT 100;
+WHERE (sqlc.arg(status)::text = '' OR status = sqlc.arg(status))
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (received_at, event_id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_key)::text))
+  AND (sqlc.arg(search)::text = '' OR event_type ILIKE sqlc.arg(search)::text
+       OR event_id ILIKE sqlc.arg(search)::text OR error ILIKE sqlc.arg(search)::text)
+ORDER BY received_at DESC, event_id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: StaffRetryBillingEvent :execrows
 UPDATE billing_events SET status = 'pending' WHERE event_id = sqlc.arg(event_id) AND status = 'failed';

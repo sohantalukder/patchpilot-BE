@@ -17,7 +17,7 @@ func (s server) ListStoreReleases(w http.ResponseWriter, r *http.Request, appID 
 	if !ok {
 		return
 	}
-	list, err := s.orgs.ListStoreReleases(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	list, _, err := s.orgs.ListStoreReleases(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if s.artifactError(w, r, err) {
 		return
 	}

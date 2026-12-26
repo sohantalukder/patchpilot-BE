@@ -27,11 +27,11 @@ func (h ticketsRPC) ListTickets(ctx context.Context, r *connect.Request[customer
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.Tickets(ctx, me, orgID)
+		list, next, err := h.orgs.Tickets(ctx, me, orgID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListTicketsResponse{Data: &customerv1.ListTicketsData{}}
+		out := &customerv1.ListTicketsResponse{Data: &customerv1.ListTicketsData{NextPageToken: next}}
 		for _, t := range list {
 			out.Data.Tickets = append(out.Data.Tickets, ticketSummaryProto(t))
 		}

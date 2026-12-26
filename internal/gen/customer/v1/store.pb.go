@@ -740,7 +740,14 @@ type ListStoreReleasesRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the most recently changed releases.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the version, build, track, status or platform, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -789,11 +796,34 @@ func (x *ListStoreReleasesRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListStoreReleasesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListStoreReleasesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListStoreReleasesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListStoreReleasesData is the release list.
 type ListStoreReleasesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// releases are the app's store releases.
-	Releases      []*StoreRelease `protobuf:"bytes,1,rep,name=releases,proto3" json:"releases,omitempty"`
+	Releases []*StoreRelease `protobuf:"bytes,1,rep,name=releases,proto3" json:"releases,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -833,6 +863,13 @@ func (x *ListStoreReleasesData) GetReleases() []*StoreRelease {
 		return x.Releases
 	}
 	return nil
+}
+
+func (x *ListStoreReleasesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListStoreReleasesResponse is the release list.
@@ -1936,7 +1973,14 @@ type ListStoreActionsRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest actions.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the operation, state or platform, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1985,11 +2029,34 @@ func (x *ListStoreActionsRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListStoreActionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListStoreActionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListStoreActionsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListStoreActionsData is the request list.
 type ListStoreActionsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// actions are the newest requests first.
-	Actions       []*StoreAction `protobuf:"bytes,1,rep,name=actions,proto3" json:"actions,omitempty"`
+	Actions []*StoreAction `protobuf:"bytes,1,rep,name=actions,proto3" json:"actions,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2029,6 +2096,13 @@ func (x *ListStoreActionsData) GetActions() []*StoreAction {
 		return x.Actions
 	}
 	return nil
+}
+
+func (x *ListStoreActionsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListStoreActionsResponse is the request list.
@@ -2347,12 +2421,17 @@ const file_customer_v1_store_proto_rawDesc = "" +
 	"\vfinish_time\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishTime\x12;\n" +
 	"\vcreate_time\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"Z\n" +
+	"createTime\"\xae\x01\n" +
 	"\x18ListStoreReleasesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"N\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"v\n" +
 	"\x15ListStoreReleasesData\x125\n" +
-	"\breleases\x18\x01 \x03(\v2\x19.customer.v1.StoreReleaseR\breleases\"x\n" +
+	"\breleases\x18\x01 \x03(\v2\x19.customer.v1.StoreReleaseR\breleases\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"x\n" +
 	"\x19ListStoreReleasesResponse\x126\n" +
 	"\x04data\x18\x01 \x01(\v2\".customer.v1.ListStoreReleasesDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"]\n" +
@@ -2418,12 +2497,17 @@ const file_customer_v1_store_proto_rawDesc = "" +
 	"\x06action\x18\x01 \x01(\v2\x18.customer.v1.StoreActionR\x06action\"v\n" +
 	"\x18QueueStoreActionResponse\x125\n" +
 	"\x04data\x18\x01 \x01(\v2!.customer.v1.QueueStoreActionDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"Y\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xad\x01\n" +
 	"\x17ListStoreActionsRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"J\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"r\n" +
 	"\x14ListStoreActionsData\x122\n" +
-	"\aactions\x18\x01 \x03(\v2\x18.customer.v1.StoreActionR\aactions\"v\n" +
+	"\aactions\x18\x01 \x03(\v2\x18.customer.v1.StoreActionR\aactions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"v\n" +
 	"\x18ListStoreActionsResponse\x125\n" +
 	"\x04data\x18\x01 \x01(\v2!.customer.v1.ListStoreActionsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xba\x01\n" +

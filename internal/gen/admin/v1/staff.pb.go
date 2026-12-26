@@ -164,9 +164,16 @@ func (x *StaffMember) GetRoles() []StaffRole {
 	return nil
 }
 
-// ListStaffRequest has no fields.
+// ListStaffRequest is one page of staff.
 type ListStaffRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the first staff by email.
+	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the name or email, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -201,11 +208,34 @@ func (*ListStaffRequest) Descriptor() ([]byte, []int) {
 	return file_admin_v1_staff_proto_rawDescGZIP(), []int{1}
 }
 
+func (x *ListStaffRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListStaffRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListStaffRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListStaffData lists staff.
 type ListStaffData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// staff identities, by email.
-	Staff         []*StaffMember `protobuf:"bytes,1,rep,name=staff,proto3" json:"staff,omitempty"`
+	Staff []*StaffMember `protobuf:"bytes,1,rep,name=staff,proto3" json:"staff,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,6 +275,13 @@ func (x *ListStaffData) GetStaff() []*StaffMember {
 		return x.Staff
 	}
 	return nil
+}
+
+func (x *ListStaffData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListStaffResponse is ListStaff's data and the response meta (ADR-0018).
@@ -745,10 +782,15 @@ const file_admin_v1_staff_proto_rawDesc = "" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12B\n" +
 	"\x0flast_login_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\rlastLoginTime\x12)\n" +
-	"\x05roles\x18\x05 \x03(\x0e2\x13.admin.v1.StaffRoleR\x05roles\"\x12\n" +
-	"\x10ListStaffRequest\"<\n" +
+	"\x05roles\x18\x05 \x03(\x0e2\x13.admin.v1.StaffRoleR\x05roles\"f\n" +
+	"\x10ListStaffRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"d\n" +
 	"\rListStaffData\x12+\n" +
-	"\x05staff\x18\x01 \x03(\v2\x15.admin.v1.StaffMemberR\x05staff\"e\n" +
+	"\x05staff\x18\x01 \x03(\v2\x15.admin.v1.StaffMemberR\x05staff\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"e\n" +
 	"\x11ListStaffResponse\x12+\n" +
 	"\x04data\x18\x01 \x01(\v2\x17.admin.v1.ListStaffDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"a\n" +

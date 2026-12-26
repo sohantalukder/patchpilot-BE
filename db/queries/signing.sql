@@ -7,7 +7,8 @@ FROM app_roots WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
 ORDER BY version DESC LIMIT 1;
 
 -- name: ListRoots :many
--- Every root version of the app, newest first (an app rotates rarely).
+-- Every root version of the app, newest first. Not paged: an app rotates its
+-- root rarely, so 100 versions is years of rotations.
 SELECT version, envelope, expires_at, created_at
 FROM app_roots WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
 ORDER BY version DESC LIMIT 100;
@@ -52,9 +53,16 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(
 FOR UPDATE;
 
 -- name: ListUpdates :many
+-- One page, newest first by (created_at, id). search matches the number,
+-- status or format.
 SELECT id, platform, runtime_id, format, status, payload_sha256, artifact_count, root_version, signed_at, created_by_type, created_at, number
 FROM updates WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
-ORDER BY created_at DESC, id DESC LIMIT 200;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (created_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR number::text ILIKE sqlc.arg(search)::text
+       OR status ILIKE sqlc.arg(search)::text OR format ILIKE sqlc.arg(search)::text)
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: ListUpdateArtifacts :many
 SELECT ua.path, a.id, a.kind, a.sha256, a.size_bytes, a.status

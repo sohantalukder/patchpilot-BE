@@ -20,16 +20,16 @@ type jobsRPC struct {
 
 var _ adminv1connect.JobsHandler = jobsRPC{}
 
-func (h jobsRPC) ListFailedJobs(ctx context.Context, _ *connect.Request[adminv1.ListFailedJobsRequest]) (*connect.Response[adminv1.ListFailedJobsResponse], error) {
+func (h jobsRPC) ListFailedJobs(ctx context.Context, r *connect.Request[adminv1.ListFailedJobsRequest]) (*connect.Response[adminv1.ListFailedJobsResponse], error) {
 	me, err := callerID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	jobs, err := h.roles.FailedJobs(ctx, me)
+	jobs, next, err := h.roles.FailedJobs(ctx, me, pageOf(r.Msg))
 	if err != nil {
 		return nil, staffRPC(h).rpcError(ctx, err)
 	}
-	out := &adminv1.ListFailedJobsResponse{Data: &adminv1.ListFailedJobsData{}}
+	out := &adminv1.ListFailedJobsResponse{Data: &adminv1.ListFailedJobsData{NextPageToken: next}}
 	for _, j := range jobs {
 		out.Data.Jobs = append(out.Data.Jobs, &adminv1.FailedJob{Id: j.ID, Kind: j.Kind, State: j.State, Attempt: int32(j.Attempt), MaxAttempts: int32(j.MaxAttempts),
 			LastError: j.LastError, CreateTime: timestamppb.New(j.CreatedAt), FinishTime: optionalTime(j.FinishedAt)})

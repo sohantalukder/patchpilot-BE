@@ -51,16 +51,16 @@ func (h incidentsRPC) ReleaseHold(ctx context.Context, r *connect.Request[adminv
 	return connect.NewResponse(&adminv1.ReleaseHoldResponse{Data: &adminv1.ReleaseHoldData{}}), nil
 }
 
-func (h incidentsRPC) ListHolds(ctx context.Context, _ *connect.Request[adminv1.ListHoldsRequest]) (*connect.Response[adminv1.ListHoldsResponse], error) {
+func (h incidentsRPC) ListHolds(ctx context.Context, r *connect.Request[adminv1.ListHoldsRequest]) (*connect.Response[adminv1.ListHoldsResponse], error) {
 	me, err := callerID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	holds, err := h.roles.Holds(ctx, me)
+	holds, next, err := h.roles.Holds(ctx, me, pageOf(r.Msg))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	out := &adminv1.ListHoldsResponse{Data: &adminv1.ListHoldsData{}}
+	out := &adminv1.ListHoldsResponse{Data: &adminv1.ListHoldsData{NextPageToken: next}}
 	for _, x := range holds {
 		out.Data.Holds = append(out.Data.Holds, &adminv1.DeploymentHold{Id: x.ID.String(), OrganizationId: x.OrgID.String(), DeploymentId: x.DeploymentID.String(),
 			StaffName: x.StaffName, Reason: x.Reason, HoldTime: timestamppb.New(x.HeldAt), ReleaseTime: optionalTime(x.ReleasedAt), ReleaseNote: x.ReleaseNote})

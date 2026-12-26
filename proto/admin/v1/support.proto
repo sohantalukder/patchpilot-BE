@@ -59,13 +59,23 @@ message RequestAccessResponse {
   common.v1.Meta meta = 2;
 }
 
-// ListMyGrantsRequest is empty.
-message ListMyGrantsRequest {}
+// ListMyGrantsRequest is one page of the caller's grants.
+message ListMyGrantsRequest {
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 1;
+  // page_token is the previous page's next_page_token; empty for the newest requests.
+  string page_token = 2;
+  // search, at most 100 characters, matches part of the organization name, purpose or status, in any case.
+  // Empty lists everything.
+  string search = 3;
+}
 
 // ListMyGrantsData is the caller's grants.
 message ListMyGrantsData {
-  // grants, newest first, at most 50.
+  // grants, newest first.
   repeated SupportGrant grants = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListMyGrantsResponse is ListMyGrants's data and the response meta (ADR-0018).

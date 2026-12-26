@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/jobs.proto.
  */
 export const file_admin_v1_jobs: GenFile = /*@__PURE__*/
-  fileDesc("ChNhZG1pbi92MS9qb2JzLnByb3RvEghhZG1pbi52MSLRAQoJRmFpbGVkSm9iEgoKAmlkGAEgASgDEgwKBGtpbmQYAiABKAkSDQoFc3RhdGUYAyABKAkSDwoHYXR0ZW1wdBgEIAEoBRIUCgxtYXhfYXR0ZW1wdHMYBSABKAUSEgoKbGFzdF9lcnJvchgGIAEoCRIvCgtjcmVhdGVfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLZmluaXNoX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhcKFUxpc3RGYWlsZWRKb2JzUmVxdWVzdCI3ChJMaXN0RmFpbGVkSm9ic0RhdGESIQoEam9icxgBIAMoCzITLmFkbWluLnYxLkZhaWxlZEpvYiJjChZMaXN0RmFpbGVkSm9ic1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5hZG1pbi52MS5MaXN0RmFpbGVkSm9ic0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIh0KD1JldHJ5Sm9iUmVxdWVzdBIKCgJpZBgBIAEoAyIOCgxSZXRyeUpvYkRhdGEiVwoQUmV0cnlKb2JSZXNwb25zZRIkCgRkYXRhGAEgASgLMhYuYWRtaW4udjEuUmV0cnlKb2JEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTKeAQoESm9icxJTCg5MaXN0RmFpbGVkSm9icxIfLmFkbWluLnYxLkxpc3RGYWlsZWRKb2JzUmVxdWVzdBogLmFkbWluLnYxLkxpc3RGYWlsZWRKb2JzUmVzcG9uc2USQQoIUmV0cnlKb2ISGS5hZG1pbi52MS5SZXRyeUpvYlJlcXVlc3QaGi5hZG1pbi52MS5SZXRyeUpvYlJlc3BvbnNlQp0BCgxjb20uYWRtaW4udjFCCUpvYnNQcm90b1ABWkFnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vYWRtaW4vdjE7YWRtaW52MaICA0FYWKoCCEFkbWluLlYxygIIQWRtaW5cVjHiAhRBZG1pblxWMVxHUEJNZXRhZGF0YeoCCUFkbWluOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChNhZG1pbi92MS9qb2JzLnByb3RvEghhZG1pbi52MSLRAQoJRmFpbGVkSm9iEgoKAmlkGAEgASgDEgwKBGtpbmQYAiABKAkSDQoFc3RhdGUYAyABKAkSDwoHYXR0ZW1wdBgEIAEoBRIUCgxtYXhfYXR0ZW1wdHMYBSABKAUSEgoKbGFzdF9lcnJvchgGIAEoCRIvCgtjcmVhdGVfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLZmluaXNoX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIk4KFUxpc3RGYWlsZWRKb2JzUmVxdWVzdBIRCglwYWdlX3NpemUYASABKAUSEgoKcGFnZV90b2tlbhgCIAEoCRIOCgZzZWFyY2gYAyABKAkiUAoSTGlzdEZhaWxlZEpvYnNEYXRhEiEKBGpvYnMYASADKAsyEy5hZG1pbi52MS5GYWlsZWRKb2ISFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJImMKFkxpc3RGYWlsZWRKb2JzUmVzcG9uc2USKgoEZGF0YRgBIAEoCzIcLmFkbWluLnYxLkxpc3RGYWlsZWRKb2JzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiHQoPUmV0cnlKb2JSZXF1ZXN0EgoKAmlkGAEgASgDIg4KDFJldHJ5Sm9iRGF0YSJXChBSZXRyeUpvYlJlc3BvbnNlEiQKBGRhdGEYASABKAsyFi5hZG1pbi52MS5SZXRyeUpvYkRhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMp4BCgRKb2JzElMKDkxpc3RGYWlsZWRKb2JzEh8uYWRtaW4udjEuTGlzdEZhaWxlZEpvYnNSZXF1ZXN0GiAuYWRtaW4udjEuTGlzdEZhaWxlZEpvYnNSZXNwb25zZRJBCghSZXRyeUpvYhIZLmFkbWluLnYxLlJldHJ5Sm9iUmVxdWVzdBoaLmFkbWluLnYxLlJldHJ5Sm9iUmVzcG9uc2VCnQEKDGNvbS5hZG1pbi52MUIJSm9ic1Byb3RvUAFaQWdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9hZG1pbi92MTthZG1pbnYxogIDQVhYqgIIQWRtaW4uVjHKAghBZG1pblxWMeICFEFkbWluXFYxXEdQQk1ldGFkYXRh6gIJQWRtaW46OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * FailedJob is a job without its arguments.
@@ -87,11 +87,32 @@ export const FailedJobSchema: GenMessage<FailedJob> = /*@__PURE__*/
   messageDesc(file_admin_v1_jobs, 0);
 
 /**
- * ListFailedJobsRequest is empty.
+ * ListFailedJobsRequest is one page of failed jobs.
  *
  * @generated from message admin.v1.ListFailedJobsRequest
  */
 export type ListFailedJobsRequest = Message<"admin.v1.ListFailedJobsRequest"> & {
+  /**
+   * page_size is 1 to 200 (default 50).
+   *
+   * @generated from field: int32 page_size = 1;
+   */
+  pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token; empty for the newest jobs.
+   *
+   * @generated from field: string page_token = 2;
+   */
+  pageToken: string;
+
+  /**
+   * search, at most 100 characters, matches part of the job kind or its last error, in any case.
+   * Empty lists everything.
+   *
+   * @generated from field: string search = 3;
+   */
+  search: string;
 };
 
 /**
@@ -113,6 +134,13 @@ export type ListFailedJobsData = Message<"admin.v1.ListFailedJobsData"> & {
    * @generated from field: repeated admin.v1.FailedJob jobs = 1;
    */
   jobs: FailedJob[];
+
+  /**
+   * next_page_token fetches the next page; empty when this is the last.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**

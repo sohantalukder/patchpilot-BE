@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
+
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -49,20 +51,28 @@ func (s *Service) CreateOrganization(ctx context.Context, identityID uuid.UUID, 
 	return org, err
 }
 
-// ListMyOrganizations returns the organizations the caller belongs to, with their role.
-func (s *Service) ListMyOrganizations(ctx context.Context, identityID uuid.UUID) ([]MyOrganization, error) {
+// ListMyOrganizations returns one page of the organizations the caller belongs
+// to, by name, with their role, and the token for the next page ("" at the end).
+func (s *Service) ListMyOrganizations(ctx context.Context, identityID uuid.UUID, p paging.Request) ([]MyOrganization, string, error) {
+	ak, aid, err := paging.TextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []MyOrganization
-	err := s.inTx(ctx, identityID, func(q *tenantstore.Queries) error {
-		rows, err := q.ListMyOrganizations(ctx, identityID)
+	var next string
+	err = s.inTx(ctx, identityID, func(q *tenantstore.Queries) error {
+		rows, err := q.ListMyOrganizations(ctx, tenantstore.ListMyOrganizationsParams{IdentityID: identityID, AfterKey: ak, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list organizations: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListMyOrganizationsRow) string { return paging.TextToken(r.SortKey, r.ID) })
 		for _, r := range rows {
 			out = append(out, MyOrganization{Organization{r.ID, r.Name, r.CreatedAt.Time}, authz.Role(r.Role)})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // GetOrganization returns an organization the caller belongs to, with their role.
@@ -98,29 +108,22 @@ func (s *Service) RenameOrganization(ctx context.Context, identityID, orgID uuid
 }
 
 // ListAuditEvents returns the organization's most recent audit events.
-func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UUID, q AuditQuery) (AuditPage, error) {
-	limit := q.PageSize
-	if limit <= 0 || limit > 200 {
-		limit = 100
-	}
+func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) (AuditPage, error) {
+	limit := paging.Size(p.Size, 100, 200)
 	params := tenantstore.ListAuditEventsParams{OrgID: orgID, MaxRows: limit + 1}
-	if q.PageToken != "" {
-		t, id, err := parseAuditCursor(q.PageToken)
-		if err != nil {
-			return AuditPage{}, err
-		}
+	t, id, ok, err := paging.ParseTimeToken(p.Token)
+	if ok {
 		params.BeforeTime = pgtype.Timestamptz{Time: t, Valid: true}
 		params.BeforeID = uuid.NullUUID{UUID: id, Valid: true}
 	}
-	search := strings.TrimSpace(q.Search)
-	if utf8.RuneCountInString(search) > 100 {
-		return AuditPage{}, fmt.Errorf("%w: search is at most 100 characters", ErrInvalidArgument)
+	if err == nil {
+		params.Search, err = paging.Pattern(p.Search)
 	}
-	if search != "" {
-		params.Search = "%" + likeEscaper.Replace(search) + "%"
+	if err != nil {
+		return AuditPage{}, fmt.Errorf("%w: %v", ErrInvalidArgument, err)
 	}
 	var page AuditPage
-	err := s.withMember(ctx, identityID, orgID, authz.AuditRead, "audit.read", func(qs *tenantstore.Queries, _ member) error {
+	err = s.withMember(ctx, identityID, orgID, authz.AuditRead, "audit.read", func(qs *tenantstore.Queries, _ member) error {
 		rows, err := qs.ListAuditEvents(ctx, params)
 		if err != nil {
 			return fmt.Errorf("list audit events: %w", err)
@@ -128,7 +131,7 @@ func (s *Service) ListAuditEvents(ctx context.Context, identityID, orgID uuid.UU
 		if len(rows) > int(limit) {
 			rows = rows[:limit]
 			last := rows[len(rows)-1]
-			page.NextPageToken = auditCursor(last.OccurredAt.Time, last.ID)
+			page.NextPageToken = paging.TimeToken(last.OccurredAt.Time, last.ID)
 		}
 		for _, r := range rows {
 			page.Events = append(page.Events, AuditEvent{

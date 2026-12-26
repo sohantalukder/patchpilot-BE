@@ -311,10 +311,26 @@ func (q *Queries) ListAppPlatforms(ctx context.Context, arg ListAppPlatformsPara
 }
 
 const listApps = `-- name: ListApps :many
-SELECT id, name, slug, framework, created_at
-FROM apps WHERE org_id = $1
-ORDER BY name, id
+SELECT a.id, a.name, a.slug, a.framework, a.created_at, lower(a.name)::text AS sort_key
+FROM apps a
+WHERE a.org_id = $1
+  AND ($2::text IS NULL
+       OR (lower(a.name), a.id) > ($2::text, $3::uuid))
+  AND ($4::text = '' OR a.name ILIKE $4::text OR a.slug ILIKE $4::text)
+  AND ($5::text = ''
+       OR EXISTS (SELECT 1 FROM app_platforms p WHERE p.org_id = a.org_id AND p.app_id = a.id AND p.platform = $5::text))
+ORDER BY lower(a.name), a.id
+LIMIT $6
 `
+
+type ListAppsParams struct {
+	OrgID    uuid.UUID
+	AfterKey pgtype.Text
+	AfterID  uuid.NullUUID
+	Search   string
+	Platform string
+	MaxRows  int32
+}
 
 type ListAppsRow struct {
 	ID        uuid.UUID
@@ -322,10 +338,21 @@ type ListAppsRow struct {
 	Slug      string
 	Framework string
 	CreatedAt pgtype.Timestamptz
+	SortKey   string
 }
 
-func (q *Queries) ListApps(ctx context.Context, orgID uuid.UUID) ([]ListAppsRow, error) {
-	rows, err := q.db.Query(ctx, listApps, orgID)
+// One page by (lower(name), id) after an optional cursor. search (a LIKE
+// pattern, already escaped) matches the name or slug; platform (” for any)
+// keeps apps that ship on it.
+func (q *Queries) ListApps(ctx context.Context, arg ListAppsParams) ([]ListAppsRow, error) {
+	rows, err := q.db.Query(ctx, listApps,
+		arg.OrgID,
+		arg.AfterKey,
+		arg.AfterID,
+		arg.Search,
+		arg.Platform,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -339,6 +366,7 @@ func (q *Queries) ListApps(ctx context.Context, orgID uuid.UUID) ([]ListAppsRow,
 			&i.Slug,
 			&i.Framework,
 			&i.CreatedAt,
+			&i.SortKey,
 		); err != nil {
 			return nil, err
 		}
@@ -399,13 +427,21 @@ SELECT rel.id, rel.platform, rel.version, rel.build, rel.created_by_type, rel.cr
 FROM releases rel
 JOIN runtimes rt ON rt.org_id = rel.org_id AND rt.id = rel.runtime_id
 WHERE rel.org_id = $1 AND rel.app_id = $2
+  AND ($3::timestamptz IS NULL
+       OR (rel.created_at, rel.id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR rel.version ILIKE $5::text
+       OR rel.build::text ILIKE $5::text OR rt.fingerprint ILIKE $5::text)
 ORDER BY rel.created_at DESC, rel.id DESC
-LIMIT 200
+LIMIT $6
 `
 
 type ListReleasesParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListReleasesRow struct {
@@ -419,9 +455,17 @@ type ListReleasesRow struct {
 	Fingerprint   string
 }
 
-// shortcut: newest 200 releases, no pagination yet; add a cursor before an app passes that.
+// One page, newest first by (created_at, id). search matches the version,
+// build or runtime fingerprint.
 func (q *Queries) ListReleases(ctx context.Context, arg ListReleasesParams) ([]ListReleasesRow, error) {
-	rows, err := q.db.Query(ctx, listReleases, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listReleases,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -454,13 +498,22 @@ SELECT r.id, r.platform, r.fingerprint, r.framework_version, r.engine_version, r
        (SELECT count(*) FROM releases rel WHERE rel.org_id = r.org_id AND rel.runtime_id = r.id)::int AS release_count
 FROM runtimes r
 WHERE r.org_id = $1 AND r.app_id = $2
-ORDER BY r.created_at DESC
-LIMIT 200
+  AND ($3::timestamptz IS NULL
+       OR (r.created_at, r.id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR r.fingerprint ILIKE $5::text
+       OR r.framework_version ILIKE $5::text OR r.engine_version ILIKE $5::text
+       OR r.build_variant ILIKE $5::text)
+ORDER BY r.created_at DESC, r.id DESC
+LIMIT $6
 `
 
 type ListRuntimesParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListRuntimesRow struct {
@@ -474,8 +527,17 @@ type ListRuntimesRow struct {
 	ReleaseCount     int32
 }
 
+// One page, newest first by (created_at, id). search matches the fingerprint,
+// framework or engine version, or build variant.
 func (q *Queries) ListRuntimes(ctx context.Context, arg ListRuntimesParams) ([]ListRuntimesRow, error) {
-	rows, err := q.db.Query(ctx, listRuntimes, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listRuntimes,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

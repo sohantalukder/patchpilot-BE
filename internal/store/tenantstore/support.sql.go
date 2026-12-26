@@ -63,9 +63,21 @@ const listSupportGrants = `-- name: ListSupportGrants :many
 SELECT id, staff_name, purpose, status, requested_at, decided_at, expires_at, revoked_at
 FROM support_grants
 WHERE org_id = $1
-ORDER BY requested_at DESC
-LIMIT 50
+  AND ($2::timestamptz IS NULL
+       OR (requested_at, id) < ($2::timestamptz, $3::uuid))
+  AND ($4::text = '' OR staff_name ILIKE $4::text
+       OR purpose ILIKE $4::text OR status ILIKE $4::text)
+ORDER BY requested_at DESC, id DESC
+LIMIT $5
 `
+
+type ListSupportGrantsParams struct {
+	OrgID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
+}
 
 type ListSupportGrantsRow struct {
 	ID          uuid.UUID
@@ -79,8 +91,16 @@ type ListSupportGrantsRow struct {
 }
 
 // Support access grants, customer side (ADR-0020), under the tenant policy.
-func (q *Queries) ListSupportGrants(ctx context.Context, orgID uuid.UUID) ([]ListSupportGrantsRow, error) {
-	rows, err := q.db.Query(ctx, listSupportGrants, orgID)
+// One page, newest request first by (requested_at, id). search matches the
+// staff member's name, the purpose or the status.
+func (q *Queries) ListSupportGrants(ctx context.Context, arg ListSupportGrantsParams) ([]ListSupportGrantsRow, error) {
+	rows, err := q.db.Query(ctx, listSupportGrants,
+		arg.OrgID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

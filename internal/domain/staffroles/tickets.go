@@ -13,6 +13,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/tickets"
 	"github.com/sohantalukder/patchpilot/internal/platform/notify"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -74,22 +75,31 @@ func (s *Service) send(ctx context.Context, e notify.Email) {
 	}
 }
 
-// Tickets lists the inbox. status is empty or a ticket status; assignee is
-// empty, "me" or "unassigned".
-func (s *Service) Tickets(ctx context.Context, actor uuid.UUID, status, assignee string) ([]Ticket, []SupportPerson, error) {
+// Tickets lists one page of the inbox, most recently updated first, with the
+// support people tickets can go to and the token for the next page. status is
+// empty or a ticket status; assignee is empty, "me" or "unassigned".
+func (s *Service) Tickets(ctx context.Context, actor uuid.UUID, status, assignee string, p paging.Request) ([]Ticket, []SupportPerson, string, error) {
 	if (status != "" && !tickets.ValidStatus(status)) || (assignee != "" && assignee != "me" && assignee != "unassigned") {
-		return nil, nil, fmt.Errorf("%w: unknown status or assignee filter", ErrInvalidArgument)
+		return nil, nil, "", fmt.Errorf("%w: unknown status or assignee filter", ErrInvalidArgument)
+	}
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, nil, "", err
 	}
 	if err := s.requireAny(ctx, actor, ticketStaff, "ticket.list", uuid.Nil); err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 	var list []Ticket
 	var people []SupportPerson
-	err := s.asStaff(ctx, actor, func(q *staffstore.Queries) error {
-		rows, err := q.StaffListTickets(ctx, staffstore.StaffListTicketsParams{Status: status, Assignee: assignee, StaffID: actor})
+	var next string
+	err = s.asStaff(ctx, actor, func(q *staffstore.Queries) error {
+		rows, err := q.StaffListTickets(ctx, staffstore.StaffListTicketsParams{Status: status, Assignee: assignee, StaffID: actor,
+			BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list tickets: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r staffstore.StaffListTicketsRow) string { return paging.TimeToken(r.UpdatedAt.Time, r.ID) })
 		for _, r := range rows {
 			list = append(list, Ticket{ID: r.ID, OrgID: r.OrgID, OrgName: r.OrgName, Number: r.Number, Subject: r.Subject, Status: r.Status,
 				CreatedByName: r.CreatedByName, AssigneeID: r.AssignedTo.UUID, AssigneeName: r.AssignedName.String, CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time})
@@ -103,7 +113,7 @@ func (s *Service) Tickets(ctx context.Context, actor uuid.UUID, status, assignee
 		}
 		return nil
 	})
-	return list, people, err
+	return list, people, next, err
 }
 
 // Ticket reads a ticket's thread; the view is audited for staff.

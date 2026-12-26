@@ -7,9 +7,16 @@ VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(name), sqlc.arg(major), sql
 RETURNING *;
 
 -- name: ListDataSchemas :many
-SELECT * FROM data_schemas
+-- One page by name, newest major first: the key is the lowercased name and the
+-- major counted down (zero-padded so text order is number order), then id.
+-- search matches the name.
+SELECT sqlc.embed(data_schemas), (lower(name) || '/' || lpad((2147483647 - major)::text, 10, '0'))::text AS sort_key FROM data_schemas
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
-ORDER BY name, major DESC LIMIT 200;
+  AND (sqlc.narg(after_key)::text IS NULL
+       OR (lower(name) || '/' || lpad((2147483647 - major)::text, 10, '0'), id) > (sqlc.narg(after_key)::text, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR name ILIKE sqlc.arg(search)::text)
+ORDER BY lower(name) || '/' || lpad((2147483647 - major)::text, 10, '0'), id
+LIMIT sqlc.arg(max_rows);
 
 -- name: GetDataSchemaByName :one
 SELECT * FROM data_schemas
@@ -42,11 +49,17 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = sqlc.
 FOR UPDATE;
 
 -- name: ListDataRevisions :many
+-- One page, highest number first below an optional cursor. search matches the
+-- number, schema name or status.
 SELECT r.id, r.number, r.platform, r.status, r.payload_sha256, r.root_version, r.signed_at, r.created_by_type, r.created_at,
        s.name AS schema_name, s.major AS schema_major
 FROM data_revisions r JOIN data_schemas s ON s.org_id = r.org_id AND s.id = r.schema_id
 WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id)
-ORDER BY r.number DESC LIMIT 200;
+  AND (sqlc.narg(before_number)::bigint IS NULL OR r.number < sqlc.narg(before_number)::bigint)
+  AND (sqlc.arg(search)::text = '' OR r.number::text ILIKE sqlc.arg(search)::text
+       OR s.name ILIKE sqlc.arg(search)::text OR r.status ILIKE sqlc.arg(search)::text)
+ORDER BY r.number DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: MarkDataRevisionSigned :execrows
 UPDATE data_revisions
@@ -55,6 +68,13 @@ SET status = 'signed', envelope = sqlc.arg(envelope), root_version = sqlc.arg(ro
 WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'draft';
 
 -- name: ListDataResources :many
+-- One page, newest first by (created_at, id). search matches the content type,
+-- SHA-256 or status.
 SELECT * FROM artifacts
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND kind = 'data_resource'
-ORDER BY created_at DESC, id DESC LIMIT 500;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (created_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR content_type ILIKE sqlc.arg(search)::text
+       OR sha256 ILIKE sqlc.arg(search)::text OR status ILIKE sqlc.arg(search)::text)
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);

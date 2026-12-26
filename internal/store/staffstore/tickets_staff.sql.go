@@ -161,14 +161,22 @@ WHERE ($1::text = '' OR status = $1::text)
         WHEN 'me' THEN assigned_to = $3::uuid
         WHEN 'unassigned' THEN assigned_to IS NULL
         ELSE true END
-ORDER BY updated_at DESC
-LIMIT 200
+  AND ($4::timestamptz IS NULL
+       OR (updated_at, id) < ($4::timestamptz, $5::uuid))
+  AND ($6::text = '' OR subject ILIKE $6::text OR number::text ILIKE $6::text
+       OR org_name ILIKE $6::text OR created_by_name ILIKE $6::text)
+ORDER BY updated_at DESC, id DESC
+LIMIT $7
 `
 
 type StaffListTicketsParams struct {
-	Status   string
-	Assignee string
-	StaffID  uuid.UUID
+	Status     string
+	Assignee   string
+	StaffID    uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type StaffListTicketsRow struct {
@@ -188,8 +196,18 @@ type StaffListTicketsRow struct {
 // Support tickets, staff side (ADR-0023). Every query runs in a transaction
 // where admin-api has set app.staff_id; the database shows ticket rows only
 // while that identity holds the support role. Writes go through functions.
+// One page, most recently updated first by (updated_at, id). search matches
+// the subject, number, organization name or who opened it.
 func (q *Queries) StaffListTickets(ctx context.Context, arg StaffListTicketsParams) ([]StaffListTicketsRow, error) {
-	rows, err := q.db.Query(ctx, staffListTickets, arg.Status, arg.Assignee, arg.StaffID)
+	rows, err := q.db.Query(ctx, staffListTickets,
+		arg.Status,
+		arg.Assignee,
+		arg.StaffID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

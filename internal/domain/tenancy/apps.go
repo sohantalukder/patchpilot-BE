@@ -10,6 +10,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/fingerprint"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -113,14 +114,23 @@ func (s *Service) CreateApp(ctx context.Context, a Actor, orgID uuid.UUID, in Ne
 	return out, err
 }
 
-// ListApps lists the organization's apps with their platforms.
-func (s *Service) ListApps(ctx context.Context, a Actor, orgID uuid.UUID) ([]App, error) {
+// ListApps lists one page of the organization's apps by name with their
+// platforms, only those on platform when it is set ("ios", "android"), and the
+// token for the next page ("" at the end).
+func (s *Service) ListApps(ctx context.Context, a Actor, orgID uuid.UUID, platform string, p paging.Request) ([]App, string, error) {
+	ak, aid, err := paging.TextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []App
-	err := s.as(ctx, a, orgID, needAppsRead, "app.list", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListApps(ctx, orgID)
+	var next string
+	err = s.as(ctx, a, orgID, needAppsRead, "app.list", func(q *tenantstore.Queries, _ member) error {
+		rows, err := q.ListApps(ctx, tenantstore.ListAppsParams{OrgID: orgID, Platform: platform, AfterKey: ak, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list apps: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListAppsRow) string { return paging.TextToken(r.SortKey, r.ID) })
 		ids := make([]uuid.UUID, len(rows))
 		for i, r := range rows {
 			ids[i] = r.ID
@@ -139,7 +149,7 @@ func (s *Service) ListApps(ctx context.Context, a Actor, orgID uuid.UUID) ([]App
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // GetApp returns one app with its platforms and channels.

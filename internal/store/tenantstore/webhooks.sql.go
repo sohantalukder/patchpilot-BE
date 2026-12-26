@@ -134,12 +134,21 @@ SELECT d.id, ev.type, d.state, d.attempts, d.status_code, d.duration_ms, d.error
        d.created_at, d.last_attempt_at, d.next_attempt_at
 FROM webhook_deliveries d JOIN webhook_events ev ON ev.org_id = d.org_id AND ev.id = d.event_id
 WHERE d.org_id = $1 AND d.endpoint_id = $2
-ORDER BY d.created_at DESC, d.id DESC LIMIT 25
+  AND ($3::timestamptz IS NULL
+       OR (d.created_at, d.id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR ev.type ILIKE $5::text
+       OR d.state ILIKE $5::text OR d.status_code::text ILIKE $5::text)
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT $6
 `
 
 type ListWebhookDeliveriesParams struct {
 	OrgID      uuid.UUID
 	EndpointID uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListWebhookDeliveriesRow struct {
@@ -156,9 +165,17 @@ type ListWebhookDeliveriesRow struct {
 	NextAttemptAt   pgtype.Timestamptz
 }
 
-// The endpoint's newest deliveries with their event's type. No payload and no secret.
+// One page of the endpoint's deliveries, newest first, with their event's
+// type. No payload and no secret. search matches the event type, state or HTTP status.
 func (q *Queries) ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error) {
-	rows, err := q.db.Query(ctx, listWebhookDeliveries, arg.OrgID, arg.EndpointID)
+	rows, err := q.db.Query(ctx, listWebhookDeliveries,
+		arg.OrgID,
+		arg.EndpointID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -191,8 +208,21 @@ func (q *Queries) ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeli
 
 const listWebhookEndpoints = `-- name: ListWebhookEndpoints :many
 SELECT id, url, event_types, secret_hint, created_at, secret_rotated_at
-FROM webhook_endpoints WHERE org_id = $1 ORDER BY created_at, id
+FROM webhook_endpoints WHERE org_id = $1
+  AND ($2::timestamptz IS NULL
+       OR (created_at, id) > ($2::timestamptz, $3::uuid))
+  AND ($4::text = '' OR url ILIKE $4::text)
+ORDER BY created_at, id
+LIMIT $5
 `
+
+type ListWebhookEndpointsParams struct {
+	OrgID     uuid.UUID
+	AfterTime pgtype.Timestamptz
+	AfterID   uuid.NullUUID
+	Search    string
+	MaxRows   int32
+}
 
 type ListWebhookEndpointsRow struct {
 	ID              uuid.UUID
@@ -203,8 +233,15 @@ type ListWebhookEndpointsRow struct {
 	SecretRotatedAt pgtype.Timestamptz
 }
 
-func (q *Queries) ListWebhookEndpoints(ctx context.Context, orgID uuid.UUID) ([]ListWebhookEndpointsRow, error) {
-	rows, err := q.db.Query(ctx, listWebhookEndpoints, orgID)
+// One page, oldest first by (created_at, id). search matches the URL.
+func (q *Queries) ListWebhookEndpoints(ctx context.Context, arg ListWebhookEndpointsParams) ([]ListWebhookEndpointsRow, error) {
+	rows, err := q.db.Query(ctx, listWebhookEndpoints,
+		arg.OrgID,
+		arg.AfterTime,
+		arg.AfterID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

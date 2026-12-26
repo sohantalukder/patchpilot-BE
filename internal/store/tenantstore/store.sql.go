@@ -272,12 +272,21 @@ const listStoreActions = `-- name: ListStoreActions :many
 SELECT id, app_id, platform, op, request, digest, production, approval_required, runner, state, requested_by_type,
        requested_by, requested_by_identity, decided_by, decided_at, expires_at, result, started_at, finished_at, created_at
 FROM store_actions WHERE org_id = $1 AND app_id = $2
-ORDER BY created_at DESC, id DESC LIMIT 50
+  AND ($3::timestamptz IS NULL
+       OR (created_at, id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR translate(op, '_', ' ') ILIKE $5::text
+       OR translate(state, '_', ' ') ILIKE $5::text OR platform ILIKE $5::text)
+ORDER BY created_at DESC, id DESC
+LIMIT $6
 `
 
 type ListStoreActionsParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListStoreActionsRow struct {
@@ -303,8 +312,17 @@ type ListStoreActionsRow struct {
 	CreatedAt           pgtype.Timestamptz
 }
 
+// One page, newest first by (created_at, id). search matches the operation,
+// state (in words) or platform.
 func (q *Queries) ListStoreActions(ctx context.Context, arg ListStoreActionsParams) ([]ListStoreActionsRow, error) {
-	rows, err := q.db.Query(ctx, listStoreActions, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listStoreActions,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -348,6 +366,7 @@ const listStoreConnections = `-- name: ListStoreConnections :many
 SELECT id, platform, kind, credential_hint, credential_set_at, status, last_error, last_checked_at, last_synced_at,
        production_approval, created_at, updated_at
 FROM store_connections WHERE org_id = $1 AND app_id = $2 ORDER BY platform
+LIMIT 10
 `
 
 type ListStoreConnectionsParams struct {
@@ -370,6 +389,7 @@ type ListStoreConnectionsRow struct {
 	UpdatedAt          pgtype.Timestamptz
 }
 
+// Not paged: at most one connection per platform.
 func (q *Queries) ListStoreConnections(ctx context.Context, arg ListStoreConnectionsParams) ([]ListStoreConnectionsRow, error) {
 	rows, err := q.db.Query(ctx, listStoreConnections, arg.OrgID, arg.AppID)
 	if err != nil {
@@ -407,12 +427,21 @@ const listStoreReleases = `-- name: ListStoreReleases :many
 SELECT id, platform, version, build, store_build_id, track, status, rollout_fraction, phased_state, phased_day, review_state,
        in_app_priority, source, created_at, updated_at
 FROM store_releases WHERE org_id = $1 AND app_id = $2
-ORDER BY updated_at DESC, id DESC LIMIT 200
+  AND ($3::timestamptz IS NULL
+       OR (updated_at, id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR version ILIKE $5::text OR build ILIKE $5::text
+       OR track ILIKE $5::text OR status ILIKE $5::text OR platform ILIKE $5::text)
+ORDER BY updated_at DESC, id DESC
+LIMIT $6
 `
 
 type ListStoreReleasesParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListStoreReleasesRow struct {
@@ -433,8 +462,17 @@ type ListStoreReleasesRow struct {
 	UpdatedAt       pgtype.Timestamptz
 }
 
+// One page, most recently changed first by (updated_at, id). search matches
+// the version, build, track, status or platform.
 func (q *Queries) ListStoreReleases(ctx context.Context, arg ListStoreReleasesParams) ([]ListStoreReleasesRow, error) {
-	rows, err := q.db.Query(ctx, listStoreReleases, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listStoreReleases,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

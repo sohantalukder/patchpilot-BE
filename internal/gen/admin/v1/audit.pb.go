@@ -132,11 +132,16 @@ func (x *StaffAuditEvent) GetRequestId() string {
 	return ""
 }
 
-// ListStaffAuditRequest sizes the page.
+// ListStaffAuditRequest is one page of the staff audit log.
 type ListStaffAuditRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// page_size is 1 to 500 (default 200).
-	PageSize      int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_size is 1 to 500 (default 50).
+	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest events.
+	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of who acted, what happened in words, or the target type, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -178,11 +183,27 @@ func (x *ListStaffAuditRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListStaffAuditRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListStaffAuditRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListStaffAuditData is the events.
 type ListStaffAuditData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// events, newest first.
-	Events        []*StaffAuditEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	Events []*StaffAuditEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -222,6 +243,13 @@ func (x *ListStaffAuditData) GetEvents() []*StaffAuditEvent {
 		return x.Events
 	}
 	return nil
+}
+
+func (x *ListStaffAuditData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListStaffAuditResponse is ListStaffAudit's data and the response meta (ADR-0018).
@@ -296,11 +324,15 @@ const file_admin_v1_audit_proto_rawDesc = "" +
 	"targetType\x12\x1b\n" +
 	"\ttarget_id\x18\a \x01(\tR\btargetId\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\b \x01(\tR\trequestId\"4\n" +
+	"request_id\x18\b \x01(\tR\trequestId\"k\n" +
 	"\x15ListStaffAuditRequest\x12\x1b\n" +
-	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\"G\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"o\n" +
 	"\x12ListStaffAuditData\x121\n" +
-	"\x06events\x18\x01 \x03(\v2\x19.admin.v1.StaffAuditEventR\x06events\"o\n" +
+	"\x06events\x18\x01 \x03(\v2\x19.admin.v1.StaffAuditEventR\x06events\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"o\n" +
 	"\x16ListStaffAuditResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.admin.v1.ListStaffAuditDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\\\n" +

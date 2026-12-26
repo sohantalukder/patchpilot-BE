@@ -602,9 +602,16 @@ func (x *CreateOrganizationResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
-// ListOrganizationsRequest has no fields.
+// ListOrganizationsRequest is one page of the caller's organizations.
 type ListOrganizationsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the first organizations by name.
+	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the organization's name, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -639,11 +646,34 @@ func (*ListOrganizationsRequest) Descriptor() ([]byte, []int) {
 	return file_customer_v1_organization_proto_rawDescGZIP(), []int{7}
 }
 
+func (x *ListOrganizationsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListOrganizationsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListOrganizationsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListOrganizationsData lists the caller's organizations.
 type ListOrganizationsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// organizations the caller belongs to.
 	Organizations []*Organization `protobuf:"bytes,1,rep,name=organizations,proto3" json:"organizations,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -683,6 +713,13 @@ func (x *ListOrganizationsData) GetOrganizations() []*Organization {
 		return x.Organizations
 	}
 	return nil
+}
+
+func (x *ListOrganizationsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListOrganizationsResponse is ListOrganizations's data and the response meta (ADR-0018).
@@ -1048,8 +1085,15 @@ type ListMembersRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the first members by name.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the member's name or email, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListMembersRequest) Reset() {
@@ -1089,11 +1133,34 @@ func (x *ListMembersRequest) GetOrganizationId() string {
 	return ""
 }
 
+func (x *ListMembersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMembersRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListMembersRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListMembersData lists members.
 type ListMembersData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// members of the organization.
-	Members       []*Member `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	Members []*Member `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1133,6 +1200,13 @@ func (x *ListMembersData) GetMembers() []*Member {
 		return x.Members
 	}
 	return nil
+}
+
+func (x *ListMembersData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListMembersResponse is ListMembers's data and the response meta (ADR-0018).
@@ -1672,8 +1746,15 @@ type ListInvitationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the oldest invitations.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the email or role, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListInvitationsRequest) Reset() {
@@ -1713,11 +1794,34 @@ func (x *ListInvitationsRequest) GetOrganizationId() string {
 	return ""
 }
 
+func (x *ListInvitationsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListInvitationsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListInvitationsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListInvitationsData lists pending invitations.
 type ListInvitationsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// invitations that can still be accepted.
-	Invitations   []*Invitation `protobuf:"bytes,1,rep,name=invitations,proto3" json:"invitations,omitempty"`
+	Invitations []*Invitation `protobuf:"bytes,1,rep,name=invitations,proto3" json:"invitations,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1757,6 +1861,13 @@ func (x *ListInvitationsData) GetInvitations() []*Invitation {
 		return x.Invitations
 	}
 	return nil
+}
+
+func (x *ListInvitationsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListInvitationsResponse is ListInvitations's data and the response meta (ADR-0018).
@@ -2342,10 +2453,15 @@ const file_customer_v1_organization_proto_rawDesc = "" +
 	"\forganization\x18\x01 \x01(\v2\x19.customer.v1.OrganizationR\forganization\"z\n" +
 	"\x1aCreateOrganizationResponse\x127\n" +
 	"\x04data\x18\x01 \x01(\v2#.customer.v1.CreateOrganizationDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x1a\n" +
-	"\x18ListOrganizationsRequest\"X\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"n\n" +
+	"\x18ListOrganizationsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"\x80\x01\n" +
 	"\x15ListOrganizationsData\x12?\n" +
-	"\rorganizations\x18\x01 \x03(\v2\x19.customer.v1.OrganizationR\rorganizations\"x\n" +
+	"\rorganizations\x18\x01 \x03(\v2\x19.customer.v1.OrganizationR\rorganizations\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"x\n" +
 	"\x19ListOrganizationsResponse\x126\n" +
 	"\x04data\x18\x01 \x01(\v2\".customer.v1.ListOrganizationsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"A\n" +
@@ -2363,11 +2479,16 @@ const file_customer_v1_organization_proto_rawDesc = "" +
 	"\forganization\x18\x01 \x01(\v2\x19.customer.v1.OrganizationR\forganization\"z\n" +
 	"\x1aRenameOrganizationResponse\x127\n" +
 	"\x04data\x18\x01 \x01(\v2#.customer.v1.RenameOrganizationDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"=\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x91\x01\n" +
 	"\x12ListMembersRequest\x12'\n" +
-	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"@\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"h\n" +
 	"\x0fListMembersData\x12-\n" +
-	"\amembers\x18\x01 \x03(\v2\x13.customer.v1.MemberR\amembers\"l\n" +
+	"\amembers\x18\x01 \x03(\v2\x13.customer.v1.MemberR\amembers\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"l\n" +
 	"\x13ListMembersResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.customer.v1.ListMembersDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x86\x01\n" +
@@ -2397,11 +2518,16 @@ const file_customer_v1_organization_proto_rawDesc = "" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"v\n" +
 	"\x18CreateInvitationResponse\x125\n" +
 	"\x04data\x18\x01 \x01(\v2!.customer.v1.CreateInvitationDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"A\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x95\x01\n" +
 	"\x16ListInvitationsRequest\x12'\n" +
-	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"P\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\"x\n" +
 	"\x13ListInvitationsData\x129\n" +
-	"\vinvitations\x18\x01 \x03(\v2\x17.customer.v1.InvitationR\vinvitations\"t\n" +
+	"\vinvitations\x18\x01 \x03(\v2\x17.customer.v1.InvitationR\vinvitations\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"t\n" +
 	"\x17ListInvitationsResponse\x124\n" +
 	"\x04data\x18\x01 \x01(\v2 .customer.v1.ListInvitationsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"g\n" +

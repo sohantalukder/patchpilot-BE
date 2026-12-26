@@ -818,8 +818,17 @@ type ListAppsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the first apps by name.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the app's name or slug, in any case.
+	// Empty lists everything.
+	Search string `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
+	// platform, when set, lists only apps that ship on it.
+	Platform      Platform `protobuf:"varint,5,opt,name=platform,proto3,enum=customer.v1.Platform" json:"platform,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListAppsRequest) Reset() {
@@ -859,11 +868,41 @@ func (x *ListAppsRequest) GetOrganizationId() string {
 	return ""
 }
 
+func (x *ListAppsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAppsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListAppsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
+func (x *ListAppsRequest) GetPlatform() Platform {
+	if x != nil {
+		return x.Platform
+	}
+	return Platform_PLATFORM_UNSPECIFIED
+}
+
 // ListAppsData lists apps.
 type ListAppsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// apps, by name.
-	Apps          []*App `protobuf:"bytes,1,rep,name=apps,proto3" json:"apps,omitempty"`
+	Apps []*App `protobuf:"bytes,1,rep,name=apps,proto3" json:"apps,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -903,6 +942,13 @@ func (x *ListAppsData) GetApps() []*App {
 		return x.Apps
 	}
 	return nil
+}
+
+func (x *ListAppsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListAppsResponse is ListApps's data and the response meta (ADR-0018).
@@ -1122,7 +1168,14 @@ type ListRuntimesRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest runtimes.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the fingerprint, framework or engine version, or build variant, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1171,11 +1224,34 @@ func (x *ListRuntimesRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListRuntimesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListRuntimesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListRuntimesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListRuntimesData lists runtimes.
 type ListRuntimesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// runtimes, newest first, at most 200.
-	Runtimes      []*Runtime `protobuf:"bytes,1,rep,name=runtimes,proto3" json:"runtimes,omitempty"`
+	// runtimes, newest first.
+	Runtimes []*Runtime `protobuf:"bytes,1,rep,name=runtimes,proto3" json:"runtimes,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1215,6 +1291,13 @@ func (x *ListRuntimesData) GetRuntimes() []*Runtime {
 		return x.Runtimes
 	}
 	return nil
+}
+
+func (x *ListRuntimesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListRuntimesResponse is ListRuntimes's data and the response meta (ADR-0018).
@@ -1278,7 +1361,14 @@ type ListReleasesRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest releases.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the version, build or runtime fingerprint, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1327,11 +1417,34 @@ func (x *ListReleasesRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListReleasesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListReleasesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListReleasesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListReleasesData lists releases.
 type ListReleasesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// releases, newest first, at most 200.
-	Releases      []*Release `protobuf:"bytes,1,rep,name=releases,proto3" json:"releases,omitempty"`
+	// releases, newest first.
+	Releases []*Release `protobuf:"bytes,1,rep,name=releases,proto3" json:"releases,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1371,6 +1484,13 @@ func (x *ListReleasesData) GetReleases() []*Release {
 		return x.Releases
 	}
 	return nil
+}
+
+func (x *ListReleasesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListReleasesResponse is ListReleases's data and the response meta (ADR-0018).
@@ -1679,7 +1799,14 @@ type ListUpdatesRequest struct {
 	// organization_id is the organization ID.
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
-	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the newest updates.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the update number, status or format, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1728,11 +1855,34 @@ func (x *ListUpdatesRequest) GetAppId() string {
 	return ""
 }
 
+func (x *ListUpdatesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListUpdatesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListUpdatesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListUpdatesData lists updates.
 type ListUpdatesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// updates, newest first, at most 200.
-	Updates       []*Update `protobuf:"bytes,1,rep,name=updates,proto3" json:"updates,omitempty"`
+	// updates, newest first.
+	Updates []*Update `protobuf:"bytes,1,rep,name=updates,proto3" json:"updates,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1772,6 +1922,13 @@ func (x *ListUpdatesData) GetUpdates() []*Update {
 		return x.Updates
 	}
 	return nil
+}
+
+func (x *ListUpdatesData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListUpdatesResponse is ListUpdates's data and the response meta (ADR-0018).
@@ -2725,11 +2882,17 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"h\n" +
 	"\x11CreateAppResponse\x12.\n" +
 	"\x04data\x18\x01 \x01(\v2\x1a.customer.v1.CreateAppDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\":\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xc1\x01\n" +
 	"\x0fListAppsRequest\x12'\n" +
-	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"4\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x04 \x01(\tR\x06search\x121\n" +
+	"\bplatform\x18\x05 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\"\\\n" +
 	"\fListAppsData\x12$\n" +
-	"\x04apps\x18\x01 \x03(\v2\x10.customer.v1.AppR\x04apps\"f\n" +
+	"\x04apps\x18\x01 \x03(\v2\x10.customer.v1.AppR\x04apps\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"f\n" +
 	"\x10ListAppsResponse\x12-\n" +
 	"\x04data\x18\x01 \x01(\v2\x19.customer.v1.ListAppsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"O\n" +
@@ -2741,20 +2904,30 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"b\n" +
 	"\x0eGetAppResponse\x12+\n" +
 	"\x04data\x18\x01 \x01(\v2\x17.customer.v1.GetAppDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"U\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xa9\x01\n" +
 	"\x13ListRuntimesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"D\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"l\n" +
 	"\x10ListRuntimesData\x120\n" +
-	"\bruntimes\x18\x01 \x03(\v2\x14.customer.v1.RuntimeR\bruntimes\"n\n" +
+	"\bruntimes\x18\x01 \x03(\v2\x14.customer.v1.RuntimeR\bruntimes\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"n\n" +
 	"\x14ListRuntimesResponse\x121\n" +
 	"\x04data\x18\x01 \x01(\v2\x1d.customer.v1.ListRuntimesDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"U\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xa9\x01\n" +
 	"\x13ListReleasesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"D\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"l\n" +
 	"\x10ListReleasesData\x120\n" +
-	"\breleases\x18\x01 \x03(\v2\x14.customer.v1.ReleaseR\breleases\"n\n" +
+	"\breleases\x18\x01 \x03(\v2\x14.customer.v1.ReleaseR\breleases\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"n\n" +
 	"\x14ListReleasesResponse\x121\n" +
 	"\x04data\x18\x01 \x01(\v2\x1d.customer.v1.ListReleasesDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x86\x04\n" +
@@ -2784,12 +2957,17 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x06sha256\x18\x04 \x01(\tR\x06sha256\x12\x1d\n" +
 	"\n" +
 	"size_bytes\x18\x05 \x01(\x03R\tsizeBytes\x12\x16\n" +
-	"\x06status\x18\x06 \x01(\tR\x06status\"T\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\"\xa8\x01\n" +
 	"\x12ListUpdatesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
-	"\x06app_id\x18\x02 \x01(\tR\x05appId\"@\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"h\n" +
 	"\x0fListUpdatesData\x12-\n" +
-	"\aupdates\x18\x01 \x03(\v2\x13.customer.v1.UpdateR\aupdates\"l\n" +
+	"\aupdates\x18\x01 \x03(\v2\x13.customer.v1.UpdateR\aupdates\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"l\n" +
 	"\x13ListUpdatesResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.customer.v1.ListUpdatesDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"o\n" +
@@ -2950,67 +3128,68 @@ var file_customer_v1_app_proto_depIdxs = []int32{
 	5,  // 12: customer.v1.CreateAppData.app:type_name -> customer.v1.App
 	9,  // 13: customer.v1.CreateAppResponse.data:type_name -> customer.v1.CreateAppData
 	43, // 14: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
-	5,  // 15: customer.v1.ListAppsData.apps:type_name -> customer.v1.App
-	12, // 16: customer.v1.ListAppsResponse.data:type_name -> customer.v1.ListAppsData
-	43, // 17: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
-	5,  // 18: customer.v1.GetAppData.app:type_name -> customer.v1.App
-	15, // 19: customer.v1.GetAppResponse.data:type_name -> customer.v1.GetAppData
-	43, // 20: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
-	6,  // 21: customer.v1.ListRuntimesData.runtimes:type_name -> customer.v1.Runtime
-	18, // 22: customer.v1.ListRuntimesResponse.data:type_name -> customer.v1.ListRuntimesData
-	43, // 23: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
-	7,  // 24: customer.v1.ListReleasesData.releases:type_name -> customer.v1.Release
-	21, // 25: customer.v1.ListReleasesResponse.data:type_name -> customer.v1.ListReleasesData
-	43, // 26: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
-	0,  // 27: customer.v1.Update.platform:type_name -> customer.v1.Platform
-	2,  // 28: customer.v1.Update.status:type_name -> customer.v1.UpdateStatus
-	42, // 29: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
-	42, // 30: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
-	23, // 31: customer.v1.ListUpdatesData.updates:type_name -> customer.v1.Update
-	26, // 32: customer.v1.ListUpdatesResponse.data:type_name -> customer.v1.ListUpdatesData
-	43, // 33: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
-	23, // 34: customer.v1.GetUpdateData.update:type_name -> customer.v1.Update
-	24, // 35: customer.v1.GetUpdateData.files:type_name -> customer.v1.UpdateFile
-	29, // 36: customer.v1.GetUpdateResponse.data:type_name -> customer.v1.GetUpdateData
-	43, // 37: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
-	5,  // 38: customer.v1.SetChannelApprovalData.app:type_name -> customer.v1.App
-	32, // 39: customer.v1.SetChannelApprovalResponse.data:type_name -> customer.v1.SetChannelApprovalData
-	43, // 40: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
-	42, // 41: customer.v1.SigningRoot.create_time:type_name -> google.protobuf.Timestamp
-	42, // 42: customer.v1.SigningRoot.expire_time:type_name -> google.protobuf.Timestamp
-	34, // 43: customer.v1.SigningRoot.keys:type_name -> customer.v1.SigningKey
-	35, // 44: customer.v1.ListRootsData.roots:type_name -> customer.v1.SigningRoot
-	37, // 45: customer.v1.ListRootsResponse.data:type_name -> customer.v1.ListRootsData
-	43, // 46: customer.v1.ListRootsResponse.meta:type_name -> common.v1.Meta
-	1,  // 47: customer.v1.SetAppFrameworkRequest.framework:type_name -> customer.v1.Framework
-	5,  // 48: customer.v1.SetAppFrameworkData.app:type_name -> customer.v1.App
-	40, // 49: customer.v1.SetAppFrameworkResponse.data:type_name -> customer.v1.SetAppFrameworkData
-	43, // 50: customer.v1.SetAppFrameworkResponse.meta:type_name -> common.v1.Meta
-	8,  // 51: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
-	11, // 52: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
-	14, // 53: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
-	17, // 54: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
-	31, // 55: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
-	20, // 56: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
-	25, // 57: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
-	28, // 58: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
-	39, // 59: customer.v1.Apps.SetAppFramework:input_type -> customer.v1.SetAppFrameworkRequest
-	36, // 60: customer.v1.Apps.ListRoots:input_type -> customer.v1.ListRootsRequest
-	10, // 61: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
-	13, // 62: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
-	16, // 63: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
-	19, // 64: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
-	33, // 65: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
-	22, // 66: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
-	27, // 67: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
-	30, // 68: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
-	41, // 69: customer.v1.Apps.SetAppFramework:output_type -> customer.v1.SetAppFrameworkResponse
-	38, // 70: customer.v1.Apps.ListRoots:output_type -> customer.v1.ListRootsResponse
-	61, // [61:71] is the sub-list for method output_type
-	51, // [51:61] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	0,  // 15: customer.v1.ListAppsRequest.platform:type_name -> customer.v1.Platform
+	5,  // 16: customer.v1.ListAppsData.apps:type_name -> customer.v1.App
+	12, // 17: customer.v1.ListAppsResponse.data:type_name -> customer.v1.ListAppsData
+	43, // 18: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
+	5,  // 19: customer.v1.GetAppData.app:type_name -> customer.v1.App
+	15, // 20: customer.v1.GetAppResponse.data:type_name -> customer.v1.GetAppData
+	43, // 21: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
+	6,  // 22: customer.v1.ListRuntimesData.runtimes:type_name -> customer.v1.Runtime
+	18, // 23: customer.v1.ListRuntimesResponse.data:type_name -> customer.v1.ListRuntimesData
+	43, // 24: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
+	7,  // 25: customer.v1.ListReleasesData.releases:type_name -> customer.v1.Release
+	21, // 26: customer.v1.ListReleasesResponse.data:type_name -> customer.v1.ListReleasesData
+	43, // 27: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
+	0,  // 28: customer.v1.Update.platform:type_name -> customer.v1.Platform
+	2,  // 29: customer.v1.Update.status:type_name -> customer.v1.UpdateStatus
+	42, // 30: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
+	42, // 31: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
+	23, // 32: customer.v1.ListUpdatesData.updates:type_name -> customer.v1.Update
+	26, // 33: customer.v1.ListUpdatesResponse.data:type_name -> customer.v1.ListUpdatesData
+	43, // 34: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
+	23, // 35: customer.v1.GetUpdateData.update:type_name -> customer.v1.Update
+	24, // 36: customer.v1.GetUpdateData.files:type_name -> customer.v1.UpdateFile
+	29, // 37: customer.v1.GetUpdateResponse.data:type_name -> customer.v1.GetUpdateData
+	43, // 38: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
+	5,  // 39: customer.v1.SetChannelApprovalData.app:type_name -> customer.v1.App
+	32, // 40: customer.v1.SetChannelApprovalResponse.data:type_name -> customer.v1.SetChannelApprovalData
+	43, // 41: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
+	42, // 42: customer.v1.SigningRoot.create_time:type_name -> google.protobuf.Timestamp
+	42, // 43: customer.v1.SigningRoot.expire_time:type_name -> google.protobuf.Timestamp
+	34, // 44: customer.v1.SigningRoot.keys:type_name -> customer.v1.SigningKey
+	35, // 45: customer.v1.ListRootsData.roots:type_name -> customer.v1.SigningRoot
+	37, // 46: customer.v1.ListRootsResponse.data:type_name -> customer.v1.ListRootsData
+	43, // 47: customer.v1.ListRootsResponse.meta:type_name -> common.v1.Meta
+	1,  // 48: customer.v1.SetAppFrameworkRequest.framework:type_name -> customer.v1.Framework
+	5,  // 49: customer.v1.SetAppFrameworkData.app:type_name -> customer.v1.App
+	40, // 50: customer.v1.SetAppFrameworkResponse.data:type_name -> customer.v1.SetAppFrameworkData
+	43, // 51: customer.v1.SetAppFrameworkResponse.meta:type_name -> common.v1.Meta
+	8,  // 52: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
+	11, // 53: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
+	14, // 54: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
+	17, // 55: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
+	31, // 56: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
+	20, // 57: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
+	25, // 58: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
+	28, // 59: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
+	39, // 60: customer.v1.Apps.SetAppFramework:input_type -> customer.v1.SetAppFrameworkRequest
+	36, // 61: customer.v1.Apps.ListRoots:input_type -> customer.v1.ListRootsRequest
+	10, // 62: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
+	13, // 63: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
+	16, // 64: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
+	19, // 65: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
+	33, // 66: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
+	22, // 67: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
+	27, // 68: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
+	30, // 69: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
+	41, // 70: customer.v1.Apps.SetAppFramework:output_type -> customer.v1.SetAppFrameworkResponse
+	38, // 71: customer.v1.Apps.ListRoots:output_type -> customer.v1.ListRootsResponse
+	62, // [62:72] is the sub-list for method output_type
+	52, // [52:62] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_app_proto_init() }

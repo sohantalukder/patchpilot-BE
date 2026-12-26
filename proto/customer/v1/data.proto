@@ -131,12 +131,21 @@ message ListSchemasRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the first schemas by name.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the schema name, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListSchemasData lists schemas.
 message ListSchemasData {
   // schemas, by name, newest major first.
   repeated DataSchema schemas = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListSchemasResponse is ListSchemas's data and the response meta (ADR-0018).
@@ -203,12 +212,21 @@ message ListRevisionsRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the newest revisions.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the revision number, schema name or status, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListRevisionsData lists revisions.
 message ListRevisionsData {
-  // revisions, newest first, at most 200.
+  // revisions, newest first.
   repeated DataRevision revisions = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListRevisionsResponse is ListRevisions's data and the response meta (ADR-0018).
@@ -295,12 +313,21 @@ message ListResourcesRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the newest uploads.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the content type, SHA-256 or status, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListResourcesData lists resources.
 message ListResourcesData {
-  // resources, newest first, at most 500.
+  // resources, newest first.
   repeated DataResource resources = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListResourcesResponse is ListResources's data and the response meta (ADR-0018).

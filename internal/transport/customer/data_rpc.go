@@ -30,11 +30,11 @@ func (h dataRPC) ListSchemas(ctx context.Context, r *connect.Request[customerv1.
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListDataSchemas(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListDataSchemas(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListSchemasResponse{Data: &customerv1.ListSchemasData{}}
+		out := &customerv1.ListSchemasResponse{Data: &customerv1.ListSchemasData{NextPageToken: next}}
 		for _, sc := range list {
 			out.Data.Schemas = append(out.Data.Schemas, schemaProto(sc))
 		}
@@ -76,11 +76,11 @@ func (h dataRPC) ListRevisions(ctx context.Context, r *connect.Request[customerv
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListDataRevisions(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListDataRevisions(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListRevisionsResponse{Data: &customerv1.ListRevisionsData{}}
+		out := &customerv1.ListRevisionsResponse{Data: &customerv1.ListRevisionsData{NextPageToken: next}}
 		for _, rev := range list {
 			out.Data.Revisions = append(out.Data.Revisions, revisionProto(rev))
 		}
@@ -144,11 +144,11 @@ func (h dataRPC) ListResources(ctx context.Context, r *connect.Request[customerv
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListDataResources(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListDataResources(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListResourcesResponse{Data: &customerv1.ListResourcesData{}}
+		out := &customerv1.ListResourcesResponse{Data: &customerv1.ListResourcesData{NextPageToken: next}}
 		for _, a := range list {
 			out.Data.Resources = append(out.Data.Resources, resourceProto(a))
 		}

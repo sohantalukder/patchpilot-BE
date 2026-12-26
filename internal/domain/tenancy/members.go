@@ -7,23 +7,32 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
-// ListMembers returns the organization's members.
-func (s *Service) ListMembers(ctx context.Context, identityID, orgID uuid.UUID) ([]Member, error) {
+// ListMembers returns one page of the organization's members by name (display
+// name, else email) and the token for the next page ("" at the end).
+func (s *Service) ListMembers(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) ([]Member, string, error) {
+	ak, aid, err := paging.TextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Member
-	err := s.withMember(ctx, identityID, orgID, authz.MembersRead, "member.list", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListMembers(ctx, orgID)
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.MembersRead, "member.list", func(q *tenantstore.Queries, _ member) error {
+		rows, err := q.ListMembers(ctx, tenantstore.ListMembersParams{OrgID: orgID, AfterKey: ak, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list members: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListMembersRow) string { return paging.TextToken(r.SortKey, r.ID) })
 		for _, r := range rows {
 			out = append(out, Member{ID: r.ID, IdentityID: r.IdentityID, Role: authz.Role(r.Role), Email: r.Email, DisplayName: r.DisplayName, JoinedAt: r.CreatedAt.Time})
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // ChangeMemberRole sets another member's role. Only owners give or take the

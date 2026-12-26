@@ -17,9 +17,21 @@ SELECT g.id, g.org_id, o.name AS org_name, g.purpose, g.status, g.requested_at, 
 FROM support_grants g
 LEFT JOIN organizations o ON o.id = g.org_id
 WHERE g.staff_id = $1
-ORDER BY g.requested_at DESC
-LIMIT 50
+  AND ($2::timestamptz IS NULL
+       OR (g.requested_at, g.id) < ($2::timestamptz, $3::uuid))
+  AND ($4::text = '' OR o.name ILIKE $4::text
+       OR g.purpose ILIKE $4::text OR g.status ILIKE $4::text)
+ORDER BY g.requested_at DESC, g.id DESC
+LIMIT $5
 `
+
+type SupportListMyGrantsParams struct {
+	StaffID    uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
+}
 
 type SupportListMyGrantsRow struct {
 	ID          uuid.UUID
@@ -33,8 +45,16 @@ type SupportListMyGrantsRow struct {
 	RevokedAt   pgtype.Timestamptz
 }
 
-func (q *Queries) SupportListMyGrants(ctx context.Context, staffID uuid.UUID) ([]SupportListMyGrantsRow, error) {
-	rows, err := q.db.Query(ctx, supportListMyGrants, staffID)
+// One page, newest request first by (requested_at, id). search matches the
+// organization name, purpose or status.
+func (q *Queries) SupportListMyGrants(ctx context.Context, arg SupportListMyGrantsParams) ([]SupportListMyGrantsRow, error) {
+	rows, err := q.db.Query(ctx, supportListMyGrants,
+		arg.StaffID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

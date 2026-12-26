@@ -74,6 +74,13 @@ message WebhookDelivery {
 message ListWebhooksRequest {
   // organization_id is the organization.
   string organization_id = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the oldest endpoints.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the endpoint URL, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListWebhooksData is the endpoint list.
@@ -84,6 +91,8 @@ message ListWebhooksData {
   repeated string event_types = 2;
   // enabled is false when the server can't deliver webhooks (no secret key configured).
   bool enabled = 3;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 4;
 }
 
 // ListWebhooksResponse is ListWebhooks's data and the response meta (ADR-0018).
@@ -161,12 +170,21 @@ message ListWebhookDeliveriesRequest {
   string organization_id = 1;
   // webhook_id is the endpoint.
   string webhook_id = 2;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 3;
+  // page_token is the previous page's next_page_token; empty for the newest deliveries.
+  string page_token = 4;
+  // search, at most 100 characters, matches part of the event type, state or HTTP status, in any case.
+  // Empty lists everything.
+  string search = 5;
 }
 
 // ListWebhookDeliveriesData is the delivery log.
 message ListWebhookDeliveriesData {
   // deliveries, newest first.
   repeated WebhookDelivery deliveries = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListWebhookDeliveriesResponse is ListWebhookDeliveries's data and the response meta (ADR-0018).

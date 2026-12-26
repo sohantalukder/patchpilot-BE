@@ -8,9 +8,19 @@ VALUES (sqlc.arg(org_id), sqlc.arg(name), sqlc.arg(slug), sqlc.arg(framework), s
 RETURNING id, name, slug, framework, created_at;
 
 -- name: ListApps :many
-SELECT id, name, slug, framework, created_at
-FROM apps WHERE org_id = sqlc.arg(org_id)
-ORDER BY name, id;
+-- One page by (lower(name), id) after an optional cursor. search (a LIKE
+-- pattern, already escaped) matches the name or slug; platform ('' for any)
+-- keeps apps that ship on it.
+SELECT a.id, a.name, a.slug, a.framework, a.created_at, lower(a.name)::text AS sort_key
+FROM apps a
+WHERE a.org_id = sqlc.arg(org_id)
+  AND (sqlc.narg(after_key)::text IS NULL
+       OR (lower(a.name), a.id) > (sqlc.narg(after_key)::text, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR a.name ILIKE sqlc.arg(search)::text OR a.slug ILIKE sqlc.arg(search)::text)
+  AND (sqlc.arg(platform)::text = ''
+       OR EXISTS (SELECT 1 FROM app_platforms p WHERE p.org_id = a.org_id AND p.app_id = a.id AND p.platform = sqlc.arg(platform)::text))
+ORDER BY lower(a.name), a.id
+LIMIT sqlc.arg(max_rows);
 
 -- name: GetApp :one
 SELECT id, name, slug, framework, created_at
@@ -59,12 +69,19 @@ VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(fingerp
 RETURNING id, created_at;
 
 -- name: ListRuntimes :many
+-- One page, newest first by (created_at, id). search matches the fingerprint,
+-- framework or engine version, or build variant.
 SELECT r.id, r.platform, r.fingerprint, r.framework_version, r.engine_version, r.build_variant, r.created_at,
        (SELECT count(*) FROM releases rel WHERE rel.org_id = r.org_id AND rel.runtime_id = r.id)::int AS release_count
 FROM runtimes r
 WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id)
-ORDER BY r.created_at DESC
-LIMIT 200;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (r.created_at, r.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR r.fingerprint ILIKE sqlc.arg(search)::text
+       OR r.framework_version ILIKE sqlc.arg(search)::text OR r.engine_version ILIKE sqlc.arg(search)::text
+       OR r.build_variant ILIKE sqlc.arg(search)::text)
+ORDER BY r.created_at DESC, r.id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: InsertRelease :one
 INSERT INTO releases (org_id, app_id, platform, runtime_id, version, build, created_by_type, created_by)
@@ -73,14 +90,19 @@ VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(runtime
 RETURNING id, created_at;
 
 -- name: ListReleases :many
--- shortcut: newest 200 releases, no pagination yet; add a cursor before an app passes that.
+-- One page, newest first by (created_at, id). search matches the version,
+-- build or runtime fingerprint.
 SELECT rel.id, rel.platform, rel.version, rel.build, rel.created_by_type, rel.created_at,
        rt.id AS runtime_id, rt.fingerprint
 FROM releases rel
 JOIN runtimes rt ON rt.org_id = rel.org_id AND rt.id = rel.runtime_id
 WHERE rel.org_id = sqlc.arg(org_id) AND rel.app_id = sqlc.arg(app_id)
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (rel.created_at, rel.id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR rel.version ILIKE sqlc.arg(search)::text
+       OR rel.build::text ILIKE sqlc.arg(search)::text OR rt.fingerprint ILIKE sqlc.arg(search)::text)
 ORDER BY rel.created_at DESC, rel.id DESC
-LIMIT 200;
+LIMIT sqlc.arg(max_rows);
 
 -- name: SetChannelProtection :execrows
 UPDATE channels SET protected = sqlc.arg(protected)

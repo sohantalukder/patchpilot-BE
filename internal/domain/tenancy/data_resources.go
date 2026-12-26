@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/artifacts"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -31,21 +32,29 @@ func (s *Service) CompleteDataResourceUpload(ctx context.Context, a Actor, orgID
 	return s.completeUpload(ctx, a, orgID, appID, artifactID, needDataWrite, "data.resource.complete", true)
 }
 
-// ListDataResources lists an app's data resources, newest first.
-func (s *Service) ListDataResources(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]Artifact, error) {
+// ListDataResources lists one page of an app's data resources, newest first,
+// and the token for the next page ("" at the end).
+func (s *Service) ListDataResources(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]Artifact, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Artifact
-	err := s.as(ctx, a, orgID, needDataRead, "data.resource.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needDataRead, "data.resource.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListDataResources(ctx, tenantstore.ListDataResourcesParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListDataResources(ctx, tenantstore.ListDataResourcesParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list data resources: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.Artifact) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			out = append(out, artifactOf(r))
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }

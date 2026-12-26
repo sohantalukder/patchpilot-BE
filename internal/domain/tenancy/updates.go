@@ -17,6 +17,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/artifacts"
 	"github.com/sohantalukder/patchpilot/internal/fingerprint"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -266,17 +267,25 @@ func (s *Service) GetUpdate(ctx context.Context, a Actor, orgID, appID, updateID
 	return out, err
 }
 
-// ListUpdates lists an app's updates, newest first, without files or payloads.
-func (s *Service) ListUpdates(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]Update, error) {
+// ListUpdates lists one page of an app's updates, newest first, without files
+// or payloads, and the token for the next page ("" at the end).
+func (s *Service) ListUpdates(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]Update, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []Update
-	err := s.as(ctx, a, orgID, needAppsRead, "update.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needAppsRead, "update.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListUpdates(ctx, tenantstore.ListUpdatesParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListUpdates(ctx, tenantstore.ListUpdatesParams{OrgID: orgID, AppID: appID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list updates: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListUpdatesRow) string { return paging.TimeToken(r.CreatedAt.Time, r.ID) })
 		for _, r := range rows {
 			u := Update{ID: r.ID, Number: int(r.Number), Platform: r.Platform, RuntimeID: r.RuntimeID, Format: r.Format, Status: r.Status, PayloadSHA256: r.PayloadSha256,
 				ArtifactCount: int(r.ArtifactCount), RootVersion: r.RootVersion.Int64, CreatedBy: r.CreatedByType, CreatedAt: r.CreatedAt.Time}
@@ -287,7 +296,7 @@ func (s *Service) ListUpdates(ctx context.Context, a Actor, orgID, appID uuid.UU
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 func loadUpdate(ctx context.Context, q *tenantstore.Queries, orgID, appID, updateID uuid.UUID) (Update, error) {

@@ -28,16 +28,33 @@ SELECT id, occurred_at, source, service, message, stack, fingerprint
 FROM ops.crashes WHERE request_id = $1 ORDER BY occurred_at LIMIT 50;
 
 -- name: StaffCrashGroups :many
-SELECT fingerprint, count(*)::bigint AS occurrences, min(occurred_at)::timestamptz AS first_seen, max(occurred_at)::timestamptz AS last_seen,
-       (array_agg(source ORDER BY occurred_at DESC))[1]::text AS source,
-       (array_agg(service ORDER BY occurred_at DESC))[1]::text AS service,
-       (array_agg(message ORDER BY occurred_at DESC))[1]::text AS message
-FROM ops.crashes
-WHERE occurred_at >= sqlc.arg(since)
-GROUP BY fingerprint
-ORDER BY max(occurred_at) DESC
-LIMIT 100;
+-- One page of groups, most recently seen first by (last_seen, fingerprint)
+-- below an optional cursor. search matches the latest message, service,
+-- source or the fingerprint.
+SELECT * FROM (
+    SELECT fingerprint, count(*)::bigint AS occurrences, min(occurred_at)::timestamptz AS first_seen, max(occurred_at)::timestamptz AS last_seen,
+           (array_agg(source ORDER BY occurred_at DESC))[1]::text AS source,
+           (array_agg(service ORDER BY occurred_at DESC))[1]::text AS service,
+           (array_agg(message ORDER BY occurred_at DESC))[1]::text AS message
+    FROM ops.crashes
+    WHERE occurred_at >= sqlc.arg(since)
+    GROUP BY fingerprint
+) g
+WHERE (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (g.last_seen, g.fingerprint) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_key)::text))
+  AND (sqlc.arg(search)::text = '' OR g.message ILIKE sqlc.arg(search)::text OR g.service ILIKE sqlc.arg(search)::text
+       OR g.source ILIKE sqlc.arg(search)::text OR g.fingerprint ILIKE sqlc.arg(search)::text)
+ORDER BY g.last_seen DESC, g.fingerprint DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: StaffCrashesInGroup :many
+-- One page of a group's crashes, newest first below an optional crash ID.
+-- search matches the message, URL, release or request ID.
 SELECT id, occurred_at, source, service, message, stack, request_id, url, user_agent, release
-FROM ops.crashes WHERE fingerprint = $1 ORDER BY occurred_at DESC LIMIT 20;
+FROM ops.crashes
+WHERE fingerprint = sqlc.arg(fingerprint)
+  AND (sqlc.narg(before_id)::bigint IS NULL OR id < sqlc.narg(before_id)::bigint)
+  AND (sqlc.arg(search)::text = '' OR message ILIKE sqlc.arg(search)::text OR url ILIKE sqlc.arg(search)::text
+       OR release ILIKE sqlc.arg(search)::text OR request_id ILIKE sqlc.arg(search)::text)
+ORDER BY id DESC
+LIMIT sqlc.arg(max_rows);

@@ -3,6 +3,8 @@
 -- while that identity holds the support role. Writes go through functions.
 
 -- name: StaffListTickets :many
+-- One page, most recently updated first by (updated_at, id). search matches
+-- the subject, number, organization name or who opened it.
 SELECT id, org_id, number, org_name, subject, status, created_by_name, assigned_to, assigned_name, created_at, updated_at
 FROM tickets
 WHERE (sqlc.arg(status)::text = '' OR status = sqlc.arg(status)::text)
@@ -10,8 +12,12 @@ WHERE (sqlc.arg(status)::text = '' OR status = sqlc.arg(status)::text)
         WHEN 'me' THEN assigned_to = sqlc.arg(staff_id)::uuid
         WHEN 'unassigned' THEN assigned_to IS NULL
         ELSE true END
-ORDER BY updated_at DESC
-LIMIT 200;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (updated_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR subject ILIKE sqlc.arg(search)::text OR number::text ILIKE sqlc.arg(search)::text
+       OR org_name ILIKE sqlc.arg(search)::text OR created_by_name ILIKE sqlc.arg(search)::text)
+ORDER BY updated_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: StaffGetTicket :one
 SELECT id, org_id, number, org_name, subject, status, created_by_name, assigned_to, assigned_name, created_at, updated_at, resolved_at

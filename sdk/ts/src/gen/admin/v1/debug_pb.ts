@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/debug.proto.
  */
 export const file_admin_v1_debug: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9kZWJ1Zy5wcm90bxIIYWRtaW4udjEi4QEKDlJlcXVlc3RTdW1tYXJ5EgoKAmlkGAEgASgDEi4KCm9jY3VyX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3NlcnZpY2UYAyABKAkSEgoKcmVxdWVzdF9pZBgEIAEoCRIOCgZtZXRob2QYBSABKAkSDAoEcGF0aBgGIAEoCRIOCgZzdGF0dXMYByABKAUSEwoLZHVyYXRpb25fbXMYCCABKAUSEgoKYWN0b3JfdHlwZRgJIAEoCRIXCg9vcmdhbml6YXRpb25faWQYCiABKAkieAoGQXBwTG9nEi4KCm9jY3VyX3RpbWUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3NlcnZpY2UYAiABKAkSDQoFbGV2ZWwYAyABKAkSDwoHbWVzc2FnZRgEIAEoCRINCgVhdHRycxgFIAEoCSLfAQoFQ3Jhc2gSCgoCaWQYASABKAMSLgoKb2NjdXJfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGc291cmNlGAMgASgJEg8KB3NlcnZpY2UYBCABKAkSDwoHbWVzc2FnZRgFIAEoCRINCgVzdGFjaxgGIAEoCRITCgtmaW5nZXJwcmludBgHIAEoCRISCgpyZXF1ZXN0X2lkGAggASgJEgsKA3VybBgJIAEoCRISCgp1c2VyX2FnZW50GAogASgJEg8KB3JlbGVhc2UYCyABKAkikAIKFVNlYXJjaFJlcXVlc3RzUmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEg8KB3NlcnZpY2UYAiABKAkSEgoKbWluX3N0YXR1cxgDIAEoBRISCgptYXhfc3RhdHVzGAQgASgFEhUKDXBhdGhfY29udGFpbnMYBSABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAYgASgJEikKBXNpbmNlGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCgV1bnRpbBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJYmVmb3JlX2lkGAkgASgDEhEKCXBhZ2Vfc2l6ZRgKIAEoBSJAChJTZWFyY2hSZXF1ZXN0c0RhdGESKgoIcmVxdWVzdHMYASADKAsyGC5hZG1pbi52MS5SZXF1ZXN0U3VtbWFyeSJjChZTZWFyY2hSZXF1ZXN0c1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5hZG1pbi52MS5TZWFyY2hSZXF1ZXN0c0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIh8KEUdldFJlcXVlc3RSZXF1ZXN0EgoKAmlkGAEgASgDIroCCg5HZXRSZXF1ZXN0RGF0YRIpCgdyZXF1ZXN0GAEgASgLMhguYWRtaW4udjEuUmVxdWVzdFN1bW1hcnkSDQoFcXVlcnkYAiABKAkSEgoKdXNlcl9hZ2VudBgDIAEoCRIXCg9yZXF1ZXN0X2hlYWRlcnMYBCABKAkSEAoIYWN0b3JfaWQYBSABKAkSFAoMcmVxdWVzdF9ib2R5GAYgASgJEhUKDXJlc3BvbnNlX2JvZHkYByABKAkSFQoNcmVxdWVzdF9ieXRlcxgIIAEoAxIWCg5yZXNwb25zZV9ieXRlcxgJIAEoAxIRCgl0cnVuY2F0ZWQYCiABKAgSHgoEbG9ncxgLIAMoCzIQLmFkbWluLnYxLkFwcExvZxIgCgdjcmFzaGVzGAwgAygLMg8uYWRtaW4udjEuQ3Jhc2giWwoSR2V0UmVxdWVzdFJlc3BvbnNlEiYKBGRhdGEYASABKAsyGC5hZG1pbi52MS5HZXRSZXF1ZXN0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEixwEKCkNyYXNoR3JvdXASEwoLZmluZ2VycHJpbnQYASABKAkSEwoLb2NjdXJyZW5jZXMYAiABKAMSLgoKZmlyc3Rfc2VlbhgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJbGFzdF9zZWVuGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZzb3VyY2UYBSABKAkSDwoHc2VydmljZRgGIAEoCRIPCgdtZXNzYWdlGAcgASgJIiYKFkxpc3RDcmFzaEdyb3Vwc1JlcXVlc3QSDAoEZGF5cxgBIAEoBSI7ChNMaXN0Q3Jhc2hHcm91cHNEYXRhEiQKBmdyb3VwcxgBIAMoCzIULmFkbWluLnYxLkNyYXNoR3JvdXAiZQoXTGlzdENyYXNoR3JvdXBzUmVzcG9uc2USKwoEZGF0YRgBIAEoCzIdLmFkbWluLnYxLkxpc3RDcmFzaEdyb3Vwc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIikKEkxpc3RDcmFzaGVzUmVxdWVzdBITCgtmaW5nZXJwcmludBgBIAEoCSIzCg9MaXN0Q3Jhc2hlc0RhdGESIAoHY3Jhc2hlcxgBIAMoCzIPLmFkbWluLnYxLkNyYXNoIl0KE0xpc3RDcmFzaGVzUmVzcG9uc2USJwoEZGF0YRgBIAEoCzIZLmFkbWluLnYxLkxpc3RDcmFzaGVzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEyyQIKBURlYnVnElMKDlNlYXJjaFJlcXVlc3RzEh8uYWRtaW4udjEuU2VhcmNoUmVxdWVzdHNSZXF1ZXN0GiAuYWRtaW4udjEuU2VhcmNoUmVxdWVzdHNSZXNwb25zZRJHCgpHZXRSZXF1ZXN0EhsuYWRtaW4udjEuR2V0UmVxdWVzdFJlcXVlc3QaHC5hZG1pbi52MS5HZXRSZXF1ZXN0UmVzcG9uc2USVgoPTGlzdENyYXNoR3JvdXBzEiAuYWRtaW4udjEuTGlzdENyYXNoR3JvdXBzUmVxdWVzdBohLmFkbWluLnYxLkxpc3RDcmFzaEdyb3Vwc1Jlc3BvbnNlEkoKC0xpc3RDcmFzaGVzEhwuYWRtaW4udjEuTGlzdENyYXNoZXNSZXF1ZXN0Gh0uYWRtaW4udjEuTGlzdENyYXNoZXNSZXNwb25zZUKeAQoMY29tLmFkbWluLnYxQgpEZWJ1Z1Byb3RvUAFaQWdpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9hZG1pbi92MTthZG1pbnYxogIDQVhYqgIIQWRtaW4uVjHKAghBZG1pblxWMeICFEFkbWluXFYxXEdQQk1ldGFkYXRh6gIJQWRtaW46OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChRhZG1pbi92MS9kZWJ1Zy5wcm90bxIIYWRtaW4udjEi4QEKDlJlcXVlc3RTdW1tYXJ5EgoKAmlkGAEgASgDEi4KCm9jY3VyX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3NlcnZpY2UYAyABKAkSEgoKcmVxdWVzdF9pZBgEIAEoCRIOCgZtZXRob2QYBSABKAkSDAoEcGF0aBgGIAEoCRIOCgZzdGF0dXMYByABKAUSEwoLZHVyYXRpb25fbXMYCCABKAUSEgoKYWN0b3JfdHlwZRgJIAEoCRIXCg9vcmdhbml6YXRpb25faWQYCiABKAkieAoGQXBwTG9nEi4KCm9jY3VyX3RpbWUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3NlcnZpY2UYAiABKAkSDQoFbGV2ZWwYAyABKAkSDwoHbWVzc2FnZRgEIAEoCRINCgVhdHRycxgFIAEoCSLfAQoFQ3Jhc2gSCgoCaWQYASABKAMSLgoKb2NjdXJfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGc291cmNlGAMgASgJEg8KB3NlcnZpY2UYBCABKAkSDwoHbWVzc2FnZRgFIAEoCRINCgVzdGFjaxgGIAEoCRITCgtmaW5nZXJwcmludBgHIAEoCRISCgpyZXF1ZXN0X2lkGAggASgJEgsKA3VybBgJIAEoCRISCgp1c2VyX2FnZW50GAogASgJEg8KB3JlbGVhc2UYCyABKAkikAIKFVNlYXJjaFJlcXVlc3RzUmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEg8KB3NlcnZpY2UYAiABKAkSEgoKbWluX3N0YXR1cxgDIAEoBRISCgptYXhfc3RhdHVzGAQgASgFEhUKDXBhdGhfY29udGFpbnMYBSABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAYgASgJEikKBXNpbmNlGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCgV1bnRpbBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJYmVmb3JlX2lkGAkgASgDEhEKCXBhZ2Vfc2l6ZRgKIAEoBSJAChJTZWFyY2hSZXF1ZXN0c0RhdGESKgoIcmVxdWVzdHMYASADKAsyGC5hZG1pbi52MS5SZXF1ZXN0U3VtbWFyeSJjChZTZWFyY2hSZXF1ZXN0c1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5hZG1pbi52MS5TZWFyY2hSZXF1ZXN0c0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIh8KEUdldFJlcXVlc3RSZXF1ZXN0EgoKAmlkGAEgASgDIroCCg5HZXRSZXF1ZXN0RGF0YRIpCgdyZXF1ZXN0GAEgASgLMhguYWRtaW4udjEuUmVxdWVzdFN1bW1hcnkSDQoFcXVlcnkYAiABKAkSEgoKdXNlcl9hZ2VudBgDIAEoCRIXCg9yZXF1ZXN0X2hlYWRlcnMYBCABKAkSEAoIYWN0b3JfaWQYBSABKAkSFAoMcmVxdWVzdF9ib2R5GAYgASgJEhUKDXJlc3BvbnNlX2JvZHkYByABKAkSFQoNcmVxdWVzdF9ieXRlcxgIIAEoAxIWCg5yZXNwb25zZV9ieXRlcxgJIAEoAxIRCgl0cnVuY2F0ZWQYCiABKAgSHgoEbG9ncxgLIAMoCzIQLmFkbWluLnYxLkFwcExvZxIgCgdjcmFzaGVzGAwgAygLMg8uYWRtaW4udjEuQ3Jhc2giWwoSR2V0UmVxdWVzdFJlc3BvbnNlEiYKBGRhdGEYASABKAsyGC5hZG1pbi52MS5HZXRSZXF1ZXN0RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEixwEKCkNyYXNoR3JvdXASEwoLZmluZ2VycHJpbnQYASABKAkSEwoLb2NjdXJyZW5jZXMYAiABKAMSLgoKZmlyc3Rfc2VlbhgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJbGFzdF9zZWVuGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZzb3VyY2UYBSABKAkSDwoHc2VydmljZRgGIAEoCRIPCgdtZXNzYWdlGAcgASgJIl0KFkxpc3RDcmFzaEdyb3Vwc1JlcXVlc3QSDAoEZGF5cxgBIAEoBRIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIOCgZzZWFyY2gYBCABKAkiVAoTTGlzdENyYXNoR3JvdXBzRGF0YRIkCgZncm91cHMYASADKAsyFC5hZG1pbi52MS5DcmFzaEdyb3VwEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJlChdMaXN0Q3Jhc2hHcm91cHNSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uYWRtaW4udjEuTGlzdENyYXNoR3JvdXBzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiYAoSTGlzdENyYXNoZXNSZXF1ZXN0EhMKC2ZpbmdlcnByaW50GAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBRISCgpwYWdlX3Rva2VuGAMgASgJEg4KBnNlYXJjaBgEIAEoCSJMCg9MaXN0Q3Jhc2hlc0RhdGESIAoHY3Jhc2hlcxgBIAMoCzIPLmFkbWluLnYxLkNyYXNoEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJdChNMaXN0Q3Jhc2hlc1Jlc3BvbnNlEicKBGRhdGEYASABKAsyGS5hZG1pbi52MS5MaXN0Q3Jhc2hlc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMskCCgVEZWJ1ZxJTCg5TZWFyY2hSZXF1ZXN0cxIfLmFkbWluLnYxLlNlYXJjaFJlcXVlc3RzUmVxdWVzdBogLmFkbWluLnYxLlNlYXJjaFJlcXVlc3RzUmVzcG9uc2USRwoKR2V0UmVxdWVzdBIbLmFkbWluLnYxLkdldFJlcXVlc3RSZXF1ZXN0GhwuYWRtaW4udjEuR2V0UmVxdWVzdFJlc3BvbnNlElYKD0xpc3RDcmFzaEdyb3VwcxIgLmFkbWluLnYxLkxpc3RDcmFzaEdyb3Vwc1JlcXVlc3QaIS5hZG1pbi52MS5MaXN0Q3Jhc2hHcm91cHNSZXNwb25zZRJKCgtMaXN0Q3Jhc2hlcxIcLmFkbWluLnYxLkxpc3RDcmFzaGVzUmVxdWVzdBodLmFkbWluLnYxLkxpc3RDcmFzaGVzUmVzcG9uc2VCngEKDGNvbS5hZG1pbi52MUIKRGVidWdQcm90b1ABWkFnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vYWRtaW4vdjE7YWRtaW52MaICA0FYWKoCCEFkbWluLlYxygIIQWRtaW5cVjHiAhRBZG1pblxWMVxHUEJNZXRhZGF0YeoCCUFkbWluOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * RequestSummary is one request log.
@@ -595,6 +595,28 @@ export type ListCrashGroupsRequest = Message<"admin.v1.ListCrashGroupsRequest"> 
    * @generated from field: int32 days = 1;
    */
   days: number;
+
+  /**
+   * page_size is 1 to 200 (default 50).
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token; empty for the most recently seen groups.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+
+  /**
+   * search, at most 100 characters, matches part of the message, service, source or fingerprint, in any case.
+   * Empty lists everything.
+   *
+   * @generated from field: string search = 4;
+   */
+  search: string;
 };
 
 /**
@@ -616,6 +638,13 @@ export type ListCrashGroupsData = Message<"admin.v1.ListCrashGroupsData"> & {
    * @generated from field: repeated admin.v1.CrashGroup groups = 1;
    */
   groups: CrashGroup[];
+
+  /**
+   * next_page_token fetches the next page; empty when this is the last.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**
@@ -665,6 +694,28 @@ export type ListCrashesRequest = Message<"admin.v1.ListCrashesRequest"> & {
    * @generated from field: string fingerprint = 1;
    */
   fingerprint: string;
+
+  /**
+   * page_size is 1 to 200 (default 50).
+   *
+   * @generated from field: int32 page_size = 2;
+   */
+  pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token; empty for the newest crashes.
+   *
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+
+  /**
+   * search, at most 100 characters, matches part of the message, URL, release or request ID, in any case.
+   * Empty lists everything.
+   *
+   * @generated from field: string search = 4;
+   */
+  search: string;
 };
 
 /**
@@ -681,11 +732,18 @@ export const ListCrashesRequestSchema: GenMessage<ListCrashesRequest> = /*@__PUR
  */
 export type ListCrashesData = Message<"admin.v1.ListCrashesData"> & {
   /**
-   * crashes, newest first, at most 20.
+   * crashes, newest first.
    *
    * @generated from field: repeated admin.v1.Crash crashes = 1;
    */
   crashes: Crash[];
+
+  /**
+   * next_page_token fetches the next page; empty when this is the last.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**

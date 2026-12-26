@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/staffstore"
 )
 
@@ -68,7 +69,8 @@ type BillingEvent struct {
 	OccurredAt, ReceivedAt, ProcessedAt time.Time
 }
 
-// ListPlans returns every plan version, drafts included.
+// ListPlans returns every plan version, drafts included. Not paged: the
+// catalog is a few fixed plans (the query caps it).
 func (s *Service) ListPlans(ctx context.Context, actor uuid.UUID) ([]billing.Plan, error) {
 	if err := s.requireAny(ctx, actor, financeReaders, "finance.plans", uuid.Nil); err != nil {
 		return nil, err
@@ -190,7 +192,7 @@ func (s *Service) FinanceOverview(ctx context.Context, actor uuid.UUID) (Finance
 		out.Adjustments = append(out.Adjustments, Adjustment{OrgID: a.OrgID, ID: a.ProviderAdjustmentID, TransactionID: a.ProviderTransactionID,
 			Action: a.Action, Status: a.Status, Currency: a.Currency, TotalMinor: a.TotalMinor, UpdatedAt: a.ProviderUpdatedAt.Time})
 	}
-	failed, err := q.StaffListBillingEvents(ctx, "failed")
+	failed, err := q.StaffListBillingEvents(ctx, staffstore.StaffListBillingEventsParams{Status: "failed", MaxRows: 100})
 	if err != nil {
 		return Finance{}, fmt.Errorf("failed events: %w", err)
 	}
@@ -198,24 +200,33 @@ func (s *Service) FinanceOverview(ctx context.Context, actor uuid.UUID) (Finance
 	return out, nil
 }
 
-// ListBillingEvents returns the latest 100 webhook events, optionally of one status.
-func (s *Service) ListBillingEvents(ctx context.Context, actor uuid.UUID, status string) ([]BillingEvent, error) {
+// ListBillingEvents returns one page of webhook events, optionally of one
+// status, most recently received first, and the token for the next page.
+func (s *Service) ListBillingEvents(ctx context.Context, actor uuid.UUID, status string, p paging.Request) ([]BillingEvent, string, error) {
 	if !slices.Contains([]string{"", "pending", "processed", "ignored", "failed"}, status) {
-		return nil, fmt.Errorf("%w: status must be pending, processed, ignored or failed", ErrInvalidArgument)
+		return nil, "", fmt.Errorf("%w: status must be pending, processed, ignored or failed", ErrInvalidArgument)
+	}
+	bt, bk, err := paging.TimeTextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
 	}
 	if err := s.requireAny(ctx, actor, financeReaders, "finance.events", uuid.Nil); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	rows, err := staffstore.New(s.pool).StaffListBillingEvents(ctx, status)
+	rows, err := staffstore.New(s.pool).StaffListBillingEvents(ctx, staffstore.StaffListBillingEventsParams{Status: status, BeforeTime: bt, BeforeKey: bk, Search: search, MaxRows: limit + 1})
 	if err != nil {
-		return nil, fmt.Errorf("list billing events: %w", err)
+		return nil, "", fmt.Errorf("list billing events: %w", err)
 	}
+	rows, next := paging.Trim(rows, limit, func(r staffstore.StaffListBillingEventsRow) string {
+		return paging.TimeTextToken(r.ReceivedAt.Time, r.EventID)
+	})
 	out := make([]BillingEvent, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, BillingEvent{ID: r.EventID, Type: r.EventType, Status: r.Status, Error: r.Error.String, Attempts: int(r.Attempts),
 			OccurredAt: r.OccurredAt.Time, ReceivedAt: r.ReceivedAt.Time, ProcessedAt: r.ProcessedAt.Time})
 	}
-	return out, nil
+	return out, next, nil
 }
 
 // RetryBillingEvent sends a failed event back to pending; the worker's sweep picks it up within minutes.

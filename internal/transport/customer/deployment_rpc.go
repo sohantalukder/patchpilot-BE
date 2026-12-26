@@ -28,11 +28,11 @@ func (h deploymentRPC) ListDeployments(ctx context.Context, r *connect.Request[c
 		if err != nil {
 			return nil, err
 		}
-		list, err := h.orgs.ListDeployments(ctx, tenancy.IdentityActor(me), orgID, appID)
+		list, next, err := h.orgs.ListDeployments(ctx, tenancy.IdentityActor(me), orgID, appID, pageOf(m))
 		if err != nil {
 			return nil, err
 		}
-		out := &customerv1.ListDeploymentsResponse{Data: &customerv1.ListDeploymentsData{}}
+		out := &customerv1.ListDeploymentsResponse{Data: &customerv1.ListDeploymentsData{NextPageToken: next}}
 		for _, d := range list {
 			out.Data.Deployments = append(out.Data.Deployments, deploymentProto(d, me))
 		}

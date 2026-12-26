@@ -87,11 +87,11 @@ func (h debugRPC) ListCrashGroups(ctx context.Context, r *connect.Request[adminv
 	if days == 0 {
 		days = 7
 	}
-	groups, err := h.roles.CrashGroups(ctx, me, days)
+	groups, next, err := h.roles.CrashGroups(ctx, me, days, pageOf(r.Msg))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	out := &adminv1.ListCrashGroupsResponse{Data: &adminv1.ListCrashGroupsData{}}
+	out := &adminv1.ListCrashGroupsResponse{Data: &adminv1.ListCrashGroupsData{NextPageToken: next}}
 	for _, g := range groups {
 		out.Data.Groups = append(out.Data.Groups, &adminv1.CrashGroup{Fingerprint: g.Fingerprint, Occurrences: g.Occurrences, FirstSeen: timestamppb.New(g.FirstSeen),
 			LastSeen: timestamppb.New(g.LastSeen), Source: g.Source, Service: g.Service, Message: g.Message})
@@ -104,11 +104,11 @@ func (h debugRPC) ListCrashes(ctx context.Context, r *connect.Request[adminv1.Li
 	if err != nil {
 		return nil, err
 	}
-	crashes, err := h.roles.Crashes(ctx, me, r.Msg.GetFingerprint())
+	crashes, next, err := h.roles.Crashes(ctx, me, r.Msg.GetFingerprint(), pageOf(r.Msg))
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	out := &adminv1.ListCrashesResponse{Data: &adminv1.ListCrashesData{}}
+	out := &adminv1.ListCrashesResponse{Data: &adminv1.ListCrashesData{NextPageToken: next}}
 	for _, c := range crashes {
 		out.Data.Crashes = append(out.Data.Crashes, crashProto(c))
 	}

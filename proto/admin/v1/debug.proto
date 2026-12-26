@@ -185,12 +185,21 @@ message CrashGroup {
 message ListCrashGroupsRequest {
   // days back, 1 to 90 (default 7).
   int32 days = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the most recently seen groups.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the message, service, source or fingerprint, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListCrashGroupsData is the groups.
 message ListCrashGroupsData {
   // groups, most recently seen first.
   repeated CrashGroup groups = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListCrashGroupsResponse is ListCrashGroups's data and the response meta (ADR-0018).
@@ -205,12 +214,21 @@ message ListCrashGroupsResponse {
 message ListCrashesRequest {
   // fingerprint names the group.
   string fingerprint = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the newest crashes.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the message, URL, release or request ID, in any case.
+  // Empty lists everything.
+  string search = 4;
 }
 
 // ListCrashesData is the crashes.
 message ListCrashesData {
-  // crashes, newest first, at most 20.
+  // crashes, newest first.
   repeated Crash crashes = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListCrashesResponse is ListCrashes's data and the response meta (ADR-0018).

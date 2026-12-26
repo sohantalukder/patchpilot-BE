@@ -281,7 +281,8 @@ type ListRootsRow struct {
 	CreatedAt pgtype.Timestamptz
 }
 
-// Every root version of the app, newest first (an app rotates rarely).
+// Every root version of the app, newest first. Not paged: an app rotates its
+// root rarely, so 100 versions is years of rotations.
 func (q *Queries) ListRoots(ctx context.Context, arg ListRootsParams) ([]ListRootsRow, error) {
 	rows, err := q.db.Query(ctx, listRoots, arg.OrgID, arg.AppID)
 	if err != nil {
@@ -358,12 +359,21 @@ func (q *Queries) ListUpdateArtifacts(ctx context.Context, arg ListUpdateArtifac
 const listUpdates = `-- name: ListUpdates :many
 SELECT id, platform, runtime_id, format, status, payload_sha256, artifact_count, root_version, signed_at, created_by_type, created_at, number
 FROM updates WHERE org_id = $1 AND app_id = $2
-ORDER BY created_at DESC, id DESC LIMIT 200
+  AND ($3::timestamptz IS NULL
+       OR (created_at, id) < ($3::timestamptz, $4::uuid))
+  AND ($5::text = '' OR number::text ILIKE $5::text
+       OR status ILIKE $5::text OR format ILIKE $5::text)
+ORDER BY created_at DESC, id DESC
+LIMIT $6
 `
 
 type ListUpdatesParams struct {
-	OrgID uuid.UUID
-	AppID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	BeforeTime pgtype.Timestamptz
+	BeforeID   uuid.NullUUID
+	Search     string
+	MaxRows    int32
 }
 
 type ListUpdatesRow struct {
@@ -381,8 +391,17 @@ type ListUpdatesRow struct {
 	Number        int32
 }
 
+// One page, newest first by (created_at, id). search matches the number,
+// status or format.
 func (q *Queries) ListUpdates(ctx context.Context, arg ListUpdatesParams) ([]ListUpdatesRow, error) {
-	rows, err := q.db.Query(ctx, listUpdates, arg.OrgID, arg.AppID)
+	rows, err := q.db.Query(ctx, listUpdates,
+		arg.OrgID,
+		arg.AppID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.Search,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}

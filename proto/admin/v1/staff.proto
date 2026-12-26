@@ -47,13 +47,23 @@ message StaffMember {
   repeated StaffRole roles = 5;
 }
 
-// ListStaffRequest has no fields.
-message ListStaffRequest {}
+// ListStaffRequest is one page of staff.
+message ListStaffRequest {
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 1;
+  // page_token is the previous page's next_page_token; empty for the first staff by email.
+  string page_token = 2;
+  // search, at most 100 characters, matches part of the name or email, in any case.
+  // Empty lists everything.
+  string search = 3;
+}
 
 // ListStaffData lists staff.
 message ListStaffData {
   // staff identities, by email.
   repeated StaffMember staff = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
 }
 
 // ListStaffResponse is ListStaff's data and the response meta (ADR-0018).

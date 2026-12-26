@@ -2,10 +2,12 @@
 -- inside the tenant context set by the authorization gate. Plans are global.
 
 -- name: CurrentPlans :many
--- The highest published version of each plan code, cheapest first.
+-- The highest published version of each plan code, cheapest first. Not paged:
+-- a fixed catalog of a few plans, capped all the same.
 SELECT * FROM (
     SELECT DISTINCT ON (code) * FROM plans WHERE status = 'published' ORDER BY code, version DESC
-) current ORDER BY price_cents, code;
+) current ORDER BY price_cents, code
+LIMIT 100;
 
 -- name: CurrentPlan :one
 SELECT * FROM plans WHERE code = sqlc.arg(code) AND status = 'published' ORDER BY version DESC LIMIT 1;

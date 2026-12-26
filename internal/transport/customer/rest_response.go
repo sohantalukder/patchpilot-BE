@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 )
 
 // writeJSON writes a success in the response model (ADR-0018):
@@ -22,3 +23,8 @@ type responseEnvelope struct {
 	Data any  `json:"data"`
 	Meta Meta `json:"meta"`
 }
+
+// restPage is the page a REST list returns: the first 200 rows, the most one
+// console page holds.
+// shortcut: CLI lists see the first 200 rows only; add REST paging when a CLI user needs more.
+var restPage = paging.Request{Size: 200}

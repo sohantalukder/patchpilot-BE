@@ -12,6 +12,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/dataschema"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/signing"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -70,19 +71,27 @@ func (s *Service) CreateDataSchema(ctx context.Context, a Actor, orgID, appID uu
 	return out, err
 }
 
-// ListDataSchemas lists an app's schemas by name, newest major first.
-func (s *Service) ListDataSchemas(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]DataSchema, error) {
+// ListDataSchemas lists one page of an app's schemas by name, newest major
+// first, and the token for the next page ("" at the end).
+func (s *Service) ListDataSchemas(ctx context.Context, a Actor, orgID, appID uuid.UUID, p paging.Request) ([]DataSchema, string, error) {
+	ak, aid, err := paging.TextArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []DataSchema
-	err := s.as(ctx, a, orgID, needDataRead, "data.schema.list", func(q *tenantstore.Queries, _ member) error {
+	var next string
+	err = s.as(ctx, a, orgID, needDataRead, "data.schema.list", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		rows, err := q.ListDataSchemas(ctx, tenantstore.ListDataSchemasParams{OrgID: orgID, AppID: appID})
+		rows, err := q.ListDataSchemas(ctx, tenantstore.ListDataSchemasParams{OrgID: orgID, AppID: appID, AfterKey: ak, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list data schemas: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListDataSchemasRow) string { return paging.TextToken(r.SortKey, r.DataSchema.ID) })
 		for _, r := range rows {
-			sc, err := schemaOf(r)
+			sc, err := schemaOf(r.DataSchema)
 			if err != nil {
 				return err
 			}
@@ -90,7 +99,7 @@ func (s *Service) ListDataSchemas(ctx context.Context, a Actor, orgID, appID uui
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // GetDataSchema returns one schema major.

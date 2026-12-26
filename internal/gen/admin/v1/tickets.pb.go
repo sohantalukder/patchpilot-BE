@@ -402,7 +402,14 @@ type ListTicketsRequest struct {
 	// status filters by status; empty means every status.
 	Status string `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
 	// assignee is "me", "unassigned" or empty for everyone.
-	Assignee      string `protobuf:"bytes,2,opt,name=assignee,proto3" json:"assignee,omitempty"`
+	Assignee string `protobuf:"bytes,2,opt,name=assignee,proto3" json:"assignee,omitempty"`
+	// page_size is 1 to 200 (default 50).
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the previous page's next_page_token; empty for the most recently updated tickets.
+	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// search, at most 100 characters, matches part of the subject, ticket number, organization or who opened it, in any case.
+	// Empty lists everything.
+	Search        string `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -451,13 +458,36 @@ func (x *ListTicketsRequest) GetAssignee() string {
 	return ""
 }
 
+func (x *ListTicketsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListTicketsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *ListTicketsRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
 // ListTicketsData is the inbox.
 type ListTicketsData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// tickets, at most 200.
+	// tickets, most recently updated first.
 	Tickets []*TicketSummary `protobuf:"bytes,1,rep,name=tickets,proto3" json:"tickets,omitempty"`
 	// people who can be assigned tickets.
-	Assignees     []*SupportPerson `protobuf:"bytes,2,rep,name=assignees,proto3" json:"assignees,omitempty"`
+	Assignees []*SupportPerson `protobuf:"bytes,2,rep,name=assignees,proto3" json:"assignees,omitempty"`
+	// next_page_token fetches the next page; empty when this is the last.
+	NextPageToken string `protobuf:"bytes,3,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -504,6 +534,13 @@ func (x *ListTicketsData) GetAssignees() []*SupportPerson {
 		return x.Assignees
 	}
 	return nil
+}
+
+func (x *ListTicketsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
 }
 
 // ListTicketsResponse is ListTickets's data and the response meta (ADR-0018).
@@ -1529,13 +1566,18 @@ const file_admin_v1_tickets_proto_rawDesc = "" +
 	"\vattachments\x18\x06 \x03(\v2\x1a.admin.v1.TicketAttachmentR\vattachments\"3\n" +
 	"\rSupportPerson\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"H\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x9c\x01\n" +
 	"\x12ListTicketsRequest\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1a\n" +
-	"\bassignee\x18\x02 \x01(\tR\bassignee\"{\n" +
+	"\bassignee\x18\x02 \x01(\tR\bassignee\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x16\n" +
+	"\x06search\x18\x05 \x01(\tR\x06search\"\xa3\x01\n" +
 	"\x0fListTicketsData\x121\n" +
 	"\atickets\x18\x01 \x03(\v2\x17.admin.v1.TicketSummaryR\atickets\x125\n" +
-	"\tassignees\x18\x02 \x03(\v2\x17.admin.v1.SupportPersonR\tassignees\"i\n" +
+	"\tassignees\x18\x02 \x03(\v2\x17.admin.v1.SupportPersonR\tassignees\x12&\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"i\n" +
 	"\x13ListTicketsResponse\x12-\n" +
 	"\x04data\x18\x01 \x01(\v2\x19.admin.v1.ListTicketsDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"/\n" +

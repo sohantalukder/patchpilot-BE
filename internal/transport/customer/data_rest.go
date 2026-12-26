@@ -16,7 +16,7 @@ func (s server) ListDataSchemas(w http.ResponseWriter, r *http.Request, appID op
 	if !ok {
 		return
 	}
-	list, err := s.orgs.ListDataSchemas(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	list, _, err := s.orgs.ListDataSchemas(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if s.signingError(w, r, err) {
 		return
 	}
@@ -63,7 +63,7 @@ func (s server) ListDataRevisions(w http.ResponseWriter, r *http.Request, appID 
 	if !ok {
 		return
 	}
-	list, err := s.orgs.ListDataRevisions(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	list, _, err := s.orgs.ListDataRevisions(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if s.signingError(w, r, err) {
 		return
 	}
@@ -137,7 +137,7 @@ func (s server) ListDataResources(w http.ResponseWriter, r *http.Request, appID 
 	if !ok {
 		return
 	}
-	list, err := s.orgs.ListDataResources(r.Context(), tenancy.TokenActor(p), p.OrgID, appID)
+	list, _, err := s.orgs.ListDataResources(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, restPage)
 	if s.signingError(w, r, err) {
 		return
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -23,14 +24,22 @@ type SupportGrant struct {
 	ExpiresAt          time.Time // zero until approved
 }
 
-// SupportGrants lists the organization's support requests and grants (owners, admins).
-func (s *Service) SupportGrants(ctx context.Context, identityID, orgID uuid.UUID) ([]SupportGrant, error) {
+// SupportGrants lists one page of the organization's support requests and
+// grants, newest first (owners, admins), and the token for the next page.
+func (s *Service) SupportGrants(ctx context.Context, identityID, orgID uuid.UUID, p paging.Request) ([]SupportGrant, string, error) {
+	bt, bid, err := paging.TimeArgs(p.Token)
+	limit, search, err := checkPage(p, 200, err)
+	if err != nil {
+		return nil, "", err
+	}
 	var out []SupportGrant
-	err := s.withMember(ctx, identityID, orgID, authz.SupportGrants, "support.list", func(q *tenantstore.Queries, _ member) error {
-		rows, err := q.ListSupportGrants(ctx, orgID)
+	var next string
+	err = s.withMember(ctx, identityID, orgID, authz.SupportGrants, "support.list", func(q *tenantstore.Queries, _ member) error {
+		rows, err := q.ListSupportGrants(ctx, tenantstore.ListSupportGrantsParams{OrgID: orgID, BeforeTime: bt, BeforeID: bid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list support grants: %w", err)
 		}
+		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListSupportGrantsRow) string { return paging.TimeToken(r.RequestedAt.Time, r.ID) })
 		for _, r := range rows {
 			status := r.Status
 			if status == "active" && !r.ExpiresAt.Time.After(time.Now()) {
@@ -40,7 +49,7 @@ func (s *Service) SupportGrants(ctx context.Context, identityID, orgID uuid.UUID
 		}
 		return nil
 	})
-	return out, err
+	return out, next, err
 }
 
 // ApproveSupportGrant gives the requester read access for hours (1 to 72).

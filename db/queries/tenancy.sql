@@ -27,11 +27,16 @@ UPDATE organizations SET name = sqlc.arg(name) WHERE id = sqlc.arg(org_id)
 RETURNING id, name, created_at;
 
 -- name: ListMyOrganizations :many
-SELECT o.id, o.name, o.created_at, m.role
+-- One page by (lower(name), id) after an optional cursor; search matches the name.
+SELECT o.id, o.name, o.created_at, m.role, lower(o.name)::text AS sort_key
 FROM memberships m
 JOIN organizations o ON o.id = m.org_id
 WHERE m.identity_id = sqlc.arg(identity_id)
-ORDER BY o.name, o.id;
+  AND (sqlc.narg(after_key)::text IS NULL
+       OR (lower(o.name), o.id) > (sqlc.narg(after_key)::text, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR o.name ILIKE sqlc.arg(search)::text)
+ORDER BY lower(o.name), o.id
+LIMIT sqlc.arg(max_rows);
 
 -- name: InsertMembership :one
 INSERT INTO memberships (org_id, identity_id, role)
@@ -39,11 +44,18 @@ VALUES (sqlc.arg(org_id), sqlc.arg(identity_id), sqlc.arg(role))
 RETURNING id;
 
 -- name: ListMembers :many
-SELECT m.id, m.identity_id, m.role, m.created_at, i.email, i.display_name
+-- One page by the shown name (display name, else email), lowercased, then id.
+-- search matches the display name or email.
+SELECT m.id, m.identity_id, m.role, m.created_at, i.email, i.display_name,
+       lower(coalesce(nullif(i.display_name, ''), i.email))::text AS sort_key
 FROM memberships m
 JOIN auth.identities i ON i.id = m.identity_id
 WHERE m.org_id = sqlc.arg(org_id)
-ORDER BY m.created_at, m.id;
+  AND (sqlc.narg(after_key)::text IS NULL
+       OR (lower(coalesce(nullif(i.display_name, ''), i.email)), m.id) > (sqlc.narg(after_key)::text, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR i.display_name ILIKE sqlc.arg(search)::text OR i.email ILIKE sqlc.arg(search)::text)
+ORDER BY lower(coalesce(nullif(i.display_name, ''), i.email)), m.id
+LIMIT sqlc.arg(max_rows);
 
 -- name: GetMember :one
 SELECT id, identity_id, role FROM memberships
@@ -68,10 +80,15 @@ VALUES (
 RETURNING id, expires_at;
 
 -- name: ListPendingInvitations :many
+-- One page, oldest first by (created_at, id). search matches the email or role.
 SELECT id, email, role, created_at, expires_at
 FROM invitations
 WHERE org_id = sqlc.arg(org_id) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
-ORDER BY created_at, id;
+  AND (sqlc.narg(after_time)::timestamptz IS NULL
+       OR (created_at, id) > (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR email ILIKE sqlc.arg(search)::text OR role ILIKE sqlc.arg(search)::text)
+ORDER BY created_at, id
+LIMIT sqlc.arg(max_rows);
 
 -- name: RevokeInvitation :execrows
 UPDATE invitations SET revoked_at = now()
@@ -131,9 +148,14 @@ VALUES (
 RETURNING id, created_at, expires_at;
 
 -- name: ListAPITokens :many
+-- One page, newest first by (created_at, id). search matches the name or prefix.
 SELECT id, name, prefix, scopes, created_by, created_at, expires_at, last_used_at, revoked_at
 FROM api_tokens WHERE org_id = sqlc.arg(org_id)
-ORDER BY created_at DESC, id DESC;
+  AND (sqlc.narg(before_time)::timestamptz IS NULL
+       OR (created_at, id) < (sqlc.narg(before_time)::timestamptz, sqlc.narg(before_id)::uuid))
+  AND (sqlc.arg(search)::text = '' OR name ILIKE sqlc.arg(search)::text OR prefix ILIKE sqlc.arg(search)::text)
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(max_rows);
 
 -- name: RevokeAPIToken :execrows
 UPDATE api_tokens SET revoked_at = now()
