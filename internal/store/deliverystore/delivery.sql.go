@@ -244,6 +244,47 @@ func (q *Queries) LatestRootExpiry(ctx context.Context, arg LatestRootExpiryPara
 	return expires_at, err
 }
 
+const liveProductionStoreReleases = `-- name: LiveProductionStoreReleases :many
+SELECT version, build, in_app_priority FROM store_releases
+WHERE org_id = $1 AND app_id = $2 AND platform = $3
+  AND track = CASE WHEN $3::text = 'ios' THEN 'app_store' ELSE 'production' END
+  AND status IN ('completed', 'in_progress')
+LIMIT 50
+`
+
+type LiveProductionStoreReleasesParams struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Platform string
+}
+
+type LiveProductionStoreReleasesRow struct {
+	Version       string
+	Build         string
+	InAppPriority pgtype.Int2
+}
+
+// /v1/store/check (ADR-0031): releases serving production users, completed or rolling out.
+func (q *Queries) LiveProductionStoreReleases(ctx context.Context, arg LiveProductionStoreReleasesParams) ([]LiveProductionStoreReleasesRow, error) {
+	rows, err := q.db.Query(ctx, liveProductionStoreReleases, arg.OrgID, arg.AppID, arg.Platform)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LiveProductionStoreReleasesRow
+	for rows.Next() {
+		var i LiveProductionStoreReleasesRow
+		if err := rows.Scan(&i.Version, &i.Build, &i.InAppPriority); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rootsAfter = `-- name: RootsAfter :many
 SELECT version, envelope, expires_at FROM app_roots
 WHERE org_id = $1 AND app_id = $2 AND version > $3

@@ -79,3 +79,11 @@ ORDER BY s.generation DESC LIMIT 1;
 -- name: SignedDataRevision :one
 SELECT payload, envelope FROM data_revisions
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND status = 'signed';
+
+-- name: LiveProductionStoreReleases :many
+-- /v1/store/check (ADR-0031): releases serving production users, completed or rolling out.
+SELECT version, build, in_app_priority FROM store_releases
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform)
+  AND track = CASE WHEN sqlc.arg(platform)::text = 'ios' THEN 'app_store' ELSE 'production' END
+  AND status IN ('completed', 'in_progress')
+LIMIT 50;

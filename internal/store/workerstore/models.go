@@ -554,6 +554,69 @@ type StaffSession struct {
 	AuthTime          pgtype.Timestamptz
 }
 
+type StoreAction struct {
+	ID                  uuid.UUID
+	OrgID               uuid.UUID
+	AppID               uuid.UUID
+	Platform            string
+	Op                  string
+	Request             []byte
+	Digest              string
+	Production          bool
+	ApprovalRequired    bool
+	Runner              string
+	State               string
+	RequestedByType     string
+	RequestedBy         uuid.UUID
+	RequestedByIdentity uuid.UUID
+	DecidedBy           uuid.NullUUID
+	DecidedAt           pgtype.Timestamptz
+	ExpiresAt           pgtype.Timestamptz
+	Result              pgtype.Text
+	StartedAt           pgtype.Timestamptz
+	FinishedAt          pgtype.Timestamptz
+	CreatedAt           pgtype.Timestamptz
+}
+
+type StoreConnection struct {
+	ID                 uuid.UUID
+	OrgID              uuid.UUID
+	AppID              uuid.UUID
+	Platform           string
+	Kind               string
+	CredentialSealed   []byte
+	CredentialHint     pgtype.Text
+	CredentialSetAt    pgtype.Timestamptz
+	Status             string
+	LastError          pgtype.Text
+	LastCheckedAt      pgtype.Timestamptz
+	LastSyncedAt       pgtype.Timestamptz
+	ProductionApproval bool
+	CreatedBy          uuid.UUID
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type StoreRelease struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	AppID           uuid.UUID
+	Platform        string
+	Version         string
+	Build           string
+	StoreBuildID    pgtype.Text
+	Track           string
+	Status          string
+	RolloutFraction pgtype.Float8
+	PhasedState     pgtype.Text
+	PhasedDay       pgtype.Int2
+	ReviewState     pgtype.Text
+	InAppPriority   pgtype.Int2
+	Source          string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}
+
 type Subscription struct {
 	OrgID                  uuid.UUID
 	PlanID                 uuid.UUID
