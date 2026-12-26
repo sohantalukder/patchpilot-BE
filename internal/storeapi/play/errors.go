@@ -1,6 +1,7 @@
 package play
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -35,7 +36,10 @@ func mapError(err error) error {
 	}
 	var re *oauth2.RetrieveError
 	if errors.As(err, &re) {
-		return fmt.Errorf("%w: Google refused it (%s)", ErrBadCredential, re.ErrorCode)
+		if why := refusal(re); why != "" {
+			return fmt.Errorf("%w: Google refused it (%s)", ErrBadCredential, why)
+		}
+		return fmt.Errorf("%w: Google refused it", ErrBadCredential)
 	}
 	var ge *googleapi.Error
 	if !errors.As(err, &ge) {
@@ -81,4 +85,28 @@ func isReviewInProgress(err error) bool {
 func isNotFound(err error) bool {
 	var ge *googleapi.Error
 	return errors.As(err, &ge) && ge.Code == http.StatusNotFound
+}
+
+// refusal is Google's reason for refusing a key: its error code and description, or else the HTTP status. None of
+// these carry the key.
+func refusal(re *oauth2.RetrieveError) string {
+	if re.ErrorCode == "" {
+		// Google's auth library can hand over the error without parsing it; the body is the token endpoint's JSON.
+		var body struct {
+			Code        string `json:"error"`
+			Description string `json:"error_description"`
+		}
+		if json.Unmarshal(re.Body, &body) == nil {
+			re = &oauth2.RetrieveError{Response: re.Response, ErrorCode: body.Code, ErrorDescription: body.Description}
+		}
+	}
+	switch {
+	case re.ErrorCode != "" && re.ErrorDescription != "":
+		return re.ErrorCode + ": " + re.ErrorDescription
+	case re.ErrorCode != "":
+		return re.ErrorCode
+	case re.Response != nil:
+		return fmt.Sprintf("HTTP %d", re.Response.StatusCode)
+	}
+	return ""
 }
