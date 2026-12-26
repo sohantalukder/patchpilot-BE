@@ -26,6 +26,8 @@ service Apps {
   rpc ListUpdates(ListUpdatesRequest) returns (ListUpdatesResponse);
   // GetUpdate returns one update with its files and each file's verification status.
   rpc GetUpdate(GetUpdateRequest) returns (GetUpdateResponse);
+  // SetAppFramework changes an app's framework (owners and admins, audited). An app with runtimes or updates stays React Native.
+  rpc SetAppFramework(SetAppFrameworkRequest) returns (SetAppFrameworkResponse);
   // ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
   rpc ListRoots(ListRootsRequest) returns (ListRootsResponse);
 }
@@ -35,6 +37,18 @@ enum Platform {
   PLATFORM_UNSPECIFIED = 0;
   PLATFORM_ANDROID = 1;
   PLATFORM_IOS = 2;
+}
+
+// Framework is what the app is built with (ADR-0030). Only React Native apps
+// get code updates, releases and runtimes; the others use Data.
+enum Framework {
+  // FRAMEWORK_UNSPECIFIED means React Native when creating an app.
+  FRAMEWORK_UNSPECIFIED = 0;
+  FRAMEWORK_REACT_NATIVE = 1;
+  FRAMEWORK_FLUTTER = 2;
+  // FRAMEWORK_NATIVE is Kotlin (Android) or Swift (iOS).
+  FRAMEWORK_NATIVE = 3;
+  FRAMEWORK_KOTLIN_MULTIPLATFORM = 4;
 }
 
 // AppPlatform is the app on one platform.
@@ -71,6 +85,8 @@ message App {
   repeated Channel channels = 5;
   // create_time is when it was registered.
   google.protobuf.Timestamp create_time = 6;
+  // framework is what the app is built with.
+  Framework framework = 7;
 }
 
 // Runtime is a registered native runtime. Immutable.
@@ -123,6 +139,8 @@ message CreateAppRequest {
   string slug = 3;
   // platforms, at least one, each platform once.
   repeated AppPlatform platforms = 4;
+  // framework; unspecified means React Native.
+  Framework framework = 5;
 }
 
 // CreateAppData returns the app.
@@ -402,6 +420,30 @@ message ListRootsData {
 message ListRootsResponse {
   // data is the result.
   ListRootsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetAppFrameworkRequest names the app and its new framework.
+message SetAppFrameworkRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // framework is the new framework; unspecified is invalid.
+  Framework framework = 3;
+}
+
+// SetAppFrameworkData is the app after the change.
+message SetAppFrameworkData {
+  // app is the updated app.
+  App app = 1;
+}
+
+// SetAppFrameworkResponse is SetAppFramework's data and the response meta (ADR-0018).
+message SetAppFrameworkResponse {
+  // data is the result.
+  SetAppFrameworkData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

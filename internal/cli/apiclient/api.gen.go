@@ -21,13 +21,22 @@ import (
 
 // Defines values for AppFramework.
 const (
-	ReactNativeBare AppFramework = "react_native_bare"
+	Flutter             AppFramework = "flutter"
+	KotlinMultiplatform AppFramework = "kotlin_multiplatform"
+	Native              AppFramework = "native"
+	ReactNative         AppFramework = "react_native"
 )
 
 // Valid indicates whether the value is a known member of the AppFramework enum.
 func (e AppFramework) Valid() bool {
 	switch e {
-	case ReactNativeBare:
+	case Flutter:
+		return true
+	case KotlinMultiplatform:
+		return true
+	case Native:
+		return true
+	case ReactNative:
 		return true
 	default:
 		return false
@@ -583,11 +592,14 @@ func (e UpdateFileStatus) Valid() bool {
 // App defines model for App.
 type App struct {
 	// Channels Set by getApp only.
-	Channels   *[]Channel         `json:"channels,omitempty"`
-	CreateTime time.Time          `json:"createTime"`
-	Framework  AppFramework       `json:"framework"`
-	Id         openapi_types.UUID `json:"id"`
-	Name       string             `json:"name"`
+	Channels   *[]Channel `json:"channels,omitempty"`
+	CreateTime time.Time  `json:"createTime"`
+
+	// Framework What the app is built with (ADR-0030). Only react_native apps get code updates, releases and runtimes;
+	// the others ship config, flags and resources with Data.
+	Framework AppFramework       `json:"framework"`
+	Id        openapi_types.UUID `json:"id"`
+	Name      string             `json:"name"`
 
 	// Platforms Store IDs by platform (Android application ID, iOS bundle ID).
 	Platforms struct {
@@ -597,7 +609,8 @@ type App struct {
 	Slug string `json:"slug"`
 }
 
-// AppFramework defines model for App.Framework.
+// AppFramework What the app is built with (ADR-0030). Only react_native apps get code updates, releases and runtimes;
+// the others ship config, flags and resources with Data.
 type AppFramework string
 
 // AppEnvelope App in the response model: data and meta (ADR-0018).
@@ -1816,7 +1829,8 @@ type ClientInterface interface {
 	//
 	// Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 	// and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-	// outside the supported line, JSC and the old architecture are rejected.
+	// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+	// react_native gets 409 react_native_only.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -1827,7 +1841,8 @@ type ClientInterface interface {
 	//
 	// Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 	// and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-	// outside the supported line, JSC and the old architecture are rejected.
+	// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+	// react_native gets 409 react_native_only.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -2708,7 +2723,8 @@ func (c *Client) ListReleases(ctx context.Context, appId openapi_types.UUID, req
 //
 // Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 // and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-// outside the supported line, JSC and the old architecture are rejected.
+// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+// react_native gets 409 react_native_only.
 //
 // Takes any type of body and a specified content type.
 //
@@ -2729,7 +2745,8 @@ func (c *Client) RegisterReleaseWithBody(ctx context.Context, appId openapi_type
 //
 // Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 // and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-// outside the supported line, JSC and the old architecture are rejected.
+// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+// react_native gets 409 react_native_only.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -5381,7 +5398,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 	// and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-	// outside the supported line, JSC and the old architecture are rejected.
+	// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+	// react_native gets 409 react_native_only.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -5392,7 +5410,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 	// and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-	// outside the supported line, JSC and the old architecture are rejected.
+	// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+	// react_native gets 409 react_native_only.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -8518,6 +8537,8 @@ type RegisterRuntimeResponse struct {
 	ApplicationproblemJSON403 *Forbidden
 	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
 	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *TooManyRequests
 	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
@@ -8556,6 +8577,11 @@ func (r RegisterRuntimeResponse) GetApplicationproblemJSON403() *Forbidden {
 // GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
 func (r RegisterRuntimeResponse) GetApplicationproblemJSON404() *NotFound {
 	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r RegisterRuntimeResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -8717,6 +8743,8 @@ type DraftUpdateResponse struct {
 	ApplicationproblemJSON403 *Forbidden
 	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
 	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *TooManyRequests
 	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
@@ -8750,6 +8778,11 @@ func (r DraftUpdateResponse) GetApplicationproblemJSON403() *Forbidden {
 // GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
 func (r DraftUpdateResponse) GetApplicationproblemJSON404() *NotFound {
 	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r DraftUpdateResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -8814,6 +8847,8 @@ type ValidateUpdateResponse struct {
 	ApplicationproblemJSON403 *Forbidden
 	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
 	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *TooManyRequests
 	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
@@ -8847,6 +8882,11 @@ func (r ValidateUpdateResponse) GetApplicationproblemJSON403() *Forbidden {
 // GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
 func (r ValidateUpdateResponse) GetApplicationproblemJSON404() *NotFound {
 	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r ValidateUpdateResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -10114,7 +10154,8 @@ func (c *ClientWithResponses) ListReleasesWithResponse(ctx context.Context, appI
 //
 // Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 // and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-// outside the supported line, JSC and the old architecture are rejected.
+// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+// react_native gets 409 react_native_only.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -10131,7 +10172,8 @@ func (c *ClientWithResponses) RegisterReleaseWithBodyWithResponse(ctx context.Co
 //
 // Needs releases:write. The server validates the runtime inputs (ADR-0012), computes the fingerprint itself
 // and registers the runtime if it is new, in the same transaction as the release. Expo projects, React Native
-// outside the supported line, JSC and the old architecture are rejected.
+// outside the supported line, JSC and the old architecture are rejected. An app whose framework is not
+// react_native gets 409 react_native_only.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -13200,6 +13242,13 @@ func ParseRegisterRuntimeResponse(rsp *http.Response) (*RegisterRuntimeResponse,
 		}
 		response.ApplicationproblemJSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest TooManyRequests
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -13382,6 +13431,13 @@ func ParseDraftUpdateResponse(rsp *http.Response) (*DraftUpdateResponse, error) 
 		}
 		response.ApplicationproblemJSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest TooManyRequests
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -13472,6 +13528,13 @@ func ParseValidateUpdateResponse(rsp *http.Response) (*ValidateUpdateResponse, e
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest TooManyRequests

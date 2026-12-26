@@ -45,6 +45,8 @@ func (s server) tokenError(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.WriteProblem(w, r, http.StatusNotFound, "not_found", "")
 	case errors.Is(err, tenancy.ErrPermissionDenied):
 		httpx.WriteProblem(w, r, http.StatusForbidden, "forbidden", "This token lacks the required scope.")
+	case errors.Is(err, tenancy.ErrReactNativeOnly):
+		httpx.WriteProblem(w, r, http.StatusConflict, "react_native_only", err.Error())
 	default:
 		s.Log.ErrorContext(r.Context(), "api token request failed", "error", err)
 		httpx.WriteProblem(w, r, http.StatusInternalServerError, "internal", "")

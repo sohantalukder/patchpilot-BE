@@ -17,7 +17,7 @@ func loggedIn(t *testing.T, api *stubAPI) testEnv {
 }
 
 func TestInitLinksTheProjectByAppSlug(t *testing.T) {
-	api := newStubAPI(t, map[string]stubReply{"GET /v1/apps": {200, `{"apps":[{"id":"` + appID + `","name":"Shop","slug":"shop","framework":"react_native_bare","createTime":"2026-12-24T00:00:00Z","platforms":{"android":"com.example.shop"}}]}`}})
+	api := newStubAPI(t, map[string]stubReply{"GET /v1/apps": {200, `{"apps":[{"id":"` + appID + `","name":"Shop","slug":"shop","framework":"react_native","createTime":"2026-12-24T00:00:00Z","platforms":{"android":"com.example.shop"}}]}`}})
 	e := loggedIn(t, api)
 	writeProject(t, e.WorkDir)
 	if code := e.run("init", "--app", "shop"); code != 0 {

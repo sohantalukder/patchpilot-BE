@@ -49,6 +49,8 @@ const (
 	AppsListUpdatesProcedure = "/customer.v1.Apps/ListUpdates"
 	// AppsGetUpdateProcedure is the fully-qualified name of the Apps's GetUpdate RPC.
 	AppsGetUpdateProcedure = "/customer.v1.Apps/GetUpdate"
+	// AppsSetAppFrameworkProcedure is the fully-qualified name of the Apps's SetAppFramework RPC.
+	AppsSetAppFrameworkProcedure = "/customer.v1.Apps/SetAppFramework"
 	// AppsListRootsProcedure is the fully-qualified name of the Apps's ListRoots RPC.
 	AppsListRootsProcedure = "/customer.v1.Apps/ListRoots"
 )
@@ -71,6 +73,8 @@ type AppsClient interface {
 	ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error)
 	// GetUpdate returns one update with its files and each file's verification status.
 	GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error)
+	// SetAppFramework changes an app's framework (owners and admins, audited). An app with runtimes or updates stays React Native.
+	SetAppFramework(context.Context, *connect.Request[v1.SetAppFrameworkRequest]) (*connect.Response[v1.SetAppFrameworkResponse], error)
 	// ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
 	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
 }
@@ -134,6 +138,12 @@ func NewAppsClient(httpClient connect.HTTPClient, baseURL string, opts ...connec
 			connect.WithSchema(appsMethods.ByName("GetUpdate")),
 			connect.WithClientOptions(opts...),
 		),
+		setAppFramework: connect.NewClient[v1.SetAppFrameworkRequest, v1.SetAppFrameworkResponse](
+			httpClient,
+			baseURL+AppsSetAppFrameworkProcedure,
+			connect.WithSchema(appsMethods.ByName("SetAppFramework")),
+			connect.WithClientOptions(opts...),
+		),
 		listRoots: connect.NewClient[v1.ListRootsRequest, v1.ListRootsResponse](
 			httpClient,
 			baseURL+AppsListRootsProcedure,
@@ -153,6 +163,7 @@ type appsClient struct {
 	listReleases       *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
 	listUpdates        *connect.Client[v1.ListUpdatesRequest, v1.ListUpdatesResponse]
 	getUpdate          *connect.Client[v1.GetUpdateRequest, v1.GetUpdateResponse]
+	setAppFramework    *connect.Client[v1.SetAppFrameworkRequest, v1.SetAppFrameworkResponse]
 	listRoots          *connect.Client[v1.ListRootsRequest, v1.ListRootsResponse]
 }
 
@@ -196,6 +207,11 @@ func (c *appsClient) GetUpdate(ctx context.Context, req *connect.Request[v1.GetU
 	return c.getUpdate.CallUnary(ctx, req)
 }
 
+// SetAppFramework calls customer.v1.Apps.SetAppFramework.
+func (c *appsClient) SetAppFramework(ctx context.Context, req *connect.Request[v1.SetAppFrameworkRequest]) (*connect.Response[v1.SetAppFrameworkResponse], error) {
+	return c.setAppFramework.CallUnary(ctx, req)
+}
+
 // ListRoots calls customer.v1.Apps.ListRoots.
 func (c *appsClient) ListRoots(ctx context.Context, req *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error) {
 	return c.listRoots.CallUnary(ctx, req)
@@ -219,6 +235,8 @@ type AppsHandler interface {
 	ListUpdates(context.Context, *connect.Request[v1.ListUpdatesRequest]) (*connect.Response[v1.ListUpdatesResponse], error)
 	// GetUpdate returns one update with its files and each file's verification status.
 	GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error)
+	// SetAppFramework changes an app's framework (owners and admins, audited). An app with runtimes or updates stays React Native.
+	SetAppFramework(context.Context, *connect.Request[v1.SetAppFrameworkRequest]) (*connect.Response[v1.SetAppFrameworkResponse], error)
 	// ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
 	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
 }
@@ -278,6 +296,12 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 		connect.WithSchema(appsMethods.ByName("GetUpdate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	appsSetAppFrameworkHandler := connect.NewUnaryHandler(
+		AppsSetAppFrameworkProcedure,
+		svc.SetAppFramework,
+		connect.WithSchema(appsMethods.ByName("SetAppFramework")),
+		connect.WithHandlerOptions(opts...),
+	)
 	appsListRootsHandler := connect.NewUnaryHandler(
 		AppsListRootsProcedure,
 		svc.ListRoots,
@@ -302,6 +326,8 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 			appsListUpdatesHandler.ServeHTTP(w, r)
 		case AppsGetUpdateProcedure:
 			appsGetUpdateHandler.ServeHTTP(w, r)
+		case AppsSetAppFrameworkProcedure:
+			appsSetAppFrameworkHandler.ServeHTTP(w, r)
 		case AppsListRootsProcedure:
 			appsListRootsHandler.ServeHTTP(w, r)
 		default:
@@ -343,6 +369,10 @@ func (UnimplementedAppsHandler) ListUpdates(context.Context, *connect.Request[v1
 
 func (UnimplementedAppsHandler) GetUpdate(context.Context, *connect.Request[v1.GetUpdateRequest]) (*connect.Response[v1.GetUpdateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.GetUpdate is not implemented"))
+}
+
+func (UnimplementedAppsHandler) SetAppFramework(context.Context, *connect.Request[v1.SetAppFrameworkRequest]) (*connect.Response[v1.SetAppFrameworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.SetAppFramework is not implemented"))
 }
 
 func (UnimplementedAppsHandler) ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error) {
