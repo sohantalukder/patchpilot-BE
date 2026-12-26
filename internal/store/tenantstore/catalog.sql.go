@@ -12,6 +12,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const appHasCode = `-- name: AppHasCode :one
+SELECT (EXISTS (SELECT 1 FROM runtimes r WHERE r.org_id = $1 AND r.app_id = $2)
+    OR EXISTS (SELECT 1 FROM updates u WHERE u.org_id = $1 AND u.app_id = $2))::boolean AS has_code
+`
+
+type AppHasCodeParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// True once the app has a runtime or an update: it then stays React Native.
+func (q *Queries) AppHasCode(ctx context.Context, arg AppHasCodeParams) (bool, error) {
+	row := q.db.QueryRow(ctx, appHasCode, arg.OrgID, arg.AppID)
+	var has_code bool
+	err := row.Scan(&has_code)
+	return has_code, err
+}
+
 const findRuntime = `-- name: FindRuntime :one
 SELECT id, fingerprint, framework_version, engine_version, build_variant, created_at
 FROM runtimes
@@ -87,7 +105,7 @@ func (q *Queries) GetApp(ctx context.Context, arg GetAppParams) (GetAppRow, erro
 const insertApp = `-- name: InsertApp :one
 
 INSERT INTO apps (org_id, name, slug, framework, created_by)
-VALUES ($1, $2, $3, 'react_native_bare', $4)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id, name, slug, framework, created_at
 `
 
@@ -95,6 +113,7 @@ type InsertAppParams struct {
 	OrgID     uuid.UUID
 	Name      string
 	Slug      string
+	Framework string
 	CreatedBy uuid.UUID
 }
 
@@ -114,6 +133,7 @@ func (q *Queries) InsertApp(ctx context.Context, arg InsertAppParams) (InsertApp
 		arg.OrgID,
 		arg.Name,
 		arg.Slug,
+		arg.Framework,
 		arg.CreatedBy,
 	)
 	var i InsertAppRow
@@ -481,6 +501,42 @@ func (q *Queries) ListRuntimes(ctx context.Context, arg ListRuntimesParams) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAppFramework = `-- name: LockAppFramework :one
+SELECT framework FROM apps WHERE org_id = $1 AND id = $2 FOR SHARE
+`
+
+type LockAppFrameworkParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// FOR SHARE: registering code and changing the framework can't interleave.
+func (q *Queries) LockAppFramework(ctx context.Context, arg LockAppFrameworkParams) (string, error) {
+	row := q.db.QueryRow(ctx, lockAppFramework, arg.OrgID, arg.AppID)
+	var framework string
+	err := row.Scan(&framework)
+	return framework, err
+}
+
+const setAppFramework = `-- name: SetAppFramework :execrows
+UPDATE apps SET framework = $1
+WHERE org_id = $2 AND id = $3
+`
+
+type SetAppFrameworkParams struct {
+	Framework string
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+}
+
+func (q *Queries) SetAppFramework(ctx context.Context, arg SetAppFrameworkParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAppFramework, arg.Framework, arg.OrgID, arg.AppID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setChannelProtection = `-- name: SetChannelProtection :execrows

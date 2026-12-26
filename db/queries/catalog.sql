@@ -4,7 +4,7 @@
 
 -- name: InsertApp :one
 INSERT INTO apps (org_id, name, slug, framework, created_by)
-VALUES (sqlc.arg(org_id), sqlc.arg(name), sqlc.arg(slug), 'react_native_bare', sqlc.arg(created_by))
+VALUES (sqlc.arg(org_id), sqlc.arg(name), sqlc.arg(slug), sqlc.arg(framework), sqlc.arg(created_by))
 RETURNING id, name, slug, framework, created_at;
 
 -- name: ListApps :many
@@ -15,6 +15,19 @@ ORDER BY name, id;
 -- name: GetApp :one
 SELECT id, name, slug, framework, created_at
 FROM apps WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
+
+-- name: SetAppFramework :execrows
+UPDATE apps SET framework = sqlc.arg(framework)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
+
+-- name: LockAppFramework :one
+-- FOR SHARE: registering code and changing the framework can't interleave.
+SELECT framework FROM apps WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id) FOR SHARE;
+
+-- name: AppHasCode :one
+-- True once the app has a runtime or an update: it then stays React Native.
+SELECT (EXISTS (SELECT 1 FROM runtimes r WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id))
+    OR EXISTS (SELECT 1 FROM updates u WHERE u.org_id = sqlc.arg(org_id) AND u.app_id = sqlc.arg(app_id)))::boolean AS has_code;
 
 -- name: InsertAppPlatform :exec
 INSERT INTO app_platforms (org_id, app_id, platform, store_id)
