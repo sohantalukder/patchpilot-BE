@@ -3,6 +3,7 @@ plugins {
     kotlin("multiplatform") version "2.3.21"
     id("com.android.kotlin.multiplatform.library") version "9.2.1"
     `maven-publish`
+    signing
 }
 
 group = "dev.patchpilot"
@@ -62,3 +63,36 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
     device.set(providers.gradleProperty("iosSimulator").orElse("iPhone 18 Pro"))
     standalone.set(false)
 }
+
+// Maven Central (Central Portal) needs a POM with these fields, a javadoc jar and a signature on every file.
+// `./gradlew publishAllPublicationsToStagingRepository` writes the bundle to build/staging-deploy; signing runs only
+// when the signingInMemoryKey and signingInMemoryKeyPassword Gradle properties are set (never in the repo).
+// shortcut: no <licenses> yet, so Central will reject the bundle until the founder picks a license.
+val javadocJar by tasks.registering(Jar::class) { archiveClassifier.set("javadoc") }
+
+publishing {
+    publications.withType<MavenPublication>().configureEach {
+        artifact(javadocJar)
+        pom {
+            name.set("PatchPilot Data")
+            description.set("Signed remote config, feature flags and resource files for Android, JVM and Kotlin Multiplatform apps.")
+            url.set("https://github.com/sohantalukder/patchpilot-BE/tree/main/sdk/kotlin")
+            developers { developer { id.set("sohantalukder"); name.set("Sohan Talukder") } }
+            scm {
+                url.set("https://github.com/sohantalukder/patchpilot-BE")
+                connection.set("scm:git:https://github.com/sohantalukder/patchpilot-BE.git")
+            }
+        }
+    }
+    repositories { maven { name = "staging"; url = uri(layout.buildDirectory.dir("staging-deploy")) } }
+}
+
+signing {
+    val key = providers.gradleProperty("signingInMemoryKey").orNull
+    if (key != null) {
+        useInMemoryPgpKeys(key, providers.gradleProperty("signingInMemoryKeyPassword").orNull)
+        sign(publishing.publications)
+    }
+}
+// Every publication shares the one javadoc jar, so publishing must wait for all signatures.
+tasks.withType<AbstractPublishToMaven>().configureEach { dependsOn(tasks.withType<Sign>()) }
