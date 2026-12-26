@@ -1,7 +1,10 @@
 package dev.patchpilot.store
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.google.android.gms.tasks.Task
@@ -62,6 +65,17 @@ public actual class StoreUpdates internal constructor(
     /** Installs a downloaded flexible update; Play restarts the app. */
     public suspend fun completeUpdate() {
         manager.completeUpdate().await()
+    }
+
+    /** Opens this app's Play Store listing (the Play Store app, or the web page without it). */
+    public fun openStore(activity: Activity) {
+        val pkg = activity.packageName
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
+        try {
+            activity.startActivity(market)
+        } catch (_: ActivityNotFoundException) {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")))
+        }
     }
 
     /** Play's install state for flexible updates (downloading, downloaded, installing, failed, ...). */
