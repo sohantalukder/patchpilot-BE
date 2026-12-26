@@ -37,5 +37,6 @@ Slice 1 of P12 (2026-12-26). What was reviewed, what changed, and what stays ope
 - V16.4.3: logs live in the application database (R16).
 - V3.4.3: inline scripts are still allowed by the CSP.
 - V7.5.2: people can end all their sessions but can't yet see each one.
+- Sign-in with a password alone, for people who turn the emailed code off themselves (ADR-0003 3e, founder decision). Step-up actions still need a second factor.
 - Sealing keys (`STORE_CREDENTIAL_KEY`, `WEBHOOK_SECRET_KEY`) have no key version, so rotation needs a re-seal; slice 4 adds it.
 - The independent pentest (`pentest-scope.md`).

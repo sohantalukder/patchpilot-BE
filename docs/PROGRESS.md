@@ -1172,3 +1172,16 @@ Slices (built one after another, one review at the gate):
 - [ ] 6. Launch documents and gate: SDK versions and changelog, support matrix from `docs/compatibility-matrix.md`, migration notes, `security.txt` and a vulnerability disclosure page, privacy/retention/subprocessor drafts marked for legal review, go-live checklist listing every founder item.
 
 Founder-only (listed at the gate, not done by me): independent pentest, host and domain, production IdP (ADR-0003), backup bucket and keys, Paddle seller eligibility (R6), trademark search (R10), physical iPhone test (R4), legal review, pilot customers, publishing SDKs, go-live approval.
+
+### P12 founder request: turning the sign-in code off (2026-12-26)
+
+Each person can turn the emailed sign-in code off in Settings, Security. It is on by default. Step-up sign-ins always send the code, and turning it off needs a recent second-factor sign-in (ADR-0003 3e; migration 00032; `customer.v1.Session/SetSignInCode`). The founder accepted the trade-off: someone with only the password of a person who turned the code off can sign in as them, short of step-up actions.
+
+Checks (2026-12-26):
+- `go test ./internal/domain/identity`: ok (`sign_in_code_test.go`).
+- `make integration`: ok, 221 s (migrations up/down/up; `TestAPersonCanTurnTheSignInCodeOff` against Keycloak, Postgres and Mailpit).
+- `make lint`, `make test`: ok.
+- patchpilot-FE `pnpm turbo run lint typecheck test`: 17/17, with 351 customer tests.
+- e2e `10-sign-in-code`, `sign-in`, `01-customer-access` (chromium): 6 passed.
+
+Open: the RPC package with `SetSignInCode` (0.12.0) is not published; the frontend builds against a local tarball.
