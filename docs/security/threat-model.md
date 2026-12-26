@@ -64,6 +64,35 @@ flowchart LR
 | B6 | service → PostgreSQL/Redis/KMS/R2 | over-privileged workload identities, lateral movement |
 | B7 | service-held key → device trust | delegated deployment key misuse |
 
+## Authentication pathways
+
+Every way in, and how strong it is (ASVS V6.1.3, V6.3.4):
+
+| Pathway | Who | Strength | Where |
+|---|---|---|---|
+| Customer console sign-in | customers | OIDC code + PKCE at the customer IdP; MFA required for step-up actions (`OIDC_STEPUP_ACR`) | customer-api `/v1/auth/*`, session cookie `__Host-pp_session` |
+| Staff console sign-in | staff | OIDC code + PKCE at the staff IdP; required `acr` (MFA) on every sign-in; staff host only on a private listener | admin-api `/v1/auth/*`, cookie `__Host-pp_staff_session` |
+| API tokens | customer CLI and CI | `ppat_` bearer tokens, scoped, expiring, hashed | customer-api REST under `/v1/organizations`, `/v1/apps`, `/v1/token`, `/v1/store` |
+| Back-channel logout | the customer IdP | signed logout token verified against the IdP's keys | customer-api `/v1/auth/backchannel-logout` |
+| Paddle webhooks | Paddle | HMAC-SHA256 over the raw body, 5-minute window | customer-api `/v1/billing/paddle/webhook` |
+| Device delivery and telemetry | any app install | none by design; content is trusted only through customer signatures checked on the device | delivery-api, `updates.` and `events.` |
+| Service to service | binaries | per-binary database roles, S3 keys and a Valkey password from the operator env file | private networks only |
+
+## Resource-heavy operations
+
+Operations that cost more than a normal request, and what bounds them (ASVS V15.1.3):
+
+| Operation | Bound |
+|---|---|
+| Organization export | one at a time per organization, owners and admins after step-up, run by the worker |
+| Artifact verification | per file size caps from ADR-0013, streamed hashing, worker queue |
+| Store upload and sync | runs on the customer's CLI, not on PatchPilot; sync every 30 minutes per connection |
+| Telemetry ingest | 600 requests a minute per address, 10 batches a minute per installation, bounded batch size (ADR-0017) |
+| Update check | per-address rate limit with an in-process fallback when Valkey is down |
+| Debug log capture | bounded in-process queue, records dropped and counted when full (ADR-0022) |
+| Ticket attachments | 10 MiB each, type allowlist |
+| Request bodies | 1 MiB on every API, 32 KiB on client error reports |
+
 ## Threat register
 
 | ID | Threat | Boundary | Control (ADR / plan section) | Evidence required | Residual risk |
@@ -110,3 +139,4 @@ flowchart LR
 | Date | Change | Reviewer |
 |---|---|---|
 | 2026-12-23 | Initial draft (P0) | pending founder review; external review required before P6 production use |
+| 2026-12-26 | P12 review: ASVS 5.0 L1/L2 requirement checklist (`asvs-checklist.md`), authentication pathways, resource-heavy operations; fixes for session revocation, login CSRF, customer step-up MFA, edge headers | self-review only; the independent pentest is still required |

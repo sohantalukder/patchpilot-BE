@@ -34,3 +34,16 @@ Licenses below are what we expect from upstream; P1 adds an automated license ch
 | Shorebird | research reference only | no code reuse without a per-file license audit |
 
 Trademark: "PatchPilot" is a working name and not cleared. A trademark search is needed before any public launch or domain purchase.
+
+## Fixing vulnerable dependencies (P12)
+
+ASVS V15.1.1. `make security` (backend) and the frontend CI scan every lockfile with osv-scanner on each push; Dependabot-style alerts on GitHub add to that. When a scan or advisory reports a vulnerability in a dependency that ships (Go modules, npm packages in the apps, container base images, SDK dependencies):
+
+| Severity (CVSS or the advisory's rating) | Fix or mitigate within |
+|---|---|
+| Critical, or exploited in the wild | 2 days |
+| High | 7 days |
+| Medium | 30 days |
+| Low | next planned release |
+
+"Mitigate" means the vulnerable code path is shown to be unreachable (recorded here with the reason) or blocked by configuration. A dependency with no fix in time is replaced or removed. Development-only tools follow the same table at one step lower severity.

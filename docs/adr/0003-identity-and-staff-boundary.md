@@ -29,6 +29,27 @@ Founder decision: a staff-admin should see and do everything in the staff consol
 
 The cost is weaker separation of duties: one staff-admin session can now reach support tickets, request logs and crashes, holds and finance. Staff MFA and step-up re-authentication (item 5) and the staff audit log are what limit that risk.
 
+## Amendment 2026-12-26 (P12): session control and customer MFA for risky actions
+
+From the P12 ASVS review (`docs/security/asvs-checklist.md`):
+
+1. **Ending sessions.** A person can end all their own sessions (Sign out everywhere, both dashboards). A staff-admin can end another staff member's sessions (`admin.v1.Staff/EndStaffSessions`, step-up, audited, never on oneself). customer-api accepts OIDC Back-Channel Logout 1.0 at `POST /v1/auth/backchannel-logout`, so disabling a customer at the IdP ends their PatchPilot sessions at once. admin-api has no public route, so staff offboarding uses the staff kill switch plus role removal.
+2. **Sign-in is bound to the browser.** The login state is also put in a short-lived, host-only, SameSite=Lax cookie (`<session cookie>_login`), and the callback is refused unless they match. A new sign-in or step-up ends the session the browser already held.
+3. **Customer MFA for risky actions** (founder decision). With `OIDC_STEPUP_ACR` set, a step-up sign-in asks the IdP for that ACR, and a session records its `auth_time` only when the ID token's `acr` equals it. Every step-up check (approving deployments and store actions, support grants, exports) needs a recent `auth_time`, so each of them now needs MFA. Ordinary sign-in still follows the IdP's own policy. customer-api refuses to start without it outside development and test.
+4. **Algorithms are pinned.** ID tokens and logout tokens are accepted only with RS256, PS256 or ES256.
+5. **Concurrent sessions.** There is no cap on how many sessions one person holds; each is listed in the database and can be ended singly, all at once or from the IdP. Session lifetimes stay as above (customer 30 min idle, 12 h absolute; staff 15 min, 8 h), which matches NIST SP 800-63B AAL2 re-authentication (12 h, 30 min idle) for customers and is shorter for staff.
+
+### Production IdP acceptance criteria
+
+The production IdP owns passwords, factors and recovery, so it must provide:
+
+- Passwords: at least 8 characters (15 recommended), up to at least 64, no composition rules and no forced rotation, checked against a breached-password list and a context list (PatchPilot, patchpilot, product and role names), paste allowed, no truncation.
+- Brute force: temporary lockout or throttling per account and per address, never a permanent lockout that lets anyone lock a user out.
+- MFA: TOTP or passkeys for customers, with an `acr` value PatchPilot can require for step-up; phishing-resistant passkeys for staff with their own `acr`. No SMS or voice codes for staff.
+- Recovery: password reset that never bypasses MFA; MFA loss handled by identity proofing at the level used at enrolment, never by secret questions.
+- Sessions: an IdP session no longer than PatchPilot's absolute session, OIDC Back-Channel Logout for the customer client, RP-initiated logout support.
+- Protocol: authorization code with PKCE S256 only, exact redirect URIs, authorization codes valid at most 1 minute and single use, signed ID tokens (RS256, PS256 or ES256), separate tenants or realms for customers and staff, consent skipped for these first-party clients.
+
 ## Open decision (founder)
 
 Production IdP. Candidates to compare in P2 on cost, data residency, passkey support, separate-tenant support and device flow: a managed service (Auth0, WorkOS, Zitadel Cloud, Clerk, AWS Cognito) or self-hosted Keycloak (no license cost, but we then run and patch an identity system). No account is created until approved.

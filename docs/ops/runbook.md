@@ -41,6 +41,18 @@ u restart egress                                                  # after an all
 - **Container output**: `u logs -f <service>`. Every Go service also writes JSON logs to stdout. When Postgres is down, this is the only place they go, and the capture queue reports dropped records on stderr.
 - **Egress decisions**: `u logs egress`. One Squid access-log line per tunnel: `TCP_TUNNEL/200` allowed, `TCP_DENIED/403` refused, with the source address and the host.
 - **Edge**: `u logs edge`.
+- **Security events**: sign-in, sign-out, sign-out everywhere and back-channel logout in `auth.events` (customers) and `staff.audit_events` (staff, with every staff action); tenant actions in `audit_events`. App log lines with an `event` field starting `security.` (`security.api_token_rejected`, `security.api_token_forbidden`, `security.rate_limited`) are in `ops.app_logs` and stdout.
+
+All times are UTC. The host must keep its clock in sync (systemd-timesyncd or chrony, set up by `infra/host/setup.sh`); session and approval expiry use the database clock, and signed metadata expiry uses the device clock.
+
+| Log | Store | Who can read it | Kept |
+|---|---|---|---|
+| Request, app and crash logs | Postgres `ops.*` | staff security and operations roles, audited | 14 days (crashes 90) |
+| Audit and sign-in events | Postgres `audit_events`, `auth.events`, `staff.audit_events` | org owners and admins (their org's `audit_events`), staff security role | no deletion |
+| Container stdout | Docker json-file driver on the host | host operators (root or the docker group) | rotated by the Docker daemon (`max-size` 10 MB, 5 files per container, set in `/etc/docker/daemon.json` by `infra/host/setup.sh`) |
+| Edge and egress logs | container stdout | host operators | same |
+
+These all live on the one host, so someone who controls the host can also change them. Shipping logs to a separate store is open (risk R16).
 
 ## Rotating secrets
 
@@ -85,11 +97,17 @@ Write down what happened as you go: time, who, what you saw, what you did. Every
 - The customer revokes it: API tokens page in the customer console (owner or admin). It stops working on the next request.
 - Staff have no tool to revoke a customer's token. If the customer can't be reached and the token is being abused, the fallback is an operator session as the migration role that sets `revoked_at` on that one row in `api_tokens`. RLS is forced on that table, so the session has to set `app.org_id` to the organization first. Record it in the incident notes. This path has not been tested.
 
-### A staff account may be compromised
+### A staff account may be compromised, or someone leaves
 
-1. A staff admin removes the person's roles in the staff console (Staff page). Every staff RPC checks roles on each call, so this takes effect at once, including support views under an active grant.
+1. A staff admin removes the person's roles and ends their sessions in the staff console (Staff page, End sessions; needs a sign-in in the last 10 minutes). Every staff RPC checks roles and the session on each call, so both take effect at once, including support views under an active grant.
 2. Disable the account at the staff IdP so they can't sign in again.
 3. Review `staff.audit_events` for the account (staff console, Audit).
+
+### A customer account may be compromised, or someone leaves a customer
+
+- The person, if they still can: Settings, Security, Sign out everywhere.
+- The customer's organization owner: remove them from the organization (Members). Every request checks membership, so their access to that organization ends at once.
+- The customer's IdP account disabled or signed out: the IdP sends a back-channel logout and every PatchPilot session of that person ends. This needs the customer client's back-channel logout URL set to `https://api.<domain>/v1/auth/backchannel-logout` at the IdP.
 
 ### Ending support access early
 
