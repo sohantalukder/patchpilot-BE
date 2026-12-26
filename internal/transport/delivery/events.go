@@ -71,9 +71,18 @@ func toBatch(b EventBatch) (delivery.Batch, bool) {
 	if len(b.Events) == 0 || len(b.Events) > delivery.MaxBatchEvents {
 		return delivery.Batch{}, false
 	}
+	if (b.OsVersion != nil && !osVersionPattern.MatchString(*b.OsVersion)) || (b.SdkVersion != nil && !sdkVersionPattern.MatchString(*b.SdkVersion)) {
+		return delivery.Batch{}, false
+	}
 	out := delivery.Batch{
 		OrgID: b.OrganizationId, AppID: b.AppId, RuntimeID: b.RuntimeId, Platform: string(b.Platform), Channel: b.Channel,
 		InstallationID: b.InstallationId, Events: make([]delivery.Event, 0, len(b.Events)),
+	}
+	if b.OsVersion != nil {
+		out.OSVersion = *b.OsVersion
+	}
+	if b.SdkVersion != nil {
+		out.SDKVersion = *b.SdkVersion
 	}
 	for _, e := range b.Events {
 		if e.Time < 0 {

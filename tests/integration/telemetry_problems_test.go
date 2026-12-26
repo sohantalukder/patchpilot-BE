@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"net/http"
 	"testing"
 	"time"
 
@@ -32,8 +33,19 @@ func TestFailedDevices(t *testing.T) {
 		ev("update_started", s.update, ago(2*time.Hour), ""), ev("update_healthy", s.update, ago(time.Hour), "")), 3)
 	recorded(t, dl, eventBatch(s, "install-bbbb", ev("update_downloaded", s.update, ago(3*time.Hour), ""),
 		ev("update_started", s.update, ago(2*time.Hour), ""), ev("update_rolled_back", s.update, ago(time.Hour), "unhealthy")), 3)
-	recorded(t, dl, eventBatch(s, "install-cccc", ev("session_start", "", ago(4*time.Hour), ""),
-		ev("update_download_failed", s.update, ago(3*time.Hour), "digest"), ev("update_download_failed", s.update, ago(2*time.Hour), "network")), 3)
+	withDevice := func(b map[string]any) map[string]any { b["osVersion"], b["sdkVersion"] = "15.1", "0.2.0"; return b }
+	recorded(t, dl, withDevice(eventBatch(s, "install-cccc", ev("session_start", "", ago(4*time.Hour), ""),
+		ev("update_download_failed", s.update, ago(3*time.Hour), "digest"), ev("update_download_failed", s.update, ago(2*time.Hour), "network"))), 3)
+	// Only major.minor: a patch level is refused, and so is anything not a version.
+	for _, bad := range []map[string]any{{"osVersion": "15.1.2"}, {"sdkVersion": "latest"}} {
+		b := eventBatch(s, "install-zzzz", ev("session_start", "", ago(time.Hour), ""))
+		for k, v := range bad {
+			b[k] = v
+		}
+		if code, _ := postEvents(t, dl, b); code != http.StatusBadRequest {
+			t.Fatalf("batch with %v = %d, want 400", bad, code)
+		}
+	}
 	recorded(t, dl, eventBatch(s, "install-dddd", ev("update_downloaded", s.update, ago(50*time.Hour), ""),
 		ev("update_started", s.update, ago(49*time.Hour), "")), 2)
 	recorded(t, dl, eventBatch(s, "install-ffff", ev("update_downloaded", s.update, ago(time.Hour), "")), 1)
@@ -70,13 +82,14 @@ func TestFailedDevices(t *testing.T) {
 		}
 		return res.Msg.GetData()
 	}
-	if d := list("download", "", 0, "").GetDevices(); len(d) != 1 || d[0].GetInstallationId() != "install-cccc" || d[0].GetTries() != 2 || d[0].GetProblem() != "download.network" {
+	if d := list("download", "", 0, "").GetDevices(); len(d) != 1 || d[0].GetInstallationId() != "install-cccc" || d[0].GetTries() != 2 || d[0].GetProblem() != "download.network" ||
+		d[0].GetOsVersion() != "15.1" || d[0].GetSdkVersion() != "0.2.0" {
 		t.Fatalf("download problems = %v", d)
 	}
 	if all := list("", "", 0, ""); len(all.GetDevices()) != 4 || len(all.GetRuntimes()) != 1 || all.GetRuntimes()[0].GetId() != s.runtime {
 		t.Fatalf("all problems = %v", all)
 	}
-	if d := list("", "install-b", 0, "").GetDevices(); len(d) != 1 || d[0].GetInstallationId() != "install-bbbb" {
+	if d := list("", "install-b", 0, "").GetDevices(); len(d) != 1 || d[0].GetInstallationId() != "install-bbbb" || d[0].GetOsVersion() != "" {
 		t.Fatalf("prefix install-b = %v", d)
 	}
 	if d := list("", "install_", 0, "").GetDevices(); len(d) != 0 {
@@ -94,7 +107,7 @@ func TestFailedDevices(t *testing.T) {
 		t.Fatal(err)
 	}
 	ev := tl.Msg.GetData().GetEvents()
-	if len(ev) != 3 || ev[0].GetError() != "network" || ev[1].GetError() != "digest" || ev[2].GetType() != "session_start" || ev[2].GetUpdateId() != "" ||
+	if len(ev) != 3 || ev[0].GetError() != "network" || ev[0].GetOsVersion() != "15.1" || ev[1].GetError() != "digest" || ev[2].GetType() != "session_start" || ev[2].GetUpdateId() != "" ||
 		ev[0].GetUpdateNumber() == 0 || len(tl.Msg.GetData().GetRuntimes()) != 1 {
 		t.Fatalf("timeline = %v", tl.Msg.GetData())
 	}

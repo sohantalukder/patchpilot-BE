@@ -1581,8 +1581,12 @@ type ProblemDevice struct {
 	// tries is how many downloads of the update failed.
 	Tries int32 `protobuf:"varint,6,opt,name=tries,proto3" json:"tries,omitempty"`
 	// first_seen and last_seen bound its events for the update.
-	FirstSeen     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=first_seen,json=firstSeen,proto3" json:"first_seen,omitempty"`
-	LastSeen      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_seen,json=lastSeen,proto3" json:"last_seen,omitempty"`
+	FirstSeen *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=first_seen,json=firstSeen,proto3" json:"first_seen,omitempty"`
+	LastSeen  *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_seen,json=lastSeen,proto3" json:"last_seen,omitempty"`
+	// os_version is the OS major.minor it last reported; empty if its SDK doesn't send it.
+	OsVersion string `protobuf:"bytes,9,opt,name=os_version,json=osVersion,proto3" json:"os_version,omitempty"`
+	// sdk_version is the PatchPilot SDK version it last reported; empty likewise.
+	SdkVersion    string `protobuf:"bytes,10,opt,name=sdk_version,json=sdkVersion,proto3" json:"sdk_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1671,6 +1675,20 @@ func (x *ProblemDevice) GetLastSeen() *timestamppb.Timestamp {
 		return x.LastSeen
 	}
 	return nil
+}
+
+func (x *ProblemDevice) GetOsVersion() string {
+	if x != nil {
+		return x.OsVersion
+	}
+	return ""
+}
+
+func (x *ProblemDevice) GetSdkVersion() string {
+	if x != nil {
+		return x.SdkVersion
+	}
+	return ""
 }
 
 // ListProblemDevicesData is one page.
@@ -1874,7 +1892,10 @@ type DeviceEvent struct {
 	// channel is the channel the device asked for.
 	Channel string `protobuf:"bytes,7,opt,name=channel,proto3" json:"channel,omitempty"`
 	// time is when the device says it happened.
-	Time          *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=time,proto3" json:"time,omitempty"`
+	Time *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=time,proto3" json:"time,omitempty"`
+	// os_version and sdk_version came with the event's batch; empty if its SDK didn't send them.
+	OsVersion     string `protobuf:"bytes,9,opt,name=os_version,json=osVersion,proto3" json:"os_version,omitempty"`
+	SdkVersion    string `protobuf:"bytes,10,opt,name=sdk_version,json=sdkVersion,proto3" json:"sdk_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1963,6 +1984,20 @@ func (x *DeviceEvent) GetTime() *timestamppb.Timestamp {
 		return x.Time
 	}
 	return nil
+}
+
+func (x *DeviceEvent) GetOsVersion() string {
+	if x != nil {
+		return x.OsVersion
+	}
+	return ""
+}
+
+func (x *DeviceEvent) GetSdkVersion() string {
+	if x != nil {
+		return x.SdkVersion
+	}
+	return ""
 }
 
 // GetInstallationTimelineData is the installation's history.
@@ -2417,7 +2452,7 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\x13installation_prefix\x18\x05 \x01(\tR\x12installationPrefix\x12\x1b\n" +
 	"\tpage_size\x18\x06 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\a \x01(\tR\tpageToken\"\xc8\x02\n" +
+	"page_token\x18\a \x01(\tR\tpageToken\"\x88\x03\n" +
 	"\rProblemDevice\x12'\n" +
 	"\x0finstallation_id\x18\x01 \x01(\tR\x0einstallationId\x121\n" +
 	"\bplatform\x18\x02 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\x12\x1d\n" +
@@ -2428,7 +2463,12 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\x05tries\x18\x06 \x01(\x05R\x05tries\x129\n" +
 	"\n" +
 	"first_seen\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tfirstSeen\x127\n" +
-	"\tlast_seen\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\"\xac\x01\n" +
+	"\tlast_seen\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\x12\x1d\n" +
+	"\n" +
+	"os_version\x18\t \x01(\tR\tosVersion\x12\x1f\n" +
+	"\vsdk_version\x18\n" +
+	" \x01(\tR\n" +
+	"sdkVersion\"\xac\x01\n" +
 	"\x16ListProblemDevicesData\x124\n" +
 	"\adevices\x18\x01 \x03(\v2\x1a.customer.v1.ProblemDeviceR\adevices\x124\n" +
 	"\bruntimes\x18\x02 \x03(\v2\x18.customer.v1.RuntimeInfoR\bruntimes\x12&\n" +
@@ -2439,7 +2479,7 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\x1eGetInstallationTimelineRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12'\n" +
-	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\"\x95\x02\n" +
+	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\"\xd5\x02\n" +
 	"\vDeviceEvent\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x1b\n" +
 	"\tupdate_id\x18\x02 \x01(\tR\bupdateId\x12#\n" +
@@ -2449,7 +2489,12 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\n" +
 	"runtime_id\x18\x06 \x01(\tR\truntimeId\x12\x18\n" +
 	"\achannel\x18\a \x01(\tR\achannel\x12.\n" +
-	"\x04time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x04time\"\xc4\x01\n" +
+	"\x04time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x1d\n" +
+	"\n" +
+	"os_version\x18\t \x01(\tR\tosVersion\x12\x1f\n" +
+	"\vsdk_version\x18\n" +
+	" \x01(\tR\n" +
+	"sdkVersion\"\xc4\x01\n" +
 	"\x1bGetInstallationTimelineData\x120\n" +
 	"\x06events\x18\x01 \x03(\v2\x18.customer.v1.DeviceEventR\x06events\x124\n" +
 	"\bruntimes\x18\x02 \x03(\v2\x18.customer.v1.RuntimeInfoR\bruntimes\x12\x1c\n" +

@@ -370,6 +370,8 @@ type DeviceEvent struct {
 	Error          pgtype.Text
 	OccurredAt     pgtype.Timestamptz
 	ReceivedAt     pgtype.Timestamptz
+	OsVersion      pgtype.Text
+	SdkVersion     pgtype.Text
 }
 
 type EmailAlertDelivery struct {
@@ -872,6 +874,8 @@ type UpdateDeviceStatus struct {
 	FirstSeen      pgtype.Timestamptz
 	LastSeen       pgtype.Timestamptz
 	Problem        interface{}
+	OsVersion      string
+	SdkVersion     string
 }
 
 type UsageLedger struct {

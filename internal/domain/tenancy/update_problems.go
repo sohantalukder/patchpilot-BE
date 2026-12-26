@@ -39,6 +39,8 @@ type ProblemDevice struct {
 	Problem             string
 	Tries               int
 	FirstSeen, LastSeen time.Time
+	// OSVersion and SDKVersion are the latest the installation reported; "" if its SDK doesn't send them.
+	OSVersion, SDKVersion string
 }
 
 // DeviceEvent is one event an installation reported.
@@ -50,6 +52,8 @@ type DeviceEvent struct {
 	Platform, Channel string
 	RuntimeID         uuid.UUID
 	Time              time.Time
+	OSVersion         string
+	SDKVersion        string
 }
 
 // ProblemFilter narrows ListProblemDevices.
@@ -131,7 +135,8 @@ func (s *Service) ListProblemDevices(ctx context.Context, a Actor, orgID, appID,
 		ids := map[uuid.UUID]bool{}
 		for _, r := range rows {
 			out = append(out, ProblemDevice{InstallationID: r.InstallationID, Platform: r.Platform, Channel: r.Channel, RuntimeID: r.RuntimeID,
-				Problem: r.Problem, Tries: int(r.Tries), FirstSeen: r.FirstSeen.Time, LastSeen: r.LastSeen.Time})
+				Problem: r.Problem, Tries: int(r.Tries), FirstSeen: r.FirstSeen.Time, LastSeen: r.LastSeen.Time,
+				OSVersion: r.OsVersion, SDKVersion: r.SdkVersion})
 			ids[r.RuntimeID] = true
 		}
 		runtimes, err = runtimeLabels(ctx, q, orgID, appID, ids)
@@ -166,7 +171,7 @@ func (s *Service) GetInstallationTimeline(ctx context.Context, a Actor, orgID, a
 		ids := map[uuid.UUID]bool{}
 		for _, r := range rows {
 			events = append(events, DeviceEvent{Type: r.Type, UpdateID: r.UpdateID.UUID, UpdateNumber: int(r.UpdateNumber.Int32), Error: r.Error.String,
-				Platform: r.Platform, Channel: r.Channel, RuntimeID: r.RuntimeID, Time: r.OccurredAt.Time})
+				Platform: r.Platform, Channel: r.Channel, RuntimeID: r.RuntimeID, Time: r.OccurredAt.Time, OSVersion: r.OsVersion.String, SDKVersion: r.SdkVersion.String})
 			ids[r.RuntimeID] = true
 		}
 		runtimes, err = runtimeLabels(ctx, q, orgID, appID, ids)

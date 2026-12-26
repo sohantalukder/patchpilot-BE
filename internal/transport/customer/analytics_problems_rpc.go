@@ -55,7 +55,7 @@ func (h analyticsRPC) ListProblemDevices(ctx context.Context, r *connect.Request
 		for _, d := range devices {
 			data.Devices = append(data.Devices, &customerv1.ProblemDevice{InstallationId: d.InstallationID, Platform: platformProto(d.Platform),
 				RuntimeId: d.RuntimeID.String(), Channel: d.Channel, Problem: d.Problem, Tries: int32(d.Tries),
-				FirstSeen: timestamppb.New(d.FirstSeen), LastSeen: timestamppb.New(d.LastSeen)})
+				FirstSeen: timestamppb.New(d.FirstSeen), LastSeen: timestamppb.New(d.LastSeen), OsVersion: d.OSVersion, SdkVersion: d.SDKVersion})
 		}
 		return &customerv1.ListProblemDevicesResponse{Data: data}, nil
 	})
@@ -74,7 +74,7 @@ func (h analyticsRPC) GetInstallationTimeline(ctx context.Context, r *connect.Re
 		data := &customerv1.GetInstallationTimelineData{Runtimes: runtimesOut(runtimes), Truncated: truncated, WindowDays: int32(days)}
 		for _, e := range events {
 			ev := &customerv1.DeviceEvent{Type: e.Type, UpdateNumber: int32(e.UpdateNumber), Error: e.Error, Platform: platformProto(e.Platform),
-				RuntimeId: e.RuntimeID.String(), Channel: e.Channel, Time: timestamppb.New(e.Time)}
+				RuntimeId: e.RuntimeID.String(), Channel: e.Channel, Time: timestamppb.New(e.Time), OsVersion: e.OSVersion, SdkVersion: e.SDKVersion}
 			if e.UpdateID != uuid.Nil {
 				ev.UpdateId = e.UpdateID.String()
 			}

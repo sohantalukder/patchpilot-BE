@@ -82,7 +82,8 @@ ORDER BY count(*) DESC, problem;
 -- name: ListProblemDevices :many
 -- One update's installations with a problem, newest first, optionally one
 -- problem or problem family (download., rollback., stuck.) and an installation ID prefix.
-SELECT installation_id, platform, runtime_id, channel, problem::text AS problem, tries, first_seen, last_seen
+SELECT installation_id, platform, runtime_id, channel, problem::text AS problem, tries, first_seen, last_seen,
+       coalesce(os_version, '')::text AS os_version, coalesce(sdk_version, '')::text AS sdk_version
 FROM update_device_status
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND update_id = sqlc.arg(update_id)
   AND problem IS NOT NULL AND last_seen >= sqlc.arg(since)::timestamptz
@@ -94,7 +95,7 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: InstallationTimeline :many
 -- One installation's raw events, newest first.
-SELECT e.event_id, e.type, e.update_id, u.number AS update_number, e.error, e.platform, e.runtime_id, e.channel, e.occurred_at
+SELECT e.event_id, e.type, e.update_id, u.number AS update_number, e.error, e.platform, e.runtime_id, e.channel, e.occurred_at, e.os_version, e.sdk_version
 FROM device_events e
 LEFT JOIN updates u ON u.org_id = e.org_id AND u.app_id = e.app_id AND u.id = e.update_id
 WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND e.installation_id = sqlc.arg(installation_id)

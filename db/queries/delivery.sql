@@ -44,9 +44,9 @@ WITH batch AS (
            NULLIF(unnest(sqlc.arg(update_ids)::text[]), '')::uuid AS update_id, NULLIF(unnest(sqlc.arg(errors)::text[]), '') AS error,
            unnest(sqlc.arg(occurred)::timestamptz[]) AS occurred_at
 ), ins AS (
-    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at)
+    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version)
     SELECT sqlc.arg(org_id), sqlc.arg(app_id), b.event_id, sqlc.arg(installation_id), sqlc.arg(platform), sqlc.arg(runtime_id),
-           sqlc.arg(channel), b.type, b.update_id, b.error, b.occurred_at
+           sqlc.arg(channel), b.type, b.update_id, b.error, b.occurred_at, sqlc.narg(os_version), sqlc.narg(sdk_version)
     FROM batch b
     WHERE b.update_id IS NULL OR EXISTS (
         SELECT 1 FROM updates u

@@ -304,6 +304,10 @@ message ProblemDevice {
   // first_seen and last_seen bound its events for the update.
   google.protobuf.Timestamp first_seen = 7;
   google.protobuf.Timestamp last_seen = 8;
+  // os_version is the OS major.minor it last reported; empty if its SDK doesn't send it.
+  string os_version = 9;
+  // sdk_version is the PatchPilot SDK version it last reported; empty likewise.
+  string sdk_version = 10;
 }
 
 // ListProblemDevicesData is one page.
@@ -352,6 +356,9 @@ message DeviceEvent {
   string channel = 7;
   // time is when the device says it happened.
   google.protobuf.Timestamp time = 8;
+  // os_version and sdk_version came with the event's batch; empty if its SDK didn't send them.
+  string os_version = 9;
+  string sdk_version = 10;
 }
 
 // GetInstallationTimelineData is the installation's history.
