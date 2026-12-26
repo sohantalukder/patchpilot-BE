@@ -1,8 +1,8 @@
-# Publishing the data SDKs
+# Publishing the data and store SDKs
 
 Nothing is published yet. This page lists what is ready and what still needs the founder.
 
-The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-native`) are MIT licensed (founder decision 2026-12-26), each with its own LICENSE file. The backend and consoles are not.
+The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-native`, `sdk/react-native-data`) are MIT licensed (founder decision 2026-12-26), each with its own LICENSE file. The backend and consoles are not.
 
 ## Ready
 
@@ -12,6 +12,13 @@ The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-n
   MIT license, developer and SCM. Files are signed when the `signingInMemoryKey` and `signingInMemoryKeyPassword` Gradle
   properties are given (see Signing key below; never in the repo). The 0.1.0 bundle is built and signed: 28
   signatures, all verified with gpg.
+- **Kotlin store prompts (`io.github.sohantalukder:patchpilot-store`).** A second module of the same Gradle build
+  (`sdk/kotlin/store`, P10.1). The same `publishAllPublicationsToStagingRepository` writes it into the same
+  `build/staging-deploy`: four more modules (root, android, iosArm64, iosSimulatorArm64), with the same POM fields,
+  javadoc jar and signing switch. Its Android POM depends on `patchpilot-data-android` and
+  `com.google.android.play:app-update:2.1.0`, which lives on Google's Maven repository, not Central; apps already
+  have `google()` in their repositories. `patchpilot-data`'s POMs don't change and don't mention Play. The unsigned bundle with both artifacts was built on 2026-12-26; a signed one hasn't been made yet,
+  and the bundle zip below now holds both artifacts.
 - **Flutter (`patchpilot_data`).** The pubspec has homepage, repository and topics, and there's a CHANGELOG.
   `flutter pub publish --dry-run` on a copy (with `publish_to` removed and the Swift symlink dropped) reports
   0 warnings.
@@ -25,7 +32,7 @@ The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-n
   (`patchpilot-maven-signing-key`, stored hex-encoded). Neither is in this repository.
 - The first key, `36B9E275`, was revoked the day it was made: its encrypted private key was printed into a chat log
   by mistake. Nothing was signed with it.
-- Signed bundle and upload zip (`build/patchpilot-data-0.1.0-central-bundle.zip`), from `sdk/kotlin`:
+- Signed bundle and upload zip (`build/patchpilot-data-0.1.0-central-bundle.zip`; it also holds `patchpilot-store`), from `sdk/kotlin`:
 
   ```
   ORG_GRADLE_PROJECT_signingInMemoryKey="$(security find-generic-password -s patchpilot-maven-signing-key -w | xxd -r -p)" \
@@ -45,14 +52,24 @@ The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-n
    domain, so packages publish under the Google account for now.
 3. **A public home for the Swift SDK.** SwiftPM installs packages from a git repository with `Package.swift` at the
    root, and `sdk/swift` sits inside this repository. It needs its own repository (or a mirror) with version tags.
+   The same repository serves the `PatchPilotStore` product. `PatchPilotData.podspec` would need publishing to the
+   CocoaPods trunk (or a private spec repo) before React Native apps outside this repository can use the data SDK.
+4. **npm** for the two React Native packages (`@sohantalukder/patchpilot-react-native` and
+   `@sohantalukder/patchpilot-react-native-data`). Both are `private: true` today.
 
 ## Order
 
-The Flutter plugin wraps the other two, so publish in this order:
+The Flutter plugin and the React Native data package wrap the native SDKs, so publish in this order:
 
-1. Kotlin to Maven Central.
+1. Kotlin (`patchpilot-data` and `patchpilot-store`) to Maven Central.
 2. Swift as a tagged repository.
 3. Flutter, after these changes:
    - drop `mavenLocal` from `android/build.gradle.kts`;
    - replace the `PatchPilotData` symlink in `ios/patchpilot_data/Package.swift` with a `.package(url:from:)` on the Swift repository;
    - remove `publish_to: none`.
+4. React Native data, after these changes:
+   - drop `mavenLocal` from `android/build.gradle`;
+   - publish `PatchPilotData.podspec` (with a `source` that points at the Swift repository's tag) so apps no longer
+     add it to their Podfile by path;
+   - remove `private: true`.
+5. The React Native OTA SDK needs nothing new for the store prompts: Play app-update is on Google's Maven repository.

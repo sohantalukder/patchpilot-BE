@@ -4,7 +4,7 @@ Last checked: 2026-12-26, against the build files in this repository. None of th
 
 ## Data SDKs (P10)
 
-All three read signed config, feature flags and resource files (data protocol v1, ADR-0027). Design: ADR-0029.
+All of them read signed config, feature flags and resource files (data protocol v1, ADR-0027). Design: ADR-0029. Store update prompts (P10.1, ADR-0031) are in `patchpilot-store`, the Swift `PatchPilotStore` product, the Flutter plugin and the React Native SDK.
 
 ### Kotlin Multiplatform: `io.github.sohantalukder:patchpilot-data` 0.1.0 (`sdk/kotlin`)
 
@@ -22,6 +22,17 @@ For native Android apps and KMP apps.
 
 There is no `iosX64` target, so the SDK does not run on Intel Mac simulators.
 
+### Kotlin store prompts: `io.github.sohantalukder:patchpilot-store` 0.1.0 (`sdk/kotlin/store`)
+
+A second module in the same Gradle build, with the same Kotlin, AGP, Gradle, JDK and minSdk/compileSdk. It depends on `patchpilot-data` (an `api` dependency) and keeps Play out of it.
+
+| Item | Version | Where it is set |
+|---|---|---|
+| Play In-App Updates | `com.google.android.play:app-update:2.1.0` (an `api` dependency, Android only). It needs API 21+, so minSdk 24 is fine | `sdk/kotlin/store/build.gradle.kts` |
+| androidx.activity | 1.10.1, `compileOnly`, for the `ActivityResultLauncher` overloads; apps that call them already have it | `sdk/kotlin/store/build.gradle.kts` |
+| KMP targets | `android`, `iosArm64`, `iosSimulatorArm64` (no JVM target) | `sdk/kotlin/store/build.gradle.kts` |
+| iOS frameworks | StoreKit (`SKStoreProductViewController`), UIKit | |
+
 ### Swift: `PatchPilotData` (`sdk/swift`)
 
 For native iOS apps. No third-party dependencies; crypto is CryptoKit.
@@ -30,7 +41,8 @@ For native iOS apps. No third-party dependencies; crypto is CryptoKit.
 |---|---|---|
 | Swift tools | 5.9 | `sdk/swift/Package.swift` |
 | Platforms | iOS 16+, macOS 13+ (macOS for `swift test`) | `sdk/swift/Package.swift` |
-| Package manager | SwiftPM only (no CocoaPods spec) | |
+| Products | `PatchPilotData`, and `PatchPilotStore` (App Store update prompt, StoreKit and UIKit, iOS only for `openStore`) | `sdk/swift/Package.swift` |
+| Package manager | SwiftPM; a local `PatchPilotData.podspec` (not published) for the React Native data SDK | `sdk/swift/PatchPilotData.podspec` |
 
 Built and tested here with Xcode 27.0 and Swift 6.4.
 
@@ -45,8 +57,19 @@ A Dart API over the two native SDKs (Android host on the Kotlin SDK, iOS host on
 | Pigeon | 31.1.0 (dev dependency, generated code committed) | `pubspec.yaml` |
 | Android minSdk / compileSdk | 24 / 36 | `android/build.gradle.kts` |
 | Plugin's Android build | AGP 9.1.0, Kotlin Gradle plugin 2.4.0 (Flutter's template), JVM target 17 | `android/build.gradle.kts` |
-| Kotlin SDK dependency | `io.github.sohantalukder:patchpilot-data:0.1.0` from the local Maven repository (`./gradlew publishToMavenLocal` in `sdk/kotlin`) | `android/build.gradle.kts` |
-| iOS | 16.0+, Swift Package Manager only, depends on `sdk/swift` by path | `ios/patchpilot_data/Package.swift` |
+| Kotlin SDK dependency | `io.github.sohantalukder:patchpilot-data:0.1.0` and `patchpilot-store:0.1.0` from the local Maven repository (`./gradlew publishToMavenLocal` in `sdk/kotlin`); the store module brings Play app-update 2.1.0 | `android/build.gradle.kts` |
+| iOS | 16.0+, Swift Package Manager only, depends on `sdk/swift` (`PatchPilotData`, `PatchPilotStore`) by path | `ios/patchpilot_data/Package.swift` |
+
+### React Native data: `@sohantalukder/patchpilot-react-native-data` 0.1.0 (`sdk/react-native-data`)
+
+A TurboModule over the two native SDKs, like the Flutter plugin; JavaScript does no verification. A separate package from the OTA SDK, so an OTA-only app doesn't need the data SDKs.
+
+| Item | Version | Where it is set |
+|---|---|---|
+| React Native | 0.89.x, New Architecture only, no Expo | `package.json` |
+| Android | minSdk 24; `io.github.sohantalukder:patchpilot-data:0.1.0` from the local Maven repository (group-scoped `mavenLocal`), kotlinx-coroutines-android 1.11.0 | `android/build.gradle` |
+| iOS | 16.0+, CocoaPods. Depends on the `PatchPilotData` pod; the app's Podfile adds `pod 'PatchPilotData', :path => '<checkout>/sdk/swift'` | `PatchPilotReactNativeData.podspec` |
+| JS tests | Node's built-in runner (`node --test`), no npm dependencies; Node 26 strips the TypeScript types | `package.json` |
 
 ## What is tested where
 
@@ -54,25 +77,31 @@ A Dart API over the two native SDKs (Android host on the Kotlin SDK, iOS host on
 |---|---|---|---|
 | Kotlin | JVM (macOS host, JDK 17) | 95 data vectors, 34 flag cases, 10 root vectors, 7 buckets, 14 engine scenarios, and a redirect test of the real HTTP client against a local server (18 tests) | `./gradlew jvmTest` |
 | Kotlin | iOS simulator (iPhone 18 Pro, iOS 27, arm64) | the 17 common tests | `./gradlew iosSimulatorArm64Test` |
-| Kotlin | Android | no unit or instrumented tests on Android itself. The Android target shares its platform code with the JVM target. The native Android and KMP demo apps ran on the Android emulator (API 36, arm64) against the local stack | manual, slice 7 and the slice 8 gate run |
-| Swift | macOS | vectors and engine scenarios (8 tests) | `swift test` |
+| Kotlin | Android | no unit or instrumented tests of the data SDK on Android itself. The Android target shares its platform code with the JVM target. The native Android and KMP demo apps ran on the Android emulator (API 36, arm64) against the local stack | manual, slice 7 and the slice 8 gate run |
+| Kotlin store | JVM (Android host tests) | `check()` against Play's `FakeAppUpdateManager`: an update only when PatchPilot and Play agree, Play's priority and staleness; the flows refuse to start without an update (2 tests). The fake's accepted-flow path needs Android's PendingIntent, which is a stub off a device, so it isn't run | `./gradlew testAndroidHostTest` |
+| Kotlin store | iOS simulator | answer mapping and `openStore` without an App Store ID (2 tests). The `/v1/store/check` client itself is tested in `patchpilot-data` (`StoreStatusTest`, JVM and iOS) against a stubbed network | `./gradlew iosSimulatorArm64Test` |
+| Swift | macOS | vectors and engine scenarios, `/v1/store/check` through the real URLSession client against a stubbed URLProtocol, `PatchPilotStore` mapping (13 tests) | `swift test` |
 | Swift | iOS simulator (iPhone 18 Pro, iOS 27) | the same 8 tests; the SwiftUI and KMP iOS demos against the local stack | `xcodebuild test`, manual demo runs |
-| Flutter | Dart VM | the Dart API over a fake host (10 tests), static analysis | `flutter test`, `flutter analyze` |
+| Flutter | Dart VM | the Dart data and store APIs over fake hosts (12 tests), static analysis | `flutter test`, `flutter analyze` |
+| React Native data | Node | the JS API over a fake native module (5 tests) | `node --test test/` |
+| React Native data | Android, iOS | the Android module compiles inside `examples/bare-rn`; the Swift bridge compiles against the Swift SDK for the simulator. No run on a device yet | manual |
+| React Native store | JVM, macOS | the store check in the Kotlin and Swift cores (part of `make sdk-test`); the Android module compiles and the bare RN example builds for the iOS simulator (Release) | `make sdk-test`, manual |
 | Flutter | Android emulator, iOS simulator | the Flutter demo app against the local stack; the plugin's example app builds (`flutter build apk --debug`, `flutter build ios --simulator --no-codesign`) | manual |
 
-`make sdk-data-test` runs the Go data vectors and every automated row above except `xcodebuild test`. It needs a booted iPhone 18 Pro simulator (or `-PiosSimulator=<name>` passed to Gradle by hand).
+`make sdk-data-test` runs the Go data vectors and every automated row above except `xcodebuild test` and `make sdk-test`. It needs a booted iPhone 18 Pro simulator (or `-PiosSimulator=<name>` passed to Gradle by hand).
 
-Not tested: physical Android phones, physical iPhones, `iosArm64` device builds of the KMP SDK beyond compiling, Intel Macs, Android versions below API 36 (minSdk 24 is declared, not tried), and the native hosts of the Flutter plugin in isolation.
+Not tested: Play's in-app update flows end to end (they need an app installed from Play, for example through internal app sharing; slice 6), `SKStoreProductViewController` on a device, physical Android phones, physical iPhones, `iosArm64` device builds of the KMP SDK beyond compiling, Intel Macs, Android versions below API 36 (minSdk 24 is declared, not tried), and the native hosts of the Flutter plugin in isolation.
 
 ## Not supported
 
-- Store release adapters: Google Play In-App Updates, App Store links and App Store Connect status. Deferred by the founder (they need store credentials).
+- Forced store updates. The store prompts only tell the app an update exists; the app decides whether and when to show anything (App Store guideline 3.2.2).
+- An in-app update flow on iOS. Apple has none, so iOS opens the App Store page.
 - Server-driven UI components.
 - Executable payloads of any kind: DEX, JAR, `.so`, Mach-O, frameworks, scripts, Dart or Kotlin code. Resources are limited to JSON, text, PNG, JPEG, WebP and SVG, and SVG must be shown with an image decoder, never in a web view.
 - Verification in Dart. The Flutter plugin needs the native SDKs.
-- CocoaPods for the Flutter plugin or the Swift SDK. SwiftPM only.
+- CocoaPods for the Flutter plugin. The Swift SDK has only an unpublished local podspec, for the React Native data SDK.
 - Published packages. Nothing is on Maven Central, a Swift package registry or pub.dev yet; publishing needs accounts the founder has not approved.
 
 ## React Native SDK (P6), for completeness
 
-`@sohantalukder/patchpilot-react-native` 0.1.0 (`sdk/react-native`, unpublished): bare React Native 0.89.x, New Architecture and Hermes only, no Expo (ADR-0008, ADR-0016). Android minSdk 24 (overridable by the app), iOS through CocoaPods at React Native's minimum, with a SwiftPM package (iOS 15+, macOS 13+) for the core's tests. It delivers signed Hermes bundles and assets, not data revisions. `make sdk-test` runs its Kotlin and Swift cores against every update protocol vector and the engine scenarios. Verified on a physical Android phone and the iOS simulator in P6; a physical iPhone run is deferred to P12.
+`@sohantalukder/patchpilot-react-native` 0.1.0 (`sdk/react-native`, unpublished): bare React Native 0.89.x, New Architecture and Hermes only, no Expo (ADR-0008, ADR-0016). Android minSdk 24 (overridable by the app), iOS through CocoaPods at React Native's minimum, with a SwiftPM package (iOS 15+, macOS 13+) for the core's tests. It delivers signed Hermes bundles and assets, not data revisions; the data SDK is `sdk/react-native-data` above. Since P10.1 it also has store update prompts, which add `com.google.android.play:app-update:2.1.0` to its Android build and use StoreKit on iOS. `make sdk-test` runs its Kotlin and Swift cores against every update protocol vector and the engine scenarios. Verified on a physical Android phone and the iOS simulator in P6; a physical iPhone run is deferred to P12.
