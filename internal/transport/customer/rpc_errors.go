@@ -27,7 +27,8 @@ func rpcError(ctx context.Context, log *slog.Logger, err error) error {
 		code = connect.CodeAlreadyExists
 	case errors.Is(err, tenancy.ErrFinalOwner), errors.Is(err, tenancy.ErrInvitationUnusable), errors.Is(err, tenancy.ErrEmailMismatch),
 		errors.Is(err, tenancy.ErrStepUpRequired), errors.Is(err, tenancy.ErrNotConfigured), errors.Is(err, tenancy.ErrWebhooksOff),
-		errors.Is(err, tenancy.ErrFrameworkLocked), errors.Is(err, tenancy.ErrReactNativeOnly):
+		errors.Is(err, tenancy.ErrFrameworkLocked), errors.Is(err, tenancy.ErrReactNativeOnly), errors.Is(err, tenancy.ErrStoreKeysOff),
+		errors.Is(err, tenancy.ErrNoStoreKey):
 		code = connect.CodeFailedPrecondition
 	case errors.Is(err, tenancy.ErrConflict), errors.Is(err, tenancy.ErrNoRoot), errors.Is(err, tenancy.ErrQuotaExceeded):
 		code = connect.CodeAborted // the resource's state changed or doesn't allow this now

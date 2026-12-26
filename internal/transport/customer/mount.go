@@ -111,4 +111,6 @@ func Mount(r chi.Router, d Deps) {
 	rpcx.Mount(r, path, handler)
 	path, handler = customerv1connect.NewWebhooksHandler(webhooksRPC{orgs: d.Orgs, log: log}, opts...)
 	rpcx.Mount(r, path, handler)
+	path, handler = customerv1connect.NewStoreHandler(storeRPC{orgs: d.Orgs, log: log}, opts...)
+	rpcx.Mount(r, path, handler)
 }

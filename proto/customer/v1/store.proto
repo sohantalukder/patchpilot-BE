@@ -1,0 +1,393 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "customer/v1/app.proto";
+import "google/protobuf/timestamp.proto";
+
+// Store shows and manages an app's store releases on Google Play and App
+// Store Connect (ADR-0031), for apps of every framework. Every member reads.
+// Owners and admins save, replace and remove a store key (write-only: only a
+// hint is ever shown); owners set the production approval rule. Owners,
+// admins and release managers queue actions, which PatchPilot runs with the
+// saved key; production actions wait for a second member with
+// store.approve, who signed in within 10 minutes and names the digest.
+// Without a saved key the CLI does all of this with the customer's own key.
+service Store {
+  // ListStoreReleases lists the app's store releases, most recently changed first (at most 200).
+  rpc ListStoreReleases(ListStoreReleasesRequest) returns (ListStoreReleasesResponse);
+  // ListStoreConnections returns each platform's store settings, never a key.
+  rpc ListStoreConnections(ListStoreConnectionsRequest) returns (ListStoreConnectionsResponse);
+  // ConnectStore saves or replaces a platform's store key and queues a read-only check of it.
+  rpc ConnectStore(ConnectStoreRequest) returns (ConnectStoreResponse);
+  // DisconnectStore removes a platform's saved key; the approval rule stays.
+  rpc DisconnectStore(DisconnectStoreRequest) returns (DisconnectStoreResponse);
+  // SetStoreProductionApproval turns the second-approver rule for production store actions on or off (owners).
+  rpc SetStoreProductionApproval(SetStoreProductionApprovalRequest) returns (SetStoreProductionApprovalResponse);
+  // SyncStore queues a status sync of a platform's releases with its saved key.
+  rpc SyncStore(SyncStoreRequest) returns (SyncStoreResponse);
+  // QueueStoreAction asks PatchPilot to run a store change with the saved key.
+  rpc QueueStoreAction(QueueStoreActionRequest) returns (QueueStoreActionResponse);
+  // ListStoreActions lists the app's 50 newest store action requests, from the CLI and the dashboard.
+  rpc ListStoreActions(ListStoreActionsRequest) returns (ListStoreActionsResponse);
+  // DecideStoreAction approves or rejects a store action request.
+  rpc DecideStoreAction(DecideStoreActionRequest) returns (DecideStoreActionResponse);
+}
+
+// StoreRelease is one build on one store track.
+message StoreRelease {
+  // id is the release row ID.
+  string id = 1;
+  // platform is the platform.
+  Platform platform = 2;
+  // version is the version name, e.g. "1.2.0".
+  string version = 3;
+  // build is the Android version codes joined with "+", or the iOS build number.
+  string build = 4;
+  // store_build_id is App Store Connect's build ID, when known.
+  string store_build_id = 5;
+  // track is a Play track, or "testflight" / "app_store" on iOS.
+  string track = 6;
+  // status is processing, ready, failed, draft, in_progress, halted, completed, submitted, approved, rejected or superseded.
+  string status = 7;
+  // rollout_fraction is Play's staged share (0 < f < 1); 0 if none.
+  double rollout_fraction = 8;
+  // phased_state is inactive, active, paused or complete; empty without a phased release.
+  string phased_state = 9;
+  // phased_day is the phased release's day (1-7); 0 if none.
+  int32 phased_day = 10;
+  // review_state is Apple's appVersionState, e.g. WAITING_FOR_REVIEW.
+  string review_state = 11;
+  // has_in_app_update_priority tells whether in_app_update_priority is set (Android).
+  bool has_in_app_update_priority = 12;
+  // in_app_update_priority is Play's in-app update priority, 0-5.
+  int32 in_app_update_priority = 13;
+  // source is cli, sync or worker.
+  string source = 14;
+  // update_time is when the row last changed.
+  google.protobuf.Timestamp update_time = 15;
+  // create_time is when the row was first recorded.
+  google.protobuf.Timestamp create_time = 16;
+}
+
+// StoreConnection is one platform's store settings.
+message StoreConnection {
+  // platform is the platform.
+  Platform platform = 1;
+  // kind is google_play or app_store_connect.
+  string kind = 2;
+  // status is none (no saved key), unchecked, ok or failing.
+  string status = 3;
+  // credential_hint is the service account email, or the key ID and issuer.
+  string credential_hint = 4;
+  // credential_set_time is when the key was saved; unset without one.
+  google.protobuf.Timestamp credential_set_time = 5;
+  // last_error says why the last check or sync failed.
+  string last_error = 6;
+  // last_check_time is when the key was last checked.
+  google.protobuf.Timestamp last_check_time = 7;
+  // last_sync_time is when releases were last synced.
+  google.protobuf.Timestamp last_sync_time = 8;
+  // production_approval is the second-approver rule for production store actions (on by default).
+  bool production_approval = 9;
+}
+
+// PlayKey is a Google Play service account key file (JSON).
+message PlayKey {
+  // service_account_json is the key file's content.
+  bytes service_account_json = 1;
+}
+
+// AppStoreKey is an App Store Connect team API key.
+message AppStoreKey {
+  // issuer_id is the key's issuer ID.
+  string issuer_id = 1;
+  // key_id is the key ID.
+  string key_id = 2;
+  // p8 is the .p8 file's content (a PKCS#8 P-256 private key).
+  bytes p8 = 3;
+}
+
+// StoreActionInput is one store change. Android (promote, rollout, halt,
+// resume, complete) names the Play track and version codes; rollout, halt
+// and resume need user_fraction. iOS (submit, halt, resume, complete) names
+// the App Store version; submit also names the build.
+message StoreActionInput {
+  // platform is the platform.
+  Platform platform = 1;
+  // op is promote, rollout, halt, resume, complete or submit.
+  string op = 2;
+  // track is the Play track (Android).
+  string track = 3;
+  // version_codes are the release's version codes (Android).
+  repeated int64 version_codes = 4;
+  // user_fraction is the staged rollout share, 0 < f < 1 (Android).
+  double user_fraction = 5;
+  // has_in_app_update_priority sets in_app_update_priority (Android promote only).
+  bool has_in_app_update_priority = 6;
+  // in_app_update_priority is 0-5.
+  int32 in_app_update_priority = 7;
+  // app_version is the version name (iOS, and optionally Android to name the release).
+  string app_version = 8;
+  // build is the build number to submit (iOS submit).
+  string build = 9;
+  // phased starts a 7-day phased release with the submission (iOS submit).
+  bool phased = 10;
+}
+
+// StoreAction is a store action request.
+message StoreAction {
+  // id is the request ID.
+  string id = 1;
+  // action is what the request changes.
+  StoreActionInput action = 2;
+  // canonical_request is the exact JSON approval_digest is the SHA-256 of.
+  string canonical_request = 3;
+  // approval_digest is the SHA-256 the approver must name.
+  string approval_digest = 4;
+  // production is true for production steps.
+  bool production = 5;
+  // approval_required is true when a second member must approve.
+  bool approval_required = 6;
+  // runner is cli (the customer's CLI runs it) or worker (PatchPilot, with the saved key).
+  string runner = 7;
+  // state is awaiting_approval, approved, rejected, executing, succeeded, failed or expired.
+  string state = 8;
+  // requested_by_token is true when an API token asked.
+  bool requested_by_token = 9;
+  // requested_by_me is true when the caller asked (so someone else must decide).
+  bool requested_by_me = 10;
+  // result is the outcome message.
+  string result = 11;
+  // expire_time is when approval and use must have happened by.
+  google.protobuf.Timestamp expire_time = 12;
+  // decide_time is when it was approved or rejected.
+  google.protobuf.Timestamp decide_time = 13;
+  // finish_time is when it finished in the store.
+  google.protobuf.Timestamp finish_time = 14;
+  // create_time is when it was requested.
+  google.protobuf.Timestamp create_time = 15;
+}
+
+// ListStoreReleasesRequest names the app.
+message ListStoreReleasesRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListStoreReleasesData is the release list.
+message ListStoreReleasesData {
+  // releases are the app's store releases.
+  repeated StoreRelease releases = 1;
+}
+
+// ListStoreReleasesResponse is the release list.
+message ListStoreReleasesResponse {
+  // data is the result.
+  ListStoreReleasesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListStoreConnectionsRequest names the app.
+message ListStoreConnectionsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListStoreConnectionsData is each platform's settings.
+message ListStoreConnectionsData {
+  // connections has one entry per platform of the app.
+  repeated StoreConnection connections = 1;
+  // keys_enabled is false when this server can't save keys (CLI-only).
+  bool keys_enabled = 2;
+}
+
+// ListStoreConnectionsResponse is each platform's settings.
+message ListStoreConnectionsResponse {
+  // data is the result.
+  ListStoreConnectionsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ConnectStoreRequest is a key to save for one platform.
+message ConnectStoreRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // platform is the platform: android takes play, ios app_store.
+  Platform platform = 3;
+  // key is the store key.
+  oneof key {
+    // play is a Google Play service account key file.
+    PlayKey play = 4;
+    // app_store is an App Store Connect team key.
+    AppStoreKey app_store = 5;
+  }
+}
+
+// ConnectStoreData is the platform's settings after the change.
+message ConnectStoreData {
+  // connection is the platform's settings.
+  StoreConnection connection = 1;
+}
+
+// ConnectStoreResponse is the platform's settings after the change.
+message ConnectStoreResponse {
+  // data is the result.
+  ConnectStoreData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DisconnectStoreRequest names the platform.
+message DisconnectStoreRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // platform is the platform.
+  Platform platform = 3;
+}
+
+// DisconnectStoreData is the platform's settings after the change.
+message DisconnectStoreData {
+  // connection is the platform's settings.
+  StoreConnection connection = 1;
+}
+
+// DisconnectStoreResponse is the platform's settings after the change.
+message DisconnectStoreResponse {
+  // data is the result.
+  DisconnectStoreData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetStoreProductionApprovalRequest sets the approval rule.
+message SetStoreProductionApprovalRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // platform is the platform.
+  Platform platform = 3;
+  // required turns the rule on or off.
+  bool required = 4;
+}
+
+// SetStoreProductionApprovalData is the platform's settings after the change.
+message SetStoreProductionApprovalData {
+  // connection is the platform's settings.
+  StoreConnection connection = 1;
+}
+
+// SetStoreProductionApprovalResponse is the platform's settings after the change.
+message SetStoreProductionApprovalResponse {
+  // data is the result.
+  SetStoreProductionApprovalData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SyncStoreRequest names the platform.
+message SyncStoreRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // platform is the platform.
+  Platform platform = 3;
+}
+
+// SyncStoreData is empty: the sync runs in the background.
+message SyncStoreData {}
+
+// SyncStoreResponse confirms the sync was queued.
+message SyncStoreResponse {
+  // data is the result.
+  SyncStoreData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// QueueStoreActionRequest is a store change to run with the saved key.
+message QueueStoreActionRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // action is the change.
+  StoreActionInput action = 3;
+}
+
+// QueueStoreActionData is the new request.
+message QueueStoreActionData {
+  // action is the request.
+  StoreAction action = 1;
+}
+
+// QueueStoreActionResponse is the new request.
+message QueueStoreActionResponse {
+  // data is the result.
+  QueueStoreActionData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListStoreActionsRequest names the app.
+message ListStoreActionsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// ListStoreActionsData is the request list.
+message ListStoreActionsData {
+  // actions are the newest requests first.
+  repeated StoreAction actions = 1;
+}
+
+// ListStoreActionsResponse is the request list.
+message ListStoreActionsResponse {
+  // data is the result.
+  ListStoreActionsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DecideStoreActionRequest approves or rejects a request.
+message DecideStoreActionRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // action_id is the request ID.
+  string action_id = 3;
+  // approval_digest must equal the request's digest.
+  string approval_digest = 4;
+  // approve is true to approve, false to reject.
+  bool approve = 5;
+}
+
+// DecideStoreActionData is the decided request.
+message DecideStoreActionData {
+  // action is the request.
+  StoreAction action = 1;
+}
+
+// DecideStoreActionResponse is the decided request.
+message DecideStoreActionResponse {
+  // data is the result.
+  DecideStoreActionData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

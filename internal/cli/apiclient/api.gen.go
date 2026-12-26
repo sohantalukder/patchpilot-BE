@@ -343,6 +343,24 @@ func (e DraftUpdateRequestFormat) Valid() bool {
 	}
 }
 
+// Defines values for FinishStoreActionRequestOutcome.
+const (
+	FinishStoreActionRequestOutcomeFailed    FinishStoreActionRequestOutcome = "failed"
+	FinishStoreActionRequestOutcomeSucceeded FinishStoreActionRequestOutcome = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the FinishStoreActionRequestOutcome enum.
+func (e FinishStoreActionRequestOutcome) Valid() bool {
+	switch e {
+	case FinishStoreActionRequestOutcomeFailed:
+		return true
+	case FinishStoreActionRequestOutcomeSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	Ok LivenessStatus = "ok"
@@ -411,13 +429,13 @@ func (e PresignedUploadMethod) Valid() bool {
 
 // Defines values for ReadinessStatus.
 const (
-	Ready ReadinessStatus = "ready"
+	ReadinessStatusReady ReadinessStatus = "ready"
 )
 
 // Valid indicates whether the value is a known member of the ReadinessStatus enum.
 func (e ReadinessStatus) Valid() bool {
 	switch e {
-	case Ready:
+	case ReadinessStatusReady:
 		return true
 	default:
 		return false
@@ -436,6 +454,60 @@ func (e ReleaseCreatedBy) Valid() bool {
 	case ReleaseCreatedByApiToken:
 		return true
 	case ReleaseCreatedByIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportStoreReleaseRequestEvent.
+const (
+	ReportStoreReleaseRequestEventComplete ReportStoreReleaseRequestEvent = "complete"
+	ReportStoreReleaseRequestEventHalt     ReportStoreReleaseRequestEvent = "halt"
+	ReportStoreReleaseRequestEventPromote  ReportStoreReleaseRequestEvent = "promote"
+	ReportStoreReleaseRequestEventRollout  ReportStoreReleaseRequestEvent = "rollout"
+	ReportStoreReleaseRequestEventSubmit   ReportStoreReleaseRequestEvent = "submit"
+	ReportStoreReleaseRequestEventUpload   ReportStoreReleaseRequestEvent = "upload"
+)
+
+// Valid indicates whether the value is a known member of the ReportStoreReleaseRequestEvent enum.
+func (e ReportStoreReleaseRequestEvent) Valid() bool {
+	switch e {
+	case ReportStoreReleaseRequestEventComplete:
+		return true
+	case ReportStoreReleaseRequestEventHalt:
+		return true
+	case ReportStoreReleaseRequestEventPromote:
+		return true
+	case ReportStoreReleaseRequestEventRollout:
+		return true
+	case ReportStoreReleaseRequestEventSubmit:
+		return true
+	case ReportStoreReleaseRequestEventUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportStoreReleaseRequestPhasedState.
+const (
+	ReportStoreReleaseRequestPhasedStateActive   ReportStoreReleaseRequestPhasedState = "active"
+	ReportStoreReleaseRequestPhasedStateComplete ReportStoreReleaseRequestPhasedState = "complete"
+	ReportStoreReleaseRequestPhasedStateInactive ReportStoreReleaseRequestPhasedState = "inactive"
+	ReportStoreReleaseRequestPhasedStatePaused   ReportStoreReleaseRequestPhasedState = "paused"
+)
+
+// Valid indicates whether the value is a known member of the ReportStoreReleaseRequestPhasedState enum.
+func (e ReportStoreReleaseRequestPhasedState) Valid() bool {
+	switch e {
+	case ReportStoreReleaseRequestPhasedStateActive:
+		return true
+	case ReportStoreReleaseRequestPhasedStateComplete:
+		return true
+	case ReportStoreReleaseRequestPhasedStateInactive:
+		return true
+	case ReportStoreReleaseRequestPhasedStatePaused:
 		return true
 	default:
 		return false
@@ -472,6 +544,213 @@ func (e RuntimeInputsSdkProtocol) Valid() bool {
 	}
 }
 
+// Defines values for StoreActionRequestedBy.
+const (
+	StoreActionRequestedByApiToken StoreActionRequestedBy = "api_token"
+	StoreActionRequestedByIdentity StoreActionRequestedBy = "identity"
+)
+
+// Valid indicates whether the value is a known member of the StoreActionRequestedBy enum.
+func (e StoreActionRequestedBy) Valid() bool {
+	switch e {
+	case StoreActionRequestedByApiToken:
+		return true
+	case StoreActionRequestedByIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreActionRunner.
+const (
+	StoreActionRunnerCli    StoreActionRunner = "cli"
+	StoreActionRunnerWorker StoreActionRunner = "worker"
+)
+
+// Valid indicates whether the value is a known member of the StoreActionRunner enum.
+func (e StoreActionRunner) Valid() bool {
+	switch e {
+	case StoreActionRunnerCli:
+		return true
+	case StoreActionRunnerWorker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreActionState.
+const (
+	StoreActionStateApproved         StoreActionState = "approved"
+	StoreActionStateAwaitingApproval StoreActionState = "awaiting_approval"
+	StoreActionStateExecuting        StoreActionState = "executing"
+	StoreActionStateExpired          StoreActionState = "expired"
+	StoreActionStateFailed           StoreActionState = "failed"
+	StoreActionStateRejected         StoreActionState = "rejected"
+	StoreActionStateSucceeded        StoreActionState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the StoreActionState enum.
+func (e StoreActionState) Valid() bool {
+	switch e {
+	case StoreActionStateApproved:
+		return true
+	case StoreActionStateAwaitingApproval:
+		return true
+	case StoreActionStateExecuting:
+		return true
+	case StoreActionStateExpired:
+		return true
+	case StoreActionStateFailed:
+		return true
+	case StoreActionStateRejected:
+		return true
+	case StoreActionStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreActionCheckDecision.
+const (
+	Allowed          StoreActionCheckDecision = "allowed"
+	ApprovalRequired StoreActionCheckDecision = "approval_required"
+)
+
+// Valid indicates whether the value is a known member of the StoreActionCheckDecision enum.
+func (e StoreActionCheckDecision) Valid() bool {
+	switch e {
+	case Allowed:
+		return true
+	case ApprovalRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreActionInputOp.
+const (
+	StoreActionInputOpComplete StoreActionInputOp = "complete"
+	StoreActionInputOpHalt     StoreActionInputOp = "halt"
+	StoreActionInputOpPromote  StoreActionInputOp = "promote"
+	StoreActionInputOpResume   StoreActionInputOp = "resume"
+	StoreActionInputOpRollout  StoreActionInputOp = "rollout"
+	StoreActionInputOpSubmit   StoreActionInputOp = "submit"
+)
+
+// Valid indicates whether the value is a known member of the StoreActionInputOp enum.
+func (e StoreActionInputOp) Valid() bool {
+	switch e {
+	case StoreActionInputOpComplete:
+		return true
+	case StoreActionInputOpHalt:
+		return true
+	case StoreActionInputOpPromote:
+		return true
+	case StoreActionInputOpResume:
+		return true
+	case StoreActionInputOpRollout:
+		return true
+	case StoreActionInputOpSubmit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreReleasePhasedState.
+const (
+	StoreReleasePhasedStateActive   StoreReleasePhasedState = "active"
+	StoreReleasePhasedStateComplete StoreReleasePhasedState = "complete"
+	StoreReleasePhasedStateInactive StoreReleasePhasedState = "inactive"
+	StoreReleasePhasedStatePaused   StoreReleasePhasedState = "paused"
+)
+
+// Valid indicates whether the value is a known member of the StoreReleasePhasedState enum.
+func (e StoreReleasePhasedState) Valid() bool {
+	switch e {
+	case StoreReleasePhasedStateActive:
+		return true
+	case StoreReleasePhasedStateComplete:
+		return true
+	case StoreReleasePhasedStateInactive:
+		return true
+	case StoreReleasePhasedStatePaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreReleaseSource.
+const (
+	StoreReleaseSourceCli    StoreReleaseSource = "cli"
+	StoreReleaseSourceSync   StoreReleaseSource = "sync"
+	StoreReleaseSourceWorker StoreReleaseSource = "worker"
+)
+
+// Valid indicates whether the value is a known member of the StoreReleaseSource enum.
+func (e StoreReleaseSource) Valid() bool {
+	switch e {
+	case StoreReleaseSourceCli:
+		return true
+	case StoreReleaseSourceSync:
+		return true
+	case StoreReleaseSourceWorker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreReleaseStatus.
+const (
+	StoreReleaseStatusApproved   StoreReleaseStatus = "approved"
+	StoreReleaseStatusCompleted  StoreReleaseStatus = "completed"
+	StoreReleaseStatusDraft      StoreReleaseStatus = "draft"
+	StoreReleaseStatusFailed     StoreReleaseStatus = "failed"
+	StoreReleaseStatusHalted     StoreReleaseStatus = "halted"
+	StoreReleaseStatusInProgress StoreReleaseStatus = "in_progress"
+	StoreReleaseStatusProcessing StoreReleaseStatus = "processing"
+	StoreReleaseStatusReady      StoreReleaseStatus = "ready"
+	StoreReleaseStatusRejected   StoreReleaseStatus = "rejected"
+	StoreReleaseStatusSubmitted  StoreReleaseStatus = "submitted"
+	StoreReleaseStatusSuperseded StoreReleaseStatus = "superseded"
+)
+
+// Valid indicates whether the value is a known member of the StoreReleaseStatus enum.
+func (e StoreReleaseStatus) Valid() bool {
+	switch e {
+	case StoreReleaseStatusApproved:
+		return true
+	case StoreReleaseStatusCompleted:
+		return true
+	case StoreReleaseStatusDraft:
+		return true
+	case StoreReleaseStatusFailed:
+		return true
+	case StoreReleaseStatusHalted:
+		return true
+	case StoreReleaseStatusInProgress:
+		return true
+	case StoreReleaseStatusProcessing:
+		return true
+	case StoreReleaseStatusReady:
+		return true
+	case StoreReleaseStatusRejected:
+		return true
+	case StoreReleaseStatusSubmitted:
+		return true
+	case StoreReleaseStatusSuperseded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TokenInfoScopes.
 const (
 	AppsRead         TokenInfoScopes = "apps:read"
@@ -482,6 +761,8 @@ const (
 	OrgRead          TokenInfoScopes = "org:read"
 	ReleasesWrite    TokenInfoScopes = "releases:write"
 	RootsWrite       TokenInfoScopes = "roots:write"
+	StoreRead        TokenInfoScopes = "store:read"
+	StoreWrite       TokenInfoScopes = "store:write"
 	UpdatesWrite     TokenInfoScopes = "updates:write"
 )
 
@@ -503,6 +784,10 @@ func (e TokenInfoScopes) Valid() bool {
 	case ReleasesWrite:
 		return true
 	case RootsWrite:
+		return true
+	case StoreRead:
+		return true
+	case StoreWrite:
 		return true
 	case UpdatesWrite:
 		return true
@@ -690,6 +975,11 @@ type Channel struct {
 
 	// Protected Protected channels (production) can't be deleted, and deployments to them need approval (P5).
 	Protected bool `json:"protected"`
+}
+
+// ClaimStoreActionRequest defines model for ClaimStoreActionRequest.
+type ClaimStoreActionRequest struct {
+	ApprovalDigest string `json:"approvalDigest"`
 }
 
 // ClientErrorReport An error from a PatchPilot web app. Never put secrets or form contents in it.
@@ -1002,6 +1292,15 @@ type Envelope struct {
 	} `json:"signatures"`
 }
 
+// FinishStoreActionRequest defines model for FinishStoreActionRequest.
+type FinishStoreActionRequest struct {
+	Message *string                         `json:"message,omitempty"`
+	Outcome FinishStoreActionRequestOutcome `json:"outcome"`
+}
+
+// FinishStoreActionRequestOutcome defines model for FinishStoreActionRequest.Outcome.
+type FinishStoreActionRequestOutcome string
+
 // Liveness defines model for Liveness.
 type Liveness struct {
 	Status LivenessStatus `json:"status"`
@@ -1153,6 +1452,28 @@ type ReleaseListEnvelope struct {
 	Meta Meta `json:"meta"`
 }
 
+// ReportStoreReleaseRequest defines model for ReportStoreReleaseRequest.
+type ReportStoreReleaseRequest struct {
+	Build               string                                `json:"build"`
+	Event               ReportStoreReleaseRequestEvent        `json:"event"`
+	InAppUpdatePriority *int                                  `json:"inAppUpdatePriority,omitempty"`
+	PhasedDay           *int                                  `json:"phasedDay,omitempty"`
+	PhasedState         *ReportStoreReleaseRequestPhasedState `json:"phasedState,omitempty"`
+	Platform            Platform                              `json:"platform"`
+	ReviewState         *string                               `json:"reviewState,omitempty"`
+	RolloutFraction     *float64                              `json:"rolloutFraction,omitempty"`
+	Status              StoreReleaseStatus                    `json:"status"`
+	StoreBuildId        *string                               `json:"storeBuildId,omitempty"`
+	Track               string                                `json:"track"`
+	Version             string                                `json:"version"`
+}
+
+// ReportStoreReleaseRequestEvent defines model for ReportStoreReleaseRequest.Event.
+type ReportStoreReleaseRequestEvent string
+
+// ReportStoreReleaseRequestPhasedState defines model for ReportStoreReleaseRequest.PhasedState.
+type ReportStoreReleaseRequestPhasedState string
+
 // Runtime defines model for Runtime.
 type Runtime struct {
 	BuildVariant     string             `json:"buildVariant"`
@@ -1200,6 +1521,142 @@ type RuntimeListEnvelope struct {
 	// Meta Describes a response (ADR-0018).
 	Meta Meta `json:"meta"`
 }
+
+// StoreAction defines model for StoreAction.
+type StoreAction struct {
+	// Action One store change. Android (promote, rollout, halt, resume, complete) names the Play track and version codes;
+	// rollout, halt and resume need userFraction, and promote takes it for a staged release. iOS (submit, halt,
+	// resume, complete) names the App Store version; submit also names the build and may start a phased release.
+	Action           StoreActionInput `json:"action"`
+	ApprovalDigest   string           `json:"approvalDigest"`
+	ApprovalRequired bool             `json:"approvalRequired"`
+
+	// CanonicalRequest The exact JSON the approval digest is the SHA-256 of, with the app, requester and request time.
+	CanonicalRequest string                 `json:"canonicalRequest"`
+	CreateTime       time.Time              `json:"createTime"`
+	DecideTime       *time.Time             `json:"decideTime,omitempty"`
+	ExpireTime       time.Time              `json:"expireTime"`
+	FinishTime       *time.Time             `json:"finishTime,omitempty"`
+	Id               openapi_types.UUID     `json:"id"`
+	Production       bool                   `json:"production"`
+	RequestedBy      StoreActionRequestedBy `json:"requestedBy"`
+	Result           *string                `json:"result,omitempty"`
+
+	// Runner cli (the customer's CLI runs it) or worker (PatchPilot runs it with the saved key).
+	Runner    StoreActionRunner `json:"runner"`
+	StartTime *time.Time        `json:"startTime,omitempty"`
+	State     StoreActionState  `json:"state"`
+}
+
+// StoreActionRequestedBy defines model for StoreAction.RequestedBy.
+type StoreActionRequestedBy string
+
+// StoreActionRunner cli (the customer's CLI runs it) or worker (PatchPilot runs it with the saved key).
+type StoreActionRunner string
+
+// StoreActionState defines model for StoreAction.State.
+type StoreActionState string
+
+// StoreActionCheck defines model for StoreActionCheck.
+type StoreActionCheck struct {
+	Decision StoreActionCheckDecision `json:"decision"`
+	Request  *StoreAction             `json:"request,omitempty"`
+}
+
+// StoreActionCheckDecision defines model for StoreActionCheck.Decision.
+type StoreActionCheckDecision string
+
+// StoreActionCheckEnvelope StoreActionCheck in the response model: data and meta (ADR-0018).
+type StoreActionCheckEnvelope struct {
+	Data StoreActionCheck `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// StoreActionEnvelope StoreAction in the response model: data and meta (ADR-0018).
+type StoreActionEnvelope struct {
+	Data StoreAction `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// StoreActionInput One store change. Android (promote, rollout, halt, resume, complete) names the Play track and version codes;
+// rollout, halt and resume need userFraction, and promote takes it for a staged release. iOS (submit, halt,
+// resume, complete) names the App Store version; submit also names the build and may start a phased release.
+type StoreActionInput struct {
+	AppVersion          *string            `json:"appVersion,omitempty"`
+	Build               *string            `json:"build,omitempty"`
+	InAppUpdatePriority *int64             `json:"inAppUpdatePriority,omitempty"`
+	Op                  StoreActionInputOp `json:"op"`
+	Phased              *bool              `json:"phased,omitempty"`
+	Platform            Platform           `json:"platform"`
+	Track               *string            `json:"track,omitempty"`
+	UserFraction        *float64           `json:"userFraction,omitempty"`
+	VersionCodes        *[]int64           `json:"versionCodes,omitempty"`
+}
+
+// StoreActionInputOp defines model for StoreActionInput.Op.
+type StoreActionInputOp string
+
+// StoreRelease defines model for StoreRelease.
+type StoreRelease struct {
+	// Build Android version codes joined with '+', or the iOS build number.
+	Build               string                   `json:"build"`
+	CreateTime          time.Time                `json:"createTime"`
+	Id                  openapi_types.UUID       `json:"id"`
+	InAppUpdatePriority *int                     `json:"inAppUpdatePriority,omitempty"`
+	PhasedDay           *int                     `json:"phasedDay,omitempty"`
+	PhasedState         *StoreReleasePhasedState `json:"phasedState,omitempty"`
+	Platform            Platform                 `json:"platform"`
+
+	// ReviewState Apple's appVersionState, e.g. WAITING_FOR_REVIEW.
+	ReviewState *string `json:"reviewState,omitempty"`
+
+	// RolloutFraction Play's staged rollout share, above 0 and below 1.
+	RolloutFraction *float64           `json:"rolloutFraction,omitempty"`
+	Source          StoreReleaseSource `json:"source"`
+	Status          StoreReleaseStatus `json:"status"`
+
+	// StoreBuildId App Store Connect's build ID, when known.
+	StoreBuildId *string `json:"storeBuildId,omitempty"`
+
+	// Track A Play track, or testflight / app_store on iOS.
+	Track      string    `json:"track"`
+	UpdateTime time.Time `json:"updateTime"`
+	Version    string    `json:"version"`
+}
+
+// StoreReleasePhasedState defines model for StoreRelease.PhasedState.
+type StoreReleasePhasedState string
+
+// StoreReleaseSource defines model for StoreRelease.Source.
+type StoreReleaseSource string
+
+// StoreReleaseEnvelope StoreRelease in the response model: data and meta (ADR-0018).
+type StoreReleaseEnvelope struct {
+	Data StoreRelease `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// StoreReleaseList defines model for StoreReleaseList.
+type StoreReleaseList struct {
+	Releases []StoreRelease `json:"releases"`
+}
+
+// StoreReleaseListEnvelope StoreReleaseList in the response model: data and meta (ADR-0018).
+type StoreReleaseListEnvelope struct {
+	Data StoreReleaseList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// StoreReleaseStatus defines model for StoreReleaseStatus.
+type StoreReleaseStatus string
 
 // TokenInfo defines model for TokenInfo.
 type TokenInfo struct {
@@ -1426,6 +1883,18 @@ type PushRootJSONRequestBody = Envelope
 
 // RegisterRuntimeJSONRequestBody defines body for RegisterRuntime for application/json ContentType.
 type RegisterRuntimeJSONRequestBody = RuntimeInputs
+
+// CheckStoreActionJSONRequestBody defines body for CheckStoreAction for application/json ContentType.
+type CheckStoreActionJSONRequestBody = StoreActionInput
+
+// ClaimStoreActionJSONRequestBody defines body for ClaimStoreAction for application/json ContentType.
+type ClaimStoreActionJSONRequestBody = ClaimStoreActionRequest
+
+// FinishStoreActionJSONRequestBody defines body for FinishStoreAction for application/json ContentType.
+type FinishStoreActionJSONRequestBody = FinishStoreActionRequest
+
+// ReportStoreReleaseJSONRequestBody defines body for ReportStoreRelease for application/json ContentType.
+type ReportStoreReleaseJSONRequestBody = ReportStoreReleaseRequest
 
 // DraftUpdateJSONRequestBody defines body for DraftUpdate for application/json ContentType.
 type DraftUpdateJSONRequestBody = DraftUpdateRequest
@@ -1908,6 +2377,114 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
 	RegisterRuntime(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckStoreActionWithBody Ask before a store change
+	//
+	// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+	// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+	// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+	// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+	// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+	// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+	CheckStoreActionWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckStoreAction Ask before a store change
+	//
+	// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+	// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+	// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+	// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+	// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+	// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+	CheckStoreAction(ctx context.Context, appId openapi_types.UUID, body CheckStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetStoreAction Get a store action request
+	//
+	// Needs store:read. State is awaiting_approval, approved, rejected, executing, succeeded, failed or expired.
+	//
+	// Corresponds with GET /v1/apps/{appId}/store/actions/{actionId} (the `GetStoreAction` operationId).
+	GetStoreAction(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ClaimStoreActionWithBody Use an approved request, once
+	//
+	// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+	// moves to executing; run exactly the returned action, then report with finish.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+	ClaimStoreActionWithBody(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ClaimStoreAction Use an approved request, once
+	//
+	// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+	// moves to executing; run exactly the returned action, then report with finish.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+	ClaimStoreAction(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body ClaimStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FinishStoreActionWithBody Report how a claimed request went
+	//
+	// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+	// masked). Report the store change itself with reportStoreRelease too.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+	FinishStoreActionWithBody(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FinishStoreAction Report how a claimed request went
+	//
+	// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+	// masked). Report the store change itself with reportStoreRelease too.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+	FinishStoreAction(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body FinishStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListStoreReleases List an app's store releases
+	//
+	// Needs store:read. One row per build and store track (a Play track, or testflight / app_store on iOS), as the
+	// CLI reported it or a status sync with a saved key read it. Most recently changed first, at most 200. Works for apps of
+	// every framework.
+	//
+	// Corresponds with GET /v1/apps/{appId}/store/releases (the `ListStoreReleases` operationId).
+	ListStoreReleases(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReportStoreReleaseWithBody Report a store change the CLI made
+	//
+	// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+	// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+	// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+	// the store, and a failed report never undoes a store change.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+	ReportStoreReleaseWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReportStoreRelease Report a store change the CLI made
+	//
+	// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+	// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+	// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+	// the store, and a failed report never undoes a store change.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+	ReportStoreRelease(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUpdates List an app's updates
 	//
@@ -2873,6 +3450,214 @@ func (c *Client) RegisterRuntimeWithBody(ctx context.Context, appId openapi_type
 // Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
 func (c *Client) RegisterRuntime(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRegisterRuntimeRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckStoreActionWithBody Ask before a store change
+//
+// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+func (c *Client) CheckStoreActionWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckStoreActionRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckStoreAction Ask before a store change
+//
+// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+func (c *Client) CheckStoreAction(ctx context.Context, appId openapi_types.UUID, body CheckStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckStoreActionRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetStoreAction Get a store action request
+//
+// Needs store:read. State is awaiting_approval, approved, rejected, executing, succeeded, failed or expired.
+//
+// Corresponds with GET /v1/apps/{appId}/store/actions/{actionId} (the `GetStoreAction` operationId).
+func (c *Client) GetStoreAction(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetStoreActionRequest(c.Server, appId, actionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimStoreActionWithBody Use an approved request, once
+//
+// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+// moves to executing; run exactly the returned action, then report with finish.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+func (c *Client) ClaimStoreActionWithBody(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimStoreActionRequestWithBody(c.Server, appId, actionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimStoreAction Use an approved request, once
+//
+// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+// moves to executing; run exactly the returned action, then report with finish.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+func (c *Client) ClaimStoreAction(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body ClaimStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimStoreActionRequest(c.Server, appId, actionId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FinishStoreActionWithBody Report how a claimed request went
+//
+// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+// masked). Report the store change itself with reportStoreRelease too.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+func (c *Client) FinishStoreActionWithBody(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFinishStoreActionRequestWithBody(c.Server, appId, actionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FinishStoreAction Report how a claimed request went
+//
+// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+// masked). Report the store change itself with reportStoreRelease too.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+func (c *Client) FinishStoreAction(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body FinishStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFinishStoreActionRequest(c.Server, appId, actionId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListStoreReleases List an app's store releases
+//
+// Needs store:read. One row per build and store track (a Play track, or testflight / app_store on iOS), as the
+// CLI reported it or a status sync with a saved key read it. Most recently changed first, at most 200. Works for apps of
+// every framework.
+//
+// Corresponds with GET /v1/apps/{appId}/store/releases (the `ListStoreReleases` operationId).
+func (c *Client) ListStoreReleases(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListStoreReleasesRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReportStoreReleaseWithBody Report a store change the CLI made
+//
+// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+// the store, and a failed report never undoes a store change.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+func (c *Client) ReportStoreReleaseWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReportStoreReleaseRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReportStoreRelease Report a store change the CLI made
+//
+// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+// the store, and a failed report never undoes a store change.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+func (c *Client) ReportStoreRelease(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReportStoreReleaseRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4480,6 +5265,283 @@ func NewRegisterRuntimeRequestWithBody(server string, appId openapi_types.UUID, 
 	return req, nil
 }
 
+// NewCheckStoreActionRequest calls the generic CheckStoreAction builder with application/json body
+func NewCheckStoreActionRequest(server string, appId openapi_types.UUID, body CheckStoreActionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCheckStoreActionRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewCheckStoreActionRequestWithBody constructs an http.Request for the CheckStoreAction method, with any body, and a specified content type
+func NewCheckStoreActionRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/store/actions/check"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetStoreActionRequest constructs an http.Request for the GetStoreAction method
+func NewGetStoreActionRequest(server string, appId openapi_types.UUID, actionId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "actionId", actionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/store/actions/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewClaimStoreActionRequest calls the generic ClaimStoreAction builder with application/json body
+func NewClaimStoreActionRequest(server string, appId openapi_types.UUID, actionId openapi_types.UUID, body ClaimStoreActionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewClaimStoreActionRequestWithBody(server, appId, actionId, "application/json", bodyReader)
+}
+
+// NewClaimStoreActionRequestWithBody constructs an http.Request for the ClaimStoreAction method, with any body, and a specified content type
+func NewClaimStoreActionRequestWithBody(server string, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "actionId", actionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/store/actions/" + pathParam1 + "/claim"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewFinishStoreActionRequest calls the generic FinishStoreAction builder with application/json body
+func NewFinishStoreActionRequest(server string, appId openapi_types.UUID, actionId openapi_types.UUID, body FinishStoreActionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFinishStoreActionRequestWithBody(server, appId, actionId, "application/json", bodyReader)
+}
+
+// NewFinishStoreActionRequestWithBody constructs an http.Request for the FinishStoreAction method, with any body, and a specified content type
+func NewFinishStoreActionRequestWithBody(server string, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "actionId", actionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/store/actions/" + pathParam1 + "/finish"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListStoreReleasesRequest constructs an http.Request for the ListStoreReleases method
+func NewListStoreReleasesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/store/releases"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewReportStoreReleaseRequest calls the generic ReportStoreRelease builder with application/json body
+func NewReportStoreReleaseRequest(server string, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReportStoreReleaseRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewReportStoreReleaseRequestWithBody constructs an http.Request for the ReportStoreRelease method, with any body, and a specified content type
+func NewReportStoreReleaseRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/store/releases"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListUpdatesRequest constructs an http.Request for the ListUpdates method
 func NewListUpdatesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -5481,6 +6543,118 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
 	RegisterRuntimeWithResponse(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterRuntimeResponse, error)
+
+	// CheckStoreActionWithBodyWithResponse Ask before a store change
+	//
+	// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+	// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+	// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+	// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+	// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+	// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+	CheckStoreActionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckStoreActionResponse, error)
+
+	// CheckStoreActionWithResponse Ask before a store change
+	//
+	// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+	// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+	// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+	// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+	// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+	// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+	CheckStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, body CheckStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckStoreActionResponse, error)
+
+	// GetStoreActionWithResponse Get a store action request
+	//
+	// Needs store:read. State is awaiting_approval, approved, rejected, executing, succeeded, failed or expired.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/store/actions/{actionId} (the `GetStoreAction` operationId).
+	GetStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetStoreActionResponse, error)
+
+	// ClaimStoreActionWithBodyWithResponse Use an approved request, once
+	//
+	// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+	// moves to executing; run exactly the returned action, then report with finish.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+	ClaimStoreActionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ClaimStoreActionResponse, error)
+
+	// ClaimStoreActionWithResponse Use an approved request, once
+	//
+	// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+	// moves to executing; run exactly the returned action, then report with finish.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+	ClaimStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body ClaimStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ClaimStoreActionResponse, error)
+
+	// FinishStoreActionWithBodyWithResponse Report how a claimed request went
+	//
+	// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+	// masked). Report the store change itself with reportStoreRelease too.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+	FinishStoreActionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FinishStoreActionResponse, error)
+
+	// FinishStoreActionWithResponse Report how a claimed request went
+	//
+	// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+	// masked). Report the store change itself with reportStoreRelease too.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+	FinishStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body FinishStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*FinishStoreActionResponse, error)
+
+	// ListStoreReleasesWithResponse List an app's store releases
+	//
+	// Needs store:read. One row per build and store track (a Play track, or testflight / app_store on iOS), as the
+	// CLI reported it or a status sync with a saved key read it. Most recently changed first, at most 200. Works for apps of
+	// every framework.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/store/releases (the `ListStoreReleases` operationId).
+	ListStoreReleasesWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListStoreReleasesResponse, error)
+
+	// ReportStoreReleaseWithBodyWithResponse Report a store change the CLI made
+	//
+	// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+	// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+	// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+	// the store, and a failed report never undoes a store change.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+	ReportStoreReleaseWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReportStoreReleaseResponse, error)
+
+	// ReportStoreReleaseWithResponse Report a store change the CLI made
+	//
+	// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+	// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+	// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+	// the store, and a failed report never undoes a store change.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+	ReportStoreReleaseWithResponse(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportStoreReleaseResponse, error)
 
 	// ListUpdatesWithResponse List an app's updates
 	//
@@ -8623,6 +9797,602 @@ func (r RegisterRuntimeResponse) ContentType() string {
 	return ""
 }
 
+// CheckStoreActionResponse401Headers the declared response headers of an HTTP 401 response for CheckStoreAction
+type CheckStoreActionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// CheckStoreActionResponse429Headers the declared response headers of an HTTP 429 response for CheckStoreAction
+type CheckStoreActionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CheckStoreActionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *StoreActionCheckEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CheckStoreActionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CheckStoreActionResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CheckStoreActionResponse) GetJSON200() *StoreActionCheckEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CheckStoreActionResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CheckStoreActionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CheckStoreActionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CheckStoreActionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CheckStoreActionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CheckStoreActionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CheckStoreActionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CheckStoreActionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CheckStoreActionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CheckStoreActionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetStoreActionResponse401Headers the declared response headers of an HTTP 401 response for GetStoreAction
+type GetStoreActionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// GetStoreActionResponse429Headers the declared response headers of an HTTP 429 response for GetStoreAction
+type GetStoreActionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetStoreActionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *StoreActionEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetStoreActionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetStoreActionResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetStoreActionResponse) GetJSON200() *StoreActionEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetStoreActionResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetStoreActionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetStoreActionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetStoreActionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetStoreActionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetStoreActionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetStoreActionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetStoreActionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetStoreActionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetStoreActionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ClaimStoreActionResponse401Headers the declared response headers of an HTTP 401 response for ClaimStoreAction
+type ClaimStoreActionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// ClaimStoreActionResponse429Headers the declared response headers of an HTTP 429 response for ClaimStoreAction
+type ClaimStoreActionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ClaimStoreActionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *StoreActionEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ClaimStoreActionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ClaimStoreActionResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ClaimStoreActionResponse) GetJSON200() *StoreActionEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ClaimStoreActionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ClaimStoreActionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ClaimStoreActionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ClaimStoreActionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ClaimStoreActionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// FinishStoreActionResponse401Headers the declared response headers of an HTTP 401 response for FinishStoreAction
+type FinishStoreActionResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// FinishStoreActionResponse429Headers the declared response headers of an HTTP 429 response for FinishStoreAction
+type FinishStoreActionResponse429Headers struct {
+	RetryAfter *int
+}
+
+type FinishStoreActionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *StoreActionEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *FinishStoreActionResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *FinishStoreActionResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FinishStoreActionResponse) GetJSON200() *StoreActionEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r FinishStoreActionResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FinishStoreActionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FinishStoreActionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FinishStoreActionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FinishStoreActionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListStoreReleasesResponse401Headers the declared response headers of an HTTP 401 response for ListStoreReleases
+type ListStoreReleasesResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// ListStoreReleasesResponse429Headers the declared response headers of an HTTP 429 response for ListStoreReleases
+type ListStoreReleasesResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ListStoreReleasesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *StoreReleaseListEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ListStoreReleasesResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListStoreReleasesResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListStoreReleasesResponse) GetJSON200() *StoreReleaseListEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListStoreReleasesResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListStoreReleasesResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListStoreReleasesResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListStoreReleasesResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ListStoreReleasesResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ListStoreReleasesResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListStoreReleasesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListStoreReleasesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListStoreReleasesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListStoreReleasesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ReportStoreReleaseResponse401Headers the declared response headers of an HTTP 401 response for ReportStoreRelease
+type ReportStoreReleaseResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// ReportStoreReleaseResponse429Headers the declared response headers of an HTTP 429 response for ReportStoreRelease
+type ReportStoreReleaseResponse429Headers struct {
+	RetryAfter *int
+}
+
+type ReportStoreReleaseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *StoreReleaseEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *ReportStoreReleaseResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ReportStoreReleaseResponse429Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r ReportStoreReleaseResponse) GetJSON201() *StoreReleaseEnvelope {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ReportStoreReleaseResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ReportStoreReleaseResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ReportStoreReleaseResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ReportStoreReleaseResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ReportStoreReleaseResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ReportStoreReleaseResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ReportStoreReleaseResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReportStoreReleaseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReportStoreReleaseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReportStoreReleaseResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListUpdatesResponse401Headers the declared response headers of an HTTP 401 response for ListUpdates
 type ListUpdatesResponse401Headers struct {
 	WWWAuthenticate *string
@@ -10284,6 +12054,178 @@ func (c *ClientWithResponses) RegisterRuntimeWithResponse(ctx context.Context, a
 		return nil, err
 	}
 	return ParseRegisterRuntimeResponse(rsp)
+}
+
+// CheckStoreActionWithBodyWithResponse Ask before a store change
+//
+// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+func (c *ClientWithResponses) CheckStoreActionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckStoreActionResponse, error) {
+	rsp, err := c.CheckStoreActionWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckStoreActionResponse(rsp)
+}
+
+// CheckStoreActionWithResponse Ask before a store change
+//
+// Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+// production step (Play's production track, an iOS review submission or phased release change) and the platform's
+// production approval rule is on (the default), so a request was created; a second member with store.approve approves
+// it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+// The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+// convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/check (the `CheckStoreAction` operationId).
+func (c *ClientWithResponses) CheckStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, body CheckStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckStoreActionResponse, error) {
+	rsp, err := c.CheckStoreAction(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckStoreActionResponse(rsp)
+}
+
+// GetStoreActionWithResponse Get a store action request
+//
+// Needs store:read. State is awaiting_approval, approved, rejected, executing, succeeded, failed or expired.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/store/actions/{actionId} (the `GetStoreAction` operationId).
+func (c *ClientWithResponses) GetStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetStoreActionResponse, error) {
+	rsp, err := c.GetStoreAction(ctx, appId, actionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetStoreActionResponse(rsp)
+}
+
+// ClaimStoreActionWithBodyWithResponse Use an approved request, once
+//
+// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+// moves to executing; run exactly the returned action, then report with finish.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+func (c *ClientWithResponses) ClaimStoreActionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ClaimStoreActionResponse, error) {
+	rsp, err := c.ClaimStoreActionWithBody(ctx, appId, actionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimStoreActionResponse(rsp)
+}
+
+// ClaimStoreActionWithResponse Use an approved request, once
+//
+// Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+// moves to executing; run exactly the returned action, then report with finish.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/claim (the `ClaimStoreAction` operationId).
+func (c *ClientWithResponses) ClaimStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body ClaimStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ClaimStoreActionResponse, error) {
+	rsp, err := c.ClaimStoreAction(ctx, appId, actionId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimStoreActionResponse(rsp)
+}
+
+// FinishStoreActionWithBodyWithResponse Report how a claimed request went
+//
+// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+// masked). Report the store change itself with reportStoreRelease too.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+func (c *ClientWithResponses) FinishStoreActionWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FinishStoreActionResponse, error) {
+	rsp, err := c.FinishStoreActionWithBody(ctx, appId, actionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFinishStoreActionResponse(rsp)
+}
+
+// FinishStoreActionWithResponse Report how a claimed request went
+//
+// Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+// masked). Report the store change itself with reportStoreRelease too.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/actions/{actionId}/finish (the `FinishStoreAction` operationId).
+func (c *ClientWithResponses) FinishStoreActionWithResponse(ctx context.Context, appId openapi_types.UUID, actionId openapi_types.UUID, body FinishStoreActionJSONRequestBody, reqEditors ...RequestEditorFn) (*FinishStoreActionResponse, error) {
+	rsp, err := c.FinishStoreAction(ctx, appId, actionId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFinishStoreActionResponse(rsp)
+}
+
+// ListStoreReleasesWithResponse List an app's store releases
+//
+// Needs store:read. One row per build and store track (a Play track, or testflight / app_store on iOS), as the
+// CLI reported it or a status sync with a saved key read it. Most recently changed first, at most 200. Works for apps of
+// every framework.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/store/releases (the `ListStoreReleases` operationId).
+func (c *ClientWithResponses) ListStoreReleasesWithResponse(ctx context.Context, appId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListStoreReleasesResponse, error) {
+	rsp, err := c.ListStoreReleases(ctx, appId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListStoreReleasesResponse(rsp)
+}
+
+// ReportStoreReleaseWithBodyWithResponse Report a store change the CLI made
+//
+// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+// the store, and a failed report never undoes a store change.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+func (c *ClientWithResponses) ReportStoreReleaseWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReportStoreReleaseResponse, error) {
+	rsp, err := c.ReportStoreReleaseWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReportStoreReleaseResponse(rsp)
+}
+
+// ReportStoreReleaseWithResponse Report a store change the CLI made
+//
+// Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+// here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+// the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+// the store, and a failed report never undoes a store change.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
+func (c *ClientWithResponses) ReportStoreReleaseWithResponse(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportStoreReleaseResponse, error) {
+	rsp, err := c.ReportStoreRelease(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReportStoreReleaseResponse(rsp)
 }
 
 // ListUpdatesWithResponse List an app's updates
@@ -13278,6 +15220,566 @@ func ParseRegisterRuntimeResponse(rsp *http.Response) (*RegisterRuntimeResponse,
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers RegisterRuntimeResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCheckStoreActionResponse parses an HTTP response from a CheckStoreActionWithResponse call
+func ParseCheckStoreActionResponse(rsp *http.Response) (*CheckStoreActionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CheckStoreActionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest StoreActionCheckEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers CheckStoreActionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers CheckStoreActionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetStoreActionResponse parses an HTTP response from a GetStoreActionWithResponse call
+func ParseGetStoreActionResponse(rsp *http.Response) (*GetStoreActionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetStoreActionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest StoreActionEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers GetStoreActionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetStoreActionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseClaimStoreActionResponse parses an HTTP response from a ClaimStoreActionWithResponse call
+func ParseClaimStoreActionResponse(rsp *http.Response) (*ClaimStoreActionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ClaimStoreActionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest StoreActionEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers ClaimStoreActionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers ClaimStoreActionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseFinishStoreActionResponse parses an HTTP response from a FinishStoreActionWithResponse call
+func ParseFinishStoreActionResponse(rsp *http.Response) (*FinishStoreActionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FinishStoreActionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest StoreActionEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers FinishStoreActionResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers FinishStoreActionResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListStoreReleasesResponse parses an HTTP response from a ListStoreReleasesWithResponse call
+func ParseListStoreReleasesResponse(rsp *http.Response) (*ListStoreReleasesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListStoreReleasesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest StoreReleaseListEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers ListStoreReleasesResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers ListStoreReleasesResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReportStoreReleaseResponse parses an HTTP response from a ReportStoreReleaseWithResponse call
+func ParseReportStoreReleaseResponse(rsp *http.Response) (*ReportStoreReleaseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReportStoreReleaseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest StoreReleaseEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers ReportStoreReleaseResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers ReportStoreReleaseResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

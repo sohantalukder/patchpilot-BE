@@ -9,6 +9,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
+	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
@@ -66,6 +67,17 @@ func mount(r chi.Router, rt service.Runtime) error {
 			return err
 		}
 		orgs.SetWebhooks(secrets, webhooks.Guard{AllowLoopback: hooks.AllowLoopback})
+	}
+	stores, err := config.LoadStore(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return fmt.Errorf("invalid store configuration: %w", err)
+	}
+	if stores.Enabled {
+		keys, err := storerelease.NewSealer(stores.CredentialKey)
+		if err != nil {
+			return err
+		}
+		orgs.SetStoreKeys(keys)
 	}
 	customer.Mount(r, customer.Deps{Ops: rt.Ops,
 		Health: rt.Health, Auth: auth, Orgs: orgs, Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,

@@ -31,6 +31,8 @@ tags:
     description: Deployments of signed updates to channels, with approvals and signed steps (ADR-0015). Steps are signed with the customer's deployment key in the CLI; approvals happen in the dashboard.
   - name: data
     description: Data schemas, revisions and resources (ADR-0028). Revisions are signed with the customer's content key in the CLI and deployed with the deployment endpoints (revisionNumber).
+  - name: store
+    description: Store releases for the CLI and CI (ADR-0031), for apps of every framework. The CLI calls Google Play and App Store Connect with the customer's own key and reports here; production steps ask first and may need a second member's approval. Reads need store:read; reports and approvals store:write.
   - name: billing
     description: Signed Paddle webhooks (ADR-0019). Plans, usage and paid actions for people are Connect RPC on the dashboard.
   - name: auth
@@ -1706,6 +1708,273 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/store/releases:
+    get:
+      operationId: listStoreReleases
+      summary: List an app's store releases
+      description: |
+        Needs store:read. One row per build and store track (a Play track, or testflight / app_store on iOS), as the
+        CLI reported it or a status sync with a saved key read it. Most recently changed first, at most 200. Works for apps of
+        every framework.
+      tags: [store]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreReleaseListEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: reportStoreRelease
+      summary: Report a store change the CLI made
+      description: |
+        Needs store:write (ADR-0031). The CLI calls the store itself with the customer's own key, then reports the result
+        here: the build's row on its track is created or updated (source cli), and a release now serving the track supersedes
+        the ones it replaced. Audited as store_release.<event>, which can send a store.* webhook. Reporting never changes
+        the store, and a failed report never undoes a store change.
+      tags: [store]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportStoreReleaseRequest"
+      responses:
+        "201":
+          description: The release row.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreReleaseEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/store/actions/check:
+    post:
+      operationId: checkStoreAction
+      summary: Ask before a store change
+      description: |
+        Needs store:write. The CLI asks before every store change. allowed: go ahead. approval_required: the change is a
+        production step (Play's production track, an iOS review submission or phased release change) and the platform's
+        production approval rule is on (the default), so a request was created; a second member with store.approve approves
+        it in the dashboard after signing in again (within 10 minutes), naming its digest. The request expires after 7 days.
+        The CLI then claims it once and runs exactly the action it returns. In this CLI-only mode the rule is a team
+        convention: whoever holds the store key can still change the store directly (ADR-0031 §3).
+      tags: [store]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreActionInput"
+      responses:
+        "200":
+          description: The answer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreActionCheckEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/store/actions/{actionId}:
+    get:
+      operationId: getStoreAction
+      summary: Get a store action request
+      description: |
+        Needs store:read. State is awaiting_approval, approved, rejected, executing, succeeded, failed or expired.
+      tags: [store]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreActionEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/store/actions/{actionId}/claim:
+    post:
+      operationId: claimStoreAction
+      summary: Use an approved request, once
+      description: |
+        Needs store:write. The request must be approved, unexpired and not used yet, and the body must name its digest. It
+        moves to executing; run exactly the returned action, then report with finish.
+      tags: [store]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimStoreActionRequest"
+      responses:
+        "200":
+          description: The request, now executing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreActionEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/store/actions/{actionId}/finish:
+    post:
+      operationId: finishStoreAction
+      summary: Report how a claimed request went
+      description: |
+        Needs store:write. Records succeeded or failed with an optional message (at most 300 characters are kept, secrets
+        masked). Report the store change itself with reportStoreRelease too.
+      tags: [store]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishStoreActionRequest"
+      responses:
+        "200":
+          description: The finished request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreActionEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
   securitySchemes:
     apiToken:
@@ -2195,6 +2464,271 @@ components:
           maxItems: 200
           items:
             $ref: "#/components/schemas/DataRevision"
+    StoreReleaseStatus:
+      type: string
+      enum: [processing, ready, failed, draft, in_progress, halted, completed, submitted, approved, rejected, superseded]
+    StoreRelease:
+      type: object
+      additionalProperties: false
+      required: [id, platform, version, build, track, status, source, createTime, updateTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        version:
+          type: string
+        build:
+          description: Android version codes joined with '+', or the iOS build number.
+          type: string
+        storeBuildId:
+          description: App Store Connect's build ID, when known.
+          type: string
+        track:
+          description: A Play track, or testflight / app_store on iOS.
+          type: string
+        status:
+          $ref: "#/components/schemas/StoreReleaseStatus"
+        rolloutFraction:
+          description: Play's staged rollout share, above 0 and below 1.
+          type: number
+          format: double
+        phasedState:
+          type: string
+          enum: [inactive, active, paused, complete]
+        phasedDay:
+          type: integer
+          minimum: 0
+          maximum: 7
+        reviewState:
+          description: Apple's appVersionState, e.g. WAITING_FOR_REVIEW.
+          type: string
+        inAppUpdatePriority:
+          type: integer
+          minimum: 0
+          maximum: 5
+        source:
+          type: string
+          enum: [cli, sync, worker]
+        createTime:
+          type: string
+          format: date-time
+        updateTime:
+          type: string
+          format: date-time
+    StoreReleaseList:
+      type: object
+      additionalProperties: false
+      required: [releases]
+      properties:
+        releases:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/StoreRelease"
+    ReportStoreReleaseRequest:
+      type: object
+      additionalProperties: false
+      required: [event, platform, version, build, track, status]
+      properties:
+        event:
+          type: string
+          enum: [upload, promote, rollout, halt, complete, submit]
+        platform:
+          $ref: "#/components/schemas/Platform"
+        version:
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+        build:
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+        storeBuildId:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,100}$"
+        track:
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,99}$"
+        status:
+          $ref: "#/components/schemas/StoreReleaseStatus"
+        rolloutFraction:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+          exclusiveMaximum: 1
+        phasedState:
+          type: string
+          enum: [inactive, active, paused, complete]
+        phasedDay:
+          type: integer
+          minimum: 0
+          maximum: 7
+        reviewState:
+          type: string
+          pattern: "^[A-Z_]{1,60}$"
+        inAppUpdatePriority:
+          type: integer
+          minimum: 0
+          maximum: 5
+    StoreActionInput:
+      description: |
+        One store change. Android (promote, rollout, halt, resume, complete) names the Play track and version codes;
+        rollout, halt and resume need userFraction, and promote takes it for a staged release. iOS (submit, halt,
+        resume, complete) names the App Store version; submit also names the build and may start a phased release.
+      type: object
+      additionalProperties: false
+      required: [platform, op]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        op:
+          type: string
+          enum: [promote, rollout, halt, resume, complete, submit]
+        track:
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,99}$"
+        versionCodes:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        userFraction:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+          exclusiveMaximum: 1
+        inAppUpdatePriority:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 5
+        appVersion:
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+        build:
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+        phased:
+          type: boolean
+    StoreAction:
+      type: object
+      additionalProperties: false
+      required: [id, action, canonicalRequest, approvalDigest, production, approvalRequired, runner, state, requestedBy, expireTime, createTime]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          $ref: "#/components/schemas/StoreActionInput"
+        canonicalRequest:
+          description: The exact JSON the approval digest is the SHA-256 of, with the app, requester and request time.
+          type: string
+        approvalDigest:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        production:
+          type: boolean
+        approvalRequired:
+          type: boolean
+        runner:
+          description: cli (the customer's CLI runs it) or worker (PatchPilot runs it with the saved key).
+          type: string
+          enum: [cli, worker]
+        state:
+          type: string
+          enum: [awaiting_approval, approved, rejected, executing, succeeded, failed, expired]
+        requestedBy:
+          type: string
+          enum: [identity, api_token]
+        result:
+          type: string
+        expireTime:
+          type: string
+          format: date-time
+        decideTime:
+          type: string
+          format: date-time
+        startTime:
+          type: string
+          format: date-time
+        finishTime:
+          type: string
+          format: date-time
+        createTime:
+          type: string
+          format: date-time
+    StoreActionCheck:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [allowed, approval_required]
+        request:
+          $ref: "#/components/schemas/StoreAction"
+    ClaimStoreActionRequest:
+      type: object
+      additionalProperties: false
+      required: [approvalDigest]
+      properties:
+        approvalDigest:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+    FinishStoreActionRequest:
+      type: object
+      additionalProperties: false
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          enum: [succeeded, failed]
+        message:
+          type: string
+          maxLength: 2000
+    StoreReleaseEnvelope:
+      description: "StoreRelease in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/StoreRelease"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StoreReleaseListEnvelope:
+      description: "StoreReleaseList in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/StoreReleaseList"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StoreActionEnvelope:
+      description: "StoreAction in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/StoreAction"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    StoreActionCheckEnvelope:
+      description: "StoreActionCheck in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/StoreActionCheck"
+        meta:
+          $ref: "#/components/schemas/Meta"
     DataResourceContentType:
       type: string
       enum: [application/json, text/plain, image/png, image/jpeg, image/webp, image/svg+xml]
@@ -2243,7 +2777,7 @@ components:
           maxItems: 16
           items:
             type: string
-            enum: [org:read, apps:read, releases:write, artifacts:write, roots:write, updates:write, deployments:write, data:read, data:write]
+            enum: [org:read, apps:read, releases:write, artifacts:write, roots:write, updates:write, deployments:write, data:read, data:write, store:read, store:write]
     Platform:
       type: string
       enum: [android, ios]
