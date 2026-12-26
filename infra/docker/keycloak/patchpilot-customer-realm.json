@@ -68,7 +68,10 @@
           "temporary": false
         }
       ],
-      "requiredActions": []
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-patchpilot-customer"
+      ]
     },
     {
       "id": "7b3e2a51-5c0d-4f7e-9a8c-2d6f1e4b9c30",
@@ -91,7 +94,10 @@
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ],
-      "requiredActions": []
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-patchpilot-customer"
+      ]
     }
   ],
   "browserFlow": "customer browser",
