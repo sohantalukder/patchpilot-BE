@@ -93,13 +93,20 @@ func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
 	ctx := context.Background()
 	for _, env := range []string{deliveryURL, workerURL} {
 		for _, table := range []string{"memberships", "invitations", "apps", "app_platforms", "runtimes", "releases"} {
-			if env == deliveryURL && table == "runtimes" {
+			if (env == deliveryURL && table == "runtimes") || (env == workerURL && table == "app_platforms") {
 				continue // checked column by column below
 			}
 			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
 				t.Errorf("%s reading %s: err = %v, want permission denied", env, table, err)
 			}
 		}
+	}
+	// App platforms: the worker reads only the store ID its store jobs call with (ADR-0031).
+	if _, err := pool(t, workerURL).Exec(ctx, "SELECT created_at FROM app_platforms LIMIT 1"); sqlState(err) != insufficientPrivilege {
+		t.Errorf("worker reading app platform columns beyond the store ID: err = %v, want permission denied", err)
+	}
+	if _, err := pool(t, workerURL).Exec(ctx, "SELECT org_id, app_id, platform, store_id FROM app_platforms LIMIT 1"); err != nil {
+		t.Errorf("worker reading store IDs: %v", err)
 	}
 	// Runtimes: delivery reads only what event validation needs (ADR-0017 §2).
 	if _, err := pool(t, deliveryURL).Exec(ctx, "SELECT fingerprint, inputs FROM runtimes LIMIT 1"); sqlState(err) != insufficientPrivilege {
