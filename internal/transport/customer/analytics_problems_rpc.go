@@ -91,3 +91,21 @@ func runtimesOut(in []tenancy.RuntimeInfo) []*customerv1.RuntimeInfo {
 	}
 	return out
 }
+
+func (h analyticsRPC) ListSilentApps(ctx context.Context, r *connect.Request[customerv1.ListSilentAppsRequest]) (*connect.Response[customerv1.ListSilentAppsResponse], error) {
+	return call(ctx, h.rpc(), r.Msg, func(me uuid.UUID, m *customerv1.ListSilentAppsRequest) (*customerv1.ListSilentAppsResponse, error) {
+		orgID, err := parseID(m.GetOrganizationId())
+		if err != nil {
+			return nil, err
+		}
+		apps, err := h.orgs.ListSilentApps(ctx, tenancy.IdentityActor(me), orgID)
+		if err != nil {
+			return nil, err
+		}
+		data := &customerv1.ListSilentAppsData{}
+		for _, a := range apps {
+			data.Apps = append(data.Apps, &customerv1.SilentApp{AppId: a.ID.String(), Name: a.Name, LastReportTime: timestamppb.New(a.LastReport)})
+		}
+		return &customerv1.ListSilentAppsResponse{Data: data}, nil
+	})
+}

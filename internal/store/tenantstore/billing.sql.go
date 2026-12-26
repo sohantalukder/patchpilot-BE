@@ -48,6 +48,43 @@ func (q *Queries) ActivationsByApp(ctx context.Context, arg ActivationsByAppPara
 	return items, nil
 }
 
+const activationsByDay = `-- name: ActivationsByDay :many
+SELECT (recorded_at AT TIME ZONE 'UTC')::date AS day, count(*)::bigint AS activations FROM usage_ledger
+WHERE org_id = $1 AND month = $2
+GROUP BY 1 ORDER BY 1
+`
+
+type ActivationsByDayParams struct {
+	OrgID uuid.UUID
+	Month pgtype.Date
+}
+
+type ActivationsByDayRow struct {
+	Day         pgtype.Date
+	Activations int64
+}
+
+// This month's activations per UTC day they were recorded.
+func (q *Queries) ActivationsByDay(ctx context.Context, arg ActivationsByDayParams) ([]ActivationsByDayRow, error) {
+	rows, err := q.db.Query(ctx, activationsByDay, arg.OrgID, arg.Month)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ActivationsByDayRow
+	for rows.Next() {
+		var i ActivationsByDayRow
+		if err := rows.Scan(&i.Day, &i.Activations); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const activationsByMonth = `-- name: ActivationsByMonth :many
 SELECT month, count(*) AS activations FROM usage_ledger
 WHERE org_id = $1 AND month >= $2

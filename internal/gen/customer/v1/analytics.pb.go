@@ -1934,6 +1934,217 @@ func (x *GetInstallationTimelineResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// ListSilentAppsRequest names an organization.
+type ListSilentAppsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListSilentAppsRequest) Reset() {
+	*x = ListSilentAppsRequest{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSilentAppsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSilentAppsRequest) ProtoMessage() {}
+
+func (x *ListSilentAppsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSilentAppsRequest.ProtoReflect.Descriptor instead.
+func (*ListSilentAppsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ListSilentAppsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+// SilentApp is an app with a live rollout whose devices stopped reporting.
+type SilentApp struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// name is the app's name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// last_report_time is the latest event any of its devices reported.
+	LastReportTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_report_time,json=lastReportTime,proto3" json:"last_report_time,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SilentApp) Reset() {
+	*x = SilentApp{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SilentApp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SilentApp) ProtoMessage() {}
+
+func (x *SilentApp) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SilentApp.ProtoReflect.Descriptor instead.
+func (*SilentApp) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *SilentApp) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *SilentApp) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SilentApp) GetLastReportTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastReportTime
+	}
+	return nil
+}
+
+// ListSilentAppsData lists the silent apps.
+type ListSilentAppsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// apps, by name.
+	Apps          []*SilentApp `protobuf:"bytes,1,rep,name=apps,proto3" json:"apps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSilentAppsData) Reset() {
+	*x = ListSilentAppsData{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSilentAppsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSilentAppsData) ProtoMessage() {}
+
+func (x *ListSilentAppsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSilentAppsData.ProtoReflect.Descriptor instead.
+func (*ListSilentAppsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ListSilentAppsData) GetApps() []*SilentApp {
+	if x != nil {
+		return x.Apps
+	}
+	return nil
+}
+
+// ListSilentAppsResponse is ListSilentApps' data and the response meta (ADR-0018).
+type ListSilentAppsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListSilentAppsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSilentAppsResponse) Reset() {
+	*x = ListSilentAppsResponse{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSilentAppsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSilentAppsResponse) ProtoMessage() {}
+
+func (x *ListSilentAppsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSilentAppsResponse.ProtoReflect.Descriptor instead.
+func (*ListSilentAppsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ListSilentAppsResponse) GetData() *ListSilentAppsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListSilentAppsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_analytics_proto protoreflect.FileDescriptor
 
 const file_customer_v1_analytics_proto_rawDesc = "" +
@@ -2075,14 +2286,26 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"windowDays\"\x84\x01\n" +
 	"\x1fGetInstallationTimelineResponse\x12<\n" +
 	"\x04data\x18\x01 \x01(\v2(.customer.v1.GetInstallationTimelineDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xca\x05\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"@\n" +
+	"\x15ListSilentAppsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"|\n" +
+	"\tSilentApp\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12D\n" +
+	"\x10last_report_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastReportTime\"@\n" +
+	"\x12ListSilentAppsData\x12*\n" +
+	"\x04apps\x18\x01 \x03(\v2\x16.customer.v1.SilentAppR\x04apps\"r\n" +
+	"\x16ListSilentAppsResponse\x123\n" +
+	"\x04data\x18\x01 \x01(\v2\x1f.customer.v1.ListSilentAppsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xa5\x06\n" +
 	"\tAnalytics\x12P\n" +
 	"\vGetAppUsage\x12\x1f.customer.v1.GetAppUsageRequest\x1a .customer.v1.GetAppUsageResponse\x12\\\n" +
 	"\x0fGetUpdateHealth\x12#.customer.v1.GetUpdateHealthRequest\x1a$.customer.v1.GetUpdateHealthResponse\x12Y\n" +
 	"\x0eGetAppInsights\x12\".customer.v1.GetAppInsightsRequest\x1a#.customer.v1.GetAppInsightsResponse\x12b\n" +
 	"\x11GetUpdateProblems\x12%.customer.v1.GetUpdateProblemsRequest\x1a&.customer.v1.GetUpdateProblemsResponse\x12e\n" +
 	"\x12ListProblemDevices\x12&.customer.v1.ListProblemDevicesRequest\x1a'.customer.v1.ListProblemDevicesResponse\x12t\n" +
-	"\x17GetInstallationTimeline\x12+.customer.v1.GetInstallationTimelineRequest\x1a,.customer.v1.GetInstallationTimelineResponse\x12q\n" +
+	"\x17GetInstallationTimeline\x12+.customer.v1.GetInstallationTimelineRequest\x1a,.customer.v1.GetInstallationTimelineResponse\x12Y\n" +
+	"\x0eListSilentApps\x12\".customer.v1.ListSilentAppsRequest\x1a#.customer.v1.ListSilentAppsResponse\x12q\n" +
 	"\x16DeleteInstallationData\x12*.customer.v1.DeleteInstallationDataRequest\x1a+.customer.v1.DeleteInstallationDataResponseB\xb7\x01\n" +
 	"\x0fcom.customer.v1B\x0eAnalyticsProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
@@ -2098,7 +2321,7 @@ func file_customer_v1_analytics_proto_rawDescGZIP() []byte {
 	return file_customer_v1_analytics_proto_rawDescData
 }
 
-var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_customer_v1_analytics_proto_goTypes = []any{
 	(*UsagePoint)(nil),                      // 0: customer.v1.UsagePoint
 	(*FunnelPoint)(nil),                     // 1: customer.v1.FunnelPoint
@@ -2128,65 +2351,75 @@ var file_customer_v1_analytics_proto_goTypes = []any{
 	(*DeviceEvent)(nil),                     // 25: customer.v1.DeviceEvent
 	(*GetInstallationTimelineData)(nil),     // 26: customer.v1.GetInstallationTimelineData
 	(*GetInstallationTimelineResponse)(nil), // 27: customer.v1.GetInstallationTimelineResponse
-	(Platform)(0),                           // 28: customer.v1.Platform
-	(*timestamppb.Timestamp)(nil),           // 29: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                         // 30: common.v1.Meta
+	(*ListSilentAppsRequest)(nil),           // 28: customer.v1.ListSilentAppsRequest
+	(*SilentApp)(nil),                       // 29: customer.v1.SilentApp
+	(*ListSilentAppsData)(nil),              // 30: customer.v1.ListSilentAppsData
+	(*ListSilentAppsResponse)(nil),          // 31: customer.v1.ListSilentAppsResponse
+	(Platform)(0),                           // 32: customer.v1.Platform
+	(*timestamppb.Timestamp)(nil),           // 33: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                         // 34: common.v1.Meta
 }
 var file_customer_v1_analytics_proto_depIdxs = []int32{
-	28, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
-	28, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
+	32, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
+	32, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
 	0,  // 2: customer.v1.GetAppUsageData.points:type_name -> customer.v1.UsagePoint
-	29, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
+	33, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
 	3,  // 4: customer.v1.GetAppUsageResponse.data:type_name -> customer.v1.GetAppUsageData
-	30, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
+	34, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
 	1,  // 6: customer.v1.GetUpdateHealthData.points:type_name -> customer.v1.FunnelPoint
-	29, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
+	33, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
 	6,  // 8: customer.v1.GetUpdateHealthResponse.data:type_name -> customer.v1.GetUpdateHealthData
-	30, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
+	34, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
 	9,  // 10: customer.v1.DeleteInstallationDataResponse.data:type_name -> customer.v1.DeleteInstallationDataData
-	30, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
-	28, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
+	34, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
+	32, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
 	1,  // 13: customer.v1.GetAppInsightsData.delivery:type_name -> customer.v1.FunnelPoint
 	12, // 14: customer.v1.GetAppInsightsData.runtimes:type_name -> customer.v1.RuntimeInfo
 	13, // 15: customer.v1.GetAppInsightsData.runtime_points:type_name -> customer.v1.RuntimePoint
-	29, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
+	33, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
 	14, // 17: customer.v1.GetAppInsightsResponse.data:type_name -> customer.v1.GetAppInsightsData
-	30, // 18: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
+	34, // 18: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
 	17, // 19: customer.v1.GetUpdateProblemsData.counts:type_name -> customer.v1.ProblemCount
 	18, // 20: customer.v1.GetUpdateProblemsResponse.data:type_name -> customer.v1.GetUpdateProblemsData
-	30, // 21: customer.v1.GetUpdateProblemsResponse.meta:type_name -> common.v1.Meta
-	28, // 22: customer.v1.ProblemDevice.platform:type_name -> customer.v1.Platform
-	29, // 23: customer.v1.ProblemDevice.first_seen:type_name -> google.protobuf.Timestamp
-	29, // 24: customer.v1.ProblemDevice.last_seen:type_name -> google.protobuf.Timestamp
+	34, // 21: customer.v1.GetUpdateProblemsResponse.meta:type_name -> common.v1.Meta
+	32, // 22: customer.v1.ProblemDevice.platform:type_name -> customer.v1.Platform
+	33, // 23: customer.v1.ProblemDevice.first_seen:type_name -> google.protobuf.Timestamp
+	33, // 24: customer.v1.ProblemDevice.last_seen:type_name -> google.protobuf.Timestamp
 	21, // 25: customer.v1.ListProblemDevicesData.devices:type_name -> customer.v1.ProblemDevice
 	12, // 26: customer.v1.ListProblemDevicesData.runtimes:type_name -> customer.v1.RuntimeInfo
 	22, // 27: customer.v1.ListProblemDevicesResponse.data:type_name -> customer.v1.ListProblemDevicesData
-	30, // 28: customer.v1.ListProblemDevicesResponse.meta:type_name -> common.v1.Meta
-	28, // 29: customer.v1.DeviceEvent.platform:type_name -> customer.v1.Platform
-	29, // 30: customer.v1.DeviceEvent.time:type_name -> google.protobuf.Timestamp
+	34, // 28: customer.v1.ListProblemDevicesResponse.meta:type_name -> common.v1.Meta
+	32, // 29: customer.v1.DeviceEvent.platform:type_name -> customer.v1.Platform
+	33, // 30: customer.v1.DeviceEvent.time:type_name -> google.protobuf.Timestamp
 	25, // 31: customer.v1.GetInstallationTimelineData.events:type_name -> customer.v1.DeviceEvent
 	12, // 32: customer.v1.GetInstallationTimelineData.runtimes:type_name -> customer.v1.RuntimeInfo
 	26, // 33: customer.v1.GetInstallationTimelineResponse.data:type_name -> customer.v1.GetInstallationTimelineData
-	30, // 34: customer.v1.GetInstallationTimelineResponse.meta:type_name -> common.v1.Meta
-	2,  // 35: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
-	5,  // 36: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
-	11, // 37: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
-	16, // 38: customer.v1.Analytics.GetUpdateProblems:input_type -> customer.v1.GetUpdateProblemsRequest
-	20, // 39: customer.v1.Analytics.ListProblemDevices:input_type -> customer.v1.ListProblemDevicesRequest
-	24, // 40: customer.v1.Analytics.GetInstallationTimeline:input_type -> customer.v1.GetInstallationTimelineRequest
-	8,  // 41: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
-	4,  // 42: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
-	7,  // 43: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
-	15, // 44: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
-	19, // 45: customer.v1.Analytics.GetUpdateProblems:output_type -> customer.v1.GetUpdateProblemsResponse
-	23, // 46: customer.v1.Analytics.ListProblemDevices:output_type -> customer.v1.ListProblemDevicesResponse
-	27, // 47: customer.v1.Analytics.GetInstallationTimeline:output_type -> customer.v1.GetInstallationTimelineResponse
-	10, // 48: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
-	42, // [42:49] is the sub-list for method output_type
-	35, // [35:42] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	34, // 34: customer.v1.GetInstallationTimelineResponse.meta:type_name -> common.v1.Meta
+	33, // 35: customer.v1.SilentApp.last_report_time:type_name -> google.protobuf.Timestamp
+	29, // 36: customer.v1.ListSilentAppsData.apps:type_name -> customer.v1.SilentApp
+	30, // 37: customer.v1.ListSilentAppsResponse.data:type_name -> customer.v1.ListSilentAppsData
+	34, // 38: customer.v1.ListSilentAppsResponse.meta:type_name -> common.v1.Meta
+	2,  // 39: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
+	5,  // 40: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
+	11, // 41: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
+	16, // 42: customer.v1.Analytics.GetUpdateProblems:input_type -> customer.v1.GetUpdateProblemsRequest
+	20, // 43: customer.v1.Analytics.ListProblemDevices:input_type -> customer.v1.ListProblemDevicesRequest
+	24, // 44: customer.v1.Analytics.GetInstallationTimeline:input_type -> customer.v1.GetInstallationTimelineRequest
+	28, // 45: customer.v1.Analytics.ListSilentApps:input_type -> customer.v1.ListSilentAppsRequest
+	8,  // 46: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
+	4,  // 47: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
+	7,  // 48: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
+	15, // 49: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
+	19, // 50: customer.v1.Analytics.GetUpdateProblems:output_type -> customer.v1.GetUpdateProblemsResponse
+	23, // 51: customer.v1.Analytics.ListProblemDevices:output_type -> customer.v1.ListProblemDevicesResponse
+	27, // 52: customer.v1.Analytics.GetInstallationTimeline:output_type -> customer.v1.GetInstallationTimelineResponse
+	31, // 53: customer.v1.Analytics.ListSilentApps:output_type -> customer.v1.ListSilentAppsResponse
+	10, // 54: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
+	47, // [47:55] is the sub-list for method output_type
+	39, // [39:47] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_analytics_proto_init() }
@@ -2201,7 +2434,7 @@ func file_customer_v1_analytics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_analytics_proto_rawDesc), len(file_customer_v1_analytics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

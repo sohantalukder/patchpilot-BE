@@ -54,6 +54,9 @@ func (h billingRPC) GetUsage(ctx context.Context, r *connect.Request[customerv1.
 			OverLimitTime: optTimestamp(u.Quota.OverSince), RestrictTime: optTimestamp(u.Quota.RestrictedAt()),
 			AppsUsed: int32(u.Apps), SeatsUsed: int32(u.Seats), ResetTime: optTimestamp(u.ResetsAt),
 		}
+		for _, a := range u.ByDay {
+			d.ByDay = append(d.ByDay, &customerv1.DailyActivations{Day: day(a.Day), Activations: a.Activations})
+		}
 		for _, a := range u.ByApp {
 			d.ByApp = append(d.ByApp, &customerv1.AppActivations{AppId: a.AppID.String(), Activations: a.Activations})
 		}

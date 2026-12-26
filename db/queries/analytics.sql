@@ -100,3 +100,13 @@ FROM runtimes r
 LEFT JOIN releases rel ON rel.org_id = r.org_id AND rel.app_id = r.app_id AND rel.runtime_id = r.id
 WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id) AND r.id = ANY (sqlc.arg(ids)::uuid[])
 GROUP BY r.id, r.platform, r.framework_version;
+
+-- name: LiveAppsLastReport :many
+-- Apps with a live rollout and when their devices last reported anything
+-- (NULL: no raw event in the 90 days they are kept).
+SELECT a.id, a.name,
+       (SELECT max(e.occurred_at) FROM device_events e WHERE e.org_id = a.org_id AND e.app_id = a.id)::timestamptz AS last_report
+FROM apps a
+WHERE a.org_id = sqlc.arg(org_id)
+  AND EXISTS (SELECT 1 FROM deployments d WHERE d.org_id = a.org_id AND d.app_id = a.id AND d.state = 'active')
+ORDER BY a.name;

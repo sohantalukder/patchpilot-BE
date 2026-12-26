@@ -84,6 +84,16 @@ func TestLedgerBillsEachHealthyActivationOnce(t *testing.T) {
 		use.Msg.GetData().GetByApp()[0].GetAppId() != s.app || use.Msg.GetData().GetResetTime() == nil {
 		t.Fatalf("usage read by a developer = %v %v, want 2 activations on this app and a reset time", use, err)
 	}
+	var perDay int64
+	for _, d := range use.Msg.GetData().GetByDay() {
+		if d.GetDay()[:7] != now.UTC().Format("2006-01") {
+			t.Fatalf("a day outside this month: %v", d)
+		}
+		perDay += d.GetActivations()
+	}
+	if perDay != 2 {
+		t.Fatalf("activations per day add up to %d, want 2", perDay)
+	}
 	_, err = billingClient(srv, dev).GetBilling(ctx, req(&customerv1.GetBillingRequest{OrganizationId: org}))
 	wantCode(t, "a developer reading invoices and the subscription", err, connect.CodePermissionDenied)
 	_, err = billingClient(srv, stranger).GetUsage(ctx, req(&customerv1.GetUsageRequest{OrganizationId: org}))

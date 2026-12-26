@@ -50,6 +50,9 @@ const (
 	// AnalyticsGetInstallationTimelineProcedure is the fully-qualified name of the Analytics's
 	// GetInstallationTimeline RPC.
 	AnalyticsGetInstallationTimelineProcedure = "/customer.v1.Analytics/GetInstallationTimeline"
+	// AnalyticsListSilentAppsProcedure is the fully-qualified name of the Analytics's ListSilentApps
+	// RPC.
+	AnalyticsListSilentAppsProcedure = "/customer.v1.Analytics/ListSilentApps"
 	// AnalyticsDeleteInstallationDataProcedure is the fully-qualified name of the Analytics's
 	// DeleteInstallationData RPC.
 	AnalyticsDeleteInstallationDataProcedure = "/customer.v1.Analytics/DeleteInstallationData"
@@ -74,6 +77,10 @@ type AnalyticsClient interface {
 	ListProblemDevices(context.Context, *connect.Request[v1.ListProblemDevicesRequest]) (*connect.Response[v1.ListProblemDevicesResponse], error)
 	// GetInstallationTimeline returns one installation's events, newest first, at most 500.
 	GetInstallationTimeline(context.Context, *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error)
+	// ListSilentApps lists apps with a live rollout whose devices reported
+	// before but nothing in the last 24 hours: telemetry was turned off, or
+	// devices can't reach PatchPilot. Apps that never reported are left out.
+	ListSilentApps(context.Context, *connect.Request[v1.ListSilentAppsRequest]) (*connect.Response[v1.ListSilentAppsResponse], error)
 	// DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
 	DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error)
 }
@@ -125,6 +132,12 @@ func NewAnalyticsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(analyticsMethods.ByName("GetInstallationTimeline")),
 			connect.WithClientOptions(opts...),
 		),
+		listSilentApps: connect.NewClient[v1.ListSilentAppsRequest, v1.ListSilentAppsResponse](
+			httpClient,
+			baseURL+AnalyticsListSilentAppsProcedure,
+			connect.WithSchema(analyticsMethods.ByName("ListSilentApps")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteInstallationData: connect.NewClient[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse](
 			httpClient,
 			baseURL+AnalyticsDeleteInstallationDataProcedure,
@@ -142,6 +155,7 @@ type analyticsClient struct {
 	getUpdateProblems       *connect.Client[v1.GetUpdateProblemsRequest, v1.GetUpdateProblemsResponse]
 	listProblemDevices      *connect.Client[v1.ListProblemDevicesRequest, v1.ListProblemDevicesResponse]
 	getInstallationTimeline *connect.Client[v1.GetInstallationTimelineRequest, v1.GetInstallationTimelineResponse]
+	listSilentApps          *connect.Client[v1.ListSilentAppsRequest, v1.ListSilentAppsResponse]
 	deleteInstallationData  *connect.Client[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse]
 }
 
@@ -175,6 +189,11 @@ func (c *analyticsClient) GetInstallationTimeline(ctx context.Context, req *conn
 	return c.getInstallationTimeline.CallUnary(ctx, req)
 }
 
+// ListSilentApps calls customer.v1.Analytics.ListSilentApps.
+func (c *analyticsClient) ListSilentApps(ctx context.Context, req *connect.Request[v1.ListSilentAppsRequest]) (*connect.Response[v1.ListSilentAppsResponse], error) {
+	return c.listSilentApps.CallUnary(ctx, req)
+}
+
 // DeleteInstallationData calls customer.v1.Analytics.DeleteInstallationData.
 func (c *analyticsClient) DeleteInstallationData(ctx context.Context, req *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error) {
 	return c.deleteInstallationData.CallUnary(ctx, req)
@@ -199,6 +218,10 @@ type AnalyticsHandler interface {
 	ListProblemDevices(context.Context, *connect.Request[v1.ListProblemDevicesRequest]) (*connect.Response[v1.ListProblemDevicesResponse], error)
 	// GetInstallationTimeline returns one installation's events, newest first, at most 500.
 	GetInstallationTimeline(context.Context, *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error)
+	// ListSilentApps lists apps with a live rollout whose devices reported
+	// before but nothing in the last 24 hours: telemetry was turned off, or
+	// devices can't reach PatchPilot. Apps that never reported are left out.
+	ListSilentApps(context.Context, *connect.Request[v1.ListSilentAppsRequest]) (*connect.Response[v1.ListSilentAppsResponse], error)
 	// DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
 	DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error)
 }
@@ -246,6 +269,12 @@ func NewAnalyticsHandler(svc AnalyticsHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(analyticsMethods.ByName("GetInstallationTimeline")),
 		connect.WithHandlerOptions(opts...),
 	)
+	analyticsListSilentAppsHandler := connect.NewUnaryHandler(
+		AnalyticsListSilentAppsProcedure,
+		svc.ListSilentApps,
+		connect.WithSchema(analyticsMethods.ByName("ListSilentApps")),
+		connect.WithHandlerOptions(opts...),
+	)
 	analyticsDeleteInstallationDataHandler := connect.NewUnaryHandler(
 		AnalyticsDeleteInstallationDataProcedure,
 		svc.DeleteInstallationData,
@@ -266,6 +295,8 @@ func NewAnalyticsHandler(svc AnalyticsHandler, opts ...connect.HandlerOption) (s
 			analyticsListProblemDevicesHandler.ServeHTTP(w, r)
 		case AnalyticsGetInstallationTimelineProcedure:
 			analyticsGetInstallationTimelineHandler.ServeHTTP(w, r)
+		case AnalyticsListSilentAppsProcedure:
+			analyticsListSilentAppsHandler.ServeHTTP(w, r)
 		case AnalyticsDeleteInstallationDataProcedure:
 			analyticsDeleteInstallationDataHandler.ServeHTTP(w, r)
 		default:
@@ -299,6 +330,10 @@ func (UnimplementedAnalyticsHandler) ListProblemDevices(context.Context, *connec
 
 func (UnimplementedAnalyticsHandler) GetInstallationTimeline(context.Context, *connect.Request[v1.GetInstallationTimelineRequest]) (*connect.Response[v1.GetInstallationTimelineResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.GetInstallationTimeline is not implemented"))
+}
+
+func (UnimplementedAnalyticsHandler) ListSilentApps(context.Context, *connect.Request[v1.ListSilentAppsRequest]) (*connect.Response[v1.ListSilentAppsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.ListSilentApps is not implemented"))
 }
 
 func (UnimplementedAnalyticsHandler) DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error) {

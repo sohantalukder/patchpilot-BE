@@ -266,6 +266,16 @@ message GetUsageData {
   repeated AppActivations by_app = 8;
   // reset_time is when activations count from zero again (the next UTC month).
   google.protobuf.Timestamp reset_time = 9;
+  // by_day is this month's activations per UTC day, oldest first; days without any are absent.
+  repeated DailyActivations by_day = 10;
+}
+
+// DailyActivations is one UTC day's activations.
+message DailyActivations {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // activations is how many were recorded that day.
+  int64 activations = 2;
 }
 
 // GetUsageResponse is GetUsage's data and the response meta (ADR-0018).

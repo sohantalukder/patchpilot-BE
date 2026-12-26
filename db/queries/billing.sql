@@ -75,3 +75,9 @@ ON CONFLICT DO NOTHING;
 SELECT app_id, count(*) AS activations FROM usage_ledger
 WHERE org_id = sqlc.arg(org_id) AND month = sqlc.arg(month)
 GROUP BY app_id ORDER BY activations DESC, app_id;
+
+-- name: ActivationsByDay :many
+-- This month's activations per UTC day they were recorded.
+SELECT (recorded_at AT TIME ZONE 'UTC')::date AS day, count(*)::bigint AS activations FROM usage_ledger
+WHERE org_id = sqlc.arg(org_id) AND month = sqlc.arg(month)
+GROUP BY 1 ORDER BY 1;

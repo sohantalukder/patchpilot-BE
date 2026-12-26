@@ -388,6 +388,43 @@ func (q *Queries) ListProblemDevices(ctx context.Context, arg ListProblemDevices
 	return items, nil
 }
 
+const liveAppsLastReport = `-- name: LiveAppsLastReport :many
+SELECT a.id, a.name,
+       (SELECT max(e.occurred_at) FROM device_events e WHERE e.org_id = a.org_id AND e.app_id = a.id)::timestamptz AS last_report
+FROM apps a
+WHERE a.org_id = $1
+  AND EXISTS (SELECT 1 FROM deployments d WHERE d.org_id = a.org_id AND d.app_id = a.id AND d.state = 'active')
+ORDER BY a.name
+`
+
+type LiveAppsLastReportRow struct {
+	ID         uuid.UUID
+	Name       string
+	LastReport pgtype.Timestamptz
+}
+
+// Apps with a live rollout and when their devices last reported anything
+// (NULL: no raw event in the 90 days they are kept).
+func (q *Queries) LiveAppsLastReport(ctx context.Context, orgID uuid.UUID) ([]LiveAppsLastReportRow, error) {
+	rows, err := q.db.Query(ctx, liveAppsLastReport, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LiveAppsLastReportRow
+	for rows.Next() {
+		var i LiveAppsLastReportRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.LastReport); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const runtimeLabels = `-- name: RuntimeLabels :many
 SELECT r.id, r.platform, r.framework_version,
        coalesce(array_agg(rel.version ORDER BY rel.created_at DESC) FILTER (WHERE rel.id IS NOT NULL), '{}')::text[] AS versions

@@ -119,8 +119,15 @@ type Usage struct {
 	Quota       billing.Quota
 	Apps, Seats int
 	ByApp       []AppActivations
+	ByDay       []DayActivations
 	// ResetsAt is when the month's activations start again from zero (the next UTC month).
 	ResetsAt time.Time
+}
+
+// DayActivations is one UTC day's activations this month.
+type DayActivations struct {
+	Day         time.Time
+	Activations int64
 }
 
 // AppActivations is one app's healthy activations this month.
@@ -157,6 +164,13 @@ func (s *Service) GetUsage(ctx context.Context, identityID, orgID uuid.UUID) (Us
 		}
 		for _, r := range rows {
 			out.ByApp = append(out.ByApp, AppActivations{AppID: r.AppID, Activations: r.Activations})
+		}
+		days, err := q.ActivationsByDay(ctx, tenantstore.ActivationsByDayParams{OrgID: orgID, Month: pgtype.Date{Time: out.Quota.Month, Valid: true}})
+		if err != nil {
+			return fmt.Errorf("activations by day: %w", err)
+		}
+		for _, r := range days {
+			out.ByDay = append(out.ByDay, DayActivations{Day: r.Day.Time, Activations: r.Activations})
 		}
 		return nil
 	})

@@ -1489,7 +1489,9 @@ type GetUsageData struct {
 	// by_app is each app's activations this month, most first; apps without any are absent.
 	ByApp []*AppActivations `protobuf:"bytes,8,rep,name=by_app,json=byApp,proto3" json:"by_app,omitempty"`
 	// reset_time is when activations count from zero again (the next UTC month).
-	ResetTime     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=reset_time,json=resetTime,proto3" json:"reset_time,omitempty"`
+	ResetTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=reset_time,json=resetTime,proto3" json:"reset_time,omitempty"`
+	// by_day is this month's activations per UTC day, oldest first; days without any are absent.
+	ByDay         []*DailyActivations `protobuf:"bytes,10,rep,name=by_day,json=byDay,proto3" json:"by_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1587,6 +1589,68 @@ func (x *GetUsageData) GetResetTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *GetUsageData) GetByDay() []*DailyActivations {
+	if x != nil {
+		return x.ByDay
+	}
+	return nil
+}
+
+// DailyActivations is one UTC day's activations.
+type DailyActivations struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// day is the UTC date, YYYY-MM-DD.
+	Day string `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// activations is how many were recorded that day.
+	Activations   int64 `protobuf:"varint,2,opt,name=activations,proto3" json:"activations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DailyActivations) Reset() {
+	*x = DailyActivations{}
+	mi := &file_customer_v1_billing_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DailyActivations) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DailyActivations) ProtoMessage() {}
+
+func (x *DailyActivations) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_billing_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DailyActivations.ProtoReflect.Descriptor instead.
+func (*DailyActivations) Descriptor() ([]byte, []int) {
+	return file_customer_v1_billing_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DailyActivations) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *DailyActivations) GetActivations() int64 {
+	if x != nil {
+		return x.Activations
+	}
+	return 0
+}
+
 // GetUsageResponse is GetUsage's data and the response meta (ADR-0018).
 type GetUsageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1600,7 +1664,7 @@ type GetUsageResponse struct {
 
 func (x *GetUsageResponse) Reset() {
 	*x = GetUsageResponse{}
-	mi := &file_customer_v1_billing_proto_msgTypes[25]
+	mi := &file_customer_v1_billing_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1612,7 +1676,7 @@ func (x *GetUsageResponse) String() string {
 func (*GetUsageResponse) ProtoMessage() {}
 
 func (x *GetUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_billing_proto_msgTypes[25]
+	mi := &file_customer_v1_billing_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1625,7 +1689,7 @@ func (x *GetUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetUsageResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_billing_proto_rawDescGZIP(), []int{25}
+	return file_customer_v1_billing_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetUsageResponse) GetData() *GetUsageData {
@@ -1741,7 +1805,7 @@ const file_customer_v1_billing_proto_rawDesc = "" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
 	"\vactivations\x18\x02 \x01(\x03R\vactivations\":\n" +
 	"\x0fGetUsageRequest\x12'\n" +
-	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"\xa6\x03\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"\xdc\x03\n" +
 	"\fGetUsageData\x12%\n" +
 	"\x04plan\x18\x01 \x01(\v2\x11.customer.v1.PlanR\x04plan\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\tR\x05month\x12)\n" +
@@ -1753,7 +1817,12 @@ const file_customer_v1_billing_proto_rawDesc = "" +
 	"seats_used\x18\a \x01(\x05R\tseatsUsed\x122\n" +
 	"\x06by_app\x18\b \x03(\v2\x1b.customer.v1.AppActivationsR\x05byApp\x129\n" +
 	"\n" +
-	"reset_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tresetTime\"f\n" +
+	"reset_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tresetTime\x124\n" +
+	"\x06by_day\x18\n" +
+	" \x03(\v2\x1d.customer.v1.DailyActivationsR\x05byDay\"F\n" +
+	"\x10DailyActivations\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12 \n" +
+	"\vactivations\x18\x02 \x01(\x03R\vactivations\"f\n" +
 	"\x10GetUsageResponse\x12-\n" +
 	"\x04data\x18\x01 \x01(\v2\x19.customer.v1.GetUsageDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xd3\x04\n" +
@@ -1781,7 +1850,7 @@ func file_customer_v1_billing_proto_rawDescGZIP() []byte {
 	return file_customer_v1_billing_proto_rawDescData
 }
 
-var file_customer_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_customer_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_customer_v1_billing_proto_goTypes = []any{
 	(*Plan)(nil),                      // 0: customer.v1.Plan
 	(*Subscription)(nil),              // 1: customer.v1.Subscription
@@ -1808,62 +1877,64 @@ var file_customer_v1_billing_proto_goTypes = []any{
 	(*AppActivations)(nil),            // 22: customer.v1.AppActivations
 	(*GetUsageRequest)(nil),           // 23: customer.v1.GetUsageRequest
 	(*GetUsageData)(nil),              // 24: customer.v1.GetUsageData
-	(*GetUsageResponse)(nil),          // 25: customer.v1.GetUsageResponse
-	(*timestamppb.Timestamp)(nil),     // 26: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                   // 27: common.v1.Meta
+	(*DailyActivations)(nil),          // 25: customer.v1.DailyActivations
+	(*GetUsageResponse)(nil),          // 26: customer.v1.GetUsageResponse
+	(*timestamppb.Timestamp)(nil),     // 27: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                   // 28: common.v1.Meta
 }
 var file_customer_v1_billing_proto_depIdxs = []int32{
 	0,  // 0: customer.v1.Subscription.plan:type_name -> customer.v1.Plan
-	26, // 1: customer.v1.Subscription.period_start:type_name -> google.protobuf.Timestamp
-	26, // 2: customer.v1.Subscription.period_end:type_name -> google.protobuf.Timestamp
-	26, // 3: customer.v1.Subscription.grace_end:type_name -> google.protobuf.Timestamp
-	26, // 4: customer.v1.Subscription.cancel_time:type_name -> google.protobuf.Timestamp
-	26, // 5: customer.v1.Invoice.bill_time:type_name -> google.protobuf.Timestamp
+	27, // 1: customer.v1.Subscription.period_start:type_name -> google.protobuf.Timestamp
+	27, // 2: customer.v1.Subscription.period_end:type_name -> google.protobuf.Timestamp
+	27, // 3: customer.v1.Subscription.grace_end:type_name -> google.protobuf.Timestamp
+	27, // 4: customer.v1.Subscription.cancel_time:type_name -> google.protobuf.Timestamp
+	27, // 5: customer.v1.Invoice.bill_time:type_name -> google.protobuf.Timestamp
 	0,  // 6: customer.v1.ListPlansData.plans:type_name -> customer.v1.Plan
 	5,  // 7: customer.v1.ListPlansResponse.data:type_name -> customer.v1.ListPlansData
-	27, // 8: customer.v1.ListPlansResponse.meta:type_name -> common.v1.Meta
+	28, // 8: customer.v1.ListPlansResponse.meta:type_name -> common.v1.Meta
 	0,  // 9: customer.v1.GetBillingData.plan:type_name -> customer.v1.Plan
 	1,  // 10: customer.v1.GetBillingData.subscription:type_name -> customer.v1.Subscription
-	26, // 11: customer.v1.GetBillingData.over_limit_time:type_name -> google.protobuf.Timestamp
-	26, // 12: customer.v1.GetBillingData.restrict_time:type_name -> google.protobuf.Timestamp
+	27, // 11: customer.v1.GetBillingData.over_limit_time:type_name -> google.protobuf.Timestamp
+	27, // 12: customer.v1.GetBillingData.restrict_time:type_name -> google.protobuf.Timestamp
 	2,  // 13: customer.v1.GetBillingData.history:type_name -> customer.v1.Usage
 	3,  // 14: customer.v1.GetBillingData.invoices:type_name -> customer.v1.Invoice
 	8,  // 15: customer.v1.GetBillingResponse.data:type_name -> customer.v1.GetBillingData
-	27, // 16: customer.v1.GetBillingResponse.meta:type_name -> common.v1.Meta
+	28, // 16: customer.v1.GetBillingResponse.meta:type_name -> common.v1.Meta
 	11, // 17: customer.v1.StartCheckoutResponse.data:type_name -> customer.v1.StartCheckoutData
-	27, // 18: customer.v1.StartCheckoutResponse.meta:type_name -> common.v1.Meta
+	28, // 18: customer.v1.StartCheckoutResponse.meta:type_name -> common.v1.Meta
 	14, // 19: customer.v1.ChangePlanResponse.data:type_name -> customer.v1.ChangePlanData
-	27, // 20: customer.v1.ChangePlanResponse.meta:type_name -> common.v1.Meta
+	28, // 20: customer.v1.ChangePlanResponse.meta:type_name -> common.v1.Meta
 	17, // 21: customer.v1.OpenBillingPortalResponse.data:type_name -> customer.v1.OpenBillingPortalData
-	27, // 22: customer.v1.OpenBillingPortalResponse.meta:type_name -> common.v1.Meta
+	28, // 22: customer.v1.OpenBillingPortalResponse.meta:type_name -> common.v1.Meta
 	20, // 23: customer.v1.GetInvoiceLinkResponse.data:type_name -> customer.v1.GetInvoiceLinkData
-	27, // 24: customer.v1.GetInvoiceLinkResponse.meta:type_name -> common.v1.Meta
+	28, // 24: customer.v1.GetInvoiceLinkResponse.meta:type_name -> common.v1.Meta
 	0,  // 25: customer.v1.GetUsageData.plan:type_name -> customer.v1.Plan
-	26, // 26: customer.v1.GetUsageData.over_limit_time:type_name -> google.protobuf.Timestamp
-	26, // 27: customer.v1.GetUsageData.restrict_time:type_name -> google.protobuf.Timestamp
+	27, // 26: customer.v1.GetUsageData.over_limit_time:type_name -> google.protobuf.Timestamp
+	27, // 27: customer.v1.GetUsageData.restrict_time:type_name -> google.protobuf.Timestamp
 	22, // 28: customer.v1.GetUsageData.by_app:type_name -> customer.v1.AppActivations
-	26, // 29: customer.v1.GetUsageData.reset_time:type_name -> google.protobuf.Timestamp
-	24, // 30: customer.v1.GetUsageResponse.data:type_name -> customer.v1.GetUsageData
-	27, // 31: customer.v1.GetUsageResponse.meta:type_name -> common.v1.Meta
-	4,  // 32: customer.v1.Billing.ListPlans:input_type -> customer.v1.ListPlansRequest
-	23, // 33: customer.v1.Billing.GetUsage:input_type -> customer.v1.GetUsageRequest
-	7,  // 34: customer.v1.Billing.GetBilling:input_type -> customer.v1.GetBillingRequest
-	10, // 35: customer.v1.Billing.StartCheckout:input_type -> customer.v1.StartCheckoutRequest
-	13, // 36: customer.v1.Billing.ChangePlan:input_type -> customer.v1.ChangePlanRequest
-	16, // 37: customer.v1.Billing.OpenBillingPortal:input_type -> customer.v1.OpenBillingPortalRequest
-	19, // 38: customer.v1.Billing.GetInvoiceLink:input_type -> customer.v1.GetInvoiceLinkRequest
-	6,  // 39: customer.v1.Billing.ListPlans:output_type -> customer.v1.ListPlansResponse
-	25, // 40: customer.v1.Billing.GetUsage:output_type -> customer.v1.GetUsageResponse
-	9,  // 41: customer.v1.Billing.GetBilling:output_type -> customer.v1.GetBillingResponse
-	12, // 42: customer.v1.Billing.StartCheckout:output_type -> customer.v1.StartCheckoutResponse
-	15, // 43: customer.v1.Billing.ChangePlan:output_type -> customer.v1.ChangePlanResponse
-	18, // 44: customer.v1.Billing.OpenBillingPortal:output_type -> customer.v1.OpenBillingPortalResponse
-	21, // 45: customer.v1.Billing.GetInvoiceLink:output_type -> customer.v1.GetInvoiceLinkResponse
-	39, // [39:46] is the sub-list for method output_type
-	32, // [32:39] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	27, // 29: customer.v1.GetUsageData.reset_time:type_name -> google.protobuf.Timestamp
+	25, // 30: customer.v1.GetUsageData.by_day:type_name -> customer.v1.DailyActivations
+	24, // 31: customer.v1.GetUsageResponse.data:type_name -> customer.v1.GetUsageData
+	28, // 32: customer.v1.GetUsageResponse.meta:type_name -> common.v1.Meta
+	4,  // 33: customer.v1.Billing.ListPlans:input_type -> customer.v1.ListPlansRequest
+	23, // 34: customer.v1.Billing.GetUsage:input_type -> customer.v1.GetUsageRequest
+	7,  // 35: customer.v1.Billing.GetBilling:input_type -> customer.v1.GetBillingRequest
+	10, // 36: customer.v1.Billing.StartCheckout:input_type -> customer.v1.StartCheckoutRequest
+	13, // 37: customer.v1.Billing.ChangePlan:input_type -> customer.v1.ChangePlanRequest
+	16, // 38: customer.v1.Billing.OpenBillingPortal:input_type -> customer.v1.OpenBillingPortalRequest
+	19, // 39: customer.v1.Billing.GetInvoiceLink:input_type -> customer.v1.GetInvoiceLinkRequest
+	6,  // 40: customer.v1.Billing.ListPlans:output_type -> customer.v1.ListPlansResponse
+	26, // 41: customer.v1.Billing.GetUsage:output_type -> customer.v1.GetUsageResponse
+	9,  // 42: customer.v1.Billing.GetBilling:output_type -> customer.v1.GetBillingResponse
+	12, // 43: customer.v1.Billing.StartCheckout:output_type -> customer.v1.StartCheckoutResponse
+	15, // 44: customer.v1.Billing.ChangePlan:output_type -> customer.v1.ChangePlanResponse
+	18, // 45: customer.v1.Billing.OpenBillingPortal:output_type -> customer.v1.OpenBillingPortalResponse
+	21, // 46: customer.v1.Billing.GetInvoiceLink:output_type -> customer.v1.GetInvoiceLinkResponse
+	40, // [40:47] is the sub-list for method output_type
+	33, // [33:40] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_billing_proto_init() }
@@ -1877,7 +1948,7 @@ func file_customer_v1_billing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_billing_proto_rawDesc), len(file_customer_v1_billing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   26,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

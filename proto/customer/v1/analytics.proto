@@ -28,6 +28,10 @@ service Analytics {
   rpc ListProblemDevices(ListProblemDevicesRequest) returns (ListProblemDevicesResponse);
   // GetInstallationTimeline returns one installation's events, newest first, at most 500.
   rpc GetInstallationTimeline(GetInstallationTimelineRequest) returns (GetInstallationTimelineResponse);
+  // ListSilentApps lists apps with a live rollout whose devices reported
+  // before but nothing in the last 24 hours: telemetry was turned off, or
+  // devices can't reach PatchPilot. Apps that never reported are left out.
+  rpc ListSilentApps(ListSilentAppsRequest) returns (ListSilentAppsResponse);
   // DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
   rpc DeleteInstallationData(DeleteInstallationDataRequest) returns (DeleteInstallationDataResponse);
 }
@@ -336,6 +340,36 @@ message GetInstallationTimelineData {
 message GetInstallationTimelineResponse {
   // data is the result.
   GetInstallationTimelineData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListSilentAppsRequest names an organization.
+message ListSilentAppsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// SilentApp is an app with a live rollout whose devices stopped reporting.
+message SilentApp {
+  // app_id is the app ID.
+  string app_id = 1;
+  // name is the app's name.
+  string name = 2;
+  // last_report_time is the latest event any of its devices reported.
+  google.protobuf.Timestamp last_report_time = 3;
+}
+
+// ListSilentAppsData lists the silent apps.
+message ListSilentAppsData {
+  // apps, by name.
+  repeated SilentApp apps = 1;
+}
+
+// ListSilentAppsResponse is ListSilentApps' data and the response meta (ADR-0018).
+message ListSilentAppsResponse {
+  // data is the result.
+  ListSilentAppsData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }
