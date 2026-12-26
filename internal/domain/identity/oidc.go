@@ -78,11 +78,15 @@ func (p *OIDCProvider) AuthCodeURL(_ context.Context, state, nonce, codeVerifier
 	if p.cfg.RequiredACR != "" {
 		opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.RequiredACR))
 	}
-	if mode == LoginReauth || mode == LoginTwoFactorSetup {
+	switch mode {
+	case LoginReauth:
 		opts = append(opts, oauth2.SetAuthURLParam("max_age", "0"), oauth2.SetAuthURLParam("prompt", "login"))
-		if p.cfg.StepUpACR != "" {
-			opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.StepUpACR))
-		}
+	case LoginTwoFactorSetup:
+		// No forced sign-in: the live IdP session is enough to add a factor
+		// (founder decision 2026-12-26, a recorded deviation from ASVS V7.5.1).
+	}
+	if (mode == LoginReauth || mode == LoginTwoFactorSetup) && p.cfg.StepUpACR != "" {
+		opts = append(opts, oauth2.SetAuthURLParam("acr_values", p.cfg.StepUpACR))
 	}
 	if mode == LoginTwoFactorSetup {
 		for k, vs := range p.cfg.TwoFactorSetupParams {

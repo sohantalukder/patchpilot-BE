@@ -173,7 +173,7 @@ Status: **Met** (control in place and a test or, for documentation requirements,
 | V7.4.3 † | L2 | Yes | Met | Sign out everywhere (customer and staff RPC, Settings > Security) | TestLogoutEverywhereEndsEverySessionOfTheCaller; FE `account-security.test.tsx` |
 | V7.4.4 | L2 | Yes | Partial | Sign out in FE src/customer/app/org-account-menu.tsx and src/admin/app/account-bar.tsx (admin-shell.tsx) | customer: src/customer/app/sidebar.test.tsx; admin: none |
 | V7.4.5 † | L2 | Yes | Met | Staff admin ends another staff member's sessions, step-up, audited | TestStaffAdminEndsAnotherStaffMembersSessions; FE `staff-home.test.tsx` |
-| V7.5.1 | L2 | Yes | Partial | Email/MFA/recovery managed only at IdP (realm resetPasswordAllowed false); PatchPilot has no UI to change them. Delegated | none |
+| V7.5.1 † | L2 | Yes | Partial | Factor and profile changes happen at the IdP; adding an authenticator reuses the live sign-in without a password (founder decision, ADR-0003 amendment) | `oidc` setup test asserts no forced sign-in |
 | V7.5.2 † | L2 | Yes | Partial | Sign out everywhere ends all sessions (Settings > Security); no per-session list yet | TestLogoutEverywhereEndsEverySessionOfTheCaller |
 | V7.6.1 | L2 | Yes | Partial | Staff app limits match realm; customer app absolute 12 h exceeds realm ssoSessionMaxLifespan 10 h; no RP-initiated or back-channel logout | none |
 | V7.6.2 † | L2 | Yes | Met | Login state bound to the starting browser (`<cookie>_login`, Lax, 10 min) | TestCallbackFromAnotherBrowserIsRefused |

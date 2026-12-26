@@ -29,6 +29,9 @@ func TestStepUpRequestsTheStepUpACROnlyOnReauth(t *testing.T) {
 		if got := [2]string{q.Query().Get("acr_values"), q.Query().Get("kc_action")}; got != want {
 			t.Errorf("mode %d: (acr_values, kc_action) = %q, want %q", mode, got, want)
 		}
+		if mode == LoginTwoFactorSetup && (q.Query().Has("max_age") || q.Query().Has("prompt")) {
+			t.Errorf("setup: max_age %q prompt %q; want no forced sign-in", q.Query().Get("max_age"), q.Query().Get("prompt"))
+		}
 	}
 }
 

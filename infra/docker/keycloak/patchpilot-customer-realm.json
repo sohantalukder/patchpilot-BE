@@ -13,8 +13,8 @@
   "failureFactor": 5,
   "permanentLockout": false,
   "accessTokenLifespan": 300,
-  "ssoSessionIdleTimeout": 1800,
-  "ssoSessionMaxLifespan": 36000,
+  "ssoSessionIdleTimeout": 43200,
+  "ssoSessionMaxLifespan": 43200,
   "clients": [
     {
       "clientId": "patchpilot-customer-api",
@@ -104,7 +104,7 @@
   "authenticationFlows": [
     {
       "alias": "customer browser",
-      "description": "Password, then a one-time code if the person has turned on two-factor authentication. The ID token amr says which factors were used (ADR-0003, P12).",
+      "description": "Level 1 (acr pwd): password, then a code if the person has an authenticator. Level 2 (acr mfa, asked by Settings > Turn on and by step-up): a code, setting up an authenticator first if there is none. amr lists the factors used (ADR-0003, P12).",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -133,8 +133,39 @@
       "builtIn": false,
       "authenticationExecutions": [
         {
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "customer level 1"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "customer level 2"
+        }
+      ]
+    },
+    {
+      "alias": "customer level 1",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
           "requirement": "REQUIRED",
           "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorConfig": "customer level 1"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
           "authenticatorFlow": false,
           "userSetupAllowed": false,
           "authenticator": "auth-username-password-form",
@@ -142,7 +173,7 @@
         },
         {
           "requirement": "CONDITIONAL",
-          "priority": 20,
+          "priority": 30,
           "authenticatorFlow": true,
           "userSetupAllowed": false,
           "flowAlias": "customer two-factor"
@@ -172,6 +203,31 @@
           "authenticatorConfig": "customer amr otp"
         }
       ]
+    },
+    {
+      "alias": "customer level 2",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorConfig": "customer level 2"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": true,
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "customer amr otp 2"
+        }
+      ]
     }
   ],
   "authenticatorConfig": [
@@ -186,6 +242,69 @@
       "config": {
         "default.reference.value": "otp"
       }
+    },
+    {
+      "alias": "customer amr otp 2",
+      "config": {
+        "default.reference.value": "otp"
+      }
+    },
+    {
+      "alias": "customer level 1",
+      "config": {
+        "loa-condition-level": "1",
+        "loa-max-age": "43200"
+      }
+    },
+    {
+      "alias": "customer level 2",
+      "config": {
+        "loa-condition-level": "2",
+        "loa-max-age": "43200"
+      }
     }
-  ]
+  ],
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {
+        "max_auth_age": "43200"
+      }
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    }
+  ],
+  "attributes": {
+    "acr.loa.map": "{\"pwd\": 1, \"mfa\": 2}"
+  }
 }

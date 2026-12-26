@@ -26,9 +26,11 @@ type OIDC struct {
 	// other step-up actions need a recent auth_time, so they need 2FA. Customer
 	// sign-in requires it outside development and test (founder decision 2026-12-26).
 	StepUpRequiresTwoFactor bool
-	// TwoFactorSetupParams are added to a two-factor setup sign-in so the IdP
-	// runs its authenticator setup (Keycloak: kc_action=CONFIGURE_TOTP). Empty
-	// means the console offers no "Turn on" button.
+	// TwoFactorSetupParams are added to a two-factor setup sign-in for an IdP
+	// that needs its own parameter to run authenticator setup. Usually not
+	// needed: a setup sign-in also asks for StepUpACR, and an IdP that maps it
+	// to MFA sets up a factor when the person has none. The console offers
+	// "Turn on" when either is set.
 	TwoFactorSetupParams url.Values
 	// AccountSecurityURL is the IdP page where a person manages or removes
 	// their factors. Empty means the console shows no link.

@@ -85,7 +85,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
 		PlainHTTPCookies: rt.Config.Env == config.Development && strings.HasPrefix(oidcCfg.PublicOrigin, "http://"),
 		TwoFactor: customer.TwoFactorOptions{
-			SetupAvailable: len(oidcCfg.TwoFactorSetupParams) > 0, ManageURL: oidcCfg.AccountSecurityURL, RequiredForStepUp: oidcCfg.StepUpRequiresTwoFactor,
+			SetupAvailable: len(oidcCfg.TwoFactorSetupParams) > 0 || oidcCfg.StepUpACR != "", ManageURL: oidcCfg.AccountSecurityURL, RequiredForStepUp: oidcCfg.StepUpRequiresTwoFactor,
 		},
 	})
 	return nil
