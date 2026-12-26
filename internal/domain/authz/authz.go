@@ -50,17 +50,25 @@ const (
 	DataRead Permission = "data.read"
 	// DataWrite creates data schemas, revision drafts and resource uploads; signing stays in the CLI (P10, ADR-0028).
 	DataWrite Permission = "data.write"
+	// StoreRead shows store releases, store connections and production approval requests (P10.1, ADR-0031).
+	StoreRead Permission = "store.read"
+	// StoreManage reports store results and queues store actions with a stored key (P10.1, ADR-0031).
+	StoreManage Permission = "store.manage"
+	// StoreConnect saves, replaces and removes a stored store key and sets the production approval switch (P10.1, ADR-0031).
+	StoreConnect Permission = "store.connect"
+	// StoreApprove approves or rejects production store actions (P10.1, ADR-0031).
+	StoreApprove Permission = "store.approve"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite},
-	Developer:      {OrgRead, MembersRead, AppsRead, DataRead, DataWrite},
-	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage, DataRead},
-	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove, DataRead},
-	QA:             {OrgRead, MembersRead, AppsRead, DataRead},
-	Viewer:         {OrgRead, MembersRead, AppsRead, DataRead},
-	Billing:        {OrgRead, MembersRead, AppsRead, BillingRead, BillingManage, DataRead},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite, StoreRead, StoreManage, StoreConnect, StoreApprove},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite, StoreRead, StoreManage, StoreConnect, StoreApprove},
+	Developer:      {OrgRead, MembersRead, AppsRead, DataRead, DataWrite, StoreRead},
+	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage, DataRead, StoreRead, StoreManage},
+	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove, DataRead, StoreRead, StoreApprove},
+	QA:             {OrgRead, MembersRead, AppsRead, DataRead, StoreRead},
+	Viewer:         {OrgRead, MembersRead, AppsRead, DataRead, StoreRead},
+	Billing:        {OrgRead, MembersRead, AppsRead, BillingRead, BillingManage, DataRead, StoreRead},
 }
 
 // Can reports whether role r grants p. Unknown roles and permissions are denied.
