@@ -28,3 +28,15 @@ func TestVersionCompareIsNumeric(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareVersions(t *testing.T) {
+	if c, ok := CompareVersions("1.2", "1.2.0"); !ok || c != 0 {
+		t.Fatal("1.2 = 1.2.0")
+	}
+	if c, ok := CompareVersions("1.10.0", "1.9.9"); !ok || c != 1 {
+		t.Fatal("1.10.0 > 1.9.9")
+	}
+	if _, ok := CompareVersions("1.2.0-beta", "1.2.0"); ok {
+		t.Fatal("a prerelease is outside the subset")
+	}
+}

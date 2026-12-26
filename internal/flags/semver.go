@@ -33,3 +33,14 @@ func (a version) compare(b version) int {
 	}
 	return 0
 }
+
+// CompareVersions compares two app versions in the subset conditions use
+// (MAJOR[.MINOR[.PATCH]]); ok is false when either is outside it.
+func CompareVersions(a, b string) (c int, ok bool) {
+	va, okA := parseVersion(a)
+	vb, okB := parseVersion(b)
+	if !okA || !okB {
+		return 0, false
+	}
+	return va.compare(vb), true
+}

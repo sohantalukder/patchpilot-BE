@@ -36,7 +36,7 @@ type Deps struct {
 func Mount(r chi.Router, d Deps) {
 	if d.Limits != nil {
 		clientIP := func(req *http.Request) string { return ratelimit.ClientIP(req, d.TrustedProxies) }
-		r.Use(ratelimit.HTTP(d.Limits, AddressLimit, []string{"/v1/check", "/v1/data/check"}, clientIP, d.Health.Log))
+		r.Use(ratelimit.HTTP(d.Limits, AddressLimit, []string{"/v1/check", "/v1/data/check", "/v1/store/check"}, clientIP, d.Health.Log))
 		r.Use(ratelimit.HTTP(d.Limits, EventsAddressLimit, []string{"/v1/events"}, clientIP, d.Health.Log))
 	}
 	s := server{Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Delivery API", Spec: api.Delivery}}, checks: d.Checks, limits: d.Limits}

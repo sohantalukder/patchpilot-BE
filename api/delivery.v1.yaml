@@ -27,6 +27,11 @@ tags:
       The device's data check (ADR-0028): signed config, feature flags and resource files for one schema major. As with
       updates, only the signed documents carry authority, and any other answer means "keep the data you have". Flag
       attributes are evaluated on the device and never sent.
+  - name: store
+    description: |
+      The app's store update check (ADR-0031): is a newer store build live for production users? It is advice for an
+      "update available" prompt, never a signed instruction. The answer never names a store URL: the app opens its own
+      App Store or Play page from its embedded configuration.
   - name: events
     description: |
       Device telemetry (ADR-0017): update lifecycle and app sessions, sent only when the app has telemetry on. Events
@@ -115,6 +120,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DataCheckResponse"
+  /v1/store/check:
+    post:
+      operationId: checkForStoreUpdate
+      summary: Check for a newer store build
+      description: |
+        Compares installedVersion (MAJOR[.MINOR[.PATCH]]) with the newest store release serving production users, as the
+        CLI reported it or a status sync read it: Play's production track, or the App Store version, completed or rolling
+        out (a Play staged rollout or an Apple phased release). unknown means PatchPilot has no comparable release or the
+        installed version isn't comparable. priority is Play's in-app update priority (0-5), on Android only. Rate
+        limited per client address like /v1/check. Store checks are not metered.
+      tags: [store]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreCheckRequest"
+      responses:
+        "200":
+          description: The answer. Responses are never cached (Cache-Control no-store).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCheckResponse"
+        "400":
+          description: The request is malformed or uses an unsupported protocol version.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Too many checks; retry after the Retry-After header.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The answer is unknown for now; don't prompt, retry later.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCheckResponse"
   /v1/events:
     post:
       operationId: recordEvents
@@ -411,6 +459,44 @@ components:
           maxItems: 200
           items:
             $ref: "#/components/schemas/Download"
+    StoreCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol, organizationId, appId, platform, installedVersion]
+      properties:
+        protocol:
+          description: Store check protocol version; only 1.
+          type: integer
+          minimum: 1
+          maximum: 1
+        organizationId:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        installedVersion:
+          description: The running build's version name (CFBundleShortVersionString or versionName).
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+    StoreCheckResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [update_available, up_to_date, unknown]
+        latestVersion:
+          description: The newest live production version, when PatchPilot knows one.
+          type: string
+        priority:
+          description: Play's in-app update priority of that release (Android, update_available only).
+          type: integer
+          minimum: 0
+          maximum: 5
     EventBatch:
       type: object
       additionalProperties: false
