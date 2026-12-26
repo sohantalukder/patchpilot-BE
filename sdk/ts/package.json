@@ -112,6 +112,10 @@
     "./customer/v1/data": {
       "types": "./dist/gen/customer/v1/data_pb.d.ts",
       "import": "./dist/gen/customer/v1/data_pb.js"
+    },
+    "./customer/v1/store": {
+      "types": "./dist/gen/customer/v1/store_pb.d.ts",
+      "import": "./dist/gen/customer/v1/store_pb.js"
     }
   },
   "scripts": {
