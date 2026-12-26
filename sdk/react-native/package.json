@@ -2,7 +2,7 @@
   "name": "@sohantalukder/patchpilot-react-native",
   "version": "0.1.0",
   "description": "Signed over-the-air updates for bare React Native 0.89 apps (New Architecture, Hermes). No Expo.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "main": "src/index.ts",
   "react-native": "src/index.ts",

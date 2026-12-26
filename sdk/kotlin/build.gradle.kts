@@ -67,7 +67,6 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
 // Maven Central (Central Portal) needs a POM with these fields, a javadoc jar and a signature on every file.
 // `./gradlew publishAllPublicationsToStagingRepository` writes the bundle to build/staging-deploy; signing runs only
 // when the signingInMemoryKey and signingInMemoryKeyPassword Gradle properties are set (never in the repo).
-// shortcut: no <licenses> yet, so Central will reject the bundle until the founder picks a license.
 val javadocJar by tasks.registering(Jar::class) { archiveClassifier.set("javadoc") }
 
 publishing {
@@ -77,6 +76,7 @@ publishing {
             name.set("PatchPilot Data")
             description.set("Signed remote config, feature flags and resource files for Android, JVM and Kotlin Multiplatform apps.")
             url.set("https://github.com/sohantalukder/patchpilot-BE/tree/main/sdk/kotlin")
+            licenses { license { name.set("MIT License"); url.set("https://opensource.org/license/mit") } }
             developers { developer { id.set("sohantalukder"); name.set("Sohan Talukder") } }
             scm {
                 url.set("https://github.com/sohantalukder/patchpilot-BE")
