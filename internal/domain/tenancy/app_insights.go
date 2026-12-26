@@ -27,12 +27,19 @@ type RuntimePoint struct {
 	Installs  int
 }
 
+// ReachPoint is one day's 7- and 28-day active installations and new ones.
+type ReachPoint struct {
+	Day                          time.Time
+	Active7d, Active28d, NewInst int
+}
+
 // AppInsights is an app's delivery (every update's funnel added up per day
 // and platform) and runtime use over a period clipped to the plan's window.
 type AppInsights struct {
 	Delivery      []FunnelPoint
 	Runtimes      []RuntimeInfo
 	RuntimePoints []RuntimePoint
+	Reach         []ReachPoint
 	ComputedAt    time.Time
 	RetainedDays  int
 }
@@ -78,6 +85,13 @@ func (s *Service) GetAppInsights(ctx context.Context, a Actor, orgID, appID uuid
 		}
 		for _, r := range labels {
 			out.Runtimes = append(out.Runtimes, RuntimeInfo{ID: r.ID, Platform: r.Platform, FrameworkVersion: r.FrameworkVersion, Versions: r.Versions})
+		}
+		reach, err := q.AppReach(ctx, tenantstore.AppReachParams{OrgID: orgID, AppID: appID, Since: from})
+		if err != nil {
+			return fmt.Errorf("app reach: %w", err)
+		}
+		for _, r := range reach {
+			out.Reach = append(out.Reach, ReachPoint{Day: r.Day.Time, Active7d: int(r.Active7d), Active28d: int(r.Active28d), NewInst: int(r.NewInstalls)})
 		}
 		out.ComputedAt, err = computedAt(ctx, q, orgID, appID)
 		return err

@@ -136,6 +136,12 @@ func recompute(ctx context.Context, q *workerstore.Queries, d workerstore.ClaimD
 	if err := q.InsertDayFunnel(ctx, workerstore.InsertDayFunnelParams(d)); err != nil {
 		return fmt.Errorf("insert funnel: %w", err)
 	}
+	if err := q.InsertDayInstallations(ctx, workerstore.InsertDayInstallationsParams(d)); err != nil {
+		return fmt.Errorf("insert installations: %w", err)
+	}
+	if err := q.UpsertReach(ctx, workerstore.UpsertReachParams(d)); err != nil {
+		return fmt.Errorf("upsert reach: %w", err)
+	}
 	return q.TouchAppStatus(ctx, workerstore.TouchAppStatusParams{OrgID: d.OrgID, AppID: d.AppID})
 }
 

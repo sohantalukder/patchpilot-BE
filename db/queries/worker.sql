@@ -232,3 +232,35 @@ UPDATE ticket_attachments SET state = 'rejected', reject_reason = $3 WHERE org_i
 -- name: InsertAttachmentAuditEvent :exec
 INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
 VALUES (sqlc.arg(org_id), sqlc.arg(action), sqlc.arg(outcome), sqlc.arg(request_id), 'system', 'ticket_attachment', sqlc.arg(attachment_id)::uuid);
+
+-- name: InsertDayInstallations :exec
+-- Records each installation that reported on the day with that day as its
+-- first, keeping an earlier first day if one is known (late events move it back).
+INSERT INTO telemetry_installations (org_id, app_id, installation_hash, first_day)
+SELECT DISTINCT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sha256(convert_to(installation_id, 'UTF8')), sqlc.arg(day)::date
+FROM device_events
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)
+  AND occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
+ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET first_day = EXCLUDED.first_day
+WHERE telemetry_installations.first_day > EXCLUDED.first_day;
+
+-- name: UpsertReach :exec
+-- A day's sessions count toward the 7- and 28-day reach of that day and the
+-- 27 after it, so a recompute refreshes every day from it to today. Days whose
+-- 28-day window reaches past the raw events still kept (90 days after receipt,
+-- up to 7 days after they happened) keep the totals they have.
+INSERT INTO telemetry_daily_reach (org_id, app_id, day, active_7d, active_28d, new_installs)
+SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, t.day,
+       count(DISTINCT e.installation_id) FILTER (WHERE e.occurred_at >= (t.day - 6)::timestamp AT TIME ZONE 'UTC')::int,
+       count(DISTINCT e.installation_id)::int,
+       (SELECT count(*) FROM telemetry_installations i
+        WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.first_day = t.day)::int
+FROM (SELECT d::date AS day FROM generate_series(sqlc.arg(day)::date, least(sqlc.arg(day)::date + 27, (now() AT TIME ZONE 'UTC')::date), interval '1 day') d
+      WHERE d::date >= (now() AT TIME ZONE 'UTC')::date - 55) t
+LEFT JOIN device_events e ON e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND e.type = 'session_start'
+  AND e.occurred_at >= (t.day - 27)::timestamp AT TIME ZONE 'UTC'
+  AND e.occurred_at < (t.day + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY t.day
+ON CONFLICT (org_id, app_id, day) DO UPDATE
+SET active_7d = EXCLUDED.active_7d, active_28d = EXCLUDED.active_28d, new_installs = EXCLUDED.new_installs;

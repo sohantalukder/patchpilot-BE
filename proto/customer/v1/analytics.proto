@@ -192,6 +192,23 @@ message GetAppInsightsData {
   google.protobuf.Timestamp compute_time = 4;
   // retained_days is the plan's analytics window.
   int32 retained_days = 5;
+  // reach is, per UTC day, the installations active in the 7 and 28 days
+  // ending that day and the installations new that day. Days before reach was
+  // counted (the raw events' 90 days before 2026-12-27) are absent.
+  repeated ReachPoint reach = 6;
+}
+
+// ReachPoint is one day's weekly and monthly active installations and new ones.
+message ReachPoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // active_7d is distinct installations that started the app in the 7 days ending on day.
+  int32 active_7d = 2;
+  // active_28d is the same over 28 days.
+  int32 active_28d = 3;
+  // new_installations reported for the first time on day; installations
+  // already reporting when counting began never count as new.
+  int32 new_installations = 4;
 }
 
 // GetAppInsightsResponse is GetAppInsights' data and the response meta (ADR-0018).

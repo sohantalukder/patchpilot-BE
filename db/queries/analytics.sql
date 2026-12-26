@@ -60,6 +60,16 @@ WITH gone AS (
 )
 SELECT count(*) FROM gone;
 
+-- name: DeleteInstallationHash :exec
+-- The installation's first-seen record goes with its events (founder decision 2026-12-26).
+DELETE FROM telemetry_installations
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sha256(convert_to(sqlc.arg(installation_id)::text, 'UTF8'));
+
+-- name: AppReach :many
+SELECT day, active_7d, active_28d, new_installs FROM telemetry_daily_reach
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day >= sqlc.arg(since)::date
+ORDER BY day;
+
 -- name: UpdateProblemCounts :many
 -- Installations per problem for one update, among those seen since the plan's window began.
 SELECT problem::text AS problem, count(*)::int AS installations

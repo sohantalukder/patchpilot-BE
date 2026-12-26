@@ -82,6 +82,50 @@ func (q *Queries) AppDelivery(ctx context.Context, arg AppDeliveryParams) ([]App
 	return items, nil
 }
 
+const appReach = `-- name: AppReach :many
+SELECT day, active_7d, active_28d, new_installs FROM telemetry_daily_reach
+WHERE org_id = $1 AND app_id = $2 AND day >= $3::date
+ORDER BY day
+`
+
+type AppReachParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppReachRow struct {
+	Day         pgtype.Date
+	Active7d    int32
+	Active28d   int32
+	NewInstalls int32
+}
+
+func (q *Queries) AppReach(ctx context.Context, arg AppReachParams) ([]AppReachRow, error) {
+	rows, err := q.db.Query(ctx, appReach, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppReachRow
+	for rows.Next() {
+		var i AppReachRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Active7d,
+			&i.Active28d,
+			&i.NewInstalls,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const appRuntimeLabels = `-- name: AppRuntimeLabels :many
 SELECT r.id, r.platform, r.framework_version,
        coalesce(array_agg(rel.version ORDER BY rel.created_at DESC) FILTER (WHERE rel.id IS NOT NULL), '{}')::text[] AS versions
@@ -243,6 +287,23 @@ func (q *Queries) DeleteInstallationEvents(ctx context.Context, arg DeleteInstal
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const deleteInstallationHash = `-- name: DeleteInstallationHash :exec
+DELETE FROM telemetry_installations
+WHERE org_id = $1 AND app_id = $2 AND installation_hash = sha256(convert_to($3::text, 'UTF8'))
+`
+
+type DeleteInstallationHashParams struct {
+	OrgID          uuid.UUID
+	AppID          uuid.UUID
+	InstallationID string
+}
+
+// The installation's first-seen record goes with its events (founder decision 2026-12-26).
+func (q *Queries) DeleteInstallationHash(ctx context.Context, arg DeleteInstallationHashParams) error {
+	_, err := q.db.Exec(ctx, deleteInstallationHash, arg.OrgID, arg.AppID, arg.InstallationID)
+	return err
 }
 
 const installationTimeline = `-- name: InstallationTimeline :many

@@ -221,6 +221,9 @@ func (s *Service) DeleteInstallationData(ctx context.Context, a Actor, orgID, ap
 		if err != nil {
 			return fmt.Errorf("delete installation events: %w", err)
 		}
+		if err := q.DeleteInstallationHash(ctx, tenantstore.DeleteInstallationHashParams{OrgID: orgID, AppID: appID, InstallationID: installationID}); err != nil {
+			return fmt.Errorf("delete installation hash: %w", err)
+		}
 		return audit(ctx, q, m, "telemetry.delete_installation", "success", "app", appID)
 	})
 	return n, err

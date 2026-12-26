@@ -98,6 +98,18 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 		t.Fatalf("runtimes = %v, by day %v; want 3 today and 1 yesterday on one labelled runtime", rts, byDay)
 	}
 
+	// Reach: a, b and c started the app today; a also yesterday, which was its first day.
+	reach := map[string]*customerv1.ReachPoint{}
+	for _, p := range in.Msg.GetData().GetReach() {
+		reach[p.GetDay()] = p
+	}
+	if r := reach[today]; r.GetActive_7D() != 3 || r.GetActive_28D() != 3 || r.GetNewInstallations() != 2 {
+		t.Fatalf("reach today = %v, want 3 active over 7 and 28 days and 2 new", r)
+	}
+	if r := reach[yesterday]; r.GetActive_7D() != 1 || r.GetNewInstallations() != 1 {
+		t.Fatalf("reach yesterday = %v, want 1 active and 1 new", r)
+	}
+
 	// A retried batch and a second recompute change nothing.
 	recorded(t, dl, a, 0)
 	if err := execInTenant(pool(t, ownerURL), uuid.MustParse(org), "INSERT INTO telemetry_dirty_days (org_id, app_id, day) VALUES ($1, $2, $3::date)", org, s.app, today); err != nil {
@@ -128,6 +140,9 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 	d, err := del(owner, "install-bbbb")
 	if err != nil || d.Msg.GetData().GetDeletedEvents() != 5 {
 		t.Fatalf("delete installation = %v %v, want 5 events", d, err)
+	}
+	if n := countInOrg(t, org, "SELECT count(*) FROM telemetry_installations WHERE installation_hash = sha256(convert_to('install-bbbb', 'UTF8'))"); n != 0 {
+		t.Fatal("the installation's first-seen record outlived its deletion")
 	}
 	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = 'telemetry.delete_installation' AND outcome = 'success'"); n != 1 {
 		t.Fatalf("%d audit events for the deletion, want 1", n)

@@ -1218,3 +1218,9 @@ Checks (2026-12-26): `make integration` ok (208 s; `TestFailedDevices` covers ev
 The organization home now always shows this month's usage panel, which replaces the line that appeared only near the limit. It shows activations against the plan with a colored meter, and a running-total chart against a dashed limit line. Below that, a straight-line estimate gives the month-end total and the day the limit would be passed, followed by the reset date, apps against the plan's limit, and activations per app (top five plus the rest). A warning lists apps with a live rollout whose devices reported before but nothing for 24 hours, each linking to its Insights tab. Backend: `GetUsage.by_day` (from `usage_ledger.recorded_at`, no migration) and `Analytics.ListSilentApps` (any member). In the frontend, the charts' screen-reader tables made phone pages scroll sideways; they are now wrapped, so each table stays 1px wide.
 
 Checks (2026-12-27): `make integration` ok (217 s; `TestSilentApps`, and the ledger test now adds up `by_day`); `make lint` ok; patchpilot-FE 17/17 (customer 372). I checked the org home and Insights in a browser at 1440 and 390 px: no sideways scroll.
+
+### P12 founder request: insights, slice 4, weekly and monthly active, new installations (2026-12-27)
+
+The Insights figures are now daily, weekly and monthly active installations and new installations, each compared with the period before. The chart can count daily, weekly, monthly or new (only daily splits by platform or update). Delivery figures moved into the Delivery section. Backend: `telemetry_daily_reach` and the hashed `telemetry_installations` (migration 00036), `GetAppInsights.reach`, and deleting an installation's data also deletes its hash. ADR-0017 amendment.
+
+Checks (2026-12-27): `make integration` ok (211 s; the rollup test checks reach and new installations on two days and that the hash goes with a deletion); `make lint` ok; patchpilot-FE 17/17 (customer 373).

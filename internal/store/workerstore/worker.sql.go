@@ -397,6 +397,30 @@ func (q *Queries) InsertDayFunnel(ctx context.Context, arg InsertDayFunnelParams
 	return err
 }
 
+const insertDayInstallations = `-- name: InsertDayInstallations :exec
+INSERT INTO telemetry_installations (org_id, app_id, installation_hash, first_day)
+SELECT DISTINCT $1::uuid, $2::uuid, sha256(convert_to(installation_id, 'UTF8')), $3::date
+FROM device_events
+WHERE org_id = $1 AND app_id = $2
+  AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET first_day = EXCLUDED.first_day
+WHERE telemetry_installations.first_day > EXCLUDED.first_day
+`
+
+type InsertDayInstallationsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// Records each installation that reported on the day with that day as its
+// first, keeping an earlier first day if one is known (late events move it back).
+func (q *Queries) InsertDayInstallations(ctx context.Context, arg InsertDayInstallationsParams) error {
+	_, err := q.db.Exec(ctx, insertDayInstallations, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
 const insertDayInstalls = `-- name: InsertDayInstalls :exec
 INSERT INTO telemetry_daily_installs (org_id, app_id, day, platform, update_id, installs)
 SELECT $1, $2, $3, last.platform, last.update_id, count(*)
@@ -802,6 +826,38 @@ SET active_installs = excluded.active_installs, apps = excluded.apps, orgs = exc
 
 func (q *Queries) UpsertPlatformDay(ctx context.Context, day pgtype.Date) error {
 	_, err := q.db.Exec(ctx, upsertPlatformDay, day)
+	return err
+}
+
+const upsertReach = `-- name: UpsertReach :exec
+INSERT INTO telemetry_daily_reach (org_id, app_id, day, active_7d, active_28d, new_installs)
+SELECT $1::uuid, $2::uuid, t.day,
+       count(DISTINCT e.installation_id) FILTER (WHERE e.occurred_at >= (t.day - 6)::timestamp AT TIME ZONE 'UTC')::int,
+       count(DISTINCT e.installation_id)::int,
+       (SELECT count(*) FROM telemetry_installations i
+        WHERE i.org_id = $1 AND i.app_id = $2 AND i.first_day = t.day)::int
+FROM (SELECT d::date AS day FROM generate_series($3::date, least($3::date + 27, (now() AT TIME ZONE 'UTC')::date), interval '1 day') d
+      WHERE d::date >= (now() AT TIME ZONE 'UTC')::date - 55) t
+LEFT JOIN device_events e ON e.org_id = $1 AND e.app_id = $2 AND e.type = 'session_start'
+  AND e.occurred_at >= (t.day - 27)::timestamp AT TIME ZONE 'UTC'
+  AND e.occurred_at < (t.day + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY t.day
+ON CONFLICT (org_id, app_id, day) DO UPDATE
+SET active_7d = EXCLUDED.active_7d, active_28d = EXCLUDED.active_28d, new_installs = EXCLUDED.new_installs
+`
+
+type UpsertReachParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// A day's sessions count toward the 7- and 28-day reach of that day and the
+// 27 after it, so a recompute refreshes every day from it to today. Days whose
+// 28-day window reaches past the raw events still kept (90 days after receipt,
+// up to 7 days after they happened) keep the totals they have.
+func (q *Queries) UpsertReach(ctx context.Context, arg UpsertReachParams) error {
+	_, err := q.db.Exec(ctx, upsertReach, arg.OrgID, arg.AppID, arg.Day)
 	return err
 }
 
