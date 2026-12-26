@@ -1198,3 +1198,11 @@ Checks (2026-12-26):
 - I looked at the email in Mailpit at desktop and phone widths.
 
 Open: the Resend account, API key and verified sending domain (founder); RPC package 0.12.0 unpublished; no delivery log or failure notice for alert emails in the console.
+
+### P12 founder request: insights, slice 1 (2026-12-26)
+
+The insights plan (https://claude.ai/artifact/XEnKYcnpE44CYYi8TgvstJ) was approved with every recommendation accepted. Slice 1 adds an Insights tab on each React Native app, built on data that already exists. It has four figures: daily active installations, updates downloaded, download failure rate and rollback rate. Active installations over 7 days, 30 days, 90 days, 12 months or custom dates can be shown in total, by platform or by update, with an optional comparison to the period before. Ranges longer than the plan keeps are locked and name the plan that keeps them. Below that are delivery per day and versions in use. ADR-0017 amendment; migration 00034; `GetAppInsights`.
+
+Checks (2026-12-26): `make integration` ok (203 s; the rollup test covers delivery, runtimes, tenancy and the 731-day limit); `make lint`, `make test` ok; patchpilot-FE 17/17 (customer 362, ui 36). I checked the page in a browser against a week of device events sent through the local delivery API.
+
+Next slices: 2 failed devices, 3 organization usage panel, 4 weekly and monthly active plus new installations, 5 best time to release, 6 OS and SDK version in events.

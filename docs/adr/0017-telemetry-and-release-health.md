@@ -36,3 +36,7 @@ After P6 a device can download, run and fall back from a signed update, but nobo
 - The dashboard shows yesterday and today with up to a minute of rollup delay plus the device's own reporting delay (events go out after a check). The staleness timestamp makes this visible.
 - Health depends on opt-in telemetry from devices that can lie. Events steer charts and pauses only, never billing (P8) and never anything that widens a rollout.
 - A worker that can read every tenant's daily installs is a wider grant than before; it is limited to that table and to SELECT.
+
+## Amendment 2026-12-26 (P12): Insights tab, slice 1
+
+Founder-approved insights plan, slice 1. `GetAppUsage` now reads up to 730 days, still clipped to the plan's analytics window, so the console can show 12 months and compare with the period before. A new `GetAppInsights` returns two things over the same window. Delivery is every update's funnel added up per day and platform, read from `telemetry_daily_funnel`. Installations per runtime come from a new `telemetry_daily_runtimes` rollup (migration 00034), each installation counted once a day under the runtime of its last session that day, and labelled with the runtime's React Native version and the store versions built on it. The rollup holds no installation IDs. The migration marks every day still in the 90-day raw window dirty, so the worker fills those days; older days have no runtime breakdown.
