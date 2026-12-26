@@ -43,6 +43,21 @@ for s in admin-api admin-web customer-api delivery-api worker egress postgres va
 done
 case "$(docker port $P-edge-1 8444)" in 127.0.0.1:*) report x x "staff port bound to loopback" ;; *) report loopback other "staff port bound to loopback" ;; esac
 
+echo "# edge"
+expect 000 "plain HTTP to api. is dropped, no redirect" -H Host:api.localhost http://127.0.0.1:8880/v1/organizations
+expect 000 "plain HTTP to updates. is dropped, no redirect" -H Host:updates.localhost http://127.0.0.1:8880/v1/check
+expect 308 "plain HTTP to app. redirects to HTTPS" -H Host:app.localhost http://127.0.0.1:8880/
+expect 405 "TRACE on app." $R -X TRACE https://app.localhost:8443/
+expect 405 "TRACE on api." $R -X TRACE https://api.localhost:8443/v1/organizations
+expect 000 "TLS 1.1 refused" $R --tls-max 1.1 https://api.localhost:8443/openapi.yaml
+smuggle=$(printf 'POST /v1/client-errors HTTP/1.1\r\nHost: api.localhost\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n' |
+	openssl s_client -quiet -connect 127.0.0.1:8443 -servername api.localhost -alpn http/1.1 2>/dev/null | head -1 | cut -d' ' -f2)
+report 400 "${smuggle:-000}" "request with both Transfer-Encoding and Content-Length"
+hsts=$(curl -sk -D - -o /dev/null --max-time 8 $R https://api.localhost:8443/openapi.yaml | tr -d '\r' | grep -i '^strict-transport-security:' | cut -d' ' -f2-)
+report "max-age=63072000; includeSubDomains" "$hsts" "api. sends HSTS"
+listing=$(curl -sk --max-time 8 $R https://app.localhost:8443/_next/static/ | grep -ci 'index of')
+report 0 "$listing" "no directory listing under /_next/static/"
+
 echo "# egress"
 for s in customer-api admin-api delivery-api worker public-web customer-web admin-web; do
 	from $s 000/000 "no direct route out" https://api.paddle.com

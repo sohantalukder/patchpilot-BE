@@ -9,10 +9,20 @@
 }
 
 (edge) {
+	tls {
+		protocols tls1.2 tls1.3
+	}
 	header -Server
+	# Every host is HTTPS only, the API hosts too (the Next apps also set this).
+	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
 	# Health and readiness are for the orchestrator only (ingress map).
 	@probe path /healthz /readyz
 	respond @probe 404
+	# A handle, so it also wins over the API hosts' own handle blocks.
+	@trace method TRACE TRACK
+	handle @trace {
+		respond 405
+	}
 }
 
 app.{$DOMAIN} {
@@ -50,6 +60,13 @@ www.{$DOMAIN} {
 # Without this, Caddy's automatic HTTP-to-HTTPS redirect answers admin. on the
 # public HTTP port with a 308 that names the staff host and port.
 http://admin.{$DOMAIN} {
+	abort
+}
+
+# The API hosts get no redirect either: a CLI or SDK set to http:// must fail
+# at once, not send its token or device ID in clear text and then follow a 308.
+# ACME HTTP challenges are still answered (Caddy handles them before any site).
+http://api.{$DOMAIN}, http://updates.{$DOMAIN}, http://events.{$DOMAIN} {
 	abort
 }
 

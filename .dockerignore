@@ -10,3 +10,5 @@ proto
 *.md
 .env
 .env.*
+examples
+tests/crosslang
