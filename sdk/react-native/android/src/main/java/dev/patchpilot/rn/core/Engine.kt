@@ -69,6 +69,8 @@ class Engine(
     binaryVersion: String,
     private val http: Http,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    /** OS and SDK version for event batches; unset fields are left out. */
+    private val device: DeviceInfo = DeviceInfo(),
 ) {
     companion object {
         const val MAX_ATTEMPTS = 2
@@ -185,7 +187,7 @@ class Engine(
             val (installationId, batch) = locked { load().installationId to events.peek() }
             if (batch.isEmpty()) return
             val body = JsonOut.write(
-                linkedMapOf(
+                linkedMapOf<String, Any?>(
                     "protocol" to 1L,
                     "organizationId" to embedded.organizationId,
                     "appId" to embedded.appId,
@@ -193,8 +195,11 @@ class Engine(
                     "runtimeId" to embedded.runtimeId,
                     "channel" to embedded.channel,
                     "installationId" to installationId,
-                    "events" to batch,
-                ),
+                ).apply {
+                    DeviceInfo.majorMinor(device.osVersion)?.let { put("osVersion", it) }
+                    device.sdkVersion?.let { put("sdkVersion", it) }
+                    put("events", batch)
+                },
             ).toByteArray(Charsets.UTF_8)
             val (status, _) = http.postJson("${embedded.deliveryUrl}/v1/events", body, 4096)
             if (status == 202 || status == 400 || status == 413) locked { events.remove(batch.map { it["id"] }.toSet()) }

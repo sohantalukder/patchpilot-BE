@@ -117,7 +117,7 @@ Config, flags and resource files are a separate package: `sdk/react-native-data`
 
 ## Telemetry
 
-Events are off unless you embed the build with `--telemetry`. With it on, the SDK records a session at each cold start and, for each update, when it was downloaded (or failed to, with a short code), first started, confirmed healthy or set aside. Each event carries a random ID, its type, a time in seconds and the update ID. A batch adds the app's IDs, the platform, runtime, channel and the installation ID from `getStatus()`, which is random and changes when the app is reinstalled. There is no device model, advertising ID, IP address, user data, log or stack trace.
+Events are off unless you embed the build with `--telemetry`. With it on, the SDK records a session at each cold start and, for each update, when it was downloaded (or failed to, with a short code), first started, confirmed healthy or set aside. Each event carries a random ID, its type, a time in seconds and the update ID. A batch adds the app's IDs, the platform, runtime, channel and the installation ID from `getStatus()`, which is random and changes when the app is reinstalled. Since 0.2.0 it also carries the OS version, cut to major and minor (for example Android 14 or iOS 18.2), and the SDK version, so the dashboard can tell whether failures follow one OS or an old SDK. There is no device model, advertising ID, IP address, user data, log or stack trace.
 
 Events wait in a file of at most 200 (the oldest go first) and leave after an update check, in the same background call. They feed the dashboard's charts and, if you set one, a deployment's guardrail, which can pause a rollout but never roll it back.
 

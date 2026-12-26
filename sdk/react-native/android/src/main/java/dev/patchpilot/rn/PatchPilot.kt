@@ -7,6 +7,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import dev.patchpilot.rn.core.CheckResult
+import dev.patchpilot.rn.core.DeviceInfo
+import dev.patchpilot.rn.core.SDK_VERSION
 import dev.patchpilot.rn.core.Embedded
 import dev.patchpilot.rn.core.Engine
 import java.io.File
@@ -44,7 +46,8 @@ object PatchPilot {
             engine?.let { return it }
             val created = try {
                 val bytes = context.assets.open(EMBEDDED_ASSET).use { it.readBytes() }
-                Engine(File(context.noBackupFilesDir, "patchpilot"), Embedded.parse(bytes), binaryVersion(context), AndroidHttp())
+                Engine(File(context.noBackupFilesDir, "patchpilot"), Embedded.parse(bytes), binaryVersion(context), AndroidHttp(),
+                    device = DeviceInfo(osVersion = android.os.Build.VERSION.RELEASE, sdkVersion = SDK_VERSION))
             } catch (e: java.io.FileNotFoundException) {
                 Log.w(TAG, "$EMBEDDED_ASSET is missing from the app's assets; updates are off. Run `patchpilot embed`.")
                 null

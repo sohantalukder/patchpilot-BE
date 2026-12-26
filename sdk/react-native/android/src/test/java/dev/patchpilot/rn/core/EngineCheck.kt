@@ -258,6 +258,18 @@ fun main() {
     te.setTelemetry(false)
     te.check()
     expect("turning telemetry off deletes queued events and stops sending", th.eventBodies.isEmpty() && !File(tBase, "events.json").exists() && te.status()["telemetry"] == false)
+
+    // 16. The native module adds the OS version (major.minor only) and SDK version to each batch (insights slice 6).
+    val dBase = Files.createTempDirectory("pp-device").toFile()
+    val dh = FakeHttp()
+    val de = Engine(dBase, tEmbedded, "1", dh, now, DeviceInfo(osVersion = "14.0.1", sdkVersion = SDK_VERSION))
+    de.launchBundle()
+    de.check()
+    expect("a batch carries the OS major.minor and the SDK version", dh.eventBodies.last().contains("\"osVersion\":\"14.0\"") && dh.eventBodies.last().contains("\"sdkVersion\":\"$SDK_VERSION\""))
+    expect("OS versions are cut to major.minor or dropped", DeviceInfo.majorMinor("15") == "15" && DeviceInfo.majorMinor("18.2.1") == "18.2" && DeviceInfo.majorMinor("beta") == null)
+    val pkg = File("sdk/react-native/package.json").takeIf { it.exists() }?.readText()
+    expect("SDK_VERSION matches package.json", pkg == null || Regex("\"version\": \"([^\"]+)\"").find(pkg)?.groupValues?.get(1) == SDK_VERSION)
+    dBase.deleteRecursively()
     tEngine().launchBundle()
     expect("nothing is queued while off", !File(tBase, "events.json").exists())
     te.setTelemetry(true)

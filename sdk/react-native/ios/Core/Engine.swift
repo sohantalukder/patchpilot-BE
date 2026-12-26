@@ -77,8 +77,11 @@ public final class Engine {
     /// The update this process launched, if any.
     public private(set) var launched: Installed?
 
+    private let device: DeviceInfo
+
     public init(base: URL, embedded: Embedded, binaryVersion: String, http: HTTPClient,
-                now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970) }) {
+                now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970) }, device: DeviceInfo = DeviceInfo()) {
+        self.device = device
         self.base = base
         self.embedded = embedded
         self.binary = "\(embedded.runtimeId):\(embedded.digest):\(binaryVersion)"
@@ -179,11 +182,14 @@ public final class Engine {
     /// anything else keeps it for the next check. Never throws.
     private func sendEvents() {
         guard let (installationId, batch) = try? locked({ (load().installationId, events.peek()) }), !batch.isEmpty else { return }
-        let body = JSONWriter.write([
+        var fields: [(String, Any?)] = [
             ("protocol", Int64(1)), ("organizationId", embedded.organizationId), ("appId", embedded.appId), ("platform", embedded.platform),
             ("runtimeId", embedded.runtimeId), ("channel", embedded.channel), ("installationId", installationId),
-            ("events", batch.map { $0.pairs as Any? }),
-        ] as [(String, Any?)])
+        ]
+        if let os = DeviceInfo.majorMinor(device.osVersion) { fields.append(("osVersion", os)) }
+        if let sdk = device.sdkVersion { fields.append(("sdkVersion", sdk)) }
+        fields.append(("events", batch.map { $0.pairs as Any? }))
+        let body = JSONWriter.write(fields)
         guard let (status, _) = try? http.postJSON("\(embedded.deliveryUrl)/v1/events", body: body, maxBytes: 4096) else { return }
         if status == 202 || status == 400 || status == 413 { try? locked { events.remove(Set(batch.map(\.id))) } }
     }

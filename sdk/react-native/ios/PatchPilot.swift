@@ -35,7 +35,9 @@ public final class PatchPilot: NSObject {
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             try base.setResourceValues(values)
-            return Engine(base: base, embedded: embedded, binaryVersion: PatchPilot.binaryVersion(), http: URLSessionHTTP())
+            let os = ProcessInfo.processInfo.operatingSystemVersion
+            return Engine(base: base, embedded: embedded, binaryVersion: PatchPilot.binaryVersion(), http: URLSessionHTTP(),
+                          device: DeviceInfo(osVersion: "\(os.majorVersion).\(os.minorVersion)", sdkVersion: sdkVersion))
         } catch {
             NSLog("PatchPilot: PatchPilot.embedded.json is invalid (%@); updates are off.", String(describing: error))
             return nil

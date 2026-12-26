@@ -183,6 +183,28 @@ final class EngineTests: XCTestCase {
     }
 
     /// Telemetry (ADR-0017): off unless the build turns it on; lifecycle events are queued and sent after a check.
+    func testDeviceInfo() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pp-device-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let fields: [(String, Any?)] = [
+            ("schema", Int64(1)), ("deliveryUrl", "https://updates.test"), ("organizationId", org), ("appId", app), ("platform", "ios"),
+            ("runtimeId", runtime), ("fingerprint", "rn1-" + String(repeating: "0", count: 64)), ("channel", "production"), ("telemetry", true),
+        ]
+        let http = FakeHTTP()
+        let now = try Codec.time("2026-12-25T00:00:00Z")
+        let on = try Embedded.parse(JSONWriter.write(fields + [("root", rootDoc())]))
+        let e = Engine(base: base, embedded: on, binaryVersion: "1", http: http, now: { now }, device: DeviceInfo(osVersion: "18.2.1", sdkVersion: sdkVersion))
+        _ = e.launchBundle()
+        _ = e.check()
+        let body = try XCTUnwrap(http.eventBodies.last)
+        XCTAssertTrue(body.contains(#""osVersion":"18.2""#), body)
+        XCTAssertTrue(body.contains(#""sdkVersion":"\#(sdkVersion)""#), body)
+        XCTAssertEqual(DeviceInfo.majorMinor("17"), "17")
+        XCTAssertNil(DeviceInfo.majorMinor("beta"))
+        let pkg = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../package.json"), encoding: .utf8)
+        XCTAssertTrue(pkg.contains(#""version": "\#(sdkVersion)""#), "sdkVersion must match package.json")
+    }
+
     func testTelemetry() throws {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("pp-telemetry-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: base) }
