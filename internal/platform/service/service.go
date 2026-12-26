@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -19,6 +20,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/logging"
+	"github.com/sohantalukder/patchpilot/internal/platform/metrics"
 	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
 )
 
@@ -31,6 +33,9 @@ type Runtime struct {
 	// Ops keeps request logs, app logs and crashes (ADR-0022); nil when DEBUG_CAPTURE=off.
 	Ops    *opslog.Sink
 	Getenv func(string) string
+	// Metrics is the binary's registry; collectors a binary adds appear on its
+	// private /metrics listener (METRICS_ADDR).
+	Metrics *metrics.Metrics
 	// Background registers work that runs beside the HTTP server: start is
 	// called once the database answers, stop after the server has shut down
 	// and before the pool closes.
@@ -74,8 +79,17 @@ func run(name string, spec config.Spec, mount Mount) error {
 		log = slog.New(opslog.Tee(log.Handler(), sink, httpx.RequestID))
 	}
 	router := httpx.NewRouter(log, sink)
+	met := metrics.New(name)
+	met.RegisterPool(name, pool)
+	router.Use(met.Middleware)
+	metricsAddr := os.Getenv("METRICS_ADDR")
+	if metricsAddr != "" {
+		if _, _, err := net.SplitHostPort(metricsAddr); err != nil {
+			return fmt.Errorf("invalid configuration: METRICS_ADDR must be host:port: %w", err)
+		}
+	}
 	starts, stops := []func(context.Context) error{sink.Start}, []func(context.Context) error{}
-	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Ops: sink, Getenv: os.Getenv,
+	rt := Runtime{Config: cfg, Log: log, Pool: pool, Health: httpx.Health{Log: log, Ready: pool}, Ops: sink, Getenv: os.Getenv, Metrics: met,
 		Background: func(start, stop func(context.Context) error) {
 			starts, stops = append(starts, start), append(stops, stop)
 		}}
@@ -89,6 +103,13 @@ func run(name string, spec config.Spec, mount Mount) error {
 		if err := start(ctx); err != nil {
 			return err
 		}
+	}
+	if metricsAddr != "" {
+		go func() {
+			if err := met.Serve(ctx, metricsAddr, log); err != nil {
+				log.Error("metrics listener stopped", "error", err)
+			}
+		}()
 	}
 	log.Info("starting", "env", string(cfg.Env))
 	err = httpx.Serve(ctx, httpx.NewServer(cfg.HTTPAddr, router, log), log)

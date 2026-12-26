@@ -15,6 +15,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/domain/webhooks"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
 	"github.com/sohantalukder/patchpilot/internal/worker"
@@ -48,6 +49,7 @@ func main() {
 			// Shutdown goes through Stop, which lets running jobs finish; the
 			// signal context would cancel them instead.
 			rt.Background(func(ctx context.Context) error { return client.Start(context.WithoutCancel(ctx)) }, client.Stop)
+			rt.Metrics.Registry.MustRegister(jobs.QueueCollector(rt.Pool), worker.BackupCollector(rt.Pool))
 			return nil
 		})
 }
