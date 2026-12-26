@@ -1,7 +1,11 @@
 name: patchpilot_data
 description: "Signed remote config, feature flags and resource files for Flutter apps. Wraps the PatchPilot native data SDKs."
 version: 0.1.0
+# Remove publish_to once the license is chosen and the Kotlin and Swift SDKs are public (docs/sdk/publishing.md).
 publish_to: none
+homepage: https://github.com/sohantalukder/patchpilot-BE/tree/main/sdk/flutter/patchpilot_data
+repository: https://github.com/sohantalukder/patchpilot-BE
+topics: [remote-config, feature-flags, configuration]
 
 environment:
   sdk: ^3.13.0
@@ -10,6 +14,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  meta: ^1.19.0
 
 dev_dependencies:
   flutter_test:
