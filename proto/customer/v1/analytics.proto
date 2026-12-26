@@ -196,6 +196,19 @@ message GetAppInsightsData {
   // ending that day and the installations new that day. Days before reach was
   // counted (the raw events' 90 days before 2026-12-27) are absent.
   repeated ReachPoint reach = 6;
+  // hours is app starts per UTC day and hour over the last 28 days (the
+  // plan's window if shorter), whatever the period asked for.
+  repeated HourPoint hours = 7;
+}
+
+// HourPoint is one UTC hour's app starts.
+message HourPoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // hour is the UTC hour, 0 to 23.
+  int32 hour = 2;
+  // sessions is how many times the app started in that hour.
+  int32 sessions = 3;
 }
 
 // ReachPoint is one day's weekly and monthly active installations and new ones.

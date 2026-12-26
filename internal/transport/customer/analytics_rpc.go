@@ -106,6 +106,9 @@ func (h analyticsRPC) GetAppInsights(ctx context.Context, r *connect.Request[cus
 				Downloaded: int32(p.Downloaded), DownloadFailed: int32(p.DownloadFailed), Started: int32(p.Started), Healthy: int32(p.Healthy), RolledBack: int32(p.RolledBack)})
 		}
 		data.Runtimes = runtimesOut(in.Runtimes)
+		for _, h := range in.Hours {
+			data.Hours = append(data.Hours, &customerv1.HourPoint{Day: day(h.Day), Hour: int32(h.Hour), Sessions: int32(h.Sessions)})
+		}
 		for _, p := range in.Reach {
 			data.Reach = append(data.Reach, &customerv1.ReachPoint{Day: day(p.Day), Active_7D: int32(p.Active7d), Active_28D: int32(p.Active28d), NewInstallations: int32(p.NewInst)})
 		}

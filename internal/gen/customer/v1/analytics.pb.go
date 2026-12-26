@@ -953,7 +953,10 @@ type GetAppInsightsData struct {
 	// reach is, per UTC day, the installations active in the 7 and 28 days
 	// ending that day and the installations new that day. Days before reach was
 	// counted (the raw events' 90 days before 2026-12-27) are absent.
-	Reach         []*ReachPoint `protobuf:"bytes,6,rep,name=reach,proto3" json:"reach,omitempty"`
+	Reach []*ReachPoint `protobuf:"bytes,6,rep,name=reach,proto3" json:"reach,omitempty"`
+	// hours is app starts per UTC day and hour over the last 28 days (the
+	// plan's window if shorter), whatever the period asked for.
+	Hours         []*HourPoint `protobuf:"bytes,7,rep,name=hours,proto3" json:"hours,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1030,6 +1033,77 @@ func (x *GetAppInsightsData) GetReach() []*ReachPoint {
 	return nil
 }
 
+func (x *GetAppInsightsData) GetHours() []*HourPoint {
+	if x != nil {
+		return x.Hours
+	}
+	return nil
+}
+
+// HourPoint is one UTC hour's app starts.
+type HourPoint struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// day is the UTC date, YYYY-MM-DD.
+	Day string `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// hour is the UTC hour, 0 to 23.
+	Hour int32 `protobuf:"varint,2,opt,name=hour,proto3" json:"hour,omitempty"`
+	// sessions is how many times the app started in that hour.
+	Sessions      int32 `protobuf:"varint,3,opt,name=sessions,proto3" json:"sessions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HourPoint) Reset() {
+	*x = HourPoint{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HourPoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HourPoint) ProtoMessage() {}
+
+func (x *HourPoint) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HourPoint.ProtoReflect.Descriptor instead.
+func (*HourPoint) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *HourPoint) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *HourPoint) GetHour() int32 {
+	if x != nil {
+		return x.Hour
+	}
+	return 0
+}
+
+func (x *HourPoint) GetSessions() int32 {
+	if x != nil {
+		return x.Sessions
+	}
+	return 0
+}
+
 // ReachPoint is one day's weekly and monthly active installations and new ones.
 type ReachPoint struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1048,7 +1122,7 @@ type ReachPoint struct {
 
 func (x *ReachPoint) Reset() {
 	*x = ReachPoint{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[15]
+	mi := &file_customer_v1_analytics_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1134,7 @@ func (x *ReachPoint) String() string {
 func (*ReachPoint) ProtoMessage() {}
 
 func (x *ReachPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[15]
+	mi := &file_customer_v1_analytics_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1147,7 @@ func (x *ReachPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReachPoint.ProtoReflect.Descriptor instead.
 func (*ReachPoint) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{15}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ReachPoint) GetDay() string {
@@ -1117,7 +1191,7 @@ type GetAppInsightsResponse struct {
 
 func (x *GetAppInsightsResponse) Reset() {
 	*x = GetAppInsightsResponse{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[16]
+	mi := &file_customer_v1_analytics_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1129,7 +1203,7 @@ func (x *GetAppInsightsResponse) String() string {
 func (*GetAppInsightsResponse) ProtoMessage() {}
 
 func (x *GetAppInsightsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[16]
+	mi := &file_customer_v1_analytics_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1142,7 +1216,7 @@ func (x *GetAppInsightsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAppInsightsResponse.ProtoReflect.Descriptor instead.
 func (*GetAppInsightsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{16}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetAppInsightsResponse) GetData() *GetAppInsightsData {
@@ -1174,7 +1248,7 @@ type GetUpdateProblemsRequest struct {
 
 func (x *GetUpdateProblemsRequest) Reset() {
 	*x = GetUpdateProblemsRequest{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[17]
+	mi := &file_customer_v1_analytics_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1260,7 @@ func (x *GetUpdateProblemsRequest) String() string {
 func (*GetUpdateProblemsRequest) ProtoMessage() {}
 
 func (x *GetUpdateProblemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[17]
+	mi := &file_customer_v1_analytics_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1273,7 @@ func (x *GetUpdateProblemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUpdateProblemsRequest.ProtoReflect.Descriptor instead.
 func (*GetUpdateProblemsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{17}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetUpdateProblemsRequest) GetOrganizationId() string {
@@ -1239,7 +1313,7 @@ type ProblemCount struct {
 
 func (x *ProblemCount) Reset() {
 	*x = ProblemCount{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[18]
+	mi := &file_customer_v1_analytics_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1251,7 +1325,7 @@ func (x *ProblemCount) String() string {
 func (*ProblemCount) ProtoMessage() {}
 
 func (x *ProblemCount) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[18]
+	mi := &file_customer_v1_analytics_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1264,7 +1338,7 @@ func (x *ProblemCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProblemCount.ProtoReflect.Descriptor instead.
 func (*ProblemCount) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{18}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ProblemCount) GetProblem() string {
@@ -1294,7 +1368,7 @@ type GetUpdateProblemsData struct {
 
 func (x *GetUpdateProblemsData) Reset() {
 	*x = GetUpdateProblemsData{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[19]
+	mi := &file_customer_v1_analytics_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1306,7 +1380,7 @@ func (x *GetUpdateProblemsData) String() string {
 func (*GetUpdateProblemsData) ProtoMessage() {}
 
 func (x *GetUpdateProblemsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[19]
+	mi := &file_customer_v1_analytics_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1319,7 +1393,7 @@ func (x *GetUpdateProblemsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUpdateProblemsData.ProtoReflect.Descriptor instead.
 func (*GetUpdateProblemsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{19}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetUpdateProblemsData) GetCounts() []*ProblemCount {
@@ -1349,7 +1423,7 @@ type GetUpdateProblemsResponse struct {
 
 func (x *GetUpdateProblemsResponse) Reset() {
 	*x = GetUpdateProblemsResponse{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[20]
+	mi := &file_customer_v1_analytics_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1361,7 +1435,7 @@ func (x *GetUpdateProblemsResponse) String() string {
 func (*GetUpdateProblemsResponse) ProtoMessage() {}
 
 func (x *GetUpdateProblemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[20]
+	mi := &file_customer_v1_analytics_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1374,7 +1448,7 @@ func (x *GetUpdateProblemsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUpdateProblemsResponse.ProtoReflect.Descriptor instead.
 func (*GetUpdateProblemsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{20}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetUpdateProblemsResponse) GetData() *GetUpdateProblemsData {
@@ -1414,7 +1488,7 @@ type ListProblemDevicesRequest struct {
 
 func (x *ListProblemDevicesRequest) Reset() {
 	*x = ListProblemDevicesRequest{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[21]
+	mi := &file_customer_v1_analytics_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1426,7 +1500,7 @@ func (x *ListProblemDevicesRequest) String() string {
 func (*ListProblemDevicesRequest) ProtoMessage() {}
 
 func (x *ListProblemDevicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[21]
+	mi := &file_customer_v1_analytics_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1439,7 +1513,7 @@ func (x *ListProblemDevicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProblemDevicesRequest.ProtoReflect.Descriptor instead.
 func (*ListProblemDevicesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{21}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListProblemDevicesRequest) GetOrganizationId() string {
@@ -1515,7 +1589,7 @@ type ProblemDevice struct {
 
 func (x *ProblemDevice) Reset() {
 	*x = ProblemDevice{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[22]
+	mi := &file_customer_v1_analytics_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1527,7 +1601,7 @@ func (x *ProblemDevice) String() string {
 func (*ProblemDevice) ProtoMessage() {}
 
 func (x *ProblemDevice) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[22]
+	mi := &file_customer_v1_analytics_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1540,7 +1614,7 @@ func (x *ProblemDevice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProblemDevice.ProtoReflect.Descriptor instead.
 func (*ProblemDevice) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{22}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ProblemDevice) GetInstallationId() string {
@@ -1614,7 +1688,7 @@ type ListProblemDevicesData struct {
 
 func (x *ListProblemDevicesData) Reset() {
 	*x = ListProblemDevicesData{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[23]
+	mi := &file_customer_v1_analytics_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1626,7 +1700,7 @@ func (x *ListProblemDevicesData) String() string {
 func (*ListProblemDevicesData) ProtoMessage() {}
 
 func (x *ListProblemDevicesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[23]
+	mi := &file_customer_v1_analytics_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1639,7 +1713,7 @@ func (x *ListProblemDevicesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProblemDevicesData.ProtoReflect.Descriptor instead.
 func (*ListProblemDevicesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{23}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListProblemDevicesData) GetDevices() []*ProblemDevice {
@@ -1676,7 +1750,7 @@ type ListProblemDevicesResponse struct {
 
 func (x *ListProblemDevicesResponse) Reset() {
 	*x = ListProblemDevicesResponse{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[24]
+	mi := &file_customer_v1_analytics_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +1762,7 @@ func (x *ListProblemDevicesResponse) String() string {
 func (*ListProblemDevicesResponse) ProtoMessage() {}
 
 func (x *ListProblemDevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[24]
+	mi := &file_customer_v1_analytics_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +1775,7 @@ func (x *ListProblemDevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProblemDevicesResponse.ProtoReflect.Descriptor instead.
 func (*ListProblemDevicesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{24}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListProblemDevicesResponse) GetData() *ListProblemDevicesData {
@@ -1733,7 +1807,7 @@ type GetInstallationTimelineRequest struct {
 
 func (x *GetInstallationTimelineRequest) Reset() {
 	*x = GetInstallationTimelineRequest{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[25]
+	mi := &file_customer_v1_analytics_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1745,7 +1819,7 @@ func (x *GetInstallationTimelineRequest) String() string {
 func (*GetInstallationTimelineRequest) ProtoMessage() {}
 
 func (x *GetInstallationTimelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[25]
+	mi := &file_customer_v1_analytics_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1758,7 +1832,7 @@ func (x *GetInstallationTimelineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInstallationTimelineRequest.ProtoReflect.Descriptor instead.
 func (*GetInstallationTimelineRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{25}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetInstallationTimelineRequest) GetOrganizationId() string {
@@ -1807,7 +1881,7 @@ type DeviceEvent struct {
 
 func (x *DeviceEvent) Reset() {
 	*x = DeviceEvent{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[26]
+	mi := &file_customer_v1_analytics_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1819,7 +1893,7 @@ func (x *DeviceEvent) String() string {
 func (*DeviceEvent) ProtoMessage() {}
 
 func (x *DeviceEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[26]
+	mi := &file_customer_v1_analytics_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1832,7 +1906,7 @@ func (x *DeviceEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceEvent.ProtoReflect.Descriptor instead.
 func (*DeviceEvent) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{26}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeviceEvent) GetType() string {
@@ -1908,7 +1982,7 @@ type GetInstallationTimelineData struct {
 
 func (x *GetInstallationTimelineData) Reset() {
 	*x = GetInstallationTimelineData{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[27]
+	mi := &file_customer_v1_analytics_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1920,7 +1994,7 @@ func (x *GetInstallationTimelineData) String() string {
 func (*GetInstallationTimelineData) ProtoMessage() {}
 
 func (x *GetInstallationTimelineData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[27]
+	mi := &file_customer_v1_analytics_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1933,7 +2007,7 @@ func (x *GetInstallationTimelineData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInstallationTimelineData.ProtoReflect.Descriptor instead.
 func (*GetInstallationTimelineData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{27}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetInstallationTimelineData) GetEvents() []*DeviceEvent {
@@ -1977,7 +2051,7 @@ type GetInstallationTimelineResponse struct {
 
 func (x *GetInstallationTimelineResponse) Reset() {
 	*x = GetInstallationTimelineResponse{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[28]
+	mi := &file_customer_v1_analytics_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1989,7 +2063,7 @@ func (x *GetInstallationTimelineResponse) String() string {
 func (*GetInstallationTimelineResponse) ProtoMessage() {}
 
 func (x *GetInstallationTimelineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[28]
+	mi := &file_customer_v1_analytics_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2002,7 +2076,7 @@ func (x *GetInstallationTimelineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInstallationTimelineResponse.ProtoReflect.Descriptor instead.
 func (*GetInstallationTimelineResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{28}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetInstallationTimelineResponse) GetData() *GetInstallationTimelineData {
@@ -2030,7 +2104,7 @@ type ListSilentAppsRequest struct {
 
 func (x *ListSilentAppsRequest) Reset() {
 	*x = ListSilentAppsRequest{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[29]
+	mi := &file_customer_v1_analytics_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2042,7 +2116,7 @@ func (x *ListSilentAppsRequest) String() string {
 func (*ListSilentAppsRequest) ProtoMessage() {}
 
 func (x *ListSilentAppsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[29]
+	mi := &file_customer_v1_analytics_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2055,7 +2129,7 @@ func (x *ListSilentAppsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSilentAppsRequest.ProtoReflect.Descriptor instead.
 func (*ListSilentAppsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{29}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListSilentAppsRequest) GetOrganizationId() string {
@@ -2080,7 +2154,7 @@ type SilentApp struct {
 
 func (x *SilentApp) Reset() {
 	*x = SilentApp{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[30]
+	mi := &file_customer_v1_analytics_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2092,7 +2166,7 @@ func (x *SilentApp) String() string {
 func (*SilentApp) ProtoMessage() {}
 
 func (x *SilentApp) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[30]
+	mi := &file_customer_v1_analytics_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2105,7 +2179,7 @@ func (x *SilentApp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SilentApp.ProtoReflect.Descriptor instead.
 func (*SilentApp) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{30}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SilentApp) GetAppId() string {
@@ -2140,7 +2214,7 @@ type ListSilentAppsData struct {
 
 func (x *ListSilentAppsData) Reset() {
 	*x = ListSilentAppsData{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[31]
+	mi := &file_customer_v1_analytics_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2152,7 +2226,7 @@ func (x *ListSilentAppsData) String() string {
 func (*ListSilentAppsData) ProtoMessage() {}
 
 func (x *ListSilentAppsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[31]
+	mi := &file_customer_v1_analytics_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2165,7 +2239,7 @@ func (x *ListSilentAppsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSilentAppsData.ProtoReflect.Descriptor instead.
 func (*ListSilentAppsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{31}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListSilentAppsData) GetApps() []*SilentApp {
@@ -2188,7 +2262,7 @@ type ListSilentAppsResponse struct {
 
 func (x *ListSilentAppsResponse) Reset() {
 	*x = ListSilentAppsResponse{}
-	mi := &file_customer_v1_analytics_proto_msgTypes[32]
+	mi := &file_customer_v1_analytics_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2200,7 +2274,7 @@ func (x *ListSilentAppsResponse) String() string {
 func (*ListSilentAppsResponse) ProtoMessage() {}
 
 func (x *ListSilentAppsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_analytics_proto_msgTypes[32]
+	mi := &file_customer_v1_analytics_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2213,7 +2287,7 @@ func (x *ListSilentAppsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSilentAppsResponse.ProtoReflect.Descriptor instead.
 func (*ListSilentAppsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{32}
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListSilentAppsResponse) GetData() *ListSilentAppsData {
@@ -2298,14 +2372,19 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x1d\n" +
 	"\n" +
 	"runtime_id\x18\x02 \x01(\tR\truntimeId\x12$\n" +
-	"\rinstallations\x18\x03 \x01(\x05R\rinstallations\"\xd5\x02\n" +
+	"\rinstallations\x18\x03 \x01(\x05R\rinstallations\"\x83\x03\n" +
 	"\x12GetAppInsightsData\x124\n" +
 	"\bdelivery\x18\x01 \x03(\v2\x18.customer.v1.FunnelPointR\bdelivery\x124\n" +
 	"\bruntimes\x18\x02 \x03(\v2\x18.customer.v1.RuntimeInfoR\bruntimes\x12@\n" +
 	"\x0eruntime_points\x18\x03 \x03(\v2\x19.customer.v1.RuntimePointR\rruntimePoints\x12=\n" +
 	"\fcompute_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x12#\n" +
 	"\rretained_days\x18\x05 \x01(\x05R\fretainedDays\x12-\n" +
-	"\x05reach\x18\x06 \x03(\v2\x17.customer.v1.ReachPointR\x05reach\"\x87\x01\n" +
+	"\x05reach\x18\x06 \x03(\v2\x17.customer.v1.ReachPointR\x05reach\x12,\n" +
+	"\x05hours\x18\a \x03(\v2\x16.customer.v1.HourPointR\x05hours\"M\n" +
+	"\tHourPoint\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
+	"\x04hour\x18\x02 \x01(\x05R\x04hour\x12\x1a\n" +
+	"\bsessions\x18\x03 \x01(\x05R\bsessions\"\x87\x01\n" +
 	"\n" +
 	"ReachPoint\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x1b\n" +
@@ -2414,7 +2493,7 @@ func file_customer_v1_analytics_proto_rawDescGZIP() []byte {
 	return file_customer_v1_analytics_proto_rawDescData
 }
 
-var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_customer_v1_analytics_proto_goTypes = []any{
 	(*UsagePoint)(nil),                      // 0: customer.v1.UsagePoint
 	(*FunnelPoint)(nil),                     // 1: customer.v1.FunnelPoint
@@ -2431,90 +2510,92 @@ var file_customer_v1_analytics_proto_goTypes = []any{
 	(*RuntimeInfo)(nil),                     // 12: customer.v1.RuntimeInfo
 	(*RuntimePoint)(nil),                    // 13: customer.v1.RuntimePoint
 	(*GetAppInsightsData)(nil),              // 14: customer.v1.GetAppInsightsData
-	(*ReachPoint)(nil),                      // 15: customer.v1.ReachPoint
-	(*GetAppInsightsResponse)(nil),          // 16: customer.v1.GetAppInsightsResponse
-	(*GetUpdateProblemsRequest)(nil),        // 17: customer.v1.GetUpdateProblemsRequest
-	(*ProblemCount)(nil),                    // 18: customer.v1.ProblemCount
-	(*GetUpdateProblemsData)(nil),           // 19: customer.v1.GetUpdateProblemsData
-	(*GetUpdateProblemsResponse)(nil),       // 20: customer.v1.GetUpdateProblemsResponse
-	(*ListProblemDevicesRequest)(nil),       // 21: customer.v1.ListProblemDevicesRequest
-	(*ProblemDevice)(nil),                   // 22: customer.v1.ProblemDevice
-	(*ListProblemDevicesData)(nil),          // 23: customer.v1.ListProblemDevicesData
-	(*ListProblemDevicesResponse)(nil),      // 24: customer.v1.ListProblemDevicesResponse
-	(*GetInstallationTimelineRequest)(nil),  // 25: customer.v1.GetInstallationTimelineRequest
-	(*DeviceEvent)(nil),                     // 26: customer.v1.DeviceEvent
-	(*GetInstallationTimelineData)(nil),     // 27: customer.v1.GetInstallationTimelineData
-	(*GetInstallationTimelineResponse)(nil), // 28: customer.v1.GetInstallationTimelineResponse
-	(*ListSilentAppsRequest)(nil),           // 29: customer.v1.ListSilentAppsRequest
-	(*SilentApp)(nil),                       // 30: customer.v1.SilentApp
-	(*ListSilentAppsData)(nil),              // 31: customer.v1.ListSilentAppsData
-	(*ListSilentAppsResponse)(nil),          // 32: customer.v1.ListSilentAppsResponse
-	(Platform)(0),                           // 33: customer.v1.Platform
-	(*timestamppb.Timestamp)(nil),           // 34: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                         // 35: common.v1.Meta
+	(*HourPoint)(nil),                       // 15: customer.v1.HourPoint
+	(*ReachPoint)(nil),                      // 16: customer.v1.ReachPoint
+	(*GetAppInsightsResponse)(nil),          // 17: customer.v1.GetAppInsightsResponse
+	(*GetUpdateProblemsRequest)(nil),        // 18: customer.v1.GetUpdateProblemsRequest
+	(*ProblemCount)(nil),                    // 19: customer.v1.ProblemCount
+	(*GetUpdateProblemsData)(nil),           // 20: customer.v1.GetUpdateProblemsData
+	(*GetUpdateProblemsResponse)(nil),       // 21: customer.v1.GetUpdateProblemsResponse
+	(*ListProblemDevicesRequest)(nil),       // 22: customer.v1.ListProblemDevicesRequest
+	(*ProblemDevice)(nil),                   // 23: customer.v1.ProblemDevice
+	(*ListProblemDevicesData)(nil),          // 24: customer.v1.ListProblemDevicesData
+	(*ListProblemDevicesResponse)(nil),      // 25: customer.v1.ListProblemDevicesResponse
+	(*GetInstallationTimelineRequest)(nil),  // 26: customer.v1.GetInstallationTimelineRequest
+	(*DeviceEvent)(nil),                     // 27: customer.v1.DeviceEvent
+	(*GetInstallationTimelineData)(nil),     // 28: customer.v1.GetInstallationTimelineData
+	(*GetInstallationTimelineResponse)(nil), // 29: customer.v1.GetInstallationTimelineResponse
+	(*ListSilentAppsRequest)(nil),           // 30: customer.v1.ListSilentAppsRequest
+	(*SilentApp)(nil),                       // 31: customer.v1.SilentApp
+	(*ListSilentAppsData)(nil),              // 32: customer.v1.ListSilentAppsData
+	(*ListSilentAppsResponse)(nil),          // 33: customer.v1.ListSilentAppsResponse
+	(Platform)(0),                           // 34: customer.v1.Platform
+	(*timestamppb.Timestamp)(nil),           // 35: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                         // 36: common.v1.Meta
 }
 var file_customer_v1_analytics_proto_depIdxs = []int32{
-	33, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
-	33, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
+	34, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
+	34, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
 	0,  // 2: customer.v1.GetAppUsageData.points:type_name -> customer.v1.UsagePoint
-	34, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
+	35, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
 	3,  // 4: customer.v1.GetAppUsageResponse.data:type_name -> customer.v1.GetAppUsageData
-	35, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
+	36, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
 	1,  // 6: customer.v1.GetUpdateHealthData.points:type_name -> customer.v1.FunnelPoint
-	34, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
+	35, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
 	6,  // 8: customer.v1.GetUpdateHealthResponse.data:type_name -> customer.v1.GetUpdateHealthData
-	35, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
+	36, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
 	9,  // 10: customer.v1.DeleteInstallationDataResponse.data:type_name -> customer.v1.DeleteInstallationDataData
-	35, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
-	33, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
+	36, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
+	34, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
 	1,  // 13: customer.v1.GetAppInsightsData.delivery:type_name -> customer.v1.FunnelPoint
 	12, // 14: customer.v1.GetAppInsightsData.runtimes:type_name -> customer.v1.RuntimeInfo
 	13, // 15: customer.v1.GetAppInsightsData.runtime_points:type_name -> customer.v1.RuntimePoint
-	34, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
-	15, // 17: customer.v1.GetAppInsightsData.reach:type_name -> customer.v1.ReachPoint
-	14, // 18: customer.v1.GetAppInsightsResponse.data:type_name -> customer.v1.GetAppInsightsData
-	35, // 19: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
-	18, // 20: customer.v1.GetUpdateProblemsData.counts:type_name -> customer.v1.ProblemCount
-	19, // 21: customer.v1.GetUpdateProblemsResponse.data:type_name -> customer.v1.GetUpdateProblemsData
-	35, // 22: customer.v1.GetUpdateProblemsResponse.meta:type_name -> common.v1.Meta
-	33, // 23: customer.v1.ProblemDevice.platform:type_name -> customer.v1.Platform
-	34, // 24: customer.v1.ProblemDevice.first_seen:type_name -> google.protobuf.Timestamp
-	34, // 25: customer.v1.ProblemDevice.last_seen:type_name -> google.protobuf.Timestamp
-	22, // 26: customer.v1.ListProblemDevicesData.devices:type_name -> customer.v1.ProblemDevice
-	12, // 27: customer.v1.ListProblemDevicesData.runtimes:type_name -> customer.v1.RuntimeInfo
-	23, // 28: customer.v1.ListProblemDevicesResponse.data:type_name -> customer.v1.ListProblemDevicesData
-	35, // 29: customer.v1.ListProblemDevicesResponse.meta:type_name -> common.v1.Meta
-	33, // 30: customer.v1.DeviceEvent.platform:type_name -> customer.v1.Platform
-	34, // 31: customer.v1.DeviceEvent.time:type_name -> google.protobuf.Timestamp
-	26, // 32: customer.v1.GetInstallationTimelineData.events:type_name -> customer.v1.DeviceEvent
-	12, // 33: customer.v1.GetInstallationTimelineData.runtimes:type_name -> customer.v1.RuntimeInfo
-	27, // 34: customer.v1.GetInstallationTimelineResponse.data:type_name -> customer.v1.GetInstallationTimelineData
-	35, // 35: customer.v1.GetInstallationTimelineResponse.meta:type_name -> common.v1.Meta
-	34, // 36: customer.v1.SilentApp.last_report_time:type_name -> google.protobuf.Timestamp
-	30, // 37: customer.v1.ListSilentAppsData.apps:type_name -> customer.v1.SilentApp
-	31, // 38: customer.v1.ListSilentAppsResponse.data:type_name -> customer.v1.ListSilentAppsData
-	35, // 39: customer.v1.ListSilentAppsResponse.meta:type_name -> common.v1.Meta
-	2,  // 40: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
-	5,  // 41: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
-	11, // 42: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
-	17, // 43: customer.v1.Analytics.GetUpdateProblems:input_type -> customer.v1.GetUpdateProblemsRequest
-	21, // 44: customer.v1.Analytics.ListProblemDevices:input_type -> customer.v1.ListProblemDevicesRequest
-	25, // 45: customer.v1.Analytics.GetInstallationTimeline:input_type -> customer.v1.GetInstallationTimelineRequest
-	29, // 46: customer.v1.Analytics.ListSilentApps:input_type -> customer.v1.ListSilentAppsRequest
-	8,  // 47: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
-	4,  // 48: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
-	7,  // 49: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
-	16, // 50: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
-	20, // 51: customer.v1.Analytics.GetUpdateProblems:output_type -> customer.v1.GetUpdateProblemsResponse
-	24, // 52: customer.v1.Analytics.ListProblemDevices:output_type -> customer.v1.ListProblemDevicesResponse
-	28, // 53: customer.v1.Analytics.GetInstallationTimeline:output_type -> customer.v1.GetInstallationTimelineResponse
-	32, // 54: customer.v1.Analytics.ListSilentApps:output_type -> customer.v1.ListSilentAppsResponse
-	10, // 55: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
-	48, // [48:56] is the sub-list for method output_type
-	40, // [40:48] is the sub-list for method input_type
-	40, // [40:40] is the sub-list for extension type_name
-	40, // [40:40] is the sub-list for extension extendee
-	0,  // [0:40] is the sub-list for field type_name
+	35, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
+	16, // 17: customer.v1.GetAppInsightsData.reach:type_name -> customer.v1.ReachPoint
+	15, // 18: customer.v1.GetAppInsightsData.hours:type_name -> customer.v1.HourPoint
+	14, // 19: customer.v1.GetAppInsightsResponse.data:type_name -> customer.v1.GetAppInsightsData
+	36, // 20: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
+	19, // 21: customer.v1.GetUpdateProblemsData.counts:type_name -> customer.v1.ProblemCount
+	20, // 22: customer.v1.GetUpdateProblemsResponse.data:type_name -> customer.v1.GetUpdateProblemsData
+	36, // 23: customer.v1.GetUpdateProblemsResponse.meta:type_name -> common.v1.Meta
+	34, // 24: customer.v1.ProblemDevice.platform:type_name -> customer.v1.Platform
+	35, // 25: customer.v1.ProblemDevice.first_seen:type_name -> google.protobuf.Timestamp
+	35, // 26: customer.v1.ProblemDevice.last_seen:type_name -> google.protobuf.Timestamp
+	23, // 27: customer.v1.ListProblemDevicesData.devices:type_name -> customer.v1.ProblemDevice
+	12, // 28: customer.v1.ListProblemDevicesData.runtimes:type_name -> customer.v1.RuntimeInfo
+	24, // 29: customer.v1.ListProblemDevicesResponse.data:type_name -> customer.v1.ListProblemDevicesData
+	36, // 30: customer.v1.ListProblemDevicesResponse.meta:type_name -> common.v1.Meta
+	34, // 31: customer.v1.DeviceEvent.platform:type_name -> customer.v1.Platform
+	35, // 32: customer.v1.DeviceEvent.time:type_name -> google.protobuf.Timestamp
+	27, // 33: customer.v1.GetInstallationTimelineData.events:type_name -> customer.v1.DeviceEvent
+	12, // 34: customer.v1.GetInstallationTimelineData.runtimes:type_name -> customer.v1.RuntimeInfo
+	28, // 35: customer.v1.GetInstallationTimelineResponse.data:type_name -> customer.v1.GetInstallationTimelineData
+	36, // 36: customer.v1.GetInstallationTimelineResponse.meta:type_name -> common.v1.Meta
+	35, // 37: customer.v1.SilentApp.last_report_time:type_name -> google.protobuf.Timestamp
+	31, // 38: customer.v1.ListSilentAppsData.apps:type_name -> customer.v1.SilentApp
+	32, // 39: customer.v1.ListSilentAppsResponse.data:type_name -> customer.v1.ListSilentAppsData
+	36, // 40: customer.v1.ListSilentAppsResponse.meta:type_name -> common.v1.Meta
+	2,  // 41: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
+	5,  // 42: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
+	11, // 43: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
+	18, // 44: customer.v1.Analytics.GetUpdateProblems:input_type -> customer.v1.GetUpdateProblemsRequest
+	22, // 45: customer.v1.Analytics.ListProblemDevices:input_type -> customer.v1.ListProblemDevicesRequest
+	26, // 46: customer.v1.Analytics.GetInstallationTimeline:input_type -> customer.v1.GetInstallationTimelineRequest
+	30, // 47: customer.v1.Analytics.ListSilentApps:input_type -> customer.v1.ListSilentAppsRequest
+	8,  // 48: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
+	4,  // 49: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
+	7,  // 50: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
+	17, // 51: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
+	21, // 52: customer.v1.Analytics.GetUpdateProblems:output_type -> customer.v1.GetUpdateProblemsResponse
+	25, // 53: customer.v1.Analytics.ListProblemDevices:output_type -> customer.v1.ListProblemDevicesResponse
+	29, // 54: customer.v1.Analytics.GetInstallationTimeline:output_type -> customer.v1.GetInstallationTimelineResponse
+	33, // 55: customer.v1.Analytics.ListSilentApps:output_type -> customer.v1.ListSilentAppsResponse
+	10, // 56: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
+	49, // [49:57] is the sub-list for method output_type
+	41, // [41:49] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_analytics_proto_init() }
@@ -2529,7 +2610,7 @@ func file_customer_v1_analytics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_analytics_proto_rawDesc), len(file_customer_v1_analytics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   33,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -48,6 +48,21 @@ func (q *Queries) DeleteDayFunnel(ctx context.Context, arg DeleteDayFunnelParams
 	return err
 }
 
+const deleteDayHours = `-- name: DeleteDayHours :exec
+DELETE FROM telemetry_hourly_sessions WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDayHoursParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDayHours(ctx context.Context, arg DeleteDayHoursParams) error {
+	_, err := q.db.Exec(ctx, deleteDayHours, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
 const deleteDayInstalls = `-- name: DeleteDayInstalls :exec
 DELETE FROM telemetry_daily_installs WHERE org_id = $1 AND app_id = $2 AND day = $3
 `
@@ -137,6 +152,18 @@ DELETE FROM ops.request_logs WHERE id = ANY (ARRAY(SELECT id FROM ops.request_lo
 
 func (q *Queries) DeleteExpiredRequestLogs(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteExpiredRequestLogs)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteOldHours = `-- name: DeleteOldHours :execrows
+DELETE FROM telemetry_hourly_sessions WHERE day < (now() AT TIME ZONE 'UTC')::date - 56
+`
+
+func (q *Queries) DeleteOldHours(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldHours)
 	if err != nil {
 		return 0, err
 	}
@@ -394,6 +421,28 @@ type InsertDayFunnelParams struct {
 
 func (q *Queries) InsertDayFunnel(ctx context.Context, arg InsertDayFunnelParams) error {
 	_, err := q.db.Exec(ctx, insertDayFunnel, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const insertDayHours = `-- name: InsertDayHours :exec
+INSERT INTO telemetry_hourly_sessions (org_id, app_id, day, hour, sessions)
+SELECT $1, $2, $3, extract(hour FROM occurred_at AT TIME ZONE 'UTC')::smallint, count(*)::int
+FROM device_events
+WHERE org_id = $1 AND app_id = $2 AND type = 'session_start'
+  AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY 4
+`
+
+type InsertDayHoursParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// App starts per UTC hour of the day.
+func (q *Queries) InsertDayHours(ctx context.Context, arg InsertDayHoursParams) error {
+	_, err := q.db.Exec(ctx, insertDayHours, arg.OrgID, arg.AppID, arg.Day)
 	return err
 }
 

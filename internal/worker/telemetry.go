@@ -136,6 +136,12 @@ func recompute(ctx context.Context, q *workerstore.Queries, d workerstore.ClaimD
 	if err := q.InsertDayFunnel(ctx, workerstore.InsertDayFunnelParams(d)); err != nil {
 		return fmt.Errorf("insert funnel: %w", err)
 	}
+	if err := q.DeleteDayHours(ctx, workerstore.DeleteDayHoursParams(d)); err != nil {
+		return fmt.Errorf("delete hours: %w", err)
+	}
+	if err := q.InsertDayHours(ctx, workerstore.InsertDayHoursParams(d)); err != nil {
+		return fmt.Errorf("insert hours: %w", err)
+	}
 	if err := q.InsertDayInstallations(ctx, workerstore.InsertDayInstallationsParams(d)); err != nil {
 		return fmt.Errorf("insert installations: %w", err)
 	}
@@ -214,6 +220,9 @@ func (w *retentionWorker) Work(ctx context.Context, _ *river.Job[RetentionArgs])
 	}
 	if total > 0 {
 		w.log.InfoContext(ctx, "deleted expired events", "count", total)
+	}
+	if _, err := q.DeleteOldHours(ctx); err != nil {
+		return fmt.Errorf("delete old hours: %w", err)
 	}
 	return nil
 }

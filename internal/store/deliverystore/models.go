@@ -758,6 +758,14 @@ type TelemetryDirtyDay struct {
 	MarkedAt pgtype.Timestamptz
 }
 
+type TelemetryHourlySession struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Day      pgtype.Date
+	Hour     int16
+	Sessions int32
+}
+
 type TelemetryInstallation struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID

@@ -264,3 +264,19 @@ LEFT JOIN device_events e ON e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg
 GROUP BY t.day
 ON CONFLICT (org_id, app_id, day) DO UPDATE
 SET active_7d = EXCLUDED.active_7d, active_28d = EXCLUDED.active_28d, new_installs = EXCLUDED.new_installs;
+
+-- name: DeleteDayHours :exec
+DELETE FROM telemetry_hourly_sessions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
+
+-- name: InsertDayHours :exec
+-- App starts per UTC hour of the day.
+INSERT INTO telemetry_hourly_sessions (org_id, app_id, day, hour, sessions)
+SELECT sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), extract(hour FROM occurred_at AT TIME ZONE 'UTC')::smallint, count(*)::int
+FROM device_events
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND type = 'session_start'
+  AND occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY 4;
+
+-- name: DeleteOldHours :execrows
+DELETE FROM telemetry_hourly_sessions WHERE day < (now() AT TIME ZONE 'UTC')::date - 56;

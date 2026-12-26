@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -108,6 +109,15 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 	}
 	if r := reach[yesterday]; r.GetActive_7D() != 1 || r.GetNewInstallations() != 1 {
 		t.Fatalf("reach yesterday = %v, want 1 active and 1 new", r)
+	}
+
+	// Start times: five app starts in today's first UTC hour, one at noon yesterday.
+	hours := map[string]int32{}
+	for _, h := range in.Msg.GetData().GetHours() {
+		hours[fmt.Sprintf("%s %02d", h.GetDay(), h.GetHour())] = h.GetSessions()
+	}
+	if hours[today+" 00"] != 5 || hours[yesterday+" 12"] != 1 || len(hours) != 2 {
+		t.Fatalf("hours = %v, want 5 at %s 00 and 1 at %s 12", hours, today, yesterday)
 	}
 
 	// A retried batch and a second recompute change nothing.

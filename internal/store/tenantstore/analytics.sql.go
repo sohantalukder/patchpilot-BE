@@ -82,6 +82,44 @@ func (q *Queries) AppDelivery(ctx context.Context, arg AppDeliveryParams) ([]App
 	return items, nil
 }
 
+const appHours = `-- name: AppHours :many
+SELECT day, hour, sessions FROM telemetry_hourly_sessions
+WHERE org_id = $1 AND app_id = $2 AND day >= $3::date
+ORDER BY day, hour
+`
+
+type AppHoursParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppHoursRow struct {
+	Day      pgtype.Date
+	Hour     int16
+	Sessions int32
+}
+
+func (q *Queries) AppHours(ctx context.Context, arg AppHoursParams) ([]AppHoursRow, error) {
+	rows, err := q.db.Query(ctx, appHours, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppHoursRow
+	for rows.Next() {
+		var i AppHoursRow
+		if err := rows.Scan(&i.Day, &i.Hour, &i.Sessions); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const appReach = `-- name: AppReach :many
 SELECT day, active_7d, active_28d, new_installs FROM telemetry_daily_reach
 WHERE org_id = $1 AND app_id = $2 AND day >= $3::date

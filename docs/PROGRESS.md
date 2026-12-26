@@ -1224,3 +1224,9 @@ Checks (2026-12-27): `make integration` ok (217 s; `TestSilentApps`, and the led
 The Insights figures are now daily, weekly and monthly active installations and new installations, each compared with the period before. The chart can count daily, weekly, monthly or new (only daily splits by platform or update). Delivery figures moved into the Delivery section. Backend: `telemetry_daily_reach` and the hashed `telemetry_installations` (migration 00036), `GetAppInsights.reach`, and deleting an installation's data also deletes its hash. ADR-0017 amendment.
 
 Checks (2026-12-27): `make integration` ok (211 s; the rollup test checks reach and new installations on two days and that the hash goes with a deletion); `make lint` ok; patchpilot-FE 17/17 (customer 373).
+
+### P12 founder request: insights, slice 5, best time to release (2026-12-27)
+
+The Insights tab has a "Best time to release" heatmap: app starts by weekday and hour over the last 28 days, in the viewer's time zone, with the quietest and busiest hours named. Each cell can be focused for its value, and a screen-reader table carries every value. Backend: `telemetry_hourly_sessions` (migration 00037), 8-week retention, `GetAppInsights.hours`. ADR-0017 amendment.
+
+Checks (2026-12-27): `make integration` ok (189 s; the rollup test checks two hours); `make lint` ok; patchpilot-FE 17/17 (ui 41 with a time-zone shift test, customer 373). Checked in a browser against the seeded reports.

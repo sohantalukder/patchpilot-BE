@@ -33,6 +33,15 @@ type ReachPoint struct {
 	Active7d, Active28d, NewInst int
 }
 
+// HourPoint is one UTC hour's app starts.
+type HourPoint struct {
+	Day            time.Time
+	Hour, Sessions int
+}
+
+// hoursWindow is how far back the start-time heatmap looks.
+const hoursWindow = 28
+
 // AppInsights is an app's delivery (every update's funnel added up per day
 // and platform) and runtime use over a period clipped to the plan's window.
 type AppInsights struct {
@@ -40,6 +49,7 @@ type AppInsights struct {
 	Runtimes      []RuntimeInfo
 	RuntimePoints []RuntimePoint
 	Reach         []ReachPoint
+	Hours         []HourPoint
 	ComputedAt    time.Time
 	RetainedDays  int
 }
@@ -92,6 +102,17 @@ func (s *Service) GetAppInsights(ctx context.Context, a Actor, orgID, appID uuid
 		}
 		for _, r := range reach {
 			out.Reach = append(out.Reach, ReachPoint{Day: r.Day.Time, Active7d: int(r.Active7d), Active28d: int(r.Active28d), NewInst: int(r.NewInstalls)})
+		}
+		hoursFrom, _ := periodStart(hoursWindow)
+		if kept.After(hoursFrom) {
+			hoursFrom = kept
+		}
+		hours, err := q.AppHours(ctx, tenantstore.AppHoursParams{OrgID: orgID, AppID: appID, Since: pgtype.Date{Time: hoursFrom, Valid: true}})
+		if err != nil {
+			return fmt.Errorf("app hours: %w", err)
+		}
+		for _, r := range hours {
+			out.Hours = append(out.Hours, HourPoint{Day: r.Day.Time, Hour: int(r.Hour), Sessions: int(r.Sessions)})
 		}
 		out.ComputedAt, err = computedAt(ctx, q, orgID, appID)
 		return err

@@ -120,3 +120,8 @@ FROM apps a
 WHERE a.org_id = sqlc.arg(org_id)
   AND EXISTS (SELECT 1 FROM deployments d WHERE d.org_id = a.org_id AND d.app_id = a.id AND d.state = 'active')
 ORDER BY a.name;
+
+-- name: AppHours :many
+SELECT day, hour, sessions FROM telemetry_hourly_sessions
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day >= sqlc.arg(since)::date
+ORDER BY day, hour;
