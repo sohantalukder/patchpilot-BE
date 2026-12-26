@@ -116,6 +116,7 @@ func NewAppStore(t testing.TB) *AppStore {
 	h("POST /v1/appStoreVersions", a.createVersion)
 	h("GET /v1/appStoreVersions/{id}", a.getVersion)
 	h("PATCH /v1/appStoreVersions/{id}/relationships/build", a.attachBuild)
+	h("GET /v1/appStoreVersions/{id}/build", a.getVersionBuild)
 	h("GET /v1/reviewSubmissions", a.listSubmissions)
 	h("POST /v1/reviewSubmissions", a.createSubmission)
 	h("POST /v1/reviewSubmissionItems", a.createSubmissionItem)

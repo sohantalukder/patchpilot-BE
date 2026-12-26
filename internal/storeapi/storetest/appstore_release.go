@@ -80,6 +80,19 @@ func (a *AppStore) getVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": versionDoc(v)})
 }
 
+func (a *AppStore) getVersionBuild(w http.ResponseWriter, r *http.Request) {
+	v := a.versions[r.PathValue("id")]
+	if v == nil {
+		ascError(w, http.StatusNotFound, "NOT_FOUND", "no such version")
+		return
+	}
+	var data any
+	if b := a.builds[v.BuildID]; b != nil {
+		data = buildDoc(b)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": data})
+}
+
 func (a *AppStore) attachBuild(w http.ResponseWriter, r *http.Request) {
 	v := a.versions[r.PathValue("id")]
 	var body struct{ Data struct{ Type, ID string } }

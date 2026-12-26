@@ -36,8 +36,17 @@ func TestVersionSubmitAndPhasedRelease(t *testing.T) {
 	if err != nil || again.ID != v.ID {
 		t.Fatalf("EnsureVersion did not reuse: %+v, %v", again, err)
 	}
+	if got, err := c.VersionBuild(ctx, v.ID); got != nil || err != nil {
+		t.Fatalf("VersionBuild before attach = %+v, %v", got, err)
+	}
 	if err := c.AttachBuild(ctx, v.ID, b.ID); err != nil {
 		t.Fatal(err)
+	}
+	if got, err := c.VersionBuild(ctx, v.ID); err != nil || got == nil || got.ID != b.ID || got.BuildNumber != "45" {
+		t.Fatalf("VersionBuild = %+v, %v", got, err)
+	}
+	if list, err := c.Versions(ctx, appID); err != nil || len(list) != 1 || list[0].ID != v.ID || list[0].VersionString != "1.2.0" {
+		t.Fatalf("Versions = %+v, %v", list, err)
 	}
 
 	sub, err := c.SubmitForReview(ctx, appID, v.ID)

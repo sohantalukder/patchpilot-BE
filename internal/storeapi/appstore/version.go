@@ -66,3 +66,29 @@ func (c *Client) AttachBuild(ctx context.Context, versionID, buildID string) err
 	return c.do(ctx, "PATCH", "/v1/appStoreVersions/"+url.PathEscape(versionID)+"/relationships/build",
 		rel{resource{"builds", buildID}}, nil)
 }
+
+// Versions lists an app's iOS App Store versions: at most 20, in Apple's order.
+func (c *Client) Versions(ctx context.Context, appID string) ([]Version, error) {
+	var list struct {
+		Data []versionDoc `json:"data"`
+	}
+	q := url.Values{"filter[platform]": {"IOS"}, "limit": {"20"}}
+	err := c.do(ctx, "GET", "/v1/apps/"+url.PathEscape(appID)+"/appStoreVersions?"+q.Encode(), nil, &list)
+	out := make([]Version, 0, len(list.Data))
+	for _, v := range list.Data {
+		out = append(out, v.version())
+	}
+	return out, err
+}
+
+// VersionBuild reads the build attached to an App Store version; nil when none is.
+func (c *Client) VersionBuild(ctx context.Context, versionID string) (*Build, error) {
+	var res struct {
+		Data *buildDoc `json:"data"`
+	}
+	if err := c.do(ctx, "GET", "/v1/appStoreVersions/"+url.PathEscape(versionID)+"/build", nil, &res); err != nil || res.Data == nil {
+		return nil, err
+	}
+	b := res.Data.build()
+	return &b, nil
+}
