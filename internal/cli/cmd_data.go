@@ -26,7 +26,7 @@ const dataUsage = `usage:
                                                            check the revision against the file, sign it locally and submit
   patchpilot data resource add <file> [--type <content type>]
                                                            upload a resource (JSON, text, PNG, JPEG, WebP or SVG)
-  patchpilot data embed --schema <name@major> --platform <android|ios> --delivery-url <url> [--channel production] [--out <file>]
+  patchpilot data embed --schema <name@major> --platform <android|ios> --delivery-url <url> [--channel production] [--app-store-id <id>] [--out <file>]
                                                            write PatchPilotData.embedded.json for a store build
   Each takes [--dir <path>].
 `

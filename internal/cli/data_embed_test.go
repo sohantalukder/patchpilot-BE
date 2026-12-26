@@ -60,7 +60,8 @@ func TestDataEmbedWritesDefaultsAndTheRoot(t *testing.T) {
 			Type  string
 			Value json.RawMessage
 		}
-		Root struct{ PayloadType string }
+		Root       struct{ PayloadType string }
+		AppStoreID *string
 	}
 	if err := json.Unmarshal(b, &f); err != nil {
 		t.Fatal(err)
@@ -72,6 +73,25 @@ func TestDataEmbedWritesDefaultsAndTheRoot(t *testing.T) {
 	if d := f.Defaults["maxItems"]; d.Type != "int" || string(d.Value) != "20" || len(f.Defaults) != 3 ||
 		string(f.Defaults["theme"].Value) != `{"dark":false}` {
 		t.Fatalf("defaults %s", b)
+	}
+
+	if f.AppStoreID != nil {
+		t.Fatalf("appStoreId without --app-store-id: %s", b)
+	}
+
+	if code := run(t, e, "data", "embed", "--schema", "demo@1", "--platform", "ios", "--delivery-url", "http://127.0.0.1:8082",
+		"--app-store-id", "1234567890"); code != 0 {
+		t.Fatalf("data embed --app-store-id: exit %d, %s", code, e.errOut)
+	}
+	b, _ = os.ReadFile(filepath.Join(e.WorkDir, "patchpilot", "ios", "PatchPilotData.embedded.json"))
+	if !strings.Contains(string(b), `"appStoreId":"1234567890"`) {
+		t.Fatalf("appStoreId missing: %s", b)
+	}
+	for _, args := range [][]string{{"--platform", "ios", "--app-store-id", "id123"}, {"--platform", "android", "--app-store-id", "1234567890"}} {
+		if code := run(t, e, append([]string{"data", "embed", "--schema", "demo@1", "--delivery-url", "https://d.example.com"}, args...)...); code != 1 ||
+			!strings.Contains(e.errOut.String(), "app-store-id") {
+			t.Fatalf("%v: exit %d, %s", args, code, e.errOut)
+		}
 	}
 
 	if code := run(t, e, "data", "embed", "--schema", "demo@1", "--platform", "ios", "--delivery-url", "http://10.0.2.2:8082"); code != 1 ||

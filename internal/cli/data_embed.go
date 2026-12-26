@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
 	"github.com/sohantalukder/patchpilot/internal/cli/apiclient"
@@ -23,7 +24,11 @@ type dataEmbeddedFile struct {
 	Schema         signing.SchemaRef         `json:"schema"`
 	Defaults       map[string]dataTypedValue `json:"defaults"`
 	Root           apiclient.Envelope        `json:"root"`
+	AppStoreID     string                    `json:"appStoreId,omitempty"`
 }
+
+// appStoreIDPattern matches what the data SDKs accept: a number without leading zeros.
+var appStoreIDPattern = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
 
 type dataTypedValue struct {
 	Type  string          `json:"type"`
@@ -39,6 +44,7 @@ func dataEmbed(ctx context.Context, args []string, env Env) error {
 	delivery := fs.String("delivery-url", "", "the delivery API devices call, e.g. https://updates.example.com")
 	channel := fs.String("channel", "production", "the channel this build follows")
 	dir := fs.String("dir", env.WorkDir, "the project root")
+	appStoreID := fs.String("app-store-id", "", "iOS only: the app's numeric App Store ID, for the store update prompt")
 	out := fs.String("out", "", "where to write the file (default patchpilot/<platform>/PatchPilotData.embedded.json in --dir)")
 	if err := parse(fs, args); err != nil {
 		return err
@@ -54,6 +60,9 @@ func dataEmbed(ctx context.Context, args []string, env Env) error {
 	}
 	if err := checkDeliveryURL(*delivery); err != nil {
 		return err
+	}
+	if *appStoreID != "" && (*platform != "ios" || !appStoreIDPattern.MatchString(*appStoreID)) {
+		return fmt.Errorf("--app-store-id must be the numeric App Store ID of an ios build, not %q", *appStoreID)
 	}
 	ref, err := parseSchemaRef(*schema)
 	if err != nil {
@@ -104,7 +113,7 @@ func dataEmbed(ctx context.Context, args []string, env Env) error {
 	}
 	f := dataEmbeddedFile{Format: 1, DeliveryURL: *delivery, OrganizationID: tok.JSON200.Data.OrganizationId.String(),
 		AppID: project.AppID.String(), Platform: *platform, Channel: *channel, Schema: ref, Defaults: defaults,
-		Root: root.JSON200.Data.Envelope}
+		Root: root.JSON200.Data.Envelope, AppStoreID: *appStoreID}
 	// Compact, so a json default reaches the app as the same text a signed revision would carry.
 	b, err := json.Marshal(f)
 	if err != nil {
