@@ -15,6 +15,9 @@ service Analytics {
   rpc GetAppUsage(GetAppUsageRequest) returns (GetAppUsageResponse);
   // GetUpdateHealth returns one update's daily funnel: downloaded, started, healthy, rolled back.
   rpc GetUpdateHealth(GetUpdateHealthRequest) returns (GetUpdateHealthResponse);
+  // GetAppInsights returns an app's delivery per day (every update's funnel
+  // added up) and its installations per runtime per day, for the Insights tab.
+  rpc GetAppInsights(GetAppInsightsRequest) returns (GetAppInsightsResponse);
   // DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
   rpc DeleteInstallationData(DeleteInstallationDataRequest) returns (DeleteInstallationDataResponse);
 }
@@ -55,7 +58,8 @@ message GetAppUsageRequest {
   string organization_id = 1;
   // app_id is the app ID.
   string app_id = 2;
-  // days is how many UTC days back, today included, 1 to 90.
+  // days is how many UTC days back, today included, 1 to 730; the plan's
+  // analytics window (retained_days) clips it.
   int32 days = 3;
 }
 
@@ -126,6 +130,60 @@ message DeleteInstallationDataData {
 message DeleteInstallationDataResponse {
   // data is the result.
   DeleteInstallationDataData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetAppInsightsRequest names an app and a period.
+message GetAppInsightsRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // days is how many UTC days back, today included, 1 to 730; retained_days clips it.
+  int32 days = 3;
+}
+
+// RuntimeInfo describes a runtime devices reported: the native build an update targets.
+message RuntimeInfo {
+  // id is the runtime ID.
+  string id = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // framework_version is the React Native version.
+  string framework_version = 3;
+  // versions are the store versions built on this runtime, newest first.
+  repeated string versions = 4;
+}
+
+// RuntimePoint is one day's installations on one runtime.
+message RuntimePoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // runtime_id is the runtime.
+  string runtime_id = 2;
+  // installations is how many installations last ran it that day.
+  int32 installations = 3;
+}
+
+// GetAppInsightsData is an app's delivery and runtime use over the period.
+message GetAppInsightsData {
+  // delivery is every update's funnel added up, by day and platform.
+  repeated FunnelPoint delivery = 1;
+  // runtimes are the runtimes in runtime_points.
+  repeated RuntimeInfo runtimes = 2;
+  // runtime_points, by day; days from before runtimes were first counted are absent.
+  repeated RuntimePoint runtime_points = 3;
+  // compute_time is when the rollups were last recomputed; unset before the first report.
+  google.protobuf.Timestamp compute_time = 4;
+  // retained_days is the plan's analytics window.
+  int32 retained_days = 5;
+}
+
+// GetAppInsightsResponse is GetAppInsights' data and the response meta (ADR-0018).
+message GetAppInsightsResponse {
+  // data is the result.
+  GetAppInsightsData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

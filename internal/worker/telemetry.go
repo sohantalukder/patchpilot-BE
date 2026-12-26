@@ -124,6 +124,12 @@ func recompute(ctx context.Context, q *workerstore.Queries, d workerstore.ClaimD
 	if err := q.InsertDayLedger(ctx, workerstore.InsertDayLedgerParams(d)); err != nil {
 		return fmt.Errorf("insert ledger: %w", err)
 	}
+	if err := q.DeleteDayRuntimes(ctx, workerstore.DeleteDayRuntimesParams(d)); err != nil {
+		return fmt.Errorf("delete runtimes: %w", err)
+	}
+	if err := q.InsertDayRuntimes(ctx, workerstore.InsertDayRuntimesParams(d)); err != nil {
+		return fmt.Errorf("insert runtimes: %w", err)
+	}
 	if err := q.DeleteDayFunnel(ctx, workerstore.DeleteDayFunnelParams(d)); err != nil {
 		return fmt.Errorf("delete funnel: %w", err)
 	}

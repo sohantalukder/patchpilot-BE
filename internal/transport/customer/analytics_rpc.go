@@ -89,3 +89,28 @@ func optTimestamp(t time.Time) *timestamppb.Timestamp {
 	}
 	return timestamppb.New(t)
 }
+
+func (h analyticsRPC) GetAppInsights(ctx context.Context, r *connect.Request[customerv1.GetAppInsightsRequest]) (*connect.Response[customerv1.GetAppInsightsResponse], error) {
+	return call(ctx, h.rpc(), r.Msg, func(me uuid.UUID, m *customerv1.GetAppInsightsRequest) (*customerv1.GetAppInsightsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		in, err := h.orgs.GetAppInsights(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()))
+		if err != nil {
+			return nil, err
+		}
+		data := &customerv1.GetAppInsightsData{ComputeTime: optTimestamp(in.ComputedAt), RetainedDays: int32(in.RetainedDays)}
+		for _, p := range in.Delivery {
+			data.Delivery = append(data.Delivery, &customerv1.FunnelPoint{Day: day(p.Day), Platform: platformProto(p.Platform),
+				Downloaded: int32(p.Downloaded), DownloadFailed: int32(p.DownloadFailed), Started: int32(p.Started), Healthy: int32(p.Healthy), RolledBack: int32(p.RolledBack)})
+		}
+		for _, rt := range in.Runtimes {
+			data.Runtimes = append(data.Runtimes, &customerv1.RuntimeInfo{Id: rt.ID.String(), Platform: platformProto(rt.Platform), FrameworkVersion: rt.FrameworkVersion, Versions: rt.Versions})
+		}
+		for _, p := range in.RuntimePoints {
+			data.RuntimePoints = append(data.RuntimePoints, &customerv1.RuntimePoint{Day: day(p.Day), RuntimeId: p.RuntimeID.String(), Installations: int32(p.Installs)})
+		}
+		return &customerv1.GetAppInsightsResponse{Data: data}, nil
+	})
+}

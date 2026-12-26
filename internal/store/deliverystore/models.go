@@ -733,6 +733,15 @@ type TelemetryDailyInstall struct {
 	Installs int32
 }
 
+type TelemetryDailyRuntime struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Day       pgtype.Date
+	Platform  string
+	RuntimeID uuid.UUID
+	Installs  int32
+}
+
 type TelemetryDirtyDay struct {
 	OrgID    uuid.UUID
 	AppID    uuid.UUID

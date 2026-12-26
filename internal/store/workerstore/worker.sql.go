@@ -63,6 +63,21 @@ func (q *Queries) DeleteDayInstalls(ctx context.Context, arg DeleteDayInstallsPa
 	return err
 }
 
+const deleteDayRuntimes = `-- name: DeleteDayRuntimes :exec
+DELETE FROM telemetry_daily_runtimes WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDayRuntimesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDayRuntimes(ctx context.Context, arg DeleteDayRuntimesParams) error {
+	_, err := q.db.Exec(ctx, deleteDayRuntimes, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
 const deleteDirtyDay = `-- name: DeleteDirtyDay :exec
 DELETE FROM telemetry_dirty_days WHERE org_id = $1 AND app_id = $2 AND day = $3
 `
@@ -437,6 +452,32 @@ type InsertDayLedgerParams struct {
 // updates with a published activate step in the app. A row never changes.
 func (q *Queries) InsertDayLedger(ctx context.Context, arg InsertDayLedgerParams) error {
 	_, err := q.db.Exec(ctx, insertDayLedger, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const insertDayRuntimes = `-- name: InsertDayRuntimes :exec
+INSERT INTO telemetry_daily_runtimes (org_id, app_id, day, platform, runtime_id, installs)
+SELECT $1, $2, $3, last.platform, last.runtime_id, count(*)
+FROM (
+    SELECT DISTINCT ON (installation_id) installation_id, platform, runtime_id
+    FROM device_events
+    WHERE org_id = $1 AND app_id = $2 AND type = 'session_start'
+      AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+      AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+    ORDER BY installation_id, occurred_at DESC, event_id DESC
+) last
+GROUP BY last.platform, last.runtime_id
+`
+
+type InsertDayRuntimesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// InsertDayRuntimes counts each installation once, under the runtime its last session of the day ran.
+func (q *Queries) InsertDayRuntimes(ctx context.Context, arg InsertDayRuntimesParams) error {
+	_, err := q.db.Exec(ctx, insertDayRuntimes, arg.OrgID, arg.AppID, arg.Day)
 	return err
 }
 

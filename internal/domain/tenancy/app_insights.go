@@ -1,0 +1,86 @@
+package tenancy
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
+)
+
+// RuntimeInfo labels a runtime devices reported: its platform, React Native
+// version and the store versions built on it, newest first.
+type RuntimeInfo struct {
+	ID               uuid.UUID
+	Platform         string
+	FrameworkVersion string
+	Versions         []string
+}
+
+// RuntimePoint is one day's installations on one runtime.
+type RuntimePoint struct {
+	Day       time.Time
+	RuntimeID uuid.UUID
+	Installs  int
+}
+
+// AppInsights is an app's delivery (every update's funnel added up per day
+// and platform) and runtime use over a period clipped to the plan's window.
+type AppInsights struct {
+	Delivery      []FunnelPoint
+	Runtimes      []RuntimeInfo
+	RuntimePoints []RuntimePoint
+	ComputedAt    time.Time
+	RetainedDays  int
+}
+
+// GetAppInsights returns an app's delivery and runtime use for the last days days (1 to 730), today included.
+func (s *Service) GetAppInsights(ctx context.Context, a Actor, orgID, appID uuid.UUID, days int) (AppInsights, error) {
+	since, err := periodStart(days)
+	if err != nil {
+		return AppInsights{}, err
+	}
+	var out AppInsights
+	err = s.as(ctx, a, orgID, needAppsRead, "analytics.insights", func(q *tenantstore.Queries, _ member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		kept, retained, err := retainedSince(ctx, q, orgID)
+		if err != nil {
+			return err
+		}
+		out.RetainedDays = retained
+		if kept.After(since) {
+			since = kept
+		}
+		from := pgtype.Date{Time: since, Valid: true}
+		delivery, err := q.AppDelivery(ctx, tenantstore.AppDeliveryParams{OrgID: orgID, AppID: appID, Since: from})
+		if err != nil {
+			return fmt.Errorf("app delivery: %w", err)
+		}
+		for _, r := range delivery {
+			out.Delivery = append(out.Delivery, FunnelPoint{Day: r.Day.Time, Platform: r.Platform, Downloaded: int(r.Downloaded),
+				DownloadFailed: int(r.DownloadFailed), Started: int(r.Started), Healthy: int(r.Healthy), RolledBack: int(r.RolledBack)})
+		}
+		points, err := q.AppRuntimeUsage(ctx, tenantstore.AppRuntimeUsageParams{OrgID: orgID, AppID: appID, Since: from})
+		if err != nil {
+			return fmt.Errorf("app runtime usage: %w", err)
+		}
+		for _, r := range points {
+			out.RuntimePoints = append(out.RuntimePoints, RuntimePoint{Day: r.Day.Time, RuntimeID: r.RuntimeID, Installs: int(r.Installs)})
+		}
+		labels, err := q.AppRuntimeLabels(ctx, tenantstore.AppRuntimeLabelsParams{OrgID: orgID, AppID: appID, Since: from})
+		if err != nil {
+			return fmt.Errorf("app runtime labels: %w", err)
+		}
+		for _, r := range labels {
+			out.Runtimes = append(out.Runtimes, RuntimeInfo{ID: r.ID, Platform: r.Platform, FrameworkVersion: r.FrameworkVersion, Versions: r.Versions})
+		}
+		out.ComputedAt, err = computedAt(ctx, q, orgID, appID)
+		return err
+	})
+	return out, err
+}

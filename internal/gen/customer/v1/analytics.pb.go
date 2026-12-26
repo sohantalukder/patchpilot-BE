@@ -203,7 +203,8 @@ type GetAppUsageRequest struct {
 	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// app_id is the app ID.
 	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
-	// days is how many UTC days back, today included, 1 to 90.
+	// days is how many UTC days back, today included, 1 to 730; the plan's
+	// analytics window (retained_days) clips it.
 	Days          int32 `protobuf:"varint,3,opt,name=days,proto3" json:"days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -735,6 +736,344 @@ func (x *DeleteInstallationDataResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// GetAppInsightsRequest names an app and a period.
+type GetAppInsightsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// days is how many UTC days back, today included, 1 to 730; retained_days clips it.
+	Days          int32 `protobuf:"varint,3,opt,name=days,proto3" json:"days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppInsightsRequest) Reset() {
+	*x = GetAppInsightsRequest{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppInsightsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppInsightsRequest) ProtoMessage() {}
+
+func (x *GetAppInsightsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppInsightsRequest.ProtoReflect.Descriptor instead.
+func (*GetAppInsightsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetAppInsightsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *GetAppInsightsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetAppInsightsRequest) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+// RuntimeInfo describes a runtime devices reported: the native build an update targets.
+type RuntimeInfo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the runtime ID.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// platform is android or ios.
+	Platform Platform `protobuf:"varint,2,opt,name=platform,proto3,enum=customer.v1.Platform" json:"platform,omitempty"`
+	// framework_version is the React Native version.
+	FrameworkVersion string `protobuf:"bytes,3,opt,name=framework_version,json=frameworkVersion,proto3" json:"framework_version,omitempty"`
+	// versions are the store versions built on this runtime, newest first.
+	Versions      []string `protobuf:"bytes,4,rep,name=versions,proto3" json:"versions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RuntimeInfo) Reset() {
+	*x = RuntimeInfo{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RuntimeInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RuntimeInfo) ProtoMessage() {}
+
+func (x *RuntimeInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RuntimeInfo.ProtoReflect.Descriptor instead.
+func (*RuntimeInfo) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RuntimeInfo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RuntimeInfo) GetPlatform() Platform {
+	if x != nil {
+		return x.Platform
+	}
+	return Platform_PLATFORM_UNSPECIFIED
+}
+
+func (x *RuntimeInfo) GetFrameworkVersion() string {
+	if x != nil {
+		return x.FrameworkVersion
+	}
+	return ""
+}
+
+func (x *RuntimeInfo) GetVersions() []string {
+	if x != nil {
+		return x.Versions
+	}
+	return nil
+}
+
+// RuntimePoint is one day's installations on one runtime.
+type RuntimePoint struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// day is the UTC date, YYYY-MM-DD.
+	Day string `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// runtime_id is the runtime.
+	RuntimeId string `protobuf:"bytes,2,opt,name=runtime_id,json=runtimeId,proto3" json:"runtime_id,omitempty"`
+	// installations is how many installations last ran it that day.
+	Installations int32 `protobuf:"varint,3,opt,name=installations,proto3" json:"installations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RuntimePoint) Reset() {
+	*x = RuntimePoint{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RuntimePoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RuntimePoint) ProtoMessage() {}
+
+func (x *RuntimePoint) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RuntimePoint.ProtoReflect.Descriptor instead.
+func (*RuntimePoint) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *RuntimePoint) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *RuntimePoint) GetRuntimeId() string {
+	if x != nil {
+		return x.RuntimeId
+	}
+	return ""
+}
+
+func (x *RuntimePoint) GetInstallations() int32 {
+	if x != nil {
+		return x.Installations
+	}
+	return 0
+}
+
+// GetAppInsightsData is an app's delivery and runtime use over the period.
+type GetAppInsightsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// delivery is every update's funnel added up, by day and platform.
+	Delivery []*FunnelPoint `protobuf:"bytes,1,rep,name=delivery,proto3" json:"delivery,omitempty"`
+	// runtimes are the runtimes in runtime_points.
+	Runtimes []*RuntimeInfo `protobuf:"bytes,2,rep,name=runtimes,proto3" json:"runtimes,omitempty"`
+	// runtime_points, by day; days from before runtimes were first counted are absent.
+	RuntimePoints []*RuntimePoint `protobuf:"bytes,3,rep,name=runtime_points,json=runtimePoints,proto3" json:"runtime_points,omitempty"`
+	// compute_time is when the rollups were last recomputed; unset before the first report.
+	ComputeTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=compute_time,json=computeTime,proto3" json:"compute_time,omitempty"`
+	// retained_days is the plan's analytics window.
+	RetainedDays  int32 `protobuf:"varint,5,opt,name=retained_days,json=retainedDays,proto3" json:"retained_days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppInsightsData) Reset() {
+	*x = GetAppInsightsData{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppInsightsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppInsightsData) ProtoMessage() {}
+
+func (x *GetAppInsightsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppInsightsData.ProtoReflect.Descriptor instead.
+func (*GetAppInsightsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetAppInsightsData) GetDelivery() []*FunnelPoint {
+	if x != nil {
+		return x.Delivery
+	}
+	return nil
+}
+
+func (x *GetAppInsightsData) GetRuntimes() []*RuntimeInfo {
+	if x != nil {
+		return x.Runtimes
+	}
+	return nil
+}
+
+func (x *GetAppInsightsData) GetRuntimePoints() []*RuntimePoint {
+	if x != nil {
+		return x.RuntimePoints
+	}
+	return nil
+}
+
+func (x *GetAppInsightsData) GetComputeTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ComputeTime
+	}
+	return nil
+}
+
+func (x *GetAppInsightsData) GetRetainedDays() int32 {
+	if x != nil {
+		return x.RetainedDays
+	}
+	return 0
+}
+
+// GetAppInsightsResponse is GetAppInsights' data and the response meta (ADR-0018).
+type GetAppInsightsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *GetAppInsightsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppInsightsResponse) Reset() {
+	*x = GetAppInsightsResponse{}
+	mi := &file_customer_v1_analytics_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppInsightsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppInsightsResponse) ProtoMessage() {}
+
+func (x *GetAppInsightsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_analytics_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppInsightsResponse.ProtoReflect.Descriptor instead.
+func (*GetAppInsightsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_analytics_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetAppInsightsResponse) GetData() *GetAppInsightsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetAppInsightsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_analytics_proto protoreflect.FileDescriptor
 
 const file_customer_v1_analytics_proto_rawDesc = "" +
@@ -789,10 +1128,34 @@ const file_customer_v1_analytics_proto_rawDesc = "" +
 	"\x0edeleted_events\x18\x01 \x01(\x03R\rdeletedEvents\"\x82\x01\n" +
 	"\x1eDeleteInstallationDataResponse\x12;\n" +
 	"\x04data\x18\x01 \x01(\v2'.customer.v1.DeleteInstallationDataDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xae\x02\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"k\n" +
+	"\x15GetAppInsightsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x12\n" +
+	"\x04days\x18\x03 \x01(\x05R\x04days\"\x99\x01\n" +
+	"\vRuntimeInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
+	"\bplatform\x18\x02 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\x12+\n" +
+	"\x11framework_version\x18\x03 \x01(\tR\x10frameworkVersion\x12\x1a\n" +
+	"\bversions\x18\x04 \x03(\tR\bversions\"e\n" +
+	"\fRuntimePoint\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x1d\n" +
+	"\n" +
+	"runtime_id\x18\x02 \x01(\tR\truntimeId\x12$\n" +
+	"\rinstallations\x18\x03 \x01(\x05R\rinstallations\"\xa6\x02\n" +
+	"\x12GetAppInsightsData\x124\n" +
+	"\bdelivery\x18\x01 \x03(\v2\x18.customer.v1.FunnelPointR\bdelivery\x124\n" +
+	"\bruntimes\x18\x02 \x03(\v2\x18.customer.v1.RuntimeInfoR\bruntimes\x12@\n" +
+	"\x0eruntime_points\x18\x03 \x03(\v2\x19.customer.v1.RuntimePointR\rruntimePoints\x12=\n" +
+	"\fcompute_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vcomputeTime\x12#\n" +
+	"\rretained_days\x18\x05 \x01(\x05R\fretainedDays\"r\n" +
+	"\x16GetAppInsightsResponse\x123\n" +
+	"\x04data\x18\x01 \x01(\v2\x1f.customer.v1.GetAppInsightsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\x89\x03\n" +
 	"\tAnalytics\x12P\n" +
 	"\vGetAppUsage\x12\x1f.customer.v1.GetAppUsageRequest\x1a .customer.v1.GetAppUsageResponse\x12\\\n" +
-	"\x0fGetUpdateHealth\x12#.customer.v1.GetUpdateHealthRequest\x1a$.customer.v1.GetUpdateHealthResponse\x12q\n" +
+	"\x0fGetUpdateHealth\x12#.customer.v1.GetUpdateHealthRequest\x1a$.customer.v1.GetUpdateHealthResponse\x12Y\n" +
+	"\x0eGetAppInsights\x12\".customer.v1.GetAppInsightsRequest\x1a#.customer.v1.GetAppInsightsResponse\x12q\n" +
 	"\x16DeleteInstallationData\x12*.customer.v1.DeleteInstallationDataRequest\x1a+.customer.v1.DeleteInstallationDataResponseB\xb7\x01\n" +
 	"\x0fcom.customer.v1B\x0eAnalyticsProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
@@ -808,7 +1171,7 @@ func file_customer_v1_analytics_proto_rawDescGZIP() []byte {
 	return file_customer_v1_analytics_proto_rawDescData
 }
 
-var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_customer_v1_analytics_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_customer_v1_analytics_proto_goTypes = []any{
 	(*UsagePoint)(nil),                     // 0: customer.v1.UsagePoint
 	(*FunnelPoint)(nil),                    // 1: customer.v1.FunnelPoint
@@ -821,34 +1184,48 @@ var file_customer_v1_analytics_proto_goTypes = []any{
 	(*DeleteInstallationDataRequest)(nil),  // 8: customer.v1.DeleteInstallationDataRequest
 	(*DeleteInstallationDataData)(nil),     // 9: customer.v1.DeleteInstallationDataData
 	(*DeleteInstallationDataResponse)(nil), // 10: customer.v1.DeleteInstallationDataResponse
-	(Platform)(0),                          // 11: customer.v1.Platform
-	(*timestamppb.Timestamp)(nil),          // 12: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                        // 13: common.v1.Meta
+	(*GetAppInsightsRequest)(nil),          // 11: customer.v1.GetAppInsightsRequest
+	(*RuntimeInfo)(nil),                    // 12: customer.v1.RuntimeInfo
+	(*RuntimePoint)(nil),                   // 13: customer.v1.RuntimePoint
+	(*GetAppInsightsData)(nil),             // 14: customer.v1.GetAppInsightsData
+	(*GetAppInsightsResponse)(nil),         // 15: customer.v1.GetAppInsightsResponse
+	(Platform)(0),                          // 16: customer.v1.Platform
+	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                        // 18: common.v1.Meta
 }
 var file_customer_v1_analytics_proto_depIdxs = []int32{
-	11, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
-	11, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
+	16, // 0: customer.v1.UsagePoint.platform:type_name -> customer.v1.Platform
+	16, // 1: customer.v1.FunnelPoint.platform:type_name -> customer.v1.Platform
 	0,  // 2: customer.v1.GetAppUsageData.points:type_name -> customer.v1.UsagePoint
-	12, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
+	17, // 3: customer.v1.GetAppUsageData.compute_time:type_name -> google.protobuf.Timestamp
 	3,  // 4: customer.v1.GetAppUsageResponse.data:type_name -> customer.v1.GetAppUsageData
-	13, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
+	18, // 5: customer.v1.GetAppUsageResponse.meta:type_name -> common.v1.Meta
 	1,  // 6: customer.v1.GetUpdateHealthData.points:type_name -> customer.v1.FunnelPoint
-	12, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
+	17, // 7: customer.v1.GetUpdateHealthData.compute_time:type_name -> google.protobuf.Timestamp
 	6,  // 8: customer.v1.GetUpdateHealthResponse.data:type_name -> customer.v1.GetUpdateHealthData
-	13, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
+	18, // 9: customer.v1.GetUpdateHealthResponse.meta:type_name -> common.v1.Meta
 	9,  // 10: customer.v1.DeleteInstallationDataResponse.data:type_name -> customer.v1.DeleteInstallationDataData
-	13, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
-	2,  // 12: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
-	5,  // 13: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
-	8,  // 14: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
-	4,  // 15: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
-	7,  // 16: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
-	10, // 17: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
-	15, // [15:18] is the sub-list for method output_type
-	12, // [12:15] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	18, // 11: customer.v1.DeleteInstallationDataResponse.meta:type_name -> common.v1.Meta
+	16, // 12: customer.v1.RuntimeInfo.platform:type_name -> customer.v1.Platform
+	1,  // 13: customer.v1.GetAppInsightsData.delivery:type_name -> customer.v1.FunnelPoint
+	12, // 14: customer.v1.GetAppInsightsData.runtimes:type_name -> customer.v1.RuntimeInfo
+	13, // 15: customer.v1.GetAppInsightsData.runtime_points:type_name -> customer.v1.RuntimePoint
+	17, // 16: customer.v1.GetAppInsightsData.compute_time:type_name -> google.protobuf.Timestamp
+	14, // 17: customer.v1.GetAppInsightsResponse.data:type_name -> customer.v1.GetAppInsightsData
+	18, // 18: customer.v1.GetAppInsightsResponse.meta:type_name -> common.v1.Meta
+	2,  // 19: customer.v1.Analytics.GetAppUsage:input_type -> customer.v1.GetAppUsageRequest
+	5,  // 20: customer.v1.Analytics.GetUpdateHealth:input_type -> customer.v1.GetUpdateHealthRequest
+	11, // 21: customer.v1.Analytics.GetAppInsights:input_type -> customer.v1.GetAppInsightsRequest
+	8,  // 22: customer.v1.Analytics.DeleteInstallationData:input_type -> customer.v1.DeleteInstallationDataRequest
+	4,  // 23: customer.v1.Analytics.GetAppUsage:output_type -> customer.v1.GetAppUsageResponse
+	7,  // 24: customer.v1.Analytics.GetUpdateHealth:output_type -> customer.v1.GetUpdateHealthResponse
+	15, // 25: customer.v1.Analytics.GetAppInsights:output_type -> customer.v1.GetAppInsightsResponse
+	10, // 26: customer.v1.Analytics.DeleteInstallationData:output_type -> customer.v1.DeleteInstallationDataResponse
+	23, // [23:27] is the sub-list for method output_type
+	19, // [19:23] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_analytics_proto_init() }
@@ -863,7 +1240,7 @@ func file_customer_v1_analytics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_analytics_proto_rawDesc), len(file_customer_v1_analytics_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

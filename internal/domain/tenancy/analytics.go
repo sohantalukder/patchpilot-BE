@@ -17,7 +17,9 @@ import (
 
 // Release health limits (ADR-0017 §6–§8).
 const (
-	MaxUsageDays = 90
+	// MaxUsageDays is the longest period one read asks for: a year and the
+	// year before it, for comparison. The plan's window clips it.
+	MaxUsageDays = 730
 	// MinHealthSample is how many installations must have started an update before a rate means anything.
 	MinHealthSample = 500
 	// MinGuardrailStarts is the smallest sample a guardrail may act on.
@@ -60,6 +62,14 @@ type UpdateHealth struct {
 	RetainedDays int
 }
 
+// periodStart is the first UTC day of the last days days, today included.
+func periodStart(days int) (time.Time, error) {
+	if days < 1 || days > MaxUsageDays {
+		return time.Time{}, fmt.Errorf("%w: days must be 1 to %d", ErrInvalidArgument, MaxUsageDays)
+	}
+	return time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, 1-days), nil
+}
+
 // retainedSince is the first UTC day the organization's plan shows, and the plan's window in days.
 func retainedSince(ctx context.Context, q *tenantstore.Queries, orgID uuid.UUID) (time.Time, int, error) {
 	plan, _, err := entitlement(ctx, q, orgID, time.Now())
@@ -69,14 +79,14 @@ func retainedSince(ctx context.Context, q *tenantstore.Queries, orgID uuid.UUID)
 	return time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, 1-plan.RetentionDays), plan.RetentionDays, nil
 }
 
-// GetAppUsage returns an app's daily installations for the last days days (1 to 90), today included.
+// GetAppUsage returns an app's daily installations for the last days days (1 to 730), today included.
 func (s *Service) GetAppUsage(ctx context.Context, a Actor, orgID, appID uuid.UUID, days int) (AppUsage, error) {
-	if days < 1 || days > MaxUsageDays {
-		return AppUsage{}, fmt.Errorf("%w: days must be 1 to %d", ErrInvalidArgument, MaxUsageDays)
+	since, err := periodStart(days)
+	if err != nil {
+		return AppUsage{}, err
 	}
-	since := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, 1-days)
 	var out AppUsage
-	err := s.as(ctx, a, orgID, needAppsRead, "analytics.usage", func(q *tenantstore.Queries, _ member) error {
+	err = s.as(ctx, a, orgID, needAppsRead, "analytics.usage", func(q *tenantstore.Queries, _ member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}

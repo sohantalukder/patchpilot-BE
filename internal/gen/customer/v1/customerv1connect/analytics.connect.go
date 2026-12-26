@@ -38,6 +38,9 @@ const (
 	// AnalyticsGetUpdateHealthProcedure is the fully-qualified name of the Analytics's GetUpdateHealth
 	// RPC.
 	AnalyticsGetUpdateHealthProcedure = "/customer.v1.Analytics/GetUpdateHealth"
+	// AnalyticsGetAppInsightsProcedure is the fully-qualified name of the Analytics's GetAppInsights
+	// RPC.
+	AnalyticsGetAppInsightsProcedure = "/customer.v1.Analytics/GetAppInsights"
 	// AnalyticsDeleteInstallationDataProcedure is the fully-qualified name of the Analytics's
 	// DeleteInstallationData RPC.
 	AnalyticsDeleteInstallationDataProcedure = "/customer.v1.Analytics/DeleteInstallationData"
@@ -49,6 +52,9 @@ type AnalyticsClient interface {
 	GetAppUsage(context.Context, *connect.Request[v1.GetAppUsageRequest]) (*connect.Response[v1.GetAppUsageResponse], error)
 	// GetUpdateHealth returns one update's daily funnel: downloaded, started, healthy, rolled back.
 	GetUpdateHealth(context.Context, *connect.Request[v1.GetUpdateHealthRequest]) (*connect.Response[v1.GetUpdateHealthResponse], error)
+	// GetAppInsights returns an app's delivery per day (every update's funnel
+	// added up) and its installations per runtime per day, for the Insights tab.
+	GetAppInsights(context.Context, *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error)
 	// DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
 	DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error)
 }
@@ -76,6 +82,12 @@ func NewAnalyticsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(analyticsMethods.ByName("GetUpdateHealth")),
 			connect.WithClientOptions(opts...),
 		),
+		getAppInsights: connect.NewClient[v1.GetAppInsightsRequest, v1.GetAppInsightsResponse](
+			httpClient,
+			baseURL+AnalyticsGetAppInsightsProcedure,
+			connect.WithSchema(analyticsMethods.ByName("GetAppInsights")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteInstallationData: connect.NewClient[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse](
 			httpClient,
 			baseURL+AnalyticsDeleteInstallationDataProcedure,
@@ -89,6 +101,7 @@ func NewAnalyticsClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 type analyticsClient struct {
 	getAppUsage            *connect.Client[v1.GetAppUsageRequest, v1.GetAppUsageResponse]
 	getUpdateHealth        *connect.Client[v1.GetUpdateHealthRequest, v1.GetUpdateHealthResponse]
+	getAppInsights         *connect.Client[v1.GetAppInsightsRequest, v1.GetAppInsightsResponse]
 	deleteInstallationData *connect.Client[v1.DeleteInstallationDataRequest, v1.DeleteInstallationDataResponse]
 }
 
@@ -102,6 +115,11 @@ func (c *analyticsClient) GetUpdateHealth(ctx context.Context, req *connect.Requ
 	return c.getUpdateHealth.CallUnary(ctx, req)
 }
 
+// GetAppInsights calls customer.v1.Analytics.GetAppInsights.
+func (c *analyticsClient) GetAppInsights(ctx context.Context, req *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error) {
+	return c.getAppInsights.CallUnary(ctx, req)
+}
+
 // DeleteInstallationData calls customer.v1.Analytics.DeleteInstallationData.
 func (c *analyticsClient) DeleteInstallationData(ctx context.Context, req *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error) {
 	return c.deleteInstallationData.CallUnary(ctx, req)
@@ -113,6 +131,9 @@ type AnalyticsHandler interface {
 	GetAppUsage(context.Context, *connect.Request[v1.GetAppUsageRequest]) (*connect.Response[v1.GetAppUsageResponse], error)
 	// GetUpdateHealth returns one update's daily funnel: downloaded, started, healthy, rolled back.
 	GetUpdateHealth(context.Context, *connect.Request[v1.GetUpdateHealthRequest]) (*connect.Response[v1.GetUpdateHealthResponse], error)
+	// GetAppInsights returns an app's delivery per day (every update's funnel
+	// added up) and its installations per runtime per day, for the Insights tab.
+	GetAppInsights(context.Context, *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error)
 	// DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.
 	DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error)
 }
@@ -136,6 +157,12 @@ func NewAnalyticsHandler(svc AnalyticsHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(analyticsMethods.ByName("GetUpdateHealth")),
 		connect.WithHandlerOptions(opts...),
 	)
+	analyticsGetAppInsightsHandler := connect.NewUnaryHandler(
+		AnalyticsGetAppInsightsProcedure,
+		svc.GetAppInsights,
+		connect.WithSchema(analyticsMethods.ByName("GetAppInsights")),
+		connect.WithHandlerOptions(opts...),
+	)
 	analyticsDeleteInstallationDataHandler := connect.NewUnaryHandler(
 		AnalyticsDeleteInstallationDataProcedure,
 		svc.DeleteInstallationData,
@@ -148,6 +175,8 @@ func NewAnalyticsHandler(svc AnalyticsHandler, opts ...connect.HandlerOption) (s
 			analyticsGetAppUsageHandler.ServeHTTP(w, r)
 		case AnalyticsGetUpdateHealthProcedure:
 			analyticsGetUpdateHealthHandler.ServeHTTP(w, r)
+		case AnalyticsGetAppInsightsProcedure:
+			analyticsGetAppInsightsHandler.ServeHTTP(w, r)
 		case AnalyticsDeleteInstallationDataProcedure:
 			analyticsDeleteInstallationDataHandler.ServeHTTP(w, r)
 		default:
@@ -165,6 +194,10 @@ func (UnimplementedAnalyticsHandler) GetAppUsage(context.Context, *connect.Reque
 
 func (UnimplementedAnalyticsHandler) GetUpdateHealth(context.Context, *connect.Request[v1.GetUpdateHealthRequest]) (*connect.Response[v1.GetUpdateHealthResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.GetUpdateHealth is not implemented"))
+}
+
+func (UnimplementedAnalyticsHandler) GetAppInsights(context.Context, *connect.Request[v1.GetAppInsightsRequest]) (*connect.Response[v1.GetAppInsightsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Analytics.GetAppInsights is not implemented"))
 }
 
 func (UnimplementedAnalyticsHandler) DeleteInstallationData(context.Context, *connect.Request[v1.DeleteInstallationDataRequest]) (*connect.Response[v1.DeleteInstallationDataResponse], error) {

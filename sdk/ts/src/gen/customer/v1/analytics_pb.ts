@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/analytics.proto.
  */
 export const file_customer_v1_analytics: GenFile = /*@__PURE__*/
-  fileDesc("ChtjdXN0b21lci92MS9hbmFseXRpY3MucHJvdG8SC2N1c3RvbWVyLnYxImwKClVzYWdlUG9pbnQSCwoDZGF5GAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEQoJdXBkYXRlX2lkGAMgASgJEhUKDWluc3RhbGxhdGlvbnMYBCABKAUipwEKC0Z1bm5lbFBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCmRvd25sb2FkZWQYAyABKAUSFwoPZG93bmxvYWRfZmFpbGVkGAQgASgFEg8KB3N0YXJ0ZWQYBSABKAUSDwoHaGVhbHRoeRgGIAEoBRITCgtyb2xsZWRfYmFjaxgHIAEoBSJLChJHZXRBcHBVc2FnZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIoMBCg9HZXRBcHBVc2FnZURhdGESJwoGcG9pbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuVXNhZ2VQb2ludBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJldGFpbmVkX2RheXMYAyABKAUiYAoTR2V0QXBwVXNhZ2VSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJUChZHZXRVcGRhdGVIZWFsdGhSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIpwBChNHZXRVcGRhdGVIZWFsdGhEYXRhEigKBnBvaW50cxgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWluX3NhbXBsZRgDIAEoBRIVCg1yZXRhaW5lZF9kYXlzGAQgASgFImgKF0dldFVwZGF0ZUhlYWx0aFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCh1EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSI0ChpEZWxldGVJbnN0YWxsYXRpb25EYXRhRGF0YRIWCg5kZWxldGVkX2V2ZW50cxgBIAEoAyJ2Ch5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTKuAgoJQW5hbHl0aWNzElAKC0dldEFwcFVzYWdlEh8uY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VSZXF1ZXN0GiAuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VSZXNwb25zZRJcCg9HZXRVcGRhdGVIZWFsdGgSIy5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhSZXF1ZXN0GiQuY3VzdG9tZXIudjEuR2V0VXBkYXRlSGVhbHRoUmVzcG9uc2UScQoWRGVsZXRlSW5zdGFsbGF0aW9uRGF0YRIqLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFSZXF1ZXN0GisuY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uRGF0YVJlc3BvbnNlQrcBCg9jb20uY3VzdG9tZXIudjFCDkFuYWx5dGljc1Byb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
+  fileDesc("ChtjdXN0b21lci92MS9hbmFseXRpY3MucHJvdG8SC2N1c3RvbWVyLnYxImwKClVzYWdlUG9pbnQSCwoDZGF5GAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEQoJdXBkYXRlX2lkGAMgASgJEhUKDWluc3RhbGxhdGlvbnMYBCABKAUipwEKC0Z1bm5lbFBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCmRvd25sb2FkZWQYAyABKAUSFwoPZG93bmxvYWRfZmFpbGVkGAQgASgFEg8KB3N0YXJ0ZWQYBSABKAUSDwoHaGVhbHRoeRgGIAEoBRITCgtyb2xsZWRfYmFjaxgHIAEoBSJLChJHZXRBcHBVc2FnZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIoMBCg9HZXRBcHBVc2FnZURhdGESJwoGcG9pbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuVXNhZ2VQb2ludBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJldGFpbmVkX2RheXMYAyABKAUiYAoTR2V0QXBwVXNhZ2VSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJUChZHZXRVcGRhdGVIZWFsdGhSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIpwBChNHZXRVcGRhdGVIZWFsdGhEYXRhEigKBnBvaW50cxgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWluX3NhbXBsZRgDIAEoBRIVCg1yZXRhaW5lZF9kYXlzGAQgASgFImgKF0dldFVwZGF0ZUhlYWx0aFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCh1EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSI0ChpEZWxldGVJbnN0YWxsYXRpb25EYXRhRGF0YRIWCg5kZWxldGVkX2V2ZW50cxgBIAEoAyJ2Ch5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJOChVHZXRBcHBJbnNpZ2h0c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIm8KC1J1bnRpbWVJbmZvEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SGQoRZnJhbWV3b3JrX3ZlcnNpb24YAyABKAkSEAoIdmVyc2lvbnMYBCADKAkiRgoMUnVudGltZVBvaW50EgsKA2RheRgBIAEoCRISCgpydW50aW1lX2lkGAIgASgJEhUKDWluc3RhbGxhdGlvbnMYAyABKAUi6AEKEkdldEFwcEluc2lnaHRzRGF0YRIqCghkZWxpdmVyeRgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EioKCHJ1bnRpbWVzGAIgAygLMhguY3VzdG9tZXIudjEuUnVudGltZUluZm8SMQoOcnVudGltZV9wb2ludHMYAyADKAsyGS5jdXN0b21lci52MS5SdW50aW1lUG9pbnQSMAoMY29tcHV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1yZXRhaW5lZF9kYXlzGAUgASgFImYKFkdldEFwcEluc2lnaHRzUmVzcG9uc2USLQoEZGF0YRgBIAEoCzIfLmN1c3RvbWVyLnYxLkdldEFwcEluc2lnaHRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEyiQMKCUFuYWx5dGljcxJQCgtHZXRBcHBVc2FnZRIfLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVxdWVzdBogLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVzcG9uc2USXAoPR2V0VXBkYXRlSGVhbHRoEiMuY3VzdG9tZXIudjEuR2V0VXBkYXRlSGVhbHRoUmVxdWVzdBokLmN1c3RvbWVyLnYxLkdldFVwZGF0ZUhlYWx0aFJlc3BvbnNlElkKDkdldEFwcEluc2lnaHRzEiIuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXF1ZXN0GiMuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXNwb25zZRJxChZEZWxldGVJbnN0YWxsYXRpb25EYXRhEiouY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uRGF0YVJlcXVlc3QaKy5jdXN0b21lci52MS5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2VCtwEKD2NvbS5jdXN0b21lci52MUIOQW5hbHl0aWNzUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
 
 /**
  * UsagePoint counts each installation once a day, under the update its last session that day ran.
@@ -144,7 +144,8 @@ export type GetAppUsageRequest = Message<"customer.v1.GetAppUsageRequest"> & {
   appId: string;
 
   /**
-   * days is how many UTC days back, today included, 1 to 90.
+   * days is how many UTC days back, today included, 1 to 730; the plan's
+   * analytics window (retained_days) clips it.
    *
    * @generated from field: int32 days = 3;
    */
@@ -411,6 +412,195 @@ export const DeleteInstallationDataResponseSchema: GenMessage<DeleteInstallation
   messageDesc(file_customer_v1_analytics, 10);
 
 /**
+ * GetAppInsightsRequest names an app and a period.
+ *
+ * @generated from message customer.v1.GetAppInsightsRequest
+ */
+export type GetAppInsightsRequest = Message<"customer.v1.GetAppInsightsRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * days is how many UTC days back, today included, 1 to 730; retained_days clips it.
+   *
+   * @generated from field: int32 days = 3;
+   */
+  days: number;
+};
+
+/**
+ * Describes the message customer.v1.GetAppInsightsRequest.
+ * Use `create(GetAppInsightsRequestSchema)` to create a new message.
+ */
+export const GetAppInsightsRequestSchema: GenMessage<GetAppInsightsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 11);
+
+/**
+ * RuntimeInfo describes a runtime devices reported: the native build an update targets.
+ *
+ * @generated from message customer.v1.RuntimeInfo
+ */
+export type RuntimeInfo = Message<"customer.v1.RuntimeInfo"> & {
+  /**
+   * id is the runtime ID.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * platform is android or ios.
+   *
+   * @generated from field: customer.v1.Platform platform = 2;
+   */
+  platform: Platform;
+
+  /**
+   * framework_version is the React Native version.
+   *
+   * @generated from field: string framework_version = 3;
+   */
+  frameworkVersion: string;
+
+  /**
+   * versions are the store versions built on this runtime, newest first.
+   *
+   * @generated from field: repeated string versions = 4;
+   */
+  versions: string[];
+};
+
+/**
+ * Describes the message customer.v1.RuntimeInfo.
+ * Use `create(RuntimeInfoSchema)` to create a new message.
+ */
+export const RuntimeInfoSchema: GenMessage<RuntimeInfo> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 12);
+
+/**
+ * RuntimePoint is one day's installations on one runtime.
+ *
+ * @generated from message customer.v1.RuntimePoint
+ */
+export type RuntimePoint = Message<"customer.v1.RuntimePoint"> & {
+  /**
+   * day is the UTC date, YYYY-MM-DD.
+   *
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * runtime_id is the runtime.
+   *
+   * @generated from field: string runtime_id = 2;
+   */
+  runtimeId: string;
+
+  /**
+   * installations is how many installations last ran it that day.
+   *
+   * @generated from field: int32 installations = 3;
+   */
+  installations: number;
+};
+
+/**
+ * Describes the message customer.v1.RuntimePoint.
+ * Use `create(RuntimePointSchema)` to create a new message.
+ */
+export const RuntimePointSchema: GenMessage<RuntimePoint> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 13);
+
+/**
+ * GetAppInsightsData is an app's delivery and runtime use over the period.
+ *
+ * @generated from message customer.v1.GetAppInsightsData
+ */
+export type GetAppInsightsData = Message<"customer.v1.GetAppInsightsData"> & {
+  /**
+   * delivery is every update's funnel added up, by day and platform.
+   *
+   * @generated from field: repeated customer.v1.FunnelPoint delivery = 1;
+   */
+  delivery: FunnelPoint[];
+
+  /**
+   * runtimes are the runtimes in runtime_points.
+   *
+   * @generated from field: repeated customer.v1.RuntimeInfo runtimes = 2;
+   */
+  runtimes: RuntimeInfo[];
+
+  /**
+   * runtime_points, by day; days from before runtimes were first counted are absent.
+   *
+   * @generated from field: repeated customer.v1.RuntimePoint runtime_points = 3;
+   */
+  runtimePoints: RuntimePoint[];
+
+  /**
+   * compute_time is when the rollups were last recomputed; unset before the first report.
+   *
+   * @generated from field: google.protobuf.Timestamp compute_time = 4;
+   */
+  computeTime?: Timestamp | undefined;
+
+  /**
+   * retained_days is the plan's analytics window.
+   *
+   * @generated from field: int32 retained_days = 5;
+   */
+  retainedDays: number;
+};
+
+/**
+ * Describes the message customer.v1.GetAppInsightsData.
+ * Use `create(GetAppInsightsDataSchema)` to create a new message.
+ */
+export const GetAppInsightsDataSchema: GenMessage<GetAppInsightsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 14);
+
+/**
+ * GetAppInsightsResponse is GetAppInsights' data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.GetAppInsightsResponse
+ */
+export type GetAppInsightsResponse = Message<"customer.v1.GetAppInsightsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.GetAppInsightsData data = 1;
+   */
+  data?: GetAppInsightsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.GetAppInsightsResponse.
+ * Use `create(GetAppInsightsResponseSchema)` to create a new message.
+ */
+export const GetAppInsightsResponseSchema: GenMessage<GetAppInsightsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 15);
+
+/**
  * Analytics shows what devices report about an app and its updates
  * (ADR-0017). Numbers come from daily rollups of opt-in device events and
  * count installations (a random app-scoped ID that changes on reinstall),
@@ -438,6 +628,17 @@ export const Analytics: GenService<{
     methodKind: "unary";
     input: typeof GetUpdateHealthRequestSchema;
     output: typeof GetUpdateHealthResponseSchema;
+  },
+  /**
+   * GetAppInsights returns an app's delivery per day (every update's funnel
+   * added up) and its installations per runtime per day, for the Insights tab.
+   *
+   * @generated from rpc customer.v1.Analytics.GetAppInsights
+   */
+  getAppInsights: {
+    methodKind: "unary";
+    input: typeof GetAppInsightsRequestSchema;
+    output: typeof GetAppInsightsResponseSchema;
   },
   /**
    * DeleteInstallationData deletes one installation's raw events; the days they were in are recomputed.

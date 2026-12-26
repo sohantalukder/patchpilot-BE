@@ -68,6 +68,36 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 		t.Fatalf("funnel = %v, want %v", f, want)
 	}
 
+	// The Insights tab: delivery added up over updates, installations per runtime.
+	in, err := analyticsClient(srv, developer).GetAppInsights(ctx, req(&customerv1.GetAppInsightsRequest{OrganizationId: org, AppId: s.app, Days: 7}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var delivered customerv1.FunnelPoint
+	for _, p := range in.Msg.GetData().GetDelivery() {
+		if p.GetDay() == today {
+			delivered.Downloaded += p.GetDownloaded()
+			delivered.DownloadFailed += p.GetDownloadFailed()
+			delivered.Started += p.GetStarted()
+			delivered.Healthy += p.GetHealthy()
+			delivered.RolledBack += p.GetRolledBack()
+		}
+	}
+	if delivered.String() != want.String() {
+		t.Fatalf("delivery today = %v, want %v", &delivered, want)
+	}
+	rts := in.Msg.GetData().GetRuntimes()
+	byDay := map[string]int32{}
+	for _, p := range in.Msg.GetData().GetRuntimePoints() {
+		if len(rts) != 1 || p.GetRuntimeId() != rts[0].GetId() {
+			t.Fatalf("runtime point %v not among runtimes %v", p, rts)
+		}
+		byDay[p.GetDay()] += p.GetInstallations()
+	}
+	if byDay[today] != 3 || byDay[yesterday] != 1 || rts[0].GetFrameworkVersion() == "" || len(rts[0].GetVersions()) == 0 {
+		t.Fatalf("runtimes = %v, by day %v; want 3 today and 1 yesterday on one labelled runtime", rts, byDay)
+	}
+
 	// A retried batch and a second recompute change nothing.
 	recorded(t, dl, a, 0)
 	if err := execInTenant(pool(t, ownerURL), uuid.MustParse(org), "INSERT INTO telemetry_dirty_days (org_id, app_id, day) VALUES ($1, $2, $3::date)", org, s.app, today); err != nil {
@@ -89,7 +119,7 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 	del := func(p person, installation string) (*connect.Response[customerv1.DeleteInstallationDataResponse], error) {
 		return analyticsClient(srv, p).DeleteInstallationData(ctx, req(&customerv1.DeleteInstallationDataRequest{OrganizationId: org, AppId: s.app, InstallationId: installation}))
 	}
-	_, err := del(developer, "install-bbbb")
+	_, err = del(developer, "install-bbbb")
 	wantCode(t, "developer deleting installation data", err, connect.CodePermissionDenied)
 	_, err = del(stranger, "install-bbbb")
 	wantCode(t, "another organization deleting installation data", err, connect.CodeNotFound)
@@ -129,7 +159,9 @@ func TestAnalyticsReadsAreTenantScoped(t *testing.T) {
 	wantCode(t, "usage of another organization's app under one's own organization", err, connect.CodeNotFound)
 	_, err = c.GetUpdateHealth(ctx, req(&customerv1.GetUpdateHealthRequest{OrganizationId: strangerOrg, AppId: s.app, UpdateId: s.update}))
 	wantCode(t, "health of another organization's update", err, connect.CodeNotFound)
-	for _, days := range []int32{0, 91} {
+	_, err = c.GetAppInsights(ctx, req(&customerv1.GetAppInsightsRequest{OrganizationId: strangerOrg, AppId: s.app, Days: 7}))
+	wantCode(t, "insights of another organization's app", err, connect.CodeNotFound)
+	for _, days := range []int32{0, 731} {
 		_, err = analyticsClient(srv, owner).GetAppUsage(ctx, req(&customerv1.GetAppUsageRequest{OrganizationId: org, AppId: s.app, Days: days}))
 		wantCode(t, "usage period out of range", err, connect.CodeInvalidArgument)
 	}

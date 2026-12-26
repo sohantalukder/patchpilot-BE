@@ -49,6 +49,23 @@ FROM (
 ) last
 GROUP BY last.platform, last.update_id;
 
+-- name: DeleteDayRuntimes :exec
+DELETE FROM telemetry_daily_runtimes WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
+
+-- InsertDayRuntimes counts each installation once, under the runtime its last session of the day ran.
+-- name: InsertDayRuntimes :exec
+INSERT INTO telemetry_daily_runtimes (org_id, app_id, day, platform, runtime_id, installs)
+SELECT sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), last.platform, last.runtime_id, count(*)
+FROM (
+    SELECT DISTINCT ON (installation_id) installation_id, platform, runtime_id
+    FROM device_events
+    WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND type = 'session_start'
+      AND occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
+      AND occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
+    ORDER BY installation_id, occurred_at DESC, event_id DESC
+) last
+GROUP BY last.platform, last.runtime_id;
+
 -- name: DeleteDayFunnel :exec
 DELETE FROM telemetry_daily_funnel WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
 

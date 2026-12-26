@@ -28,6 +28,148 @@ func (q *Queries) AppComputedAt(ctx context.Context, arg AppComputedAtParams) (p
 	return computed_at, err
 }
 
+const appDelivery = `-- name: AppDelivery :many
+SELECT day, platform, sum(downloaded)::int AS downloaded, sum(download_failed)::int AS download_failed, sum(started)::int AS started,
+       sum(healthy)::int AS healthy, sum(rolled_back)::int AS rolled_back
+FROM telemetry_daily_funnel
+WHERE org_id = $1 AND app_id = $2 AND day >= $3::date
+GROUP BY day, platform
+ORDER BY day, platform
+`
+
+type AppDeliveryParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppDeliveryRow struct {
+	Day            pgtype.Date
+	Platform       string
+	Downloaded     int32
+	DownloadFailed int32
+	Started        int32
+	Healthy        int32
+	RolledBack     int32
+}
+
+// Every update's funnel added up per day and platform: the app's delivery.
+func (q *Queries) AppDelivery(ctx context.Context, arg AppDeliveryParams) ([]AppDeliveryRow, error) {
+	rows, err := q.db.Query(ctx, appDelivery, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppDeliveryRow
+	for rows.Next() {
+		var i AppDeliveryRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Platform,
+			&i.Downloaded,
+			&i.DownloadFailed,
+			&i.Started,
+			&i.Healthy,
+			&i.RolledBack,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const appRuntimeLabels = `-- name: AppRuntimeLabels :many
+SELECT r.id, r.platform, r.framework_version,
+       coalesce(array_agg(rel.version ORDER BY rel.created_at DESC) FILTER (WHERE rel.id IS NOT NULL), '{}')::text[] AS versions
+FROM runtimes r
+LEFT JOIN releases rel ON rel.org_id = r.org_id AND rel.app_id = r.app_id AND rel.runtime_id = r.id
+WHERE r.org_id = $1 AND r.app_id = $2
+  AND r.id IN (SELECT runtime_id FROM telemetry_daily_runtimes t
+               WHERE t.org_id = $1 AND t.app_id = $2 AND t.day >= $3::date)
+GROUP BY r.id, r.platform, r.framework_version
+`
+
+type AppRuntimeLabelsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppRuntimeLabelsRow struct {
+	ID               uuid.UUID
+	Platform         string
+	FrameworkVersion string
+	Versions         []string
+}
+
+// Each runtime that reported in the period, with the store versions built on it, newest first.
+func (q *Queries) AppRuntimeLabels(ctx context.Context, arg AppRuntimeLabelsParams) ([]AppRuntimeLabelsRow, error) {
+	rows, err := q.db.Query(ctx, appRuntimeLabels, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppRuntimeLabelsRow
+	for rows.Next() {
+		var i AppRuntimeLabelsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Platform,
+			&i.FrameworkVersion,
+			&i.Versions,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const appRuntimeUsage = `-- name: AppRuntimeUsage :many
+SELECT day, runtime_id, installs FROM telemetry_daily_runtimes
+WHERE org_id = $1 AND app_id = $2 AND day >= $3::date
+ORDER BY day, runtime_id
+`
+
+type AppRuntimeUsageParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppRuntimeUsageRow struct {
+	Day       pgtype.Date
+	RuntimeID uuid.UUID
+	Installs  int32
+}
+
+func (q *Queries) AppRuntimeUsage(ctx context.Context, arg AppRuntimeUsageParams) ([]AppRuntimeUsageRow, error) {
+	rows, err := q.db.Query(ctx, appRuntimeUsage, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppRuntimeUsageRow
+	for rows.Next() {
+		var i AppRuntimeUsageRow
+		if err := rows.Scan(&i.Day, &i.RuntimeID, &i.Installs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const appUsage = `-- name: AppUsage :many
 
 SELECT day, platform, update_id, installs FROM telemetry_daily_installs
