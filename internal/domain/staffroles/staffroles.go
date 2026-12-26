@@ -124,11 +124,30 @@ func (s *Service) Grant(ctx context.Context, actor uuid.UUID, authTime time.Time
 		if err := changeable(ctx, q, actor, target); err != nil {
 			return err
 		}
-		if _, err := q.GrantStaffRole(ctx, staffstore.GrantStaffRoleParams{IdentityID: target, Role: string(r), GrantedBy: uuid.NullUUID{UUID: actor, Valid: true}}); err != nil {
-			return fmt.Errorf("grant staff role: %w", err)
+		for _, role := range impliedRoles(r) {
+			n, err := q.GrantStaffRole(ctx, staffstore.GrantStaffRoleParams{IdentityID: target, Role: string(role), GrantedBy: uuid.NullUUID{UUID: actor, Valid: true}})
+			if err != nil {
+				return fmt.Errorf("grant staff role: %w", err)
+			}
+			if n == 0 && role != r {
+				continue
+			}
+			if err := audit(ctx, q, actor, "staff_role.grant", "success", target); err != nil {
+				return err
+			}
 		}
-		return audit(ctx, q, actor, "staff_role.grant", "success", target)
+		return nil
 	})
+}
+
+// impliedRoles is r plus, for staff_admin, every other role (founder decision
+// 2026-12-26): each is a real, audited, revocable grant, so the per-role checks
+// stay the only authorization.
+func impliedRoles(r Role) []Role {
+	if r == StaffAdmin {
+		return []Role{StaffAdmin, Support, Billing, Operations, Security}
+	}
+	return []Role{r}
 }
 
 // Revoke removes a role from target (staff_admin only, never their own). The

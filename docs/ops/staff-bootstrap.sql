@@ -2,7 +2,8 @@
 -- as the schema owner (pp_owner) over the private admin network, never through
 -- admin-api. :'staff_email' is a staff identity that has already signed in to
 -- admin-api once (so it exists in staff.identities). The grant and its audit
--- event commit together or not at all.
+-- event commit together or not at all. A staff_admin holds every role (founder
+-- decision 2026-12-26), so all five are granted, each with an audit event.
 --
 --   psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 \
 --        -v staff_email=first.admin@example.com -v request_id=bootstrap-YYYYMMDD \
@@ -22,7 +23,8 @@ WITH target AS (
     SELECT id FROM staff.identities WHERE email = :'staff_email'
 ), granted AS (
     INSERT INTO staff.role_assignments (identity_id, role, granted_by)
-    SELECT id, 'staff_admin', NULL FROM target
+    SELECT id, r.role, NULL FROM target
+    CROSS JOIN (VALUES ('staff_admin'), ('support'), ('billing'), ('operations'), ('security')) AS r (role)
     RETURNING identity_id
 )
 INSERT INTO staff.audit_events (actor_id, action, outcome, target_type, target_id, request_id)

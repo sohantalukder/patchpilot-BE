@@ -60,8 +60,9 @@ func TestStaffRolesAreDistinctAndOnlyStaffAdminsGrantThem(t *testing.T) {
 		}
 		return res.Msg.GetData().GetRoles()
 	}
-	if r := me(admin); len(r) != 1 || r[0] != adminv1.StaffRole_STAFF_ROLE_STAFF_ADMIN {
-		t.Fatalf("admin roles = %v", r)
+	// A staff_admin holds every role (founder decision 2026-12-26).
+	if r := me(admin); len(r) != 5 {
+		t.Fatalf("bootstrapped admin roles = %v, want all five", r)
 	}
 	if r := me(sam); len(r) != 0 {
 		t.Fatalf("new staff roles = %v, want none", r)
@@ -99,14 +100,30 @@ func TestStaffRolesAreDistinctAndOnlyStaffAdminsGrantThem(t *testing.T) {
 		t.Fatalf("sam roles after revoke = %v", r)
 	}
 
+	// Promoting to staff_admin grants all five roles, each audited; any one can still be revoked.
+	if _, err := a.GrantStaffRole(ctx, req(&adminv1.GrantStaffRoleRequest{IdentityId: sue.ID.String(), Role: adminv1.StaffRole_STAFF_ROLE_STAFF_ADMIN})); err != nil {
+		t.Fatal(err)
+	}
+	if r := me(sue); len(r) != 5 {
+		t.Fatalf("new admin roles = %v, want all five", r)
+	}
+	if _, err := a.RevokeStaffRole(ctx, req(&adminv1.RevokeStaffRoleRequest{IdentityId: sue.ID.String(), Role: adminv1.StaffRole_STAFF_ROLE_SUPPORT})); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range me(sue) {
+		if r == adminv1.StaffRole_STAFF_ROLE_SUPPORT {
+			t.Fatalf("support still held after revoke: %v", me(sue))
+		}
+	}
+
 	var granted, denied, bootstrap int
 	err = pool(t, ownerURL).QueryRow(ctx, `SELECT
 		count(*) FILTER (WHERE action = 'staff_role.grant' AND outcome = 'success' AND actor_id = $1),
 		count(*) FILTER (WHERE outcome = 'denied' AND actor_id = $2),
 		count(*) FILTER (WHERE action = 'staff_role.bootstrap' AND actor_id IS NULL AND target_id = $1)
 		FROM staff.audit_events`, admin.ID, sam.ID).Scan(&granted, &denied, &bootstrap)
-	if err != nil || granted != 1 || denied != 3 || bootstrap != 1 {
-		t.Fatalf("staff audit: grants %d, denials %d, bootstrap %d, err %v; want 1, 3, 1", granted, denied, bootstrap, err)
+	if err != nil || granted != 6 || denied != 3 || bootstrap != 5 {
+		t.Fatalf("staff audit: grants %d, denials %d, bootstrap %d, err %v; want 6, 3, 5", granted, denied, bootstrap, err)
 	}
 }
 
