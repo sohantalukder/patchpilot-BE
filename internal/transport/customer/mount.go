@@ -53,6 +53,8 @@ type Deps struct {
 	PlainHTTPCookies bool
 	// TwoFactor is what the console's Security settings can offer.
 	TwoFactor TwoFactorOptions
+	// Contact is the public contact form; a nil Service answers 503.
+	Contact ContactSetup
 }
 
 // TwoFactorOptions describe the IdP's two-factor support (ADR-0003 amendment, P12).
@@ -91,6 +93,9 @@ func Mount(r chi.Router, d Deps) {
 		ops:      d.Ops,
 		orgs:     d.Orgs,
 		pay:      d.Paddle,
+		contact:  d.Contact,
+		limits:   d.Limits,
+		clientIP: clientIP,
 	}
 	HandlerWithOptions(rest, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 

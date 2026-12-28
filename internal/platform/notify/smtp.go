@@ -81,11 +81,16 @@ func (m *SMTP) SendSignInCode(ctx context.Context, to, code string, ttl time.Dur
 
 // Send delivers one message with a plain text and an HTML part.
 func (m *SMTP) Send(ctx context.Context, to, subject, text, html string) error {
+	return m.send(ctx, to, "", subject, text, html)
+}
+
+// send is Send with an optional Reply-To address, already checked by the caller's config.
+func (m *SMTP) send(ctx context.Context, to, replyTo, subject, text, html string) error {
 	rcpt, err := mail.ParseAddress(to)
-	if err != nil || strings.ContainsAny(to, "\r\n") {
+	if err != nil || strings.ContainsAny(to+replyTo, "\r\n") {
 		return errors.New("invalid recipient address")
 	}
-	msg, err := m.build(rcpt, subject, text, html)
+	msg, err := m.build(rcpt, replyTo, subject, text, html)
 	if err != nil {
 		return err
 	}
@@ -167,7 +172,7 @@ func (m *SMTP) dial(ctx context.Context) (net.Conn, error) {
 	return conn, nil
 }
 
-func (m *SMTP) build(to *mail.Address, subject, text, html string) ([]byte, error) {
+func (m *SMTP) build(to *mail.Address, replyTo, subject, text, html string) ([]byte, error) {
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	for _, part := range []struct{ kind, content string }{{"text/plain", text}, {"text/html", html}} {
@@ -195,6 +200,9 @@ func (m *SMTP) build(to *mail.Address, subject, text, html string) ([]byte, erro
 		{"Content-Type", "multipart/alternative; boundary=" + mw.Boundary()},
 	} {
 		msg.WriteString(h[0] + ": " + h[1] + "\r\n")
+	}
+	if replyTo != "" {
+		msg.WriteString("Reply-To: " + replyTo + "\r\n")
 	}
 	msg.WriteString("\r\n")
 	msg.Write(body.Bytes())

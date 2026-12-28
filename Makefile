@@ -20,7 +20,7 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test sdk-data-test dev-staff-otp deploy-config deploy-up local-ca drills load deploy-check deploy-down host-check test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-all run-customer run-admin run-delivery run-worker vectors sdk-test sdk-data-test dev-staff-otp deploy-config deploy-up local-ca drills load deploy-check deploy-down host-check test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-14s %s\n", $$1, $$2}'
@@ -43,6 +43,8 @@ LOCAL_WEBHOOK_KEY := webhook-secrets-key-local-dev-only-0001
 LOCAL_IDP_TOKEN_KEY := idp-refresh-token-key-local-dev-only-01
 # Seals saved store keys (ADR-0031); customer-api and the worker share it.
 LOCAL_STORE_KEY := store-credentials-key-local-dev-only-0001
+# Keys the contact form's client address HMAC (ADR-0033); customer-api only.
+LOCAL_CONTACT_KEY := contact-ip-hash-key-local-dev-only-0001
 # One SeaweedFS identity per service (infra/docker/seaweedfs/s3.json).
 local_s3 = S3_ENDPOINT=http://127.0.0.1:58333 S3_ACCESS_KEY_ID=$(1) S3_SECRET_ACCESS_KEY=$(1)-local-dev-only \
 	S3_STAGING_BUCKET=pp-staging S3_VERIFIED_BUCKET=pp-verified
@@ -60,6 +62,7 @@ run-customer: ## Run customer-api on :8080 against the local stack (needs make d
 	OIDC_REDIRECT_URL=http://127.0.0.1:3000/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3000 \
 	OIDC_STEPUP_ACR=mfa OIDC_PROFILE_PARAMS=kc_action=UPDATE_PROFILE OIDC_EMAIL_PARAMS=kc_action=UPDATE_EMAIL OIDC_PASSWORD_PARAMS=kc_action=UPDATE_PASSWORD OIDC_ACCOUNT_SECURITY_URL=$(IDP_URL)/realms/patchpilot-customer/account/account-security/signing-in OIDC_PROFILE_API_URL=$(IDP_URL)/realms/patchpilot-customer/account IDP_TOKEN_KEY=$(LOCAL_IDP_TOKEN_KEY) \
 	OIDC_STEPUP_REQUIRE_2FA=$(STEPUP_2FA) EMAIL_CODE_REQUIRED=$(EMAIL_CODE) SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' \
+	PUBLIC_SITE_ORIGIN=http://localhost:3002 CONTACT_IP_HASH_KEY=$(LOCAL_CONTACT_KEY) \
 	VALKEY_URL='$(LOCAL_VALKEY)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) $(call local_s3,pp-customer-api) go run ./cmd/customer-api
 
 run-delivery: ## Run delivery-api on :8082 against the local stack (needs make dev migrate)
@@ -68,6 +71,7 @@ run-delivery: ## Run delivery-api on :8082 against the local stack (needs make d
 
 run-worker: ## Run the worker on :8083 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) \
+	CONTACT_CONFIRM_URL=http://127.0.0.1:8080/v1/contact/confirm CONTACT_REPLY_TO='PatchPilot support <support@patchpilot.localhost>' \
 	SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' CUSTOMER_CONSOLE_URL=http://127.0.0.1:3000 $(call local_s3,pp-worker) go run ./cmd/worker
 
 run-admin: ## Run admin-api on :8081 against the local stack (needs make dev migrate)
@@ -76,6 +80,12 @@ run-admin: ## Run admin-api on :8081 against the local stack (needs make dev mig
 	OIDC_CLIENT_SECRET=patchpilot-admin-api-local-dev-only OIDC_REQUIRED_ACR=mfa \
 	OIDC_REDIRECT_URL=http://127.0.0.1:3001/api/v1/auth/callback PUBLIC_ORIGIN=http://127.0.0.1:3001 \
 	VALKEY_URL='$(LOCAL_VALKEY)' $(call local_s3,pp-admin-api) go run ./cmd/admin-api
+
+# Email codes stay off here so local sign-in needs no Mailpit round trip; run
+# make run-customer on its own for the production-like flow.
+run-all: ## Start the local stack, migrate, then run customer-api, admin-api, delivery-api and the worker together (email sign-in codes off)
+	$(MAKE) dev migrate
+	$(MAKE) -j4 run-customer run-admin run-delivery run-worker EMAIL_CODE=false
 
 dev-staff-otp: ## Print the current one-time code for the local dev-staff user (seeded secret, local Keycloak only)
 	@python3 -I -c 'import hmac,hashlib,struct,time; s=b"patchpilot-staff-totp-local-dev-only"; t=int(time.time()); m=hmac.new(s,struct.pack(">Q",t//30),hashlib.sha256).digest(); o=m[-1]&15; print("%06d (valid %ds more)" % ((struct.unpack(">I",m[o:o+4])[0]&0x7fffffff)%1000000, 30-t%30))'

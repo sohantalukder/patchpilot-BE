@@ -109,6 +109,10 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       SMTP_PROXY: http://egress:3128
+      # Public contact form (ADR-0033): browser requests must come from the site; client
+      # addresses are kept as an HMAC under this key. Off (503) without the key or SMTP_URL.
+      PUBLIC_SITE_ORIGIN: https://www.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
+      CONTACT_IP_HASH_KEY: ${CONTACT_IP_HASH_KEY:-}
       S3_ENDPOINT: ${S3_ENDPOINT:?}
       S3_REGION: ${S3_REGION:-auto}
       S3_STAGING_BUCKET: ${S3_STAGING_BUCKET:?}
@@ -224,6 +228,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       SMTP_PROXY: http://egress:3128
       CUSTOMER_CONSOLE_URL: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
+      # Contact form emails (ADR-0033): the confirmation link and where answers to staff replies go.
+      CONTACT_CONFIRM_URL: https://api.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}/v1/contact/confirm
+      CONTACT_REPLY_TO: ${CONTACT_REPLY_TO:-}
       # Store status syncs and actions (ADR-0031) reach Google Play and App Store
       # Connect through HTTPS_PROXY and the allowlist.
       STORE_CREDENTIAL_KEY: ${STORE_CREDENTIAL_KEY:-}
@@ -242,13 +249,23 @@ services:
     cpus: 1
 
   public-web:
-    build: { <<: *web-build, args: { APP: web, PORT: "3002" } }
+    # Build-time public values (Next inlines NEXT_PUBLIC_*): the site's own address for canonical
+    # URLs and the sitemap, and the console for the Sign in / Sign up links.
+    build:
+      <<: *web-build
+      args:
+        APP: web
+        PORT: "3002"
+        API_ENV: "NEXT_PUBLIC_SITE_URL=https://www.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-} NEXT_PUBLIC_CONSOLE_URL=https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}"
     image: patchpilot/public-web:unit
     environment:
       # /.well-known/security.txt and /docs/security (docs/launch/security-disclosure.md).
       # Unset, security.txt answers 404 and the page says no address is published.
       SECURITY_CONTACT: ${SECURITY_CONTACT:-}
       PUBLIC_SITE_ORIGIN: https://www.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
+      # /api/client-errors and /api/contact forward to customer-api over the edge network,
+      # which customer-api trusts (TRUSTED_PROXIES) to pass the client address.
+      CUSTOMER_API_ORIGIN: http://customer-api:8080
     networks: [edge]
     tmpfs: [/app/src/app/.next/cache]
     <<: *hardened

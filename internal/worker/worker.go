@@ -34,9 +34,10 @@ import (
 // connect as pp_worker; store holds the worker's storage credential; pay is
 // the Paddle adapter for reconciliation (nil: reconciliation is skipped);
 // hooks delivers alert webhooks (no Secrets: not scheduled); alerts emails
-// them to members who chose so (no Mail: not scheduled); stores runs the
+// them to members who chose so (no Mail: not scheduled); mail sends contact-form
+// confirmations and replies (ADR-0033; off without Mail or ConfirmURL); stores runs the
 // store jobs (no Keys: not registered); ops keeps job panics (nil: not kept).
-func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, alerts EmailAlerts, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
+func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, alerts EmailAlerts, mail ContactMail, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
@@ -50,12 +51,14 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	river.AddWorker(workers, &sweepWorker{billingJobs: bj})
 	river.AddWorker(workers, &reconcileWorker{billingJobs: bj})
 	river.AddWorker(workers, &opsRetentionWorker{pool: pool, log: log})
+	river.AddWorker(workers, &contactRetentionWorker{pool: pool, log: log})
 	periodicJobs := []*river.PeriodicJob{
 		periodic(time.Minute, RollupArgs{}),
 		periodic(24*time.Hour, RetentionArgs{}),
 		periodic(time.Minute, BillingSweepArgs{}),
 		periodic(24*time.Hour, BillingReconcileArgs{}),
 		periodic(24*time.Hour, OpsRetentionArgs{}),
+		periodic(24*time.Hour, ContactRetentionArgs{}),
 	}
 	if hooks.Secrets != nil {
 		river.AddWorker(workers, &webhookDispatchWorker{pool: pool, hooks: hooks, log: log})
@@ -65,6 +68,10 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	if alerts.Mail != nil {
 		river.AddWorker(workers, &emailAlertWorker{pool: pool, alerts: alerts, log: log})
 		periodicJobs = append(periodicJobs, periodic(5*time.Second, EmailAlertDispatchArgs{}))
+	}
+	if mail.enabled() {
+		river.AddWorker(workers, &contactConfirmWorker{pool: pool, mail: mail})
+		river.AddWorker(workers, &contactReplyWorker{pool: pool, mail: mail})
 	}
 	river.AddWorker(workers, &resealWorker{pool: pool, hooks: hooks.Secrets, keys: stores.Keys, log: log})
 	if hooks.Secrets.Rotating() || stores.Keys.Rotating() {

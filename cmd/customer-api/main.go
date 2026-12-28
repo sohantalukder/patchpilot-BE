@@ -7,8 +7,11 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/domain/contact/intake"
 	"github.com/sohantalukder/patchpilot/internal/domain/identity"
 	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
@@ -101,7 +104,11 @@ func mount(r chi.Router, rt service.Runtime) error {
 		}
 		orgs.SetStoreKeys(keys)
 	}
-	customer.Mount(r, customer.Deps{Ops: rt.Ops,
+	form, err := openContact(rt, mailer, inserter)
+	if err != nil {
+		return err
+	}
+	customer.Mount(r, customer.Deps{Ops: rt.Ops, Contact: form,
 		Health: rt.Health, Auth: auth, Orgs: orgs, Paddle: pay, PublicOrigin: oidcCfg.PublicOrigin,
 		Limits: limits, TrustedProxies: valkey.TrustedProxies,
 		// Safari refuses Secure cookies on http://127.0.0.1; only local development serves the dashboard over http.
@@ -112,4 +119,18 @@ func mount(r chi.Router, rt service.Runtime) error {
 		},
 	})
 	return nil
+}
+
+// openContact reads the contact form settings (ADR-0033). Without
+// PUBLIC_SITE_ORIGIN, CONTACT_IP_HASH_KEY or a mail server the form answers 503.
+func openContact(rt service.Runtime, mailer *notify.SMTP, jobs *river.Client[pgx.Tx]) (customer.ContactSetup, error) {
+	cfg, err := config.LoadContact(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return customer.ContactSetup{}, fmt.Errorf("invalid contact configuration: %w", err)
+	}
+	form := customer.ContactSetup{SiteOrigin: cfg.SiteOrigin}
+	if cfg.Enabled && mailer != nil {
+		form.Service = intake.NewService(rt.Pool, jobs, cfg.IPHashKey)
+	}
+	return form, nil
 }

@@ -15,6 +15,8 @@ servers:
 tags:
   - name: ops
     description: Error reports from the PatchPilot web apps (ADR-0022).
+  - name: contact
+    description: The public contact form for people without an account (ADR-0033). Signed-in customers use support tickets in the console.
   - name: health
     description: Liveness and readiness probes. They reveal no internal details.
   - name: docs
@@ -419,6 +421,75 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "429":
           $ref: "#/components/responses/TooManyRequests"
+  /v1/contact:
+    post:
+      operationId: submitContactRequest
+      summary: Send a message from the public contact form
+      description: |
+        No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+        only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+        request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+        to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+        a filled `website` field all get the same 202, so the answer never says whether an address has written
+        before. 503 when the form is switched off (no mail server or contact settings).
+      tags: [contact]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactForm"
+      responses:
+        "202":
+          description: Received. If the address is real, it gets a confirmation link valid for 30 minutes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactAcceptedEnvelope"
+        "400":
+          description: The form is malformed, too large or has a field out of range.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: The request came from another origin.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/contact/confirm:
+    get:
+      operationId: confirmContactRequest
+      summary: Confirm a contact request from its email link
+      description: |
+        The link in the confirmation email. Works once, within 30 minutes. Always redirects to the public
+        site: `/contact/confirmed` when the request is confirmed, `/contact/confirmed?status=expired` for a
+        used, expired or unknown link.
+      tags: [contact]
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: false
+          description: The token from the email.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "303":
+          description: Redirect to the public site's confirmation page.
+          headers:
+            Location:
+              description: The public site's `/contact/confirmed`, with `?status=expired` when the link didn't work.
+              schema:
+                type: string
+                format: uri
   /v1/organizations/{orgId}:
     get:
       operationId: getOrganization
@@ -1127,6 +1198,97 @@ paths:
           $ref: "#/components/responses/InvalidBody"
         "409":
           $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/updates/{updateId}/health:
+    get:
+      operationId: getUpdateHealth
+      summary: Get an update's rollout health
+      description: |
+        Needs apps:read (ADR-0017, ADR-0034). The update's daily funnel (downloaded, failed, started, healthy, rolled
+        back) by platform, over the plan's analytics window. The same numbers as the console's health chart.
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: updateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateHealthEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/updates/{updateId}/problems:
+    get:
+      operationId: getUpdateProblems
+      summary: Get an update's problem installations
+      description: |
+        Needs apps:read (ADR-0034). Installations with a problem by problem, and the 200 most recently seen of them,
+        from raw events over the plan's window (at most 90 days).
+      tags: [deployments]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: updateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: problem
+          in: query
+          required: false
+          description: Keep one problem (download.network) or family (download, rollback, stuck) in devices.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateProblemsEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -2145,6 +2307,50 @@ components:
       scheme: bearer
       description: Organization API token (ppat_...), created in the dashboard, shown once, stored only as a hash. Scoped, expiring and revocable.
   schemas:
+    ContactForm:
+      description: A message from someone without an account. Never logged by the API.
+      type: object
+      additionalProperties: false
+      required: [name, email, topic, message]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          description: Where the confirmation link and any reply go. Stored in lowercase.
+          type: string
+          format: email
+          maxLength: 254
+        topic:
+          type: string
+          enum: [sales, support, security, other]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        website:
+          description: Leave empty. A form that fills it is treated as a bot and nothing is stored.
+          type: string
+          maxLength: 200
+    ContactAcceptedEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/ContactAccepted"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    ContactAccepted:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          description: Always check_email.
+          type: string
+          enum: [check_email]
     ClientErrorReport:
       description: An error from a PatchPilot web app. Never put secrets or form contents in it.
       type: object
@@ -2380,6 +2586,127 @@ components:
           $ref: "#/components/schemas/UpdateList"
         meta:
           $ref: "#/components/schemas/Meta"
+    UpdateHealthEnvelope:
+      description: "UpdateHealth in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/UpdateHealth"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateHealth:
+      type: object
+      additionalProperties: false
+      required: [points, minSample, retainedDays]
+      properties:
+        points:
+          description: By day and platform, oldest first.
+          type: array
+          maxItems: 1500
+          items:
+            $ref: "#/components/schemas/HealthPoint"
+        computeTime:
+          description: When the app's rollups were last recomputed; absent before the first report.
+          type: string
+          format: date-time
+        minSample:
+          description: How many started installations a rate needs before it means anything.
+          type: integer
+        retainedDays:
+          description: The plan's analytics window; earlier days are left out.
+          type: integer
+    HealthPoint:
+      type: object
+      additionalProperties: false
+      required: [day, platform, downloaded, downloadFailed, started, healthy, rolledBack]
+      properties:
+        day:
+          type: string
+          format: date
+        platform:
+          $ref: "#/components/schemas/Platform"
+        downloaded:
+          type: integer
+        downloadFailed:
+          type: integer
+        started:
+          type: integer
+        healthy:
+          type: integer
+        rolledBack:
+          type: integer
+    UpdateProblemsEnvelope:
+      description: "UpdateProblems in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/UpdateProblems"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    UpdateProblems:
+      type: object
+      additionalProperties: false
+      required: [counts, devices, windowDays]
+      properties:
+        counts:
+          description: Installations per problem, largest first.
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ProblemCount"
+        devices:
+          description: The 200 most recently seen installations with a problem.
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/ProblemDevice"
+        windowDays:
+          description: How far back installations count.
+          type: integer
+    ProblemCount:
+      type: object
+      additionalProperties: false
+      required: [problem, installations]
+      properties:
+        problem:
+          description: download.<error>, rollback.<error>, stuck.not_started or stuck.unconfirmed.
+          type: string
+        installations:
+          type: integer
+    ProblemDevice:
+      type: object
+      additionalProperties: false
+      required: [installationId, platform, runtimeId, channel, problem, tries, firstSeen, lastSeen]
+      properties:
+        installationId:
+          description: The random, app-scoped ID the SDK reports; it changes on reinstall.
+          type: string
+        platform:
+          $ref: "#/components/schemas/Platform"
+        runtimeId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+        problem:
+          type: string
+        tries:
+          description: How many downloads of the update failed.
+          type: integer
+        firstSeen:
+          type: string
+          format: date-time
+        lastSeen:
+          type: string
+          format: date-time
+        osVersion:
+          type: string
+        sdkVersion:
+          type: string
     UpdateValidationEnvelope:
       description: "UpdateValidation in the response model: data and meta (ADR-0018)."
       type: object

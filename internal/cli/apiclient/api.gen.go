@@ -130,6 +130,45 @@ func (e ClientErrorReportSource) Valid() bool {
 	}
 }
 
+// Defines values for ContactAcceptedStatus.
+const (
+	CheckEmail ContactAcceptedStatus = "check_email"
+)
+
+// Valid indicates whether the value is a known member of the ContactAcceptedStatus enum.
+func (e ContactAcceptedStatus) Valid() bool {
+	switch e {
+	case CheckEmail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContactFormTopic.
+const (
+	Other    ContactFormTopic = "other"
+	Sales    ContactFormTopic = "sales"
+	Security ContactFormTopic = "security"
+	Support  ContactFormTopic = "support"
+)
+
+// Valid indicates whether the value is a known member of the ContactFormTopic enum.
+func (e ContactFormTopic) Valid() bool {
+	switch e {
+	case Other:
+		return true
+	case Sales:
+		return true
+	case Security:
+		return true
+	case Support:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DataKeyType.
 const (
 	Bool   DataKeyType = "bool"
@@ -1024,6 +1063,38 @@ type ClientErrorReportApp string
 // ClientErrorReportSource defines model for ClientErrorReport.Source.
 type ClientErrorReportSource string
 
+// ContactAccepted defines model for ContactAccepted.
+type ContactAccepted struct {
+	// Status Always check_email.
+	Status ContactAcceptedStatus `json:"status"`
+}
+
+// ContactAcceptedStatus Always check_email.
+type ContactAcceptedStatus string
+
+// ContactAcceptedEnvelope defines model for ContactAcceptedEnvelope.
+type ContactAcceptedEnvelope struct {
+	Data ContactAccepted `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// ContactForm A message from someone without an account. Never logged by the API.
+type ContactForm struct {
+	// Email Where the confirmation link and any reply go. Stored in lowercase.
+	Email   openapi_types.Email `json:"email"`
+	Message string              `json:"message"`
+	Name    string              `json:"name"`
+	Topic   ContactFormTopic    `json:"topic"`
+
+	// Website Leave empty. A form that fills it is treated as a bot and nothing is stored.
+	Website *string `json:"website,omitempty"`
+}
+
+// ContactFormTopic defines model for ContactForm.Topic.
+type ContactFormTopic string
+
 // CreateArtifactUploadRequest defines model for CreateArtifactUploadRequest.
 type CreateArtifactUploadRequest struct {
 	Kind      ArtifactKind `json:"kind"`
@@ -1335,6 +1406,17 @@ type FinishStoreActionRequest struct {
 // FinishStoreActionRequestOutcome defines model for FinishStoreActionRequest.Outcome.
 type FinishStoreActionRequestOutcome string
 
+// HealthPoint defines model for HealthPoint.
+type HealthPoint struct {
+	Day            openapi_types.Date `json:"day"`
+	DownloadFailed int                `json:"downloadFailed"`
+	Downloaded     int                `json:"downloaded"`
+	Healthy        int                `json:"healthy"`
+	Platform       Platform           `json:"platform"`
+	RolledBack     int                `json:"rolledBack"`
+	Started        int                `json:"started"`
+}
+
 // Liveness defines model for Liveness.
 type Liveness struct {
 	Status LivenessStatus `json:"status"`
@@ -1405,6 +1487,32 @@ type Problem struct {
 	Status    int     `json:"status"`
 	Title     string  `json:"title"`
 	Type      string  `json:"type"`
+}
+
+// ProblemCount defines model for ProblemCount.
+type ProblemCount struct {
+	Installations int `json:"installations"`
+
+	// Problem download.<error>, rollback.<error>, stuck.not_started or stuck.unconfirmed.
+	Problem string `json:"problem"`
+}
+
+// ProblemDevice defines model for ProblemDevice.
+type ProblemDevice struct {
+	Channel   string    `json:"channel"`
+	FirstSeen time.Time `json:"firstSeen"`
+
+	// InstallationId The random, app-scoped ID the SDK reports; it changes on reinstall.
+	InstallationId string             `json:"installationId"`
+	LastSeen       time.Time          `json:"lastSeen"`
+	OsVersion      *string            `json:"osVersion,omitempty"`
+	Platform       Platform           `json:"platform"`
+	Problem        string             `json:"problem"`
+	RuntimeId      openapi_types.UUID `json:"runtimeId"`
+	SdkVersion     *string            `json:"sdkVersion,omitempty"`
+
+	// Tries How many downloads of the update failed.
+	Tries int `json:"tries"`
 }
 
 // Readiness defines model for Readiness.
@@ -1785,6 +1893,29 @@ type UpdateFile struct {
 // UpdateFileStatus defines model for UpdateFile.Status.
 type UpdateFileStatus string
 
+// UpdateHealth defines model for UpdateHealth.
+type UpdateHealth struct {
+	// ComputeTime When the app's rollups were last recomputed; absent before the first report.
+	ComputeTime *time.Time `json:"computeTime,omitempty"`
+
+	// MinSample How many started installations a rate needs before it means anything.
+	MinSample int `json:"minSample"`
+
+	// Points By day and platform, oldest first.
+	Points []HealthPoint `json:"points"`
+
+	// RetainedDays The plan's analytics window; earlier days are left out.
+	RetainedDays int `json:"retainedDays"`
+}
+
+// UpdateHealthEnvelope UpdateHealth in the response model: data and meta (ADR-0018).
+type UpdateHealthEnvelope struct {
+	Data UpdateHealth `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // UpdateList defines model for UpdateList.
 type UpdateList struct {
 	Updates []Update `json:"updates"`
@@ -1793,6 +1924,26 @@ type UpdateList struct {
 // UpdateListEnvelope UpdateList in the response model: data and meta (ADR-0018).
 type UpdateListEnvelope struct {
 	Data UpdateList `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// UpdateProblems defines model for UpdateProblems.
+type UpdateProblems struct {
+	// Counts Installations per problem, largest first.
+	Counts []ProblemCount `json:"counts"`
+
+	// Devices The 200 most recently seen installations with a problem.
+	Devices []ProblemDevice `json:"devices"`
+
+	// WindowDays How far back installations count.
+	WindowDays int `json:"windowDays"`
+}
+
+// UpdateProblemsEnvelope UpdateProblems in the response model: data and meta (ADR-0018).
+type UpdateProblemsEnvelope struct {
+	Data UpdateProblems `json:"data"`
 
 	// Meta Describes a response (ADR-0018).
 	Meta Meta `json:"meta"`
@@ -1864,6 +2015,12 @@ type Unauthenticated = Problem
 // Unavailable RFC 9457 problem details. Never contains internal error text.
 type Unavailable = Problem
 
+// GetUpdateProblemsParams defines parameters for GetUpdateProblems.
+type GetUpdateProblemsParams struct {
+	// Problem Keep one problem (download.network) or family (download, rollback, stuck) in devices.
+	Problem *string `form:"problem,omitempty" json:"problem,omitempty"`
+}
+
 // BackchannelLogoutFormdataBody defines body for BackchannelLogout for application/x-www-form-urlencoded ContentType.
 type BackchannelLogoutFormdataBody struct {
 	// LogoutToken The provider's signed logout token (JWT).
@@ -1912,6 +2069,12 @@ type StartLoginParamsAccount string
 type ReceivePaddleWebhookParams struct {
 	// PaddleSignature ts=<unix seconds>;h1=<hex HMAC-SHA256 of ts:body>. A request without it gets 401, like a wrong one.
 	PaddleSignature *string `json:"Paddle-Signature,omitempty"`
+}
+
+// ConfirmContactRequestParams defines parameters for ConfirmContactRequest.
+type ConfirmContactRequestParams struct {
+	// Token The token from the email.
+	Token *string `form:"token,omitempty" json:"token,omitempty"`
 }
 
 // CreateArtifactUploadJSONRequestBody defines body for CreateArtifactUpload for application/json ContentType.
@@ -1979,6 +2142,9 @@ type ReceivePaddleWebhookJSONRequestBody = PaddleEvent
 
 // ReportClientErrorJSONRequestBody defines body for ReportClientError for application/json ContentType.
 type ReportClientErrorJSONRequestBody = ClientErrorReport
+
+// SubmitContactRequestJSONRequestBody defines body for SubmitContactRequest for application/json ContentType.
+type SubmitContactRequestJSONRequestBody = ContactForm
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -2611,6 +2777,22 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/apps/{appId}/updates/{updateId} (the `GetUpdate` operationId).
 	GetUpdate(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetUpdateHealth Get an update's rollout health
+	//
+	// Needs apps:read (ADR-0017, ADR-0034). The update's daily funnel (downloaded, failed, started, healthy, rolled
+	// back) by platform, over the plan's analytics window. The same numbers as the console's health chart.
+	//
+	// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/health (the `GetUpdateHealth` operationId).
+	GetUpdateHealth(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetUpdateProblems Get an update's problem installations
+	//
+	// Needs apps:read (ADR-0034). Installations with a problem by problem, and the 200 most recently seen of them,
+	// from raw events over the plan's window (at most 90 days).
+	//
+	// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/problems (the `GetUpdateProblems` operationId).
+	GetUpdateProblems(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, params *GetUpdateProblemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SignUpdateWithBody Submit the signature of a draft
 	//
 	// Needs updates:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by
@@ -2748,6 +2930,43 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
 	ReportClientError(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitContactRequestWithBody Send a message from the public contact form
+	//
+	// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+	// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+	// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+	// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+	// a filled `website` field all get the same 202, so the answer never says whether an address has written
+	// before. 503 when the form is switched off (no mail server or contact settings).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+	SubmitContactRequestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitContactRequest Send a message from the public contact form
+	//
+	// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+	// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+	// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+	// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+	// a filled `website` field all get the same 202, so the answer never says whether an address has written
+	// before. 503 when the form is switched off (no mail server or contact settings).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+	SubmitContactRequest(ctx context.Context, body SubmitContactRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConfirmContactRequest Confirm a contact request from its email link
+	//
+	// The link in the confirmation email. Works once, within 30 minutes. Always redirects to the public
+	// site: `/contact/confirmed` when the request is confirmed, `/contact/confirmed?status=expired` for a
+	// used, expired or unknown link.
+	//
+	// Corresponds with GET /v1/contact/confirm (the `ConfirmContactRequest` operationId).
+	ConfirmContactRequest(ctx context.Context, params *ConfirmContactRequestParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOrganization Get the token's organization
 	//
@@ -3911,6 +4130,42 @@ func (c *Client) GetUpdate(ctx context.Context, appId openapi_types.UUID, update
 	return c.Client.Do(req)
 }
 
+// GetUpdateHealth Get an update's rollout health
+//
+// Needs apps:read (ADR-0017, ADR-0034). The update's daily funnel (downloaded, failed, started, healthy, rolled
+// back) by platform, over the plan's analytics window. The same numbers as the console's health chart.
+//
+// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/health (the `GetUpdateHealth` operationId).
+func (c *Client) GetUpdateHealth(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUpdateHealthRequest(c.Server, appId, updateId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetUpdateProblems Get an update's problem installations
+//
+// Needs apps:read (ADR-0034). Installations with a problem by problem, and the 200 most recently seen of them,
+// from raw events over the plan's window (at most 90 days).
+//
+// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/problems (the `GetUpdateProblems` operationId).
+func (c *Client) GetUpdateProblems(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, params *GetUpdateProblemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUpdateProblemsRequest(c.Server, appId, updateId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SignUpdateWithBody Submit the signature of a draft
 //
 // Needs updates:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by
@@ -4179,6 +4434,73 @@ func (c *Client) ReportClientErrorWithBody(ctx context.Context, contentType stri
 // Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
 func (c *Client) ReportClientError(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReportClientErrorRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitContactRequestWithBody Send a message from the public contact form
+//
+// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+// a filled `website` field all get the same 202, so the answer never says whether an address has written
+// before. 503 when the form is switched off (no mail server or contact settings).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+func (c *Client) SubmitContactRequestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitContactRequestRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitContactRequest Send a message from the public contact form
+//
+// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+// a filled `website` field all get the same 202, so the answer never says whether an address has written
+// before. 503 when the form is switched off (no mail server or contact settings).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+func (c *Client) SubmitContactRequest(ctx context.Context, body SubmitContactRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitContactRequestRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConfirmContactRequest Confirm a contact request from its email link
+//
+// The link in the confirmation email. Works once, within 30 minutes. Always redirects to the public
+// site: `/contact/confirmed` when the request is confirmed, `/contact/confirmed?status=expired` for a
+// used, expired or unknown link.
+//
+// Corresponds with GET /v1/contact/confirm (the `ConfirmContactRequest` operationId).
+func (c *Client) ConfirmContactRequest(ctx context.Context, params *ConfirmContactRequestParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConfirmContactRequestRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5956,6 +6278,115 @@ func NewGetUpdateRequest(server string, appId openapi_types.UUID, updateId opena
 	return req, nil
 }
 
+// NewGetUpdateHealthRequest constructs an http.Request for the GetUpdateHealth method
+func NewGetUpdateHealthRequest(server string, appId openapi_types.UUID, updateId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "updateId", updateId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/updates/" + pathParam1 + "/health"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetUpdateProblemsRequest constructs an http.Request for the GetUpdateProblems method
+func NewGetUpdateProblemsRequest(server string, appId openapi_types.UUID, updateId openapi_types.UUID, params *GetUpdateProblemsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "updateId", updateId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/updates/" + pathParam1 + "/problems"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Problem != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "problem", *params.Problem, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSignUpdateRequest calls the generic SignUpdate builder with application/json body
 func NewSignUpdateRequest(server string, appId openapi_types.UUID, updateId openapi_types.UUID, body SignUpdateJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -6427,6 +6858,100 @@ func NewReportClientErrorRequestWithBody(server string, contentType string, body
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSubmitContactRequestRequest calls the generic SubmitContactRequest builder with application/json body
+func NewSubmitContactRequestRequest(server string, body SubmitContactRequestJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSubmitContactRequestRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSubmitContactRequestRequestWithBody constructs an http.Request for the SubmitContactRequest method, with any body, and a specified content type
+func NewSubmitContactRequestRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/contact"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewConfirmContactRequestRequest constructs an http.Request for the ConfirmContactRequest method
+func NewConfirmContactRequestRequest(server string, params *ConfirmContactRequestParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/contact/confirm"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Token != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "token", *params.Token, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -7143,6 +7668,26 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/apps/{appId}/updates/{updateId} (the `GetUpdate` operationId).
 	GetUpdateWithResponse(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUpdateResponse, error)
 
+	// GetUpdateHealthWithResponse Get an update's rollout health
+	//
+	// Needs apps:read (ADR-0017, ADR-0034). The update's daily funnel (downloaded, failed, started, healthy, rolled
+	// back) by platform, over the plan's analytics window. The same numbers as the console's health chart.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/health (the `GetUpdateHealth` operationId).
+	GetUpdateHealthWithResponse(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUpdateHealthResponse, error)
+
+	// GetUpdateProblemsWithResponse Get an update's problem installations
+	//
+	// Needs apps:read (ADR-0034). Installations with a problem by problem, and the 200 most recently seen of them,
+	// from raw events over the plan's window (at most 90 days).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/problems (the `GetUpdateProblems` operationId).
+	GetUpdateProblemsWithResponse(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, params *GetUpdateProblemsParams, reqEditors ...RequestEditorFn) (*GetUpdateProblemsResponse, error)
+
 	// SignUpdateWithBodyWithResponse Submit the signature of a draft
 	//
 	// Needs updates:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by
@@ -7288,6 +7833,45 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/client-errors (the `ReportClientError` operationId).
 	ReportClientErrorWithResponse(ctx context.Context, body ReportClientErrorJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportClientErrorResponse, error)
+
+	// SubmitContactRequestWithBodyWithResponse Send a message from the public contact form
+	//
+	// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+	// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+	// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+	// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+	// a filled `website` field all get the same 202, so the answer never says whether an address has written
+	// before. 503 when the form is switched off (no mail server or contact settings).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+	SubmitContactRequestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitContactRequestResponse, error)
+
+	// SubmitContactRequestWithResponse Send a message from the public contact form
+	//
+	// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+	// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+	// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+	// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+	// a filled `website` field all get the same 202, so the answer never says whether an address has written
+	// before. 503 when the form is switched off (no mail server or contact settings).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+	SubmitContactRequestWithResponse(ctx context.Context, body SubmitContactRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitContactRequestResponse, error)
+
+	// ConfirmContactRequestWithResponse Confirm a contact request from its email link
+	//
+	// The link in the confirmation email. Works once, within 30 minutes. Always redirects to the public
+	// site: `/contact/confirmed` when the request is confirmed, `/contact/confirmed?status=expired` for a
+	// used, expired or unknown link.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/contact/confirm (the `ConfirmContactRequest` operationId).
+	ConfirmContactRequestWithResponse(ctx context.Context, params *ConfirmContactRequestParams, reqEditors ...RequestEditorFn) (*ConfirmContactRequestResponse, error)
 
 	// GetOrganizationWithResponse Get the token's organization
 	//
@@ -11284,6 +11868,200 @@ func (r GetUpdateResponse) ContentType() string {
 	return ""
 }
 
+// GetUpdateHealthResponse401Headers the declared response headers of an HTTP 401 response for GetUpdateHealth
+type GetUpdateHealthResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// GetUpdateHealthResponse429Headers the declared response headers of an HTTP 429 response for GetUpdateHealth
+type GetUpdateHealthResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetUpdateHealthResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UpdateHealthEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetUpdateHealthResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetUpdateHealthResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUpdateHealthResponse) GetJSON200() *UpdateHealthEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetUpdateHealthResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetUpdateHealthResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetUpdateHealthResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetUpdateHealthResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetUpdateHealthResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetUpdateHealthResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUpdateHealthResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUpdateHealthResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUpdateHealthResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUpdateHealthResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetUpdateProblemsResponse401Headers the declared response headers of an HTTP 401 response for GetUpdateProblems
+type GetUpdateProblemsResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// GetUpdateProblemsResponse429Headers the declared response headers of an HTTP 429 response for GetUpdateProblems
+type GetUpdateProblemsResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetUpdateProblemsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UpdateProblemsEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetUpdateProblemsResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetUpdateProblemsResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUpdateProblemsResponse) GetJSON200() *UpdateProblemsEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetUpdateProblemsResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetUpdateProblemsResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetUpdateProblemsResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetUpdateProblemsResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetUpdateProblemsResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetUpdateProblemsResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUpdateProblemsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUpdateProblemsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUpdateProblemsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUpdateProblemsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // SignUpdateResponse401Headers the declared response headers of an HTTP 401 response for SignUpdate
 type SignUpdateResponse401Headers struct {
 	WWWAuthenticate *string
@@ -11920,6 +12698,123 @@ func (r ReportClientErrorResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ReportClientErrorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SubmitContactRequestResponse429Headers the declared response headers of an HTTP 429 response for SubmitContactRequest
+type SubmitContactRequestResponse429Headers struct {
+	RetryAfter *int
+}
+
+type SubmitContactRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *ContactAcceptedEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *SubmitContactRequestResponse429Headers
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SubmitContactRequestResponse) GetJSON202() *ContactAcceptedEnvelope {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r SubmitContactRequestResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SubmitContactRequestResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r SubmitContactRequestResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r SubmitContactRequestResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SubmitContactRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SubmitContactRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SubmitContactRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SubmitContactRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ConfirmContactRequestResponse303Headers the declared response headers of an HTTP 303 response for ConfirmContactRequest
+type ConfirmContactRequestResponse303Headers struct {
+	Location *string
+}
+
+type ConfirmContactRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers303 the parsed response headers for an HTTP 303 response
+	Headers303 *ConfirmContactRequestResponse303Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r ConfirmContactRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConfirmContactRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConfirmContactRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConfirmContactRequestResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13074,6 +13969,38 @@ func (c *ClientWithResponses) GetUpdateWithResponse(ctx context.Context, appId o
 	return ParseGetUpdateResponse(rsp)
 }
 
+// GetUpdateHealthWithResponse Get an update's rollout health
+//
+// Needs apps:read (ADR-0017, ADR-0034). The update's daily funnel (downloaded, failed, started, healthy, rolled
+// back) by platform, over the plan's analytics window. The same numbers as the console's health chart.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/health (the `GetUpdateHealth` operationId).
+func (c *ClientWithResponses) GetUpdateHealthWithResponse(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetUpdateHealthResponse, error) {
+	rsp, err := c.GetUpdateHealth(ctx, appId, updateId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUpdateHealthResponse(rsp)
+}
+
+// GetUpdateProblemsWithResponse Get an update's problem installations
+//
+// Needs apps:read (ADR-0034). Installations with a problem by problem, and the 200 most recently seen of them,
+// from raw events over the plan's window (at most 90 days).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/updates/{updateId}/problems (the `GetUpdateProblems` operationId).
+func (c *ClientWithResponses) GetUpdateProblemsWithResponse(ctx context.Context, appId openapi_types.UUID, updateId openapi_types.UUID, params *GetUpdateProblemsParams, reqEditors ...RequestEditorFn) (*GetUpdateProblemsResponse, error) {
+	rsp, err := c.GetUpdateProblems(ctx, appId, updateId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUpdateProblemsResponse(rsp)
+}
+
 // SignUpdateWithBodyWithResponse Submit the signature of a draft
 //
 // Needs updates:write. The body is a DSSE envelope (at most 1 MiB) whose payload is exactly the draft's payload, signed by
@@ -13302,6 +14229,63 @@ func (c *ClientWithResponses) ReportClientErrorWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseReportClientErrorResponse(rsp)
+}
+
+// SubmitContactRequestWithBodyWithResponse Send a message from the public contact form
+//
+// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+// a filled `website` field all get the same 202, so the answer never says whether an address has written
+// before. 503 when the form is switched off (no mail server or contact settings).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+func (c *ClientWithResponses) SubmitContactRequestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitContactRequestResponse, error) {
+	rsp, err := c.SubmitContactRequestWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitContactRequestResponse(rsp)
+}
+
+// SubmitContactRequestWithResponse Send a message from the public contact form
+//
+// No sign-in. Stores the request as pending and emails a confirmation link to the address; staff see it
+// only after the link is opened, and an unconfirmed request is deleted after 72 hours (ADR-0033). A browser
+// request must come from the public site's origin; at most 16 KiB; unknown fields are refused. Rate limited
+// to 5 an hour per client address. An accepted request, a request over the per-address limit (3 a day) and
+// a filled `website` field all get the same 202, so the answer never says whether an address has written
+// before. 503 when the form is switched off (no mail server or contact settings).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/contact (the `SubmitContactRequest` operationId).
+func (c *ClientWithResponses) SubmitContactRequestWithResponse(ctx context.Context, body SubmitContactRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitContactRequestResponse, error) {
+	rsp, err := c.SubmitContactRequest(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitContactRequestResponse(rsp)
+}
+
+// ConfirmContactRequestWithResponse Confirm a contact request from its email link
+//
+// The link in the confirmation email. Works once, within 30 minutes. Always redirects to the public
+// site: `/contact/confirmed` when the request is confirmed, `/contact/confirmed?status=expired` for a
+// used, expired or unknown link.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/contact/confirm (the `ConfirmContactRequest` operationId).
+func (c *ClientWithResponses) ConfirmContactRequestWithResponse(ctx context.Context, params *ConfirmContactRequestParams, reqEditors ...RequestEditorFn) (*ConfirmContactRequestResponse, error) {
+	rsp, err := c.ConfirmContactRequest(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConfirmContactRequestResponse(rsp)
 }
 
 // GetOrganizationWithResponse Get the token's organization
@@ -17019,6 +18003,188 @@ func ParseGetUpdateResponse(rsp *http.Response) (*GetUpdateResponse, error) {
 	return response, nil
 }
 
+// ParseGetUpdateHealthResponse parses an HTTP response from a GetUpdateHealthWithResponse call
+func ParseGetUpdateHealthResponse(rsp *http.Response) (*GetUpdateHealthResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUpdateHealthResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UpdateHealthEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers GetUpdateHealthResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetUpdateHealthResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetUpdateProblemsResponse parses an HTTP response from a GetUpdateProblemsWithResponse call
+func ParseGetUpdateProblemsResponse(rsp *http.Response) (*GetUpdateProblemsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUpdateProblemsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UpdateProblemsEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers GetUpdateProblemsResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetUpdateProblemsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
 // ParseSignUpdateResponse parses an HTTP response from a SignUpdateWithResponse call
 func ParseSignUpdateResponse(rsp *http.Response) (*SignUpdateResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -17602,6 +18768,102 @@ func ParseReportClientErrorResponse(rsp *http.Response) (*ReportClientErrorRespo
 			headers.RetryAfter = &value
 		}
 		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSubmitContactRequestResponse parses an HTTP response from a SubmitContactRequestWithResponse call
+func ParseSubmitContactRequestResponse(rsp *http.Response) (*SubmitContactRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SubmitContactRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest ContactAcceptedEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers SubmitContactRequestResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseConfirmContactRequestResponse parses an HTTP response from a ConfirmContactRequestWithResponse call
+func ParseConfirmContactRequestResponse(rsp *http.Response) (*ConfirmContactRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConfirmContactRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 303:
+		var headers ConfirmContactRequestResponse303Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: "uri"}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers303 = &headers
 	}
 
 	return response, nil

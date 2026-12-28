@@ -9,6 +9,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/transport/websession"
 )
 
@@ -20,6 +21,10 @@ type server struct {
 	orgs *tenancy.Service
 	pay  *billing.Paddle
 	ops  *opslog.Sink
+	// contact is the public contact form (ADR-0033); limits and clientIP rate-limit it.
+	contact  ContactSetup
+	limits   ratelimit.Checker
+	clientIP func(*http.Request) string
 }
 
 var _ ServerInterface = server{}

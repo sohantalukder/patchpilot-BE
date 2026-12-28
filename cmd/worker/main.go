@@ -47,7 +47,11 @@ func main() {
 			if err != nil {
 				return err
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, alerts, stores, rt.Log, rt.Ops)
+			mail, err := openContactMail(rt)
+			if err != nil {
+				return err
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, alerts, mail, stores, rt.Log, rt.Ops)
 			if err != nil {
 				return err
 			}
@@ -96,4 +100,18 @@ func openEmailAlerts(rt service.Runtime) (worker.EmailAlerts, error) {
 		return worker.EmailAlerts{}, err
 	}
 	return worker.EmailAlerts{Mail: mail, ConsoleURL: console}, nil
+}
+
+// openContactMail reads SMTP_URL, MAIL_FROM, CONTACT_CONFIRM_URL and
+// CONTACT_REPLY_TO; without a mail server or a confirm URL no contact email is sent.
+func openContactMail(rt service.Runtime) (worker.ContactMail, error) {
+	cfg, err := config.LoadContactMail(rt.Getenv, rt.Config.Env)
+	if err != nil {
+		return worker.ContactMail{}, err
+	}
+	mail, err := notify.LoadSMTP(rt.Getenv, rt.Config.Env.LocalOnly())
+	if err != nil || mail == nil {
+		return worker.ContactMail{}, err
+	}
+	return worker.ContactMail{Mail: mail, ConfirmURL: cfg.ConfirmURL, ReplyTo: cfg.ReplyTo}, nil
 }

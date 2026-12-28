@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// ContactRequests is the inbox for the public contact form (ADR-0033): people
+// without an account who confirmed their email address. Only staff with the
+// support role; the database shows requests only to them, and never before
+// they are confirmed. Views, replies and closing are audited.
+service ContactRequests {
+  // ListContactRequests lists requests, newest first.
+  rpc ListContactRequests(ListContactRequestsRequest) returns (ListContactRequestsResponse);
+  // GetContactRequest returns a request with its replies and marks it read.
+  rpc GetContactRequest(GetContactRequestRequest) returns (GetContactRequestResponse);
+  // ReplyContactRequest emails a reply to the sender and marks the request answered.
+  rpc ReplyContactRequest(ReplyContactRequestRequest) returns (ReplyContactRequestResponse);
+  // CloseContactRequest closes a request; it takes no more replies.
+  rpc CloseContactRequest(CloseContactRequestRequest) returns (CloseContactRequestResponse);
+}
+
+// ContactRequestSummary is a request in the inbox.
+message ContactRequestSummary {
+  // id is the request ID.
+  string id = 1;
+  // email is the sender's confirmed address.
+  string email = 2;
+  // name is what the sender called themselves.
+  string name = 3;
+  // topic is sales, support, security or other.
+  string topic = 4;
+  // state is open, answered or closed.
+  string state = 5;
+  // create_time is when it was sent.
+  google.protobuf.Timestamp create_time = 6;
+  // last_reply_time is the latest staff reply; unset before the first.
+  google.protobuf.Timestamp last_reply_time = 7;
+  // read is true once a staff member has opened it.
+  bool read = 8;
+  // close_time is when it was closed; unset while open.
+  google.protobuf.Timestamp close_time = 9;
+}
+
+// ContactReply is a staff reply.
+message ContactReply {
+  // id is the reply ID.
+  string id = 1;
+  // staff_name is who wrote it.
+  string staff_name = 2;
+  // body is the reply text.
+  string body = 3;
+  // create_time is when it was written.
+  google.protobuf.Timestamp create_time = 4;
+  // send_time is when the email went out; unset until then.
+  google.protobuf.Timestamp send_time = 5;
+}
+
+// ListContactRequestsRequest filters the inbox.
+message ListContactRequestsRequest {
+  // state is open, answered, closed or empty for all.
+  string state = 1;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 2;
+  // page_token is the previous page's next_page_token; empty for the newest requests.
+  string page_token = 3;
+  // search, at most 100 characters, matches part of the email or name, in any case. Empty lists everything.
+  string search = 4;
+}
+
+// ListContactRequestsData is one page of the inbox.
+message ListContactRequestsData {
+  // requests, newest first.
+  repeated ContactRequestSummary requests = 1;
+  // next_page_token fetches the next page; empty when this is the last.
+  string next_page_token = 2;
+}
+
+// ListContactRequestsResponse is ListContactRequests's data and the response meta (ADR-0018).
+message ListContactRequestsResponse {
+  // data is the result.
+  ListContactRequestsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetContactRequestRequest names the request.
+message GetContactRequestRequest {
+  // request_id is the request.
+  string request_id = 1;
+}
+
+// GetContactRequestData is the request, its message and the replies.
+message GetContactRequestData {
+  // request is the request.
+  ContactRequestSummary request = 1;
+  // message is what the sender wrote.
+  string message = 2;
+  // replies, oldest first.
+  repeated ContactReply replies = 3;
+}
+
+// GetContactRequestResponse is GetContactRequest's data and the response meta (ADR-0018).
+message GetContactRequestResponse {
+  // data is the result.
+  GetContactRequestData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ReplyContactRequestRequest is a staff reply.
+message ReplyContactRequestRequest {
+  // request_id is the request.
+  string request_id = 1;
+  // body, 1 to 10,000 characters, is emailed as plain text.
+  string body = 2;
+}
+
+// ReplyContactRequestData is the new reply.
+message ReplyContactRequestData {
+  // reply_id is the reply.
+  string reply_id = 1;
+}
+
+// ReplyContactRequestResponse is ReplyContactRequest's data and the response meta (ADR-0018).
+message ReplyContactRequestResponse {
+  // data is the result.
+  ReplyContactRequestData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CloseContactRequestRequest names the request.
+message CloseContactRequestRequest {
+  // request_id is the request.
+  string request_id = 1;
+}
+
+// CloseContactRequestData is empty.
+message CloseContactRequestData {}
+
+// CloseContactRequestResponse is CloseContactRequest's data and the response meta (ADR-0018).
+message CloseContactRequestResponse {
+  // data is the result.
+  CloseContactRequestData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

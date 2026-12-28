@@ -248,6 +248,32 @@ type Channel struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ContactReply struct {
+	ID        uuid.UUID
+	RequestID uuid.UUID
+	StaffID   uuid.UUID
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	SentAt    pgtype.Timestamptz
+}
+
+type ContactRequest struct {
+	ID               uuid.UUID
+	Email            string
+	Name             string
+	Topic            string
+	Message          string
+	State            string
+	ConfirmTokenHash []byte
+	ConfirmExpiresAt pgtype.Timestamptz
+	IpHash           []byte
+	CreatedAt        pgtype.Timestamptz
+	ConfirmedAt      pgtype.Timestamptz
+	ClosedAt         pgtype.Timestamptz
+	LastReplyAt      pgtype.Timestamptz
+	ReadAt           pgtype.Timestamptz
+}
+
 type DataRevision struct {
 	ID            uuid.UUID
 	OrgID         uuid.UUID

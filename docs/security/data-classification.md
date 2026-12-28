@@ -15,8 +15,8 @@ ASVS 5.0 V14.1.1, V14.1.2 and V8.1.2. Written in P12 (2026-12-26) from the migra
 
 | Level | Tables |
 |---|---|
-| Secret | `auth.sessions.token_hash`, `staff.sessions.token_hash`, `auth.login_flows`, `staff.login_flows` (PKCE verifier and nonce), `api_tokens.token_hash`, `invitations` (code hash), `webhook_endpoints.secret_sealed`, `store_connections.credential_sealed`, `auth.idp_refresh_tokens.sealed`, `auth.pending_logins.refresh_token_sealed` |
-| Confidential | `organizations`, `memberships`, `email_alert_subscriptions`, `email_alert_deliveries` (recipient address and organization name), `telemetry_installations` (SHA-256 of installation IDs with their first day), `device_events` (installation ID, platform, OS major.minor, SDK version, event types and times), `invitations`, `auth.identities`, `staff.identities` (email, name), `apps`, `app_platforms`, `channels`, `runtimes`, `releases`, `updates`, `update_artifacts`, `artifacts`, `app_roots`, `deployment_targets`, `deployments`, `deployment_steps`, `deployment_holds`, `data_schemas`, `data_revisions`, `device_events`, `tickets`, `ticket_messages`, `ticket_attachments`, `ticket_reads`, `support_grants`, `webhook_endpoints` (URL), `webhook_events`, `webhook_deliveries`, `store_connections`, `store_releases`, `store_actions`, `subscriptions`, `usage_ledger`, `billing_events`, `billing_transactions`, `billing_adjustments`, `audit_events`, `auth.events`, `staff.audit_events` |
+| Secret | `auth.sessions.token_hash`, `staff.sessions.token_hash`, `auth.login_flows`, `staff.login_flows` (PKCE verifier and nonce), `api_tokens.token_hash`, `invitations` (code hash), `webhook_endpoints.secret_sealed`, `store_connections.credential_sealed`, `auth.idp_refresh_tokens.sealed`, `auth.pending_logins.refresh_token_sealed`, `contact_requests.confirm_token_hash` |
+| Confidential | `organizations`, `memberships`, `email_alert_subscriptions`, `email_alert_deliveries` (recipient address and organization name), `telemetry_installations` (SHA-256 of installation IDs with their first day), `device_events` (installation ID, platform, OS major.minor, SDK version, event types and times), `invitations`, `auth.identities`, `staff.identities` (email, name), `apps`, `app_platforms`, `channels`, `runtimes`, `releases`, `updates`, `update_artifacts`, `artifacts`, `app_roots`, `deployment_targets`, `deployments`, `deployment_steps`, `deployment_holds`, `data_schemas`, `data_revisions`, `device_events`, `tickets`, `ticket_messages`, `ticket_attachments`, `ticket_reads`, `support_grants`, `webhook_endpoints` (URL), `webhook_events`, `webhook_deliveries`, `store_connections`, `store_releases`, `store_actions`, `subscriptions`, `usage_ledger`, `billing_events`, `billing_transactions`, `billing_adjustments`, `audit_events`, `auth.events`, `staff.audit_events`, `contact_requests` (name, email, message, HMAC of the client address), `contact_replies` |
 | Internal | `ops.request_logs`, `ops.app_logs`, `ops.crashes` (redacted, may still hold emails in bodies), `telemetry_*` rollups, `river.*` job tables, `plans` |
 | Public | Verified update artifacts once deployed (signed, served to any device that asks), the OpenAPI documents, the public site |
 
@@ -31,6 +31,10 @@ ASVS 5.0 V14.1.1, V14.1.2 and V8.1.2. Written in P12 (2026-12-26) from the migra
 | Login flows | 5 to 10 minutes | deleted on each new sign-in, refused once expired |
 | Sessions | 8 h (staff) or 12 h (customer) absolute; rows stay revoked for audit | `GetActiveSession` checks expiry in the database clock |
 | Approval requests (deployments, store actions) | 7 days, then unusable | approval queries |
+| Unconfirmed contact requests | 72 hours after they were sent | worker `contact_retention` job (ADR-0033) |
+| Closed contact requests and their replies | 12 months after closing | worker `contact_retention` job (ADR-0033) |
+| `contact_requests.ip_hash` | cleared after 30 days | worker `contact_retention` job (ADR-0033) |
+| Contact confirmation tokens | 30 minutes, single use | `contact_confirm` function (ADR-0033) |
 | Backups | see `docs/ops/backup.md` | backup job |
 
 Audit events (`audit_events`, `auth.events`, `staff.audit_events`) have no deletion window. They hold IDs and outcomes only.
@@ -49,6 +53,7 @@ Rules that go beyond "members of the organization can read and write their organ
 | Approving a deployment or a store action | Never the requester; needs a sign-in less than 10 minutes old | ADR-0015, ADR-0031 |
 | Staff views of customer data | Only the columns in the support views, only while a customer-granted support grant is active, and every read is audited | ADR-0020 |
 | `staff.role_assignments` | staff_admin only, never on oneself | `internal/domain/staffroles` |
+| Contact requests | customer-api inserts pending rows only and can't read them back; staff with the support role read confirmed ones (never the token or address hash); staff writes go through audited functions | migration 00040; ADR-0033 |
 | Device events | Delivery API can insert only; it can't read back another installation's events | ADR-0017 role grants |
 
 The integration tests for these rules are listed against V8.2.3 in `docs/security/asvs-checklist.md`.
