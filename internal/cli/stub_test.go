@@ -29,6 +29,7 @@ type stubAPI struct {
 
 type stubRequest struct {
 	Method, Path, Auth string
+	UserAgent          string
 	Body               map[string]any
 	Raw                string
 }
@@ -43,7 +44,7 @@ func newStubAPI(t *testing.T, routes map[string]stubReply) *stubAPI {
 	s := &stubAPI{routes: routes}
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
-		req := stubRequest{Method: r.Method, Path: r.URL.Path, Auth: r.Header.Get("Authorization"), Raw: string(raw)}
+		req := stubRequest{Method: r.Method, Path: r.URL.Path, Auth: r.Header.Get("Authorization"), UserAgent: r.UserAgent(), Raw: string(raw)}
 		_ = json.Unmarshal(raw, &req.Body)
 		s.mu.Lock()
 		s.requests = append(s.requests, req)

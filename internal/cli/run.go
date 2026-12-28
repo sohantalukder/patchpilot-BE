@@ -38,6 +38,8 @@ Usage:
   patchpilot data schema|pull|push|sign|resource|embed ...  remote config, feature flags and resources (signed with the content key)
   patchpilot store upload|promote|submit|rollout|status ...
                                                      Google Play and App Store releases with your own store key
+  patchpilot mcp [--console-url <url>]               serve read and draft tools to an AI agent over stdio (MCP);
+                                                     it never signs, publishes or approves
   patchpilot version
 
 In CI, set PATCHPILOT_API_URL and PATCHPILOT_TOKEN instead of running login.
@@ -54,7 +56,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
-		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "embed": embed, "bundle": bundle, "store": store,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "embed": embed, "bundle": bundle, "store": store, "mcp": mcpCommand,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil
