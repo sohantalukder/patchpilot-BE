@@ -1,3 +1,16 @@
 # Reviewed false positives only, one exact finding per line (commit:file:rule:line).
 # CocoaPods SPEC CHECKSUMS: public hashes of pod specs, not credentials.
 8677d0b2ceabad846b64af2331a593932fdd70a4:examples/bare-rn/ios/Podfile.lock:generic-api-key:2391
+# Generated OpenAPI spec embedded as gzip+base64 in api.gen.go (oapi-codegen), not a key.
+d8254ef7f47b79c4c5901eadd6eb9c0608139d42:internal/transport/customer/api.gen.go:generic-api-key:4366
+e902eafce36c6707afd3f4118ee585a5cd5cfe21:internal/transport/customer/api.gen.go:generic-api-key:4115
+# A TRACE probe against a localhost URL in the deploy check; no secret on the line.
+4e38247e84de6f1ad9849a9920695cefbf90b4ff:infra/deploy/check.sh:generic-api-key:51
+# Test-only sealing keys ("0123456789abcdef..."), used only in config tests.
+5d3b3611271b3adddc5343d72027fa931c1c7591:internal/platform/config/store_test.go:generic-api-key:9
+97ea4b2ca4a054148f98f49e06480ccffdd5d14f:internal/platform/config/webhooks_test.go:generic-api-key:10
+# Fake JWTs in redaction tests (kid FAKEKEY123, signatures spelling "signature").
+11a018dbbebfc312e17e7b8ca2a52f655fd81740:internal/platform/opslog/redact_store_test.go:jwt:70
+7e23308c6d075ba70a6654b584a57ba67822b1db:internal/platform/opslog/redact_test.go:jwt:63
+# A bare PEM header string used as the "not JSON" input in a parser test.
+e2a76b098839d151dd0b414af6cab3440508b319:internal/storeapi/play/credentials_test.go:private-key:29
