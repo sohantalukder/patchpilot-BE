@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/delivery"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
@@ -28,9 +29,14 @@ func main() {
 		if err != nil {
 			return err
 		}
+		fell := prometheus.NewCounter(prometheus.CounterOpts{
+			Name: "patchpilot_ratelimit_fallback_total", Help: "Rate-limit checks answered by the per-process limiter because Valkey failed.",
+			ConstLabels: prometheus.Labels{"service": "delivery-api"},
+		})
+		rt.Metrics.Registry.MustRegister(fell)
 		transport.Mount(r, transport.Deps{
 			Health: rt.Health, Checks: delivery.NewService(rt.Pool, objstore.Open(storage), rt.Log),
-			Limits: ratelimit.Fallback{Primary: primary, Local: ratelimit.NewLocal()}, TrustedProxies: valkey.TrustedProxies,
+			Limits: ratelimit.Fallback{Primary: primary, Local: ratelimit.NewLocal(), Fell: fell.Inc}, TrustedProxies: valkey.TrustedProxies,
 		})
 		return nil
 	})

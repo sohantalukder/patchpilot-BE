@@ -3,6 +3,14 @@
 groups:
   - name: patchpilot
     rules:
+      # Always firing. Alertmanager sends it to the external heartbeat monitor
+      # every minute; when the host, Prometheus or Alertmanager dies, the
+      # heartbeats stop and that monitor raises the alarm.
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none }
+        annotations: { summary: "Alerting pipeline is alive", runbook: "docs/ops/monitoring.md" }
+
       - alert: ServiceDown
         expr: up{job="services"} == 0
         for: 2m
@@ -44,6 +52,11 @@ groups:
         labels: { severity: warning }
         annotations: { summary: "{{ $labels.service }}: 95th percentile latency {{ $value | humanizeDuration }}", runbook: "docs/ops/monitoring.md" }
 
+      - alert: RateLimiterFallback
+        expr: increase(patchpilot_ratelimit_fallback_total[5m]) > 0
+        labels: { severity: warning }
+        annotations: { summary: "Valkey is failing: delivery uses per-process rate limits and the other APIs refuse rate-limited calls", runbook: "docs/ops/monitoring.md" }
+
       - alert: DatabasePoolExhausted
         expr: patchpilot_db_pool_acquired_connections >= patchpilot_db_pool_max_connections
         for: 5m
@@ -57,7 +70,7 @@ groups:
         annotations: { summary: "{{ $value }} jobs waiting; the worker is behind or stuck", runbook: "docs/ops/runbook.md" }
 
       - alert: JobsFailing
-        expr: increase(patchpilot_jobs{state="discarded"}[1h]) > 0
+        expr: patchpilot_jobs_discarded_last_hour > 0
         labels: { severity: warning }
         annotations: { summary: "Jobs gave up after every retry; see the staff console, Jobs", runbook: "docs/ops/runbook.md" }
 

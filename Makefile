@@ -20,7 +20,7 @@ IMAGE_TAG ?= dev
 IMAGE_SPECS := customer-api:8080 admin-api:8081 delivery-api:8082 worker:8083 migrate:
 GENERATED := internal/transport internal/cli/apiclient internal/gen internal/store sdk/ts/src/gen
 
-.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test sdk-data-test dev-staff-otp deploy-config deploy-up deploy-check deploy-down test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
+.PHONY: help dev down migrate run-customer run-admin run-delivery run-worker vectors sdk-test sdk-data-test dev-staff-otp deploy-config deploy-up local-ca drills load deploy-check deploy-down host-check test race lint security build integration node-deps generate check-generated api-lint proto-lint sdk sbom images image-scan image-check ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-14s %s\n", $$1, $$2}'
@@ -191,7 +191,7 @@ ci: lint race security build sbom api-lint proto-lint check-generated sdk integr
 
 deploy-config: ## Validate the single-unit stack, its edge and egress proxy configs (ADR-0011, ADR-0024)
 	$(UNIT) config --quiet
-	docker run --rm -v $(CURDIR)/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro -e DOMAIN=example.com -e HTTP_PORT=80 -e HTTPS_PORT=443 -e ADMIN_PORT=8444 \
+	docker run --rm -v $(CURDIR)/infra/deploy/Caddyfile:/etc/caddy/Caddyfile:ro -e DOMAIN=example.com -e HTTP_PORT=80 -e HTTPS_PORT=443 -e ADMIN_PORT=8444 -e OPS_USER=ops -e OPS_PASSWORD_HASH='$$2a$$14$$S/ljreQIjFqXaLSUql7YZOtRa7j5.XLGp0pvNpF/T6ir3p5ss4Mpe' \
 		caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 	docker run --rm -v $(CURDIR)/infra/deploy/egress/squid.conf:/etc/squid/squid.conf:ro -v $(CURDIR)/infra/deploy/egress-allowlist.txt:/etc/squid/allowlist.txt:ro --entrypoint /usr/sbin/squid-gnutls \
 		ubuntu/squid:7.2-26.04@sha256:70dc38bde1704c88ec1d8c1e05a915f88ea0530236468b53b19942aafa264698 -k parse -f /etc/squid/squid.conf
@@ -199,6 +199,17 @@ deploy-config: ## Validate the single-unit stack, its edge and egress proxy conf
 deploy-up: ## Build and start the whole product as one unit (needs NPM_TOKEN with read:packages)
 	@test -n "$$NPM_TOKEN" || { echo "NPM_TOKEN is required to build the web apps (try NPM_TOKEN=\$$(gh auth token))"; exit 1; }
 	$(UNIT) up -d --build
+
+local-ca: ## Local unit only: copy Caddy's local CA certificate (public part) for the blackbox probes
+	mkdir -p bin && rm -rf bin/local-ca.crt
+	$(UNIT) exec -T edge cat /data/caddy/pki/authorities/local/root.crt > bin/local-ca.crt
+	$(UNIT) up -d --no-build --force-recreate blackbox
+
+drills: ## Outage drills on the running local unit: Postgres, Valkey, egress, object store, worker crash, retention (about 10 min)
+	sh infra/deploy/drills.sh
+
+load: dev ## k6 load runs on delivery check, events and the customer API, against a scratch copy of the dev database
+	sh tests/load/run.sh
 
 deploy-check: ## Live staff-ingress and egress checks against a running local unit (ADR-0024)
 	sh infra/deploy/check.sh
@@ -211,3 +222,13 @@ backup-drill: dev ## Back up the dev stack and restore it into a scratch Postgre
 
 deploy-down: ## Stop the single-unit stack (keeps its volumes)
 	$(UNIT) down
+
+# The script needs systemd, so this proves the input checks and the dry run, not a real host run.
+HOST_RUN := docker run --rm -v $(CURDIR)/infra/host/setup.sh:/setup.sh:ro -e PATCHPILOT_DIR=/srv/patchpilot/patchpilot-BE -e DEPLOY_ENV=/srv/patchpilot/production.env
+HOST_IMG := ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+host-check: ## Lint infra/host/setup.sh (shellcheck, bash -n), check it refuses to run without a key, and dry-run it in Ubuntu 24.04
+	shellcheck infra/host/setup.sh
+	bash -n infra/host/setup.sh
+	@out=$$($(HOST_RUN) $(HOST_IMG) bash /setup.sh 2>&1); rc=$$?; \
+	  if [ $$rc -eq 2 ] && grep -q 'DEPLOY_SSH_KEY is required' <<<"$$out"; then echo "ok   refuses to run without DEPLOY_SSH_KEY"; else echo "FAIL no refusal without DEPLOY_SSH_KEY (exit $$rc): $$out"; exit 1; fi
+	@set -o pipefail; $(HOST_RUN) -e DRY_RUN=1 -e 'DEPLOY_SSH_KEY=ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostCheckDryRunOnlyNotARealKey00000000 host-check' $(HOST_IMG) bash /setup.sh | tail -1

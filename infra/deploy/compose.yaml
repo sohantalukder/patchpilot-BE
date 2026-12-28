@@ -25,6 +25,8 @@ x-go-env: &go-env
   VALKEY_URL: ${VALKEY_URL:?}
   # The edge network and the web app beside each API (loopback) forward client addresses.
   TRUSTED_PROXIES: 127.0.0.1/32,${EDGE_SUBNET:?}
+  # Private metrics listener (docs/ops/monitoring.md); the edge routes no traffic to it.
+  METRICS_ADDR: ":9464"
 
 # Outbound HTTPS goes through the egress proxy's allowlist (ADR-0024). Go's default
 # transport, the Paddle SDK and the S3 client all read HTTPS_PROXY.
@@ -98,6 +100,10 @@ services:
       OIDC_PASSWORD_PARAMS: ${CUSTOMER_OIDC_PASSWORD_PARAMS:-}
       OIDC_PROFILE_API_URL: ${CUSTOMER_OIDC_PROFILE_API_URL:-}
       IDP_TOKEN_KEY: ${IDP_TOKEN_KEY:-}
+      # Sealing-key rotation (docs/ops/key-rotation.md): the old key, open-only.
+      IDP_TOKEN_KEY_PREVIOUS: ${IDP_TOKEN_KEY_PREVIOUS:-}
+      WEBHOOK_SECRET_KEY_PREVIOUS: ${WEBHOOK_SECRET_KEY_PREVIOUS:-}
+      STORE_CREDENTIAL_KEY_PREVIOUS: ${STORE_CREDENTIAL_KEY_PREVIOUS:-}
       # Sign-in codes by email (ADR-0003 amendment): SMTP over TLS through the egress proxy.
       EMAIL_CODE_REQUIRED: ${EMAIL_CODE_REQUIRED:-}
       SMTP_URL: ${SMTP_URL:-}
@@ -221,6 +227,9 @@ services:
       # Store status syncs and actions (ADR-0031) reach Google Play and App Store
       # Connect through HTTPS_PROXY and the allowlist.
       STORE_CREDENTIAL_KEY: ${STORE_CREDENTIAL_KEY:-}
+      # Sealing-key rotation (docs/ops/key-rotation.md): the worker re-seals under the current key.
+      WEBHOOK_SECRET_KEY_PREVIOUS: ${WEBHOOK_SECRET_KEY_PREVIOUS:-}
+      STORE_CREDENTIAL_KEY_PREVIOUS: ${STORE_CREDENTIAL_KEY_PREVIOUS:-}
     # Artifact verification spools each upload to a private temp file (ADR-0013).
     tmpfs: ["/tmp:size=160m,uid=65532,gid=65532,mode=0700"]
     networks:
@@ -235,6 +244,11 @@ services:
   public-web:
     build: { <<: *web-build, args: { APP: web, PORT: "3002" } }
     image: patchpilot/public-web:unit
+    environment:
+      # /.well-known/security.txt and /docs/security (docs/launch/security-disclosure.md).
+      # Unset, security.txt answers 404 and the page says no address is published.
+      SECURITY_CONTACT: ${SECURITY_CONTACT:-}
+      PUBLIC_SITE_ORIGIN: https://www.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
     networks: [edge]
     tmpfs: [/app/src/app/.next/cache]
     <<: *hardened
@@ -248,6 +262,9 @@ services:
       HTTP_PORT: ${HTTP_PORT:?}
       HTTPS_PORT: ${HTTPS_PORT:?}
       ADMIN_PORT: ${ADMIN_PORT:?}
+      # Basic auth for prometheus. and alerts. on the staff listener (bcrypt hash).
+      OPS_USER: ${OPS_USER:?}
+      OPS_PASSWORD_HASH: ${OPS_PASSWORD_HASH:?}
       CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
     ports:
       - "${PUBLIC_BIND:-0.0.0.0}:${HTTP_PORT}:${HTTP_PORT}"
@@ -258,8 +275,13 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    # edge reaches the apps; internet publishes ports and carries ACME.
-    networks: [edge, internet]
+    # edge reaches the apps; internet publishes ports and carries ACME. The
+    # aliases let the blackbox probe the public hosts through the edge.
+    networks:
+      edge:
+        aliases: ["app.${DOMAIN:?}", "www.${DOMAIN:?}", "api.${DOMAIN:?}", "updates.${DOMAIN:?}"]
+      internet: {}
+      ops: {}
     depends_on: [customer-web, admin-web, public-web, delivery-api]
     <<: *hardened
     # The caddy binary carries the cap_net_bind_service file capability, so exec
@@ -280,6 +302,68 @@ services:
     <<: *hardened
     mem_limit: 128m
     cpus: 0.5
+
+  # Monitoring (docs/ops/monitoring.md). Prometheus and Alertmanager are served
+  # only on the edge's staff listener (prometheus. and alerts.), with a password,
+  # over the ops network; nothing here is on a public host.
+  prometheus:
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    entrypoint: ["/bin/sh", "/etc/prometheus/start.sh"]
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      HTTPS_PORT: ${HTTPS_PORT:?}
+    volumes:
+      - ./monitoring/prometheus-start.sh:/etc/prometheus/start.sh:ro
+      - ./monitoring/prometheus.yml.tmpl:/etc/prometheus/prometheus.yml.tmpl:ro
+      - ./monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+      - prometheus-data:/prometheus
+    tmpfs: ["/run/pp:uid=65534,gid=65534,mode=0700"]
+    networks: [backend, ops]
+    <<: *hardened
+    mem_limit: 512m
+    cpus: 0.5
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    entrypoint: ["/bin/sh", "/etc/alertmanager/start.sh"]
+    environment:
+      <<: *egress-env
+      ALERT_SLACK_WEBHOOK_URL: ${ALERT_SLACK_WEBHOOK_URL:-}
+      ALERT_HEARTBEAT_URL: ${ALERT_HEARTBEAT_URL:-}
+    volumes:
+      - ./monitoring/alertmanager-start.sh:/etc/alertmanager/start.sh:ro
+      - alertmanager-data:/alertmanager
+    tmpfs: ["/run/pp:uid=65534,gid=65534,mode=0700"]
+    networks: [backend, outbound, ops]
+    <<: *hardened
+    mem_limit: 128m
+    cpus: 0.25
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    entrypoint: ["/bin/sh", "/etc/blackbox/start.sh"]
+    # The image runs as root by default.
+    user: "65534:65534"
+    volumes:
+      - ./monitoring/blackbox-start.sh:/etc/blackbox/start.sh:ro
+      - ./monitoring/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+      # Local unit only: the public certificate of Caddy's local CA (make local-ca).
+      - ${PROBE_CA_FILE:-/dev/null}:/etc/blackbox/ca.crt:ro
+    tmpfs: ["/run/pp:uid=65534,gid=65534,mode=0700"]
+    networks: [backend, edge]
+    <<: *hardened
+    mem_limit: 64m
+    cpus: 0.25
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    command: ["--path.rootfs=/host", "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($$|/)"]
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+    networks: [backend]
+    <<: *hardened
+    mem_limit: 64m
+    cpus: 0.25
 
   # Nightly backup (ADR-0032, docs/ops/backup.md). Not started by `up`: the host's
   # timer runs `make backup` (compose run). The database dump is encrypted to an
@@ -328,6 +412,9 @@ networks:
     ipam:
       config:
         - subnet: 172.30.11.0/24
+  # Edge to Prometheus and Alertmanager, for the staff listener.
+  ops:
+    internal: true
   # The only network with a route out: the edge (published ports, ACME) and the egress proxy.
   internet: {}
 
@@ -335,6 +422,8 @@ volumes:
   pgdata:
   caddy-data:
   caddy-config:
+  prometheus-data:
+  alertmanager-data:
 
 secrets:
   npm_token:

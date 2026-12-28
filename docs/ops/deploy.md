@@ -15,6 +15,8 @@ One `docker compose` project, `patchpilot-unit`, from `infra/deploy/compose.yaml
 | public-web | patchpilot-FE | `www.` |
 | worker, migrate, postgres, valkey | patchpilot-BE / pinned images | internal network only |
 | egress (Squid) | `ubuntu/squid` pinned by digest | internal `outbound` network; the only way out for customer-api, admin-api and the worker (ADR-0024) |
+| prometheus, alertmanager | pinned images | `prometheus.` and `alerts.` on the staff port only, with the ops password (`docs/ops/monitoring.md`) |
+| blackbox, node-exporter | pinned images | internal network only |
 
 Each web app shares its API's network namespace and proxies `/api` to loopback.
 
@@ -24,8 +26,9 @@ Needs both repos checked out side by side and a token that can read the private 
 
 ```sh
 NPM_TOKEN=$(gh auth token) make deploy-up      # builds and starts everything
+make local-ca                                   # lets the probes trust Caddy's local CA
 make deploy-config                              # validates compose, Caddy and Squid config
-make deploy-check                               # live staff-ingress and egress checks
+make deploy-check                               # live staff-ingress, egress and monitoring checks
 make deploy-down                                # stops it, keeps volumes
 ```
 

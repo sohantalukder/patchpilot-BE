@@ -58,9 +58,9 @@ www.{$DOMAIN} {
 	reverse_proxy public-web:3002
 }
 
-# Without this, Caddy's automatic HTTP-to-HTTPS redirect answers admin. on the
-# public HTTP port with a 308 that names the staff host and port.
-http://admin.{$DOMAIN} {
+# Without this, Caddy's automatic HTTP-to-HTTPS redirect answers the staff hosts
+# on the public HTTP port with a 308 that names the staff host and port.
+http://admin.{$DOMAIN}, http://prometheus.{$DOMAIN}, http://alerts.{$DOMAIN} {
 	abort
 }
 
@@ -80,4 +80,22 @@ https://:{$HTTPS_PORT}, http://:{$HTTP_PORT} {
 admin.{$DOMAIN}:{$ADMIN_PORT} {
 	import edge
 	reverse_proxy admin-api:3001
+}
+
+# Monitoring for operators (docs/ops/monitoring.md), staff listener only.
+(ops) {
+	import edge
+	basic_auth {
+		{$OPS_USER} {$OPS_PASSWORD_HASH}
+	}
+}
+
+prometheus.{$DOMAIN}:{$ADMIN_PORT} {
+	import ops
+	reverse_proxy prometheus:9090
+}
+
+alerts.{$DOMAIN}:{$ADMIN_PORT} {
+	import ops
+	reverse_proxy alertmanager:9093
 }

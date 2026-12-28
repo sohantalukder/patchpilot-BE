@@ -13,6 +13,9 @@ import (
 type Fallback struct {
 	Primary Checker
 	Local   *Local
+	// Fell, when set, is called each time Primary fails, so the outage shows
+	// in metrics even though requests keep being served.
+	Fell func()
 }
 
 // Allow implements Checker.
@@ -20,6 +23,9 @@ func (f Fallback) Allow(ctx context.Context, rule Rule, key string) (Decision, e
 	d, err := f.Primary.Allow(ctx, rule, key)
 	if err == nil {
 		return d, nil
+	}
+	if f.Fell != nil {
+		f.Fell()
 	}
 	rule.Limit = max(1, rule.Limit/2)
 	return f.Local.Allow(ctx, rule, key)

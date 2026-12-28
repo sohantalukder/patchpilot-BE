@@ -1,6 +1,7 @@
 #!/bin/sh
-# Live checks for a running local unit (make deploy-up): staff ingress (ADR-0011)
-# and outbound egress (ADR-0024). Expects the ports in local.env. Exit 1 on any failure.
+# Live checks for a running local unit (make deploy-up, then make local-ca): staff
+# ingress (ADR-0011), outbound egress (ADR-0024) and monitoring. Expects the ports
+# and the ops password in local.env. Exit 1 on any failure.
 set -u
 P=patchpilot-unit
 CURL=curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
@@ -26,7 +27,7 @@ report() {
 	if [ "$1" = "$2" ]; then echo "ok   $3 ($2)"; else echo "FAIL $3 (want $1, got $2)"; fails=$((fails + 1)); fi
 }
 
-R="--resolve admin.localhost:8443:127.0.0.1 --resolve admin.localhost:8444:127.0.0.1 --resolve api.localhost:8443:127.0.0.1 --resolve app.localhost:8443:127.0.0.1 --resolve updates.localhost:8443:127.0.0.1"
+R="--resolve admin.localhost:8443:127.0.0.1 --resolve admin.localhost:8444:127.0.0.1 --resolve api.localhost:8443:127.0.0.1 --resolve app.localhost:8443:127.0.0.1 --resolve updates.localhost:8443:127.0.0.1 --resolve prometheus.localhost:8443:127.0.0.1 --resolve prometheus.localhost:8444:127.0.0.1 --resolve alerts.localhost:8444:127.0.0.1"
 RPC="-X POST -H Content-Type:application/json -H Connect-Protocol-Version:1 -d {}"
 
 echo "# staff ingress"
@@ -38,7 +39,7 @@ expect 404 "admin RPC on api." $R $RPC https://api.localhost:8443/admin.v1.Sessi
 expect 404 "admin RPC through app." $R $RPC https://app.localhost:8443/api/admin.v1.Session/GetMe
 expect 404 "admin RPC on updates." $R $RPC https://updates.localhost:8443/admin.v1.Session/GetMe
 expect 404 "health probe on the staff port" $R https://admin.localhost:8444/healthz
-for s in admin-api admin-web customer-api delivery-api worker egress postgres valkey public-web customer-web; do
+for s in admin-api admin-web customer-api delivery-api worker egress postgres valkey public-web customer-web prometheus alertmanager blackbox node-exporter; do
 	report "" "$(docker port $P-$s-1 2>/dev/null)" "$s publishes no port"
 done
 case "$(docker port $P-edge-1 8444)" in 127.0.0.1:*) report x x "staff port bound to loopback" ;; *) report loopback other "staff port bound to loopback" ;; esac
@@ -57,6 +58,28 @@ hsts=$(curl -sk -D - -o /dev/null --max-time 8 $R https://api.localhost:8443/ope
 report "max-age=63072000; includeSubDomains" "$hsts" "api. sends HSTS"
 listing=$(curl -sk --max-time 8 $R https://app.localhost:8443/_next/static/ | grep -ci 'index of')
 report 0 "$listing" "no directory listing under /_next/static/"
+
+echo "# monitoring"
+OPS="-u ops:ops-local-dev-only"
+expect 000 "prometheus. on the public HTTPS port is dropped" $R $OPS https://prometheus.localhost:8443/
+expect 401 "prometheus. on the staff port needs the ops password" $R https://prometheus.localhost:8444/-/ready
+expect 401 "alerts. on the staff port needs the ops password" $R https://alerts.localhost:8444/-/ready
+expect 200 "prometheus. with the ops password" $R $OPS https://prometheus.localhost:8444/-/ready
+expect 200 "alerts. with the ops password" $R $OPS https://alerts.localhost:8444/-/ready
+expect 404 "no /metrics on api." $R https://api.localhost:8443/metrics
+expect 404 "no /metrics on updates." $R https://updates.localhost:8443/metrics
+expect 404 "no /metrics through app." $R https://app.localhost:8443/api/metrics
+from public-web 000/000 "cannot reach Prometheus" http://prometheus:9090/-/ready
+# Every scrape target and probe is up (needs one scrape interval after start).
+down=$(curl -sk $R $OPS --max-time 8 https://prometheus.localhost:8444/api/v1/query --data-urlencode 'query=up == 0 or probe_success == 0' |
+	grep -o '"instance":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
+report "" "$down" "every target scraped and every probe succeeds"
+targets=$(curl -sk $R $OPS --max-time 8 https://prometheus.localhost:8444/api/v1/query --data-urlencode 'query=count(up)' | grep -o '"[0-9]*"]' | tr -dc 0-9)
+report 13 "$targets" "targets: 4 services, node, 4 readiness and 4 public probes"
+rules=$(curl -sk $R $OPS --max-time 8 https://prometheus.localhost:8444/api/v1/rules | grep -o '"type":"alerting"' | wc -l | tr -d ' ')
+report 14 "$rules" "alert rules loaded"
+watchdog=$(curl -sk $R $OPS --max-time 8 https://alerts.localhost:8444/api/v2/alerts | grep -c '"alertname":"Watchdog"')
+report 1 "$watchdog" "Alertmanager receives the Watchdog alert from Prometheus"
 
 echo "# egress"
 for s in customer-api admin-api delivery-api worker public-web customer-web admin-web; do

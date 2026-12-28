@@ -1,6 +1,6 @@
 # Runbook: operating the single-unit deployment
 
-For whoever runs the `patchpilot-unit` stack (ADR-0011, ADR-0024). How it is built and what is still undecided for production: `docs/ops/deploy.md`. Signing keys belong to customers and have their own guide: `docs/ops/key-rotation.md`.
+For whoever runs the `patchpilot-unit` stack (ADR-0011, ADR-0024). How it is built and what is still undecided for production: `docs/ops/deploy.md`. Signing keys belong to customers and have their own guide: `docs/ops/key-rotation.md`. Preparing a host and the first production deploy: `docs/ops/host-setup.md`. Contacts, severity levels, routine checks and the drill schedule: `docs/ops/on-call.md`.
 
 Commands below assume the backend checkout as the working directory and `DEPLOY_ENV` set to the env file in use (local: `infra/deploy/local.env`, the default). `u` is shorthand for:
 
@@ -67,6 +67,7 @@ Every runtime secret is in the env file, which lives outside the repo. The patte
 | `PADDLE_API_KEY` | Paddle dashboard, Developer tools | customer-api, worker |
 | `PADDLE_WEBHOOK_SECRET` | Paddle notification settings | customer-api, worker. Paddle signs with the new secret at once; events that fail during the swap are retried by Paddle |
 | `NPM_TOKEN` | GitHub; build time only, never in an image | none |
+| `STORE_CREDENTIAL_KEY`, `WEBHOOK_SECRET_KEY`, `IDP_TOKEN_KEY` | `docs/ops/key-rotation.md`, "Sealing keys": the old value moves to `<NAME>_PREVIOUS` until the worker has re-sealed | customer-api, and the worker for the first two |
 
 Rotating the Valkey password signs nobody out, because sessions live in Postgres. It does reset rate-limit counters.
 
@@ -84,7 +85,7 @@ Alert webhooks (P9.6) don't use the allowlist. They go through the worker-only p
 
 ## Incidents
 
-Write down what happened as you go: time, who, what you saw, what you did. Every staff action below is audited on both sides; the notes cover what the audit log doesn't.
+Who to call, how fast, and how to tell customers: `docs/ops/on-call.md`. Write down what happened as you go: time, who, what you saw, what you did. Every staff action below is audited on both sides; the notes cover what the audit log doesn't.
 
 ### A bad or suspicious update is rolling out: hold the deployment
 
