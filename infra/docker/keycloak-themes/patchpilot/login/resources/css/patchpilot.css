@@ -1,5 +1,6 @@
-/* PatchPilot sign-in (local Keycloak). Mirrors the console tokens: zinc neutrals, signal-orange brand and focus, Geist. */
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap");
+/* PatchPilot sign-in (local Keycloak). Mirrors the console tokens: zinc neutrals, signal-orange brand and focus;
+   Inter for text, Space Grotesk for headings, JetBrains Mono for code. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 
 :root {
   --pp-bg: #fafafa;
@@ -36,7 +37,7 @@ html,
 body#keycloak-bg {
   background: var(--pp-bg) !important;
   color: var(--pp-fg);
-  font-family: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 body#keycloak-bg {
@@ -339,7 +340,7 @@ a {
 .pp-link:hover { color: var(--pp-ring) !important; }
 .pp-secret {
   margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--pp-border); background: var(--pp-input-bg);
-  font-family: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace !important; font-size: 14px; letter-spacing: 0.08em;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 14px; letter-spacing: 0.08em;
   word-break: break-all; user-select: all; color: var(--pp-fg);
 }
 .pp-totp-form { display: grid; gap: 8px; margin-top: 10px; }
@@ -352,7 +353,7 @@ a {
 }
 .pp-code {
   height: 52px; font-size: 24px; letter-spacing: 0.5em; text-align: center; font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace !important;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
 .pp-code::placeholder { color: var(--pp-border); }
 .pp-code:focus, .pp-input:focus { border-color: var(--pp-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-ring) 25%, transparent); }
@@ -416,46 +417,121 @@ input { caret-color: var(--pp-ring); }
   .pf-v5-c-login__container { align-self: center; padding: 48px 32px !important; }
   #kc-header { display: none; }
   .pp-aside {
-    position: sticky; top: 0; height: 100dvh; box-sizing: border-box;
-    display: flex; flex-direction: column; gap: 48px;
-    padding: 40px clamp(32px, 5vw, 72px);
+    position: sticky; top: 0; height: 100dvh; box-sizing: border-box; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    padding: 40px clamp(32px, 5vw, 72px) 48px;
     background:
-      radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(--pp-ring) 14%, transparent), transparent 60%),
+      radial-gradient(90% 55% at 80% 30%, color-mix(in oklab, var(--pp-ring) 16%, transparent), transparent 70%),
+      linear-gradient(var(--pp-grid) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, var(--pp-grid) 1px, transparent 1px) 0 0 / 40px 40px,
       var(--pp-card);
     border-right: 1px solid var(--pp-border);
   }
   .pp-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .pp-mark { width: 28px; height: 28px; background: var(--pp-logo) center / contain no-repeat; }
-  .pp-aside-body { margin: auto 0; max-width: 30rem; }
+
+  /* The product picture: a deployment window and a device toast, decorative. */
+  .pp-visual { position: relative; width: min(100%, 440px); margin: 0 auto; padding: 0 0 56px; }
+  .pp-win {
+    border: 1px solid var(--pp-border); border-radius: 14px; overflow: hidden;
+    background: var(--pp-bg); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
+  }
+  .pp-win-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--pp-border); background: var(--pp-card); }
+  .pp-win-bar i { width: 9px; height: 9px; border-radius: 99px; background: var(--pp-border); }
+  .pp-win-bar span { margin-left: 8px; color: var(--pp-muted); font-size: 12px; }
+  .pp-win-body { padding: 18px; display: grid; gap: 16px; }
+  .pp-win-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .pp-win-head em {
+    font-style: normal; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 6px;
+    color: #16a34a; background: color-mix(in oklab, #16a34a 14%, transparent);
+  }
+  .pp-steps-viz { display: grid; gap: 10px; }
+  .pp-step-row { display: grid; grid-template-columns: 40px 1fr 72px; align-items: center; gap: 12px; font-size: 12.5px; }
+  .pp-step-row code { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important; color: var(--pp-fg); }
+  .pp-step-row small { color: var(--pp-muted); font-size: 12px; }
+  .pp-bar { position: relative; height: 6px; border-radius: 99px; background: var(--pp-border); }
+  .pp-bar s { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--pp-ring); }
+  .pp-step-row.is-live small { color: #16a34a; font-weight: 500; }
+  .pp-step-row.is-live .pp-bar s { box-shadow: 0 0 0 3px color-mix(in oklab, var(--pp-ring) 25%, transparent); }
+  .pp-step-row.is-wait .pp-bar s { background: transparent; border: 1px dashed var(--pp-ring); box-sizing: border-box; }
+  .pp-step-row.is-wait small { color: #d97706; font-weight: 500; }
+  .pp-cli {
+    padding: 10px 12px; border-radius: 8px; background: #09090b; color: #e4e4e7; border: 1px solid #27272a;
+    font: 12px/1.5 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pp-cli span { color: var(--pp-ring); }
+  .pp-toast {
+    position: absolute; right: -20px; bottom: 0; display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px 12px 12px; border-radius: 14px; border: 1px solid var(--pp-border);
+    background: var(--pp-card); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.5);
+  }
+  .pp-toast svg {
+    width: 36px; height: 36px; padding: 8px; box-sizing: border-box; border-radius: 10px; flex: none;
+    background: color-mix(in oklab, #16a34a 14%, transparent); fill: none; stroke: #16a34a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .pp-toast b { display: block; font-size: 13.5px; font-weight: 600; }
+  .pp-toast span { display: block; color: var(--pp-muted); font-size: 12.5px; }
+
+  .pp-aside-foot { max-width: 30rem; }
   .pp-aside-title {
-    margin: 0; font-size: clamp(28px, 2.6vw, 36px); font-weight: 600; line-height: 1.12;
+    margin: 0; font-size: clamp(26px, 2.4vw, 32px); font-weight: 600; line-height: 1.15;
     letter-spacing: -0.03em; text-wrap: balance; color: var(--pp-fg);
   }
-  .pp-aside-text { margin: 16px 0 0; color: var(--pp-muted); font-size: 15px; line-height: 1.6; max-width: 42ch; }
-  .pp-chain { list-style: none; margin: 40px 0 0; padding: 0; position: relative; display: grid; gap: 28px; }
-  .pp-chain::before {
-    content: ""; position: absolute; left: 19.5px; top: 40px; bottom: 40px; width: 1px;
-    background: linear-gradient(var(--pp-ring), var(--pp-border));
-    transform-origin: top;
+  .pp-aside-text { margin: 12px 0 0; color: var(--pp-muted); font-size: 15px; line-height: 1.6; }
+  .pp-facts { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+  .pp-facts li { position: relative; padding-left: 26px; font-size: 14px; color: var(--pp-fg); }
+  .pp-facts li::before {
+    content: ""; position: absolute; left: 0; top: 2px; width: 16px; height: 16px; border-radius: 99px;
+    background: color-mix(in oklab, var(--pp-ring) 16%, transparent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2541b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 10px no-repeat;
   }
-  .pp-node { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: start; }
-  .pp-node-icon {
-    position: relative; box-sizing: border-box; width: 40px; height: 40px; padding: 10px;
-    border-radius: 10px; border: 1px solid var(--pp-border); background: var(--pp-bg);
-    fill: none; stroke: var(--pp-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+
+  /* The other way in ("Create account" / "Sign in") sits in the top-right corner, as a quiet link. */
+  .pf-v5-c-login { position: relative; }
+  #kc-info.pf-v5-c-login__main-footer-band,
+  #kc-register-form > .pf-v5-c-login__main-footer-band {
+    position: fixed; top: 34px; right: 40px; left: auto !important; width: auto !important; z-index: 2; margin: 0 !important; padding: 0 !important; border: 0 !important; font-size: 14px;
   }
-  .pp-node:first-child .pp-node-icon { stroke: var(--pp-ring); border-color: color-mix(in oklab, var(--pp-ring) 45%, var(--pp-border)); }
-  .pp-node-title { margin: 2px 0 4px; font-size: 15px; font-weight: 600; color: var(--pp-fg); }
-  .pp-node-text { margin: 0; color: var(--pp-muted); font-size: 14px; line-height: 1.55; max-width: 44ch; }
 }
 
 @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
-  .pp-chain::before { animation: pp-draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+  .pp-win { animation: pp-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both; }
+  .pp-toast { animation: pp-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both; }
+  .pp-bar s { transform-origin: left; animation: pp-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both; }
 }
-@keyframes pp-draw { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes pp-grow { from { transform: scaleX(0); } to { transform: none; } }
 
 /* Sign-up asks only for required fields, so the "* Required fields" note and asterisks add nothing.
    shortcut: hides every asterisk; show them again if the realm adds an optional profile field. */
 body#keycloak-bg[data-page-id="login-register"] :has(> .subtitle),
 body#keycloak-bg[data-page-id="login-register"] .pf-v5-c-form__label-required { display: none; }
 .pf-v5-c-login__main-footer-band a { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Customer realm: the form sits unboxed on a plain page, as on the console's own sign-in page. staff.css puts the card back. */
+body#keycloak-bg { background-image: none !important; }
+.pf-v5-c-login__container { max-width: 384px; }
+.pf-v5-c-login__main {
+  background: transparent !important; border: 0 !important; border-top: 0 !important;
+  box-shadow: none !important; padding: 0 !important;
+}
+#kc-page-title { font-size: 28px; line-height: 1.2; }
+.pp-lede-sub { margin-top: 8px; }
+.pf-v5-c-login__main-header { padding-bottom: 28px !important; }
+.pf-v5-c-form-control, .pf-v5-c-button.pf-m-control, .pf-v5-c-button.pf-m-primary { min-height: 44px; }
+.pf-v5-c-form-control > input { padding-top: 10px !important; padding-bottom: 10px !important; }
+.pf-v5-c-login__main-footer-band { margin-top: 28px !important; }
+
+/* Sign-up: first and last name share a row. */
+body#keycloak-bg #kc-register-form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+body#keycloak-bg #kc-register-form > * { grid-column: 1 / -1; }
+body#keycloak-bg #kc-register-form > .pf-v5-c-form__group:has(#firstName),
+body#keycloak-bg #kc-register-form > .pf-v5-c-form__group:has(#lastName) { grid-column: auto; }
+.pf-v5-c-form-control { border-radius: 10px; }
+.pf-v5-c-button.pf-m-control { border-radius: 0 10px 10px 0 !important; }
+.pf-v5-c-button.pf-m-primary { border-radius: 10px !important; font-weight: 600; }
+
+/* Headings use Space Grotesk, as in the consoles. */
+body#keycloak-bg #kc-page-title,
+body#keycloak-bg .pf-v5-c-title,
+body#keycloak-bg .pp-aside-title,
+body#keycloak-bg .pp-step-title { font-family: "Space Grotesk", Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; }

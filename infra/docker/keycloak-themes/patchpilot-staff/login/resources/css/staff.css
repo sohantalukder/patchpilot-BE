@@ -35,3 +35,22 @@ body#keycloak-bg {
 }
 
 .pp-lede-sub { display: none; }
+
+/* Staff sign-in keeps the bordered card on the grid. */
+body#keycloak-bg {
+  background-image:
+    linear-gradient(var(--pp-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pp-grid) 1px, transparent 1px) !important;
+}
+.pf-v5-c-login__container { max-width: 400px; }
+.pf-v5-c-login__main {
+  background: var(--pp-card) !important; border: 1px solid var(--pp-border) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -12px rgb(0 0 0 / 0.12) !important; padding: 28px !important;
+}
+#kc-page-title { font-size: 24px; }
+
+/* Staff keeps the link under its card, not in the corner. */
+#kc-info.pf-v5-c-login__main-footer-band,
+#kc-register-form > .pf-v5-c-login__main-footer-band {
+  position: static !important; margin-top: 20px !important; padding-top: 16px !important; border-top: 1px solid var(--pp-border) !important;
+}

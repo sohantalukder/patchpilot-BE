@@ -153,23 +153,32 @@
 <div class="${properties.kcLogin!}">
   <aside class="pp-aside" aria-labelledby="pp-aside-title">
     <div class="pp-brand"><span class="pp-mark" aria-hidden="true"></span>PatchPilot</div>
-    <div class="pp-aside-body">
+    <div class="pp-visual" aria-hidden="true">
+      <div class="pp-win">
+        <div class="pp-win-bar"><i></i><i></i><i></i><span>Deployment 3f9a1c</span></div>
+        <div class="pp-win-body">
+          <div class="pp-win-head"><b>production &middot; Android</b><em>Active</em></div>
+          <div class="pp-steps-viz">
+            <div class="pp-step-row"><code>5%</code><span class="pp-bar"><s style="width:5%"></s></span><small>Signed</small></div>
+            <div class="pp-step-row is-live"><code>25%</code><span class="pp-bar"><s style="width:25%"></s></span><small>Current</small></div>
+            <div class="pp-step-row is-wait"><code>50%</code><span class="pp-bar"><s style="width:50%"></s></span><small>Needs key</small></div>
+          </div>
+          <div class="pp-cli"><span>$</span> patchpilot deploy sign 3f9a1c --key deploy.pem</div>
+        </div>
+      </div>
+      <div class="pp-toast">
+        <svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <div><b>${msg("ppToastTitle")}</b><span>${msg("ppToastText")}</span></div>
+      </div>
+    </div>
+    <div class="pp-aside-foot">
       <h2 id="pp-aside-title" class="pp-aside-title">${msg("ppAsideTitle")}</h2>
       <p class="pp-aside-text">${msg("ppAsideText")}</p>
-      <ol class="pp-chain">
-        <li class="pp-node">
-          <svg class="pp-node-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55A1 1 0 0 1 20.38 20H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg>
-          <div><p class="pp-node-title">${msg("ppChainYouTitle")}</p><p class="pp-node-text">${msg("ppChainYouText")}</p></div>
-        </li>
-        <li class="pp-node">
-          <svg class="pp-node-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>
-          <div><p class="pp-node-title">${msg("ppChainUsTitle")}</p><p class="pp-node-text">${msg("ppChainUsText")}</p></div>
-        </li>
-        <li class="pp-node">
-          <svg class="pp-node-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-          <div><p class="pp-node-title">${msg("ppChainDevicesTitle")}</p><p class="pp-node-text">${msg("ppChainDevicesText")}</p></div>
-        </li>
-      </ol>
+      <ul class="pp-facts">
+        <li>${msg("ppFactKeys")}</li>
+        <li>${msg("ppFactSteps")}</li>
+        <li>${msg("ppFactFallback")}</li>
+      </ul>
     </div>
   </aside>
   <div class="${properties.kcLoginContainer!}">
