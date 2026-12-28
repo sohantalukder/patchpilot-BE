@@ -54,7 +54,7 @@ func Code(err error) string {
 	if err == nil {
 		return "ok"
 	}
-	for _, e := range []error{ErrParse, ErrPayloadType, ErrSignature, ErrThreshold, ErrVersion, ErrApp, ErrExpired, ErrTarget, ErrDigest, ErrPath, ErrScope, ErrGeneration} {
+	for _, e := range []error{ErrParse, ErrPayloadType, ErrSignature, ErrThreshold, ErrVersion, ErrApp, ErrExpired, ErrTarget, ErrDigest, ErrPath, ErrScope, ErrGeneration, ErrLimit, ErrComponent, ErrAction, ErrBinding} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}

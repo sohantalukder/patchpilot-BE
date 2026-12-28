@@ -47,6 +47,11 @@ func dataResourceAdd(ctx context.Context, path string, args []string, env Env) e
 	if err != nil {
 		return err
 	}
+	if isScreenFile(path) {
+		if err := checkScreenFile(path, b, 1); err != nil {
+			return fmt.Errorf("refusing to upload: %w", err)
+		}
+	}
 	f := newLocalFile(filepath.Base(path), "data_resource", b)
 	project, c, err := projectClient(env, *dir)
 	if err != nil {

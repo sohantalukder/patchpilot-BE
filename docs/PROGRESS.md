@@ -1282,3 +1282,15 @@ Device event batches may carry the OS major.minor version and the SDK version (o
 Checks (2026-12-27): `make integration` ok (216 s; failed devices show the versions, and a patch-level OS version and a non-version SDK are refused); `make sdk-test` ok (Kotlin engine scenarios with a new device scenario and the version-matches-package check; Swift 5 tests); `make lint` ok; patchpilot-FE 17/17. Not compiled here: the Android and iOS module wrappers that pass the values in (they need a React Native host app); one line each.
 
 Open: SDK 0.2.0 is not published (founder approval); deploy the server before it.
+
+### Founder request: code updates beyond React Native, plan only (2026-12-28)
+
+`docs/plans/code-updates-flutter-and-native.md` plans two tracks. Track A: Dart code updates for Flutter through a forked engine that interprets changed code, starting with a 6 to 10 week spike on physical devices. Track B: signed UI documents (`ui-v1` in the data protocol) rendered by Compose, SwiftUI and `rfw`, for native Android, native iOS, KMP and Flutter. Store rules (Play's executable-code ban, Apple 2.5.2) rule out compiled Kotlin or Swift code updates. Nothing is built; each track needs an ADR and founder approval first.
+
+### Track B slice B0: signed UI screens, grammar and reference (2026-12-28)
+
+ADR-0035 adds server-driven UI as signed `ui-v1` screens: the resource `ui/<id>.json` of an ordinary data revision, so signing, the two keys, rollout and withdrawal are unchanged and there is no migration or protocol change. `docs/spec/ui-v1.md` defines catalog 1 (eleven components), text bindings to string config, `navigate`/`openUrl`/`call` actions, limits and failure classes. `internal/signing/ui.go` is the reference parser (`ParseScreen`, `Screen.Resolve`), with new failure classes `limit`, `component`, `action` and `binding`. `docs/spec/vectors/ui-v1.json` holds 51 shared vectors. CLI: `patchpilot ui validate`, and `data resource add` refuses a bad screen in a `ui/` folder before upload. Security note `docs/security/p13-ui-screens.md`; Track A spike brief `docs/plans/flutter-code-push-spike.md`.
+
+Checks (2026-12-28): `go test ./internal/signing` ok (51 vectors); `go test -fuzz FuzzParseScreen -fuzztime 20s` ok (1,083,209 inputs); `go test ./internal/cli` ok; `make lint` ok; `make test` ok. Not run: `make integration` (no database or server code changed).
+
+Open: founder and security sign-off on ADR-0035. Next slice B1: the Kotlin parser passing the vectors, then the Compose renderer module.

@@ -47,3 +47,7 @@ Founder decision 2026-12-26: React Native apps get the data SDK too. `sdk/react-
 ## Verification
 
 `make sdk-data-test` runs the Go data vectors, the Kotlin `jvmTest` (18 tests) and `iosSimulatorArm64Test` (17 tests), `swift test` (8 tests), and `flutter test` plus `flutter analyze`. The slice 7 demo runs used a real local stack on the Android emulator and the iOS simulator. Security analysis: `docs/security/p10-data-sdks.md`. Versions and what is tested where: `docs/sdk/compatibility.md`.
+
+## Amendment 2026-12-28: server-driven UI (ADR-0035)
+
+Point 9 left server-driven UI out of P10. ADR-0035 adds it as signed `ui-v1` screens carried as `ui/<id>.json` resources of ordinary data revisions. The Kotlin and Swift SDKs gain the screen parser and renderers in later slices; the Flutter and React Native hosts still do no parsing or verification.
