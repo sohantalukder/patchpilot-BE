@@ -385,3 +385,77 @@ body#keycloak-bg .pf-v5-c-check__label, body#keycloak-bg #logout-sessions + labe
 body#keycloak-bg .pf-v5-c-alert.pf-m-warning .pf-v5-c-alert__title,
 body#keycloak-bg .pf-v5-c-alert.pf-m-info .pf-v5-c-alert__title { color: var(--pp-fg) !important; font-weight: 500; }
 body#keycloak-bg .pf-v5-c-alert.pf-m-warning { border-color: var(--pp-border) !important; background: var(--pp-input-bg) !important; }
+
+/* Layout: brand row and a left-aligned form on phones; from 960px a brand panel on the left and the form on the right. */
+::selection { background: color-mix(in oklab, var(--pp-ring) 35%, transparent); }
+input { caret-color: var(--pp-ring); }
+#kc-header-wrapper { flex-direction: row; justify-content: flex-start !important; gap: 10px; }
+#kc-header-wrapper::before { width: 28px; height: 28px; }
+.pf-v5-c-login__header { text-align: left !important; }
+#kc-page-title { text-align: left; font-size: 24px; }
+.pp-lede-sub { margin: 6px 0 0; color: var(--pp-muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+.pf-v5-c-login__main { padding: 28px; }
+.pf-v5-c-login__main-header { padding-bottom: 24px !important; }
+.pf-v5-c-form-control, .pf-v5-c-button.pf-m-control, .pf-v5-c-button.pf-m-primary { min-height: 40px; }
+.pf-v5-c-form__group:has(#password) .pf-v5-c-helper-text { margin-top: 8px; }
+.pf-v5-c-form__group:has(#password) .pf-v5-c-helper-text a { color: var(--pp-muted); font-size: 13px; text-decoration: underline; }
+.pf-v5-c-form__group:has(#password) .pf-v5-c-helper-text a:hover,
+#kc-info a:hover { color: var(--pp-fg); }
+#kc-info a { font-weight: 500; text-decoration: underline; }
+.pf-v5-c-login__main-footer-band { text-align: left; }
+
+.pp-aside { display: none; }
+
+@media (min-width: 960px) {
+  .pf-v5-c-login {
+    display: grid !important;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    padding: 0 !important;
+    align-items: stretch;
+  }
+  .pf-v5-c-login__container { align-self: center; padding: 48px 32px !important; }
+  #kc-header { display: none; }
+  .pp-aside {
+    position: sticky; top: 0; height: 100dvh; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 48px;
+    padding: 40px clamp(32px, 5vw, 72px);
+    background:
+      radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(--pp-ring) 14%, transparent), transparent 60%),
+      var(--pp-card);
+    border-right: 1px solid var(--pp-border);
+  }
+  .pp-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .pp-mark { width: 28px; height: 28px; background: var(--pp-logo) center / contain no-repeat; }
+  .pp-aside-body { margin: auto 0; max-width: 30rem; }
+  .pp-aside-title {
+    margin: 0; font-size: clamp(28px, 2.6vw, 36px); font-weight: 600; line-height: 1.12;
+    letter-spacing: -0.03em; text-wrap: balance; color: var(--pp-fg);
+  }
+  .pp-aside-text { margin: 16px 0 0; color: var(--pp-muted); font-size: 15px; line-height: 1.6; max-width: 42ch; }
+  .pp-chain { list-style: none; margin: 40px 0 0; padding: 0; position: relative; display: grid; gap: 28px; }
+  .pp-chain::before {
+    content: ""; position: absolute; left: 19.5px; top: 40px; bottom: 40px; width: 1px;
+    background: linear-gradient(var(--pp-ring), var(--pp-border));
+    transform-origin: top;
+  }
+  .pp-node { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: start; }
+  .pp-node-icon {
+    position: relative; box-sizing: border-box; width: 40px; height: 40px; padding: 10px;
+    border-radius: 10px; border: 1px solid var(--pp-border); background: var(--pp-bg);
+    fill: none; stroke: var(--pp-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .pp-node:first-child .pp-node-icon { stroke: var(--pp-ring); border-color: color-mix(in oklab, var(--pp-ring) 45%, var(--pp-border)); }
+  .pp-node-title { margin: 2px 0 4px; font-size: 15px; font-weight: 600; color: var(--pp-fg); }
+  .pp-node-text { margin: 0; color: var(--pp-muted); font-size: 14px; line-height: 1.55; max-width: 44ch; }
+}
+
+@media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .pp-chain::before { animation: pp-draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+}
+@keyframes pp-draw { from { transform: scaleY(0); } to { transform: none; } }
+
+/* Sign-up asks only for required fields, so the "* Required fields" note and asterisks add nothing.
+   shortcut: hides every asterisk; show them again if the realm adds an optional profile field. */
+body#keycloak-bg[data-page-id="login-register"] :has(> .subtitle),
+body#keycloak-bg[data-page-id="login-register"] .pf-v5-c-form__label-required { display: none; }
+.pf-v5-c-login__main-footer-band a { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }

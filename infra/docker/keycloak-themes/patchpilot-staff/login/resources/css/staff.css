@@ -26,3 +26,12 @@ body#keycloak-bg {
     color: #000;
   }
 }
+
+/* Staff sign-in keeps the single centred column: no customer brand panel. */
+.pp-aside { display: none !important; }
+@media (min-width: 960px) {
+  .pf-v5-c-login { display: flex !important; padding: 24px 16px !important; }
+  #kc-header { display: block; }
+}
+
+.pp-lede-sub { display: none; }
