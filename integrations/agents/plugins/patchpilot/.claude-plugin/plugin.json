@@ -1,0 +1,29 @@
+{
+  "name": "patchpilot",
+  "displayName": "PatchPilot",
+  "version": "0.1.0",
+  "description": "PatchPilot MCP server (read and draft tools) and skills for status, shipping updates, flags and troubleshooting. Agents never sign, approve or publish.",
+  "author": { "name": "PatchPilot" },
+  "keywords": ["patchpilot", "react-native", "ota", "mcp"],
+  "userConfig": {
+    "api_url": {
+      "type": "string",
+      "title": "PatchPilot API URL",
+      "description": "The customer API origin, such as https://api.example.com (http only for localhost).",
+      "required": true
+    },
+    "api_token": {
+      "type": "string",
+      "title": "PatchPilot API token",
+      "description": "An API token from the console. Use apps:read only, and add deployments:write only if you want request_deployment.",
+      "sensitive": true,
+      "required": true
+    },
+    "console_url": {
+      "type": "string",
+      "title": "PatchPilot console URL",
+      "description": "Optional. The console origin, used for links in results.",
+      "default": ""
+    }
+  }
+}

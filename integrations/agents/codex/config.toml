@@ -1,0 +1,11 @@
+# PatchPilot MCP server for Codex. Copy into ~/.codex/config.toml, or into
+# .codex/config.toml in a trusted project. Export PATCHPILOT_API_URL and
+# PATCHPILOT_TOKEN (an apps:read token; add deployments:write only to use
+# request_deployment) in the shell that starts Codex.
+
+[mcp_servers.patchpilot]
+command = "patchpilot"
+args = ["mcp"]
+env_vars = ["PATCHPILOT_API_URL", "PATCHPILOT_TOKEN", "PATCHPILOT_CONSOLE_URL"]
+# Ask before validate_update and request_deployment; read tools run without a prompt.
+default_tools_approval_mode = "writes"

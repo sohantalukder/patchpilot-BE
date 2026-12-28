@@ -1,0 +1,14 @@
+{
+  "name": "patchpilot",
+  "description": "The PatchPilot plugin for Claude Code: MCP read and draft tools plus skills.",
+  "owner": {
+    "name": "PatchPilot"
+  },
+  "plugins": [
+    {
+      "name": "patchpilot",
+      "source": "./plugins/patchpilot",
+      "description": "Read PatchPilot status and request deployments from Claude Code. People still sign, approve and publish."
+    }
+  ]
+}

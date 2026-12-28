@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "patchpilot": {
+      "command": "patchpilot",
+      "args": ["mcp"],
+      "env": {
+        "PATCHPILOT_API_URL": "${user_config.api_url}",
+        "PATCHPILOT_TOKEN": "${user_config.api_token}",
+        "PATCHPILOT_CONSOLE_URL": "${user_config.console_url}"
+      }
+    }
+  }
+}
