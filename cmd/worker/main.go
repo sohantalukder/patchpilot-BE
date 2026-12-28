@@ -65,7 +65,7 @@ func openWebhooks(rt service.Runtime) (worker.Webhooks, error) {
 	if err != nil || !cfg.Enabled {
 		return worker.Webhooks{}, err
 	}
-	secrets, err := webhooks.NewSealer(cfg.SecretKey)
+	secrets, err := webhooks.NewSealer(cfg.SecretKey, cfg.PreviousKey)
 	if err != nil {
 		return worker.Webhooks{}, err
 	}
@@ -80,7 +80,7 @@ func openStore(rt service.Runtime) (worker.Store, error) {
 	if err != nil || !cfg.Enabled {
 		return worker.Store{}, err
 	}
-	keys, err := storerelease.NewSealer(cfg.CredentialKey)
+	keys, err := storerelease.NewSealer(cfg.CredentialKey, cfg.PreviousKey)
 	return worker.Store{Keys: keys}, err
 }
 

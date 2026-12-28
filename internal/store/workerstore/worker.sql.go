@@ -600,6 +600,70 @@ func (q *Queries) InsertSystemAuditEvent(ctx context.Context, arg InsertSystemAu
 	return err
 }
 
+const listSealedStoreCredentials = `-- name: ListSealedStoreCredentials :many
+SELECT id, org_id, credential_sealed FROM store_connections WHERE credential_sealed IS NOT NULL ORDER BY id
+`
+
+type ListSealedStoreCredentialsRow struct {
+	ID               uuid.UUID
+	OrgID            uuid.UUID
+	CredentialSealed []byte
+}
+
+func (q *Queries) ListSealedStoreCredentials(ctx context.Context) ([]ListSealedStoreCredentialsRow, error) {
+	rows, err := q.db.Query(ctx, listSealedStoreCredentials)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSealedStoreCredentialsRow
+	for rows.Next() {
+		var i ListSealedStoreCredentialsRow
+		if err := rows.Scan(&i.ID, &i.OrgID, &i.CredentialSealed); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSealedWebhookSecrets = `-- name: ListSealedWebhookSecrets :many
+
+SELECT id, org_id, secret_sealed FROM webhook_endpoints ORDER BY id
+`
+
+type ListSealedWebhookSecretsRow struct {
+	ID           uuid.UUID
+	OrgID        uuid.UUID
+	SecretSealed []byte
+}
+
+// Sealing-key rotation (docs/ops/key-rotation.md): every sealed value, and a
+// rewrite, in the row's tenant context, that only lands if nobody changed the
+// value meanwhile.
+func (q *Queries) ListSealedWebhookSecrets(ctx context.Context) ([]ListSealedWebhookSecretsRow, error) {
+	rows, err := q.db.Query(ctx, listSealedWebhookSecrets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSealedWebhookSecretsRow
+	for rows.Next() {
+		var i ListSealedWebhookSecretsRow
+		if err := rows.Scan(&i.ID, &i.OrgID, &i.SecretSealed); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const liveSubscriptions = `-- name: LiveSubscriptions :many
 SELECT provider_subscription_id FROM subscriptions WHERE status <> 'canceled' ORDER BY provider_updated_at LIMIT 1000
 `
@@ -811,6 +875,42 @@ func (q *Queries) PlanByPrice(ctx context.Context, priceID pgtype.Text) (PlanByP
 	var i PlanByPriceRow
 	err := row.Scan(&i.ID, &i.Code, &i.Version)
 	return i, err
+}
+
+const resealStoreCredential = `-- name: ResealStoreCredential :execrows
+UPDATE store_connections SET credential_sealed = $1 WHERE id = $2 AND credential_sealed = $3
+`
+
+type ResealStoreCredentialParams struct {
+	Sealed []byte
+	ID     uuid.UUID
+	Old    []byte
+}
+
+func (q *Queries) ResealStoreCredential(ctx context.Context, arg ResealStoreCredentialParams) (int64, error) {
+	result, err := q.db.Exec(ctx, resealStoreCredential, arg.Sealed, arg.ID, arg.Old)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const resealWebhookSecret = `-- name: ResealWebhookSecret :execrows
+UPDATE webhook_endpoints SET secret_sealed = $1 WHERE id = $2 AND secret_sealed = $3
+`
+
+type ResealWebhookSecretParams struct {
+	Sealed []byte
+	ID     uuid.UUID
+	Old    []byte
+}
+
+func (q *Queries) ResealWebhookSecret(ctx context.Context, arg ResealWebhookSecretParams) (int64, error) {
+	result, err := q.db.Exec(ctx, resealWebhookSecret, arg.Sealed, arg.ID, arg.Old)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const touchAppStatus = `-- name: TouchAppStatus :exec

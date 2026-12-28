@@ -39,7 +39,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 	auth := identity.NewService(identities, idp, identity.CustomerTimeouts)
 	auth.SetStepUpNeedsSecondFactor(oidcCfg.StepUpRequiresTwoFactor)
 	if oidcCfg.ProfileAPIURL != "" {
-		sealer, err := sealing.New(rt.Getenv("IDP_TOKEN_KEY"), "patchpilot idp refresh token v1")
+		sealer, err := sealing.New(oidcCfg.TokenKey, "patchpilot idp refresh token v1", oidcCfg.TokenKeyPrevious)
 		if err != nil {
 			return fmt.Errorf("invalid sign-in configuration: OIDC_PROFILE_API_URL needs IDP_TOKEN_KEY: %w", err)
 		}
@@ -84,7 +84,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 		return fmt.Errorf("invalid webhook configuration: %w", err)
 	}
 	if hooks.Enabled {
-		secrets, err := webhooks.NewSealer(hooks.SecretKey)
+		secrets, err := webhooks.NewSealer(hooks.SecretKey, hooks.PreviousKey)
 		if err != nil {
 			return err
 		}
@@ -95,7 +95,7 @@ func mount(r chi.Router, rt service.Runtime) error {
 		return fmt.Errorf("invalid store configuration: %w", err)
 	}
 	if stores.Enabled {
-		keys, err := storerelease.NewSealer(stores.CredentialKey)
+		keys, err := storerelease.NewSealer(stores.CredentialKey, stores.PreviousKey)
 		if err != nil {
 			return err
 		}

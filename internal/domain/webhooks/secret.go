@@ -26,6 +26,6 @@ const sealLabel = "patchpilot webhook secrets v1"
 
 // NewSealer derives the endpoint secret sealer from WEBHOOK_SECRET_KEY. The
 // HMAC needs the secret itself, so it can't be hashed like an API token.
-func NewSealer(key string) (*sealing.Sealer, error) {
-	return sealing.New(key, sealLabel)
+func NewSealer(key string, previous ...string) (*sealing.Sealer, error) {
+	return sealing.New(key, sealLabel, previous...)
 }

@@ -58,6 +58,21 @@ A root has an expiry date (default one year). After it passes, the server refuse
 | Threshold of root keys lost | no new root can ever be signed for that chain | ship a store release with a new embedded root (new chain). Devices on old binaries keep their current content but accept nothing new once the content key or root expires. |
 | Root keys leaked | an attacker can rotate your keys away | rotate root keys immediately; if the attacker rotated first, ship a store release with a new embedded root |
 
+## Sealing keys
+
+`STORE_CREDENTIAL_KEY`, `WEBHOOK_SECRET_KEY` and `IDP_TOKEN_KEY` seal secrets the server reads back (store keys, webhook signing secrets, IdP refresh tokens). Each has a `_PREVIOUS` partner that opens old values but never seals new ones, so a key changes without downtime. Rotate after a suspected leak, when someone who saw the env file leaves, or yearly.
+
+1. Make a new key: `openssl rand -base64 48`.
+2. In the env file, move the current value to `<NAME>_PREVIOUS` and put the new one in `<NAME>`. The services refuse a previous key equal to the current one or shorter than 32 characters.
+3. Recreate the services that hold it: customer-api and the worker for the store and webhook keys, customer-api for `IDP_TOKEN_KEY` (`u up -d --no-deps customer-api worker`).
+4. Store and webhook keys: while a previous key is set, the worker's `reseal` job runs every hour (and at start). It rewrites each value still under the old key and logs `reseal use=... rows=... resealed=... unreadable=0`. Wait for a run that logs `resealed=0`: `u logs worker | grep reseal`.
+5. `IDP_TOKEN_KEY` has no reseal job: each refresh token is sealed again when it is next used, and a sign-in replaces it. Keep the previous key for a day: a customer session lasts at most 12 hours (`identity.CustomerTimeouts`).
+6. Remove `<NAME>_PREVIOUS` from the env file and recreate the same services. Delete the old key from the password manager.
+
+`unreadable` above 0 means some values open under neither key, usually because the previous key was wrong or already removed. The run fails and is retried; after its fifth attempt it is discarded and the JobsFailing alert fires. Each attempt's counts are in the worker log. Those store keys and webhook secrets are lost: their owners save the store key again or rotate the webhook secret in the console.
+
+Drill: `TestSealingKeyRotation` (integration) re-seals both kinds under a new key and checks that only the new key opens them, that a second run changes nothing, and that keys which open nothing fail the job without changing anything.
+
 ## Support checklist
 
 - Never ask a customer for a private key, and never accept one. The API refuses request bodies that contain a PEM private key.

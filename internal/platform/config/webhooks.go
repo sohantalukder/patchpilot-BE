@@ -11,6 +11,8 @@ import (
 type Webhooks struct {
 	Enabled   bool
 	SecretKey string
+	// PreviousKey still opens secrets during a rotation (docs/ops/key-rotation.md).
+	PreviousKey string
 	// Proxy is the egress proxy's webhook port (worker only, ADR-0024).
 	Proxy *url.URL
 	// AllowLoopback lets integration tests deliver to an httptest server.
@@ -21,8 +23,8 @@ type Webhooks struct {
 // value in customer-api and the worker), WEBHOOK_PROXY_URL (http URL of the
 // proxy) and WEBHOOK_TEST_ALLOW_LOOPBACK, which only the test environment accepts.
 func LoadWebhooks(getenv func(string) string, env Env) (Webhooks, error) {
-	w := Webhooks{SecretKey: getenv("WEBHOOK_SECRET_KEY"), Enabled: getenv("WEBHOOK_SECRET_KEY") != ""}
-	var errs []error
+	w := Webhooks{SecretKey: getenv("WEBHOOK_SECRET_KEY"), Enabled: getenv("WEBHOOK_SECRET_KEY") != "", PreviousKey: getenv("WEBHOOK_SECRET_KEY_PREVIOUS")}
+	errs := []error{previousKeyErr("WEBHOOK_SECRET_KEY", w.SecretKey, w.PreviousKey, env)}
 	if w.Enabled && len(w.SecretKey) < 32 {
 		errs = append(errs, errors.New("WEBHOOK_SECRET_KEY must be at least 32 characters"))
 	}

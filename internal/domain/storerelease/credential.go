@@ -23,8 +23,8 @@ const MaxCredentialBytes = 8 << 10
 var ErrBadCredential = errors.New("invalid store key")
 
 // NewSealer derives the store key sealer from STORE_CREDENTIAL_KEY.
-func NewSealer(key string) (*sealing.Sealer, error) {
-	return sealing.New(key, sealLabel)
+func NewSealer(key string, previous ...string) (*sealing.Sealer, error) {
+	return sealing.New(key, sealLabel, previous...)
 }
 
 // AppStoreKey is an App Store Connect team API key, stored as this JSON.

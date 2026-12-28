@@ -280,3 +280,19 @@ GROUP BY 4;
 
 -- name: DeleteOldHours :execrows
 DELETE FROM telemetry_hourly_sessions WHERE day < (now() AT TIME ZONE 'UTC')::date - 56;
+
+-- Sealing-key rotation (docs/ops/key-rotation.md): every sealed value, and a
+-- rewrite, in the row's tenant context, that only lands if nobody changed the
+-- value meanwhile.
+
+-- name: ListSealedWebhookSecrets :many
+SELECT id, org_id, secret_sealed FROM webhook_endpoints ORDER BY id;
+
+-- name: ResealWebhookSecret :execrows
+UPDATE webhook_endpoints SET secret_sealed = @sealed WHERE id = @id AND secret_sealed = @old;
+
+-- name: ListSealedStoreCredentials :many
+SELECT id, org_id, credential_sealed FROM store_connections WHERE credential_sealed IS NOT NULL ORDER BY id;
+
+-- name: ResealStoreCredential :execrows
+UPDATE store_connections SET credential_sealed = @sealed WHERE id = @id AND credential_sealed = @old;

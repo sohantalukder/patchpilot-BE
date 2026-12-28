@@ -11,6 +11,8 @@ import (
 type Store struct {
 	Enabled       bool
 	CredentialKey string
+	// PreviousKey still opens credentials during a rotation (docs/ops/key-rotation.md).
+	PreviousKey string
 }
 
 // LoadStore reads STORE_CREDENTIAL_KEY: at least 32 characters, the same
@@ -19,8 +21,8 @@ type Store struct {
 // HTTPS_PROXY, like every other fixed host (ADR-0024).
 func LoadStore(getenv func(string) string, env Env) (Store, error) {
 	key := getenv("STORE_CREDENTIAL_KEY")
-	s := Store{CredentialKey: key, Enabled: key != ""}
-	var errs []error
+	s := Store{CredentialKey: key, Enabled: key != "", PreviousKey: getenv("STORE_CREDENTIAL_KEY_PREVIOUS")}
+	errs := []error{previousKeyErr("STORE_CREDENTIAL_KEY", key, s.PreviousKey, env)}
 	if s.Enabled && len(key) < 32 {
 		errs = append(errs, errors.New("STORE_CREDENTIAL_KEY must be at least 32 characters"))
 	}

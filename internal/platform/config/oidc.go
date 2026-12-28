@@ -49,6 +49,9 @@ type OIDC struct {
 	// username in place. When set, each session keeps the IdP refresh token,
 	// sealed under IDP_TOKEN_KEY (founder decision 2026-12-26).
 	ProfileAPIURL string
+	// TokenKey and TokenKeyPrevious are IDP_TOKEN_KEY and, during a rotation,
+	// IDP_TOKEN_KEY_PREVIOUS (docs/ops/key-rotation.md).
+	TokenKey, TokenKeyPrevious string
 }
 
 // LoadOIDC reads OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET,
@@ -100,6 +103,8 @@ func LoadOIDC(getenv func(string) string, env Env) (OIDC, error) {
 		errs = append(errs, err)
 		c.ProfileAPIURL = raw
 	}
+	c.TokenKey, c.TokenKeyPrevious = getenv("IDP_TOKEN_KEY"), getenv("IDP_TOKEN_KEY_PREVIOUS")
+	errs = append(errs, previousKeyErr("IDP_TOKEN_KEY", c.TokenKey, c.TokenKeyPrevious, env))
 	for name, v := range map[string]string{"OIDC_CLIENT_ID": c.ClientID, "OIDC_CLIENT_SECRET": c.ClientSecret} {
 		if v == "" {
 			errs = append(errs, fmt.Errorf("%s is required", name))

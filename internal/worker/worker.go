@@ -66,6 +66,10 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 		river.AddWorker(workers, &emailAlertWorker{pool: pool, alerts: alerts, log: log})
 		periodicJobs = append(periodicJobs, periodic(5*time.Second, EmailAlertDispatchArgs{}))
 	}
+	river.AddWorker(workers, &resealWorker{pool: pool, hooks: hooks.Secrets, keys: stores.Keys, log: log})
+	if hooks.Secrets.Rotating() || stores.Keys.Rotating() {
+		periodicJobs = append(periodicJobs, periodic(time.Hour, ResealArgs{}))
+	}
 	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}, webhookQueue: {MaxWorkers: 1}}
 	if stores.Keys != nil {
 		sj := storeJobs{pool: pool, store: stores, log: log}
@@ -79,6 +83,9 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	c, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema: jobs.Schema, Logger: log, MaxAttempts: jobs.MaxAttempts, Workers: workers, ErrorHandler: panicRecorder{ops: ops},
 		PeriodicJobs: periodicJobs,
+		// Jobs time out after River's default minute, so one still running
+		// after rescueAfter belongs to a worker that died; it is retried.
+		RescueStuckJobsAfter: rescueAfter,
 		// Each running verification spools up to artifacts.MaxBundleBytes to a
 		// temp file; deployments size /tmp for MaxWorkers of them (160 MiB).
 		// One webhook dispatcher at a time; it sends its batch in parallel.
@@ -90,6 +97,9 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	}
 	return c, nil
 }
+
+// rescueAfter is how long a job may stay running before River retries it.
+const rescueAfter = 5 * time.Minute
 
 // periodic schedules args every interval, from start, with at most one such job waiting or running.
 func periodic(every time.Duration, args river.JobArgs) *river.PeriodicJob {
