@@ -32,13 +32,9 @@ func (h appRPC) CreateApp(ctx context.Context, r *connect.Request[customerv1.Cre
 		if err != nil {
 			return nil, err
 		}
-		platforms := map[string]string{}
-		for _, p := range m.GetPlatforms() {
-			name, ok := platformNames[p.GetPlatform()]
-			if _, dup := platforms[name]; !ok || dup {
-				return nil, connect.NewError(connect.CodeInvalidArgument, tenancy.ErrInvalidArgument)
-			}
-			platforms[name] = p.GetStoreId()
+		platforms, err := platformMap(m.GetPlatforms())
+		if err != nil {
+			return nil, err
 		}
 		app, err := h.orgs.CreateApp(ctx, tenancy.IdentityActor(me), orgID, tenancy.NewApp{
 			Name: m.GetName(), Slug: m.GetSlug(), Framework: frameworkNames[m.GetFramework()], Platforms: platforms,
@@ -135,7 +131,7 @@ func orgAndApp(org, app string) (uuid.UUID, uuid.UUID, error) {
 }
 
 func appProto(a tenancy.App) *customerv1.App {
-	out := &customerv1.App{Id: a.ID.String(), Name: a.Name, Slug: a.Slug, Framework: frameworkProto(a.Framework), CreateTime: timestamppb.New(a.CreatedAt), RecordCountry: a.RecordCountry}
+	out := &customerv1.App{Id: a.ID.String(), Name: a.Name, Slug: a.Slug, Framework: frameworkProto(a.Framework), CreateTime: timestamppb.New(a.CreatedAt), RecordCountry: a.RecordCountry, DeleteTime: optTimestamp(a.DeleteAfter)}
 	for _, name := range []string{"android", "ios"} {
 		if id, ok := a.Platforms[name]; ok {
 			out.Platforms = append(out.Platforms, &customerv1.AppPlatform{Platform: platformProto(name), StoreId: id})
@@ -162,5 +158,64 @@ func (h appRPC) SetChannelApproval(ctx context.Context, r *connect.Request[custo
 			return nil, err
 		}
 		return &customerv1.SetChannelApprovalResponse{Data: &customerv1.SetChannelApprovalData{App: appProto(a)}}, nil
+	})
+}
+
+// platformMap turns request platforms into platform name -> store ID, refusing unknown or repeated platforms.
+func platformMap(in []*customerv1.AppPlatform) (map[string]string, error) {
+	platforms := map[string]string{}
+	for _, p := range in {
+		name, ok := platformNames[p.GetPlatform()]
+		if _, dup := platforms[name]; !ok || dup {
+			return nil, connect.NewError(connect.CodeInvalidArgument, tenancy.ErrInvalidArgument)
+		}
+		platforms[name] = p.GetStoreId()
+	}
+	return platforms, nil
+}
+
+func (h appRPC) UpdateApp(ctx context.Context, r *connect.Request[customerv1.UpdateAppRequest]) (*connect.Response[customerv1.UpdateAppResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.UpdateAppRequest) (*customerv1.UpdateAppResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		platforms, err := platformMap(m.GetPlatforms())
+		if err != nil {
+			return nil, err
+		}
+		a, err := h.orgs.UpdateApp(ctx, me, orgID, appID, tenancy.AppEdit{Name: m.GetName(), Platforms: platforms})
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.UpdateAppResponse{Data: &customerv1.UpdateAppData{App: appProto(a)}}, nil
+	})
+}
+
+func (h appRPC) DeleteApp(ctx context.Context, r *connect.Request[customerv1.DeleteAppRequest]) (*connect.Response[customerv1.DeleteAppResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.DeleteAppRequest) (*customerv1.DeleteAppResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		at, err := h.orgs.DeleteApp(ctx, me, orgID, appID, m.GetConfirmName())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteAppResponse{Data: &customerv1.DeleteAppData{DeleteTime: timestamppb.New(at)}}, nil
+	})
+}
+
+func (h appRPC) RestoreApp(ctx context.Context, r *connect.Request[customerv1.RestoreAppRequest]) (*connect.Response[customerv1.RestoreAppResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.RestoreAppRequest) (*customerv1.RestoreAppResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		a, err := h.orgs.RestoreApp(ctx, me, orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.RestoreAppResponse{Data: &customerv1.RestoreAppData{App: appProto(a)}}, nil
 	})
 }

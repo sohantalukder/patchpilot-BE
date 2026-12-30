@@ -15,3 +15,7 @@ Applies ADR-0004, ADR-0010 and ADR-0012.
 | CLI talking to a spoofed server | https required except for loopback addresses; normal certificate validation | CLI unit test |
 | Protected production channel | Created protected; no API changes or deletes it | Integration |
 | Audit | Every create and registration writes an IDs-only audit event | Integration |
+| A slip or stolen session deleting an app (ADR-0040) | Owners only, exact name; 30 days to restore; database policies lock the app and every row with its `app_id` for the customer API meanwhile; delivery keeps serving | Integration `TestDeleteAppLocksRestoresAndPurges`: admin refused, wrong name refused, reads, edits and API tokens get not found, developers don't list it, restore by owner only, purge empties every app table |
+| A new app table escaping the lock or the purge | `<table>_app_live` restrictive policy on every table with `app_id`; `purge_app` finds tables by column | Integration `TestEveryAppTableFollowsItsApp` |
+| Purging one app deletes another app's files | Verified objects are kept when another app in the organization has the same hash | Integration: two apps with the same bundle; the shared object survives the purge |
+| Editing an app to point elsewhere (ADR-0040) | `UpdateApp` owners and admins, audited; store IDs validated as at creation; slug fixed; no platform removal | Integration `TestUpdateApp`: developer refused, bad input refused, other organization not found |

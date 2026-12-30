@@ -32,6 +32,12 @@ service Apps {
   rpc ListRoots(ListRootsRequest) returns (ListRootsResponse);
   // SetAppCountry turns recording each event batch's country on or off (owners and admins, audited). On by default.
   rpc SetAppCountry(SetAppCountryRequest) returns (SetAppCountryResponse);
+  // UpdateApp renames an app and adds platforms or changes their store IDs (owners and admins, audited). The slug never changes and platforms are never removed (ADR-0040).
+  rpc UpdateApp(UpdateAppRequest) returns (UpdateAppResponse);
+  // DeleteApp schedules an app's purge 30 days ahead and locks it meanwhile (owners only, exact name, audited). Installed apps keep their current update (ADR-0040).
+  rpc DeleteApp(DeleteAppRequest) returns (DeleteAppResponse);
+  // RestoreApp cancels a scheduled purge (owners only, audited).
+  rpc RestoreApp(RestoreAppRequest) returns (RestoreAppResponse);
 }
 
 // Platform is a mobile platform.
@@ -92,6 +98,8 @@ message App {
   // record_country is whether device event batches store the country the server looked their address up as
   // (the address itself is never stored). Set by GetApp and the app setters only.
   bool record_country = 8;
+  // delete_time is when a scheduled purge runs; unset when none is scheduled. Only owners see such apps, in ListApps.
+  google.protobuf.Timestamp delete_time = 9;
 }
 
 // Runtime is a registered native runtime. Immutable.
@@ -511,6 +519,78 @@ message SetAppCountryData {
 message SetAppCountryResponse {
   // data is the result.
   SetAppCountryData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// UpdateAppRequest names the app and its new name and platforms.
+message UpdateAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // name is the new display name (1 to 100 characters).
+  string name = 3;
+  // platforms are added, or their store IDs changed. Platforms not listed stay as they are.
+  repeated AppPlatform platforms = 4;
+}
+
+// UpdateAppData is the updated app.
+message UpdateAppData {
+  // app is the updated app.
+  App app = 1;
+}
+
+// UpdateAppResponse is UpdateApp's data and the response meta (ADR-0018).
+message UpdateAppResponse {
+  // data is the result.
+  UpdateAppData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DeleteAppRequest names the app and confirms its name.
+message DeleteAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // confirm_name must equal the app's name exactly.
+  string confirm_name = 3;
+}
+
+// DeleteAppData says when the purge runs.
+message DeleteAppData {
+  // delete_time is when the app and its data are purged unless an owner restores it first.
+  google.protobuf.Timestamp delete_time = 1;
+}
+
+// DeleteAppResponse is DeleteApp's data and the response meta (ADR-0018).
+message DeleteAppResponse {
+  // data is the result.
+  DeleteAppData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RestoreAppRequest names the app.
+message RestoreAppRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+}
+
+// RestoreAppData is the restored app.
+message RestoreAppData {
+  // app is the restored app.
+  App app = 1;
+}
+
+// RestoreAppResponse is RestoreApp's data and the response meta (ADR-0018).
+message RestoreAppResponse {
+  // data is the result.
+  RestoreAppData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

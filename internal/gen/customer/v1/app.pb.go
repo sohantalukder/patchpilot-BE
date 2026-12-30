@@ -332,6 +332,8 @@ type App struct {
 	// record_country is whether device event batches store the country the server looked their address up as
 	// (the address itself is never stored). Set by GetApp and the app setters only.
 	RecordCountry bool `protobuf:"varint,8,opt,name=record_country,json=recordCountry,proto3" json:"record_country,omitempty"`
+	// delete_time is when a scheduled purge runs; unset when none is scheduled. Only owners see such apps, in ListApps.
+	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -420,6 +422,13 @@ func (x *App) GetRecordCountry() bool {
 		return x.RecordCountry
 	}
 	return false
+}
+
+func (x *App) GetDeleteTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeleteTime
+	}
+	return nil
 }
 
 // Runtime is a registered native runtime. Immutable.
@@ -3003,6 +3012,501 @@ func (x *SetAppCountryResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// UpdateAppRequest names the app and its new name and platforms.
+type UpdateAppRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// name is the new display name (1 to 100 characters).
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// platforms are added, or their store IDs changed. Platforms not listed stay as they are.
+	Platforms     []*AppPlatform `protobuf:"bytes,4,rep,name=platforms,proto3" json:"platforms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAppRequest) Reset() {
+	*x = UpdateAppRequest{}
+	mi := &file_customer_v1_app_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAppRequest) ProtoMessage() {}
+
+func (x *UpdateAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAppRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAppRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *UpdateAppRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *UpdateAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *UpdateAppRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateAppRequest) GetPlatforms() []*AppPlatform {
+	if x != nil {
+		return x.Platforms
+	}
+	return nil
+}
+
+// UpdateAppData is the updated app.
+type UpdateAppData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// app is the updated app.
+	App           *App `protobuf:"bytes,1,opt,name=app,proto3" json:"app,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAppData) Reset() {
+	*x = UpdateAppData{}
+	mi := &file_customer_v1_app_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAppData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAppData) ProtoMessage() {}
+
+func (x *UpdateAppData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAppData.ProtoReflect.Descriptor instead.
+func (*UpdateAppData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *UpdateAppData) GetApp() *App {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
+// UpdateAppResponse is UpdateApp's data and the response meta (ADR-0018).
+type UpdateAppResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *UpdateAppData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAppResponse) Reset() {
+	*x = UpdateAppResponse{}
+	mi := &file_customer_v1_app_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAppResponse) ProtoMessage() {}
+
+func (x *UpdateAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAppResponse.ProtoReflect.Descriptor instead.
+func (*UpdateAppResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *UpdateAppResponse) GetData() *UpdateAppData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *UpdateAppResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+// DeleteAppRequest names the app and confirms its name.
+type DeleteAppRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// confirm_name must equal the app's name exactly.
+	ConfirmName   string `protobuf:"bytes,3,opt,name=confirm_name,json=confirmName,proto3" json:"confirm_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAppRequest) Reset() {
+	*x = DeleteAppRequest{}
+	mi := &file_customer_v1_app_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAppRequest) ProtoMessage() {}
+
+func (x *DeleteAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAppRequest.ProtoReflect.Descriptor instead.
+func (*DeleteAppRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *DeleteAppRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *DeleteAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *DeleteAppRequest) GetConfirmName() string {
+	if x != nil {
+		return x.ConfirmName
+	}
+	return ""
+}
+
+// DeleteAppData says when the purge runs.
+type DeleteAppData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// delete_time is when the app and its data are purged unless an owner restores it first.
+	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAppData) Reset() {
+	*x = DeleteAppData{}
+	mi := &file_customer_v1_app_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAppData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAppData) ProtoMessage() {}
+
+func (x *DeleteAppData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAppData.ProtoReflect.Descriptor instead.
+func (*DeleteAppData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *DeleteAppData) GetDeleteTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeleteTime
+	}
+	return nil
+}
+
+// DeleteAppResponse is DeleteApp's data and the response meta (ADR-0018).
+type DeleteAppResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *DeleteAppData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAppResponse) Reset() {
+	*x = DeleteAppResponse{}
+	mi := &file_customer_v1_app_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAppResponse) ProtoMessage() {}
+
+func (x *DeleteAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAppResponse.ProtoReflect.Descriptor instead.
+func (*DeleteAppResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *DeleteAppResponse) GetData() *DeleteAppData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *DeleteAppResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+// RestoreAppRequest names the app.
+type RestoreAppRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app ID.
+	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreAppRequest) Reset() {
+	*x = RestoreAppRequest{}
+	mi := &file_customer_v1_app_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreAppRequest) ProtoMessage() {}
+
+func (x *RestoreAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreAppRequest.ProtoReflect.Descriptor instead.
+func (*RestoreAppRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *RestoreAppRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *RestoreAppRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+// RestoreAppData is the restored app.
+type RestoreAppData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// app is the restored app.
+	App           *App `protobuf:"bytes,1,opt,name=app,proto3" json:"app,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreAppData) Reset() {
+	*x = RestoreAppData{}
+	mi := &file_customer_v1_app_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreAppData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreAppData) ProtoMessage() {}
+
+func (x *RestoreAppData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreAppData.ProtoReflect.Descriptor instead.
+func (*RestoreAppData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *RestoreAppData) GetApp() *App {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
+// RestoreAppResponse is RestoreApp's data and the response meta (ADR-0018).
+type RestoreAppResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *RestoreAppData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreAppResponse) Reset() {
+	*x = RestoreAppResponse{}
+	mi := &file_customer_v1_app_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreAppResponse) ProtoMessage() {}
+
+func (x *RestoreAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_app_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreAppResponse.ProtoReflect.Descriptor instead.
+func (*RestoreAppResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_app_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *RestoreAppResponse) GetData() *RestoreAppData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *RestoreAppResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_app_proto protoreflect.FileDescriptor
 
 const file_customer_v1_app_proto_rawDesc = "" +
@@ -3016,7 +3520,7 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1c\n" +
 	"\tprotected\x18\x03 \x01(\bR\tprotected\x12;\n" +
 	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"\xc1\x02\n" +
+	"createTime\"\xfe\x02\n" +
 	"\x03App\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3026,7 +3530,9 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x124\n" +
 	"\tframework\x18\a \x01(\x0e2\x16.customer.v1.FrameworkR\tframework\x12%\n" +
-	"\x0erecord_country\x18\b \x01(\bR\rrecordCountry\"\xc9\x02\n" +
+	"\x0erecord_country\x18\b \x01(\bR\rrecordCountry\x12;\n" +
+	"\vdelete_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"deleteTime\"\xc9\x02\n" +
 	"\aRuntime\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
 	"\bplatform\x18\x02 \x01(\x0e2\x15.customer.v1.PlatformR\bplatform\x12 \n" +
@@ -3209,6 +3715,34 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"p\n" +
 	"\x15SetAppCountryResponse\x122\n" +
 	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.SetAppCountryDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x9e\x01\n" +
+	"\x10UpdateAppRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x126\n" +
+	"\tplatforms\x18\x04 \x03(\v2\x18.customer.v1.AppPlatformR\tplatforms\"3\n" +
+	"\rUpdateAppData\x12\"\n" +
+	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"h\n" +
+	"\x11UpdateAppResponse\x12.\n" +
+	"\x04data\x18\x01 \x01(\v2\x1a.customer.v1.UpdateAppDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"u\n" +
+	"\x10DeleteAppRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12!\n" +
+	"\fconfirm_name\x18\x03 \x01(\tR\vconfirmName\"L\n" +
+	"\rDeleteAppData\x12;\n" +
+	"\vdelete_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"deleteTime\"h\n" +
+	"\x11DeleteAppResponse\x12.\n" +
+	"\x04data\x18\x01 \x01(\v2\x1a.customer.v1.DeleteAppDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"S\n" +
+	"\x11RestoreAppRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\"4\n" +
+	"\x0eRestoreAppData\x12\"\n" +
+	"\x03app\x18\x01 \x01(\v2\x10.customer.v1.AppR\x03app\"j\n" +
+	"\x12RestoreAppResponse\x12/\n" +
+	"\x04data\x18\x01 \x01(\v2\x1b.customer.v1.RestoreAppDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta*L\n" +
 	"\bPlatform\x12\x18\n" +
 	"\x14PLATFORM_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -3223,7 +3757,7 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\fUpdateStatus\x12\x1d\n" +
 	"\x19UPDATE_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13UPDATE_STATUS_DRAFT\x10\x01\x12\x18\n" +
-	"\x14UPDATE_STATUS_SIGNED\x10\x022\x8f\a\n" +
+	"\x14UPDATE_STATUS_SIGNED\x10\x022\xf6\b\n" +
 	"\x04Apps\x12J\n" +
 	"\tCreateApp\x12\x1d.customer.v1.CreateAppRequest\x1a\x1e.customer.v1.CreateAppResponse\x12G\n" +
 	"\bListApps\x12\x1c.customer.v1.ListAppsRequest\x1a\x1d.customer.v1.ListAppsResponse\x12A\n" +
@@ -3235,7 +3769,11 @@ const file_customer_v1_app_proto_rawDesc = "" +
 	"\tGetUpdate\x12\x1d.customer.v1.GetUpdateRequest\x1a\x1e.customer.v1.GetUpdateResponse\x12\\\n" +
 	"\x0fSetAppFramework\x12#.customer.v1.SetAppFrameworkRequest\x1a$.customer.v1.SetAppFrameworkResponse\x12J\n" +
 	"\tListRoots\x12\x1d.customer.v1.ListRootsRequest\x1a\x1e.customer.v1.ListRootsResponse\x12V\n" +
-	"\rSetAppCountry\x12!.customer.v1.SetAppCountryRequest\x1a\".customer.v1.SetAppCountryResponseB\xb1\x01\n" +
+	"\rSetAppCountry\x12!.customer.v1.SetAppCountryRequest\x1a\".customer.v1.SetAppCountryResponse\x12J\n" +
+	"\tUpdateApp\x12\x1d.customer.v1.UpdateAppRequest\x1a\x1e.customer.v1.UpdateAppResponse\x12J\n" +
+	"\tDeleteApp\x12\x1d.customer.v1.DeleteAppRequest\x1a\x1e.customer.v1.DeleteAppResponse\x12M\n" +
+	"\n" +
+	"RestoreApp\x12\x1e.customer.v1.RestoreAppRequest\x1a\x1f.customer.v1.RestoreAppResponseB\xb1\x01\n" +
 	"\x0fcom.customer.v1B\bAppProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
 var (
@@ -3251,7 +3789,7 @@ func file_customer_v1_app_proto_rawDescGZIP() []byte {
 }
 
 var file_customer_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_customer_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_customer_v1_app_proto_goTypes = []any{
 	(Platform)(0),                      // 0: customer.v1.Platform
 	(Framework)(0),                     // 1: customer.v1.Framework
@@ -3298,92 +3836,118 @@ var file_customer_v1_app_proto_goTypes = []any{
 	(*SetAppCountryRequest)(nil),       // 42: customer.v1.SetAppCountryRequest
 	(*SetAppCountryData)(nil),          // 43: customer.v1.SetAppCountryData
 	(*SetAppCountryResponse)(nil),      // 44: customer.v1.SetAppCountryResponse
-	(*timestamppb.Timestamp)(nil),      // 45: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                    // 46: common.v1.Meta
+	(*UpdateAppRequest)(nil),           // 45: customer.v1.UpdateAppRequest
+	(*UpdateAppData)(nil),              // 46: customer.v1.UpdateAppData
+	(*UpdateAppResponse)(nil),          // 47: customer.v1.UpdateAppResponse
+	(*DeleteAppRequest)(nil),           // 48: customer.v1.DeleteAppRequest
+	(*DeleteAppData)(nil),              // 49: customer.v1.DeleteAppData
+	(*DeleteAppResponse)(nil),          // 50: customer.v1.DeleteAppResponse
+	(*RestoreAppRequest)(nil),          // 51: customer.v1.RestoreAppRequest
+	(*RestoreAppData)(nil),             // 52: customer.v1.RestoreAppData
+	(*RestoreAppResponse)(nil),         // 53: customer.v1.RestoreAppResponse
+	(*timestamppb.Timestamp)(nil),      // 54: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                    // 55: common.v1.Meta
 }
 var file_customer_v1_app_proto_depIdxs = []int32{
 	0,  // 0: customer.v1.AppPlatform.platform:type_name -> customer.v1.Platform
-	45, // 1: customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
+	54, // 1: customer.v1.Channel.create_time:type_name -> google.protobuf.Timestamp
 	3,  // 2: customer.v1.App.platforms:type_name -> customer.v1.AppPlatform
 	4,  // 3: customer.v1.App.channels:type_name -> customer.v1.Channel
-	45, // 4: customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
+	54, // 4: customer.v1.App.create_time:type_name -> google.protobuf.Timestamp
 	1,  // 5: customer.v1.App.framework:type_name -> customer.v1.Framework
-	0,  // 6: customer.v1.Runtime.platform:type_name -> customer.v1.Platform
-	45, // 7: customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
-	0,  // 8: customer.v1.Release.platform:type_name -> customer.v1.Platform
-	45, // 9: customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
-	3,  // 10: customer.v1.CreateAppRequest.platforms:type_name -> customer.v1.AppPlatform
-	1,  // 11: customer.v1.CreateAppRequest.framework:type_name -> customer.v1.Framework
-	5,  // 12: customer.v1.CreateAppData.app:type_name -> customer.v1.App
-	9,  // 13: customer.v1.CreateAppResponse.data:type_name -> customer.v1.CreateAppData
-	46, // 14: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
-	0,  // 15: customer.v1.ListAppsRequest.platform:type_name -> customer.v1.Platform
-	5,  // 16: customer.v1.ListAppsData.apps:type_name -> customer.v1.App
-	12, // 17: customer.v1.ListAppsResponse.data:type_name -> customer.v1.ListAppsData
-	46, // 18: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
-	5,  // 19: customer.v1.GetAppData.app:type_name -> customer.v1.App
-	15, // 20: customer.v1.GetAppResponse.data:type_name -> customer.v1.GetAppData
-	46, // 21: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
-	6,  // 22: customer.v1.ListRuntimesData.runtimes:type_name -> customer.v1.Runtime
-	18, // 23: customer.v1.ListRuntimesResponse.data:type_name -> customer.v1.ListRuntimesData
-	46, // 24: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
-	7,  // 25: customer.v1.ListReleasesData.releases:type_name -> customer.v1.Release
-	21, // 26: customer.v1.ListReleasesResponse.data:type_name -> customer.v1.ListReleasesData
-	46, // 27: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
-	0,  // 28: customer.v1.Update.platform:type_name -> customer.v1.Platform
-	2,  // 29: customer.v1.Update.status:type_name -> customer.v1.UpdateStatus
-	45, // 30: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
-	45, // 31: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
-	23, // 32: customer.v1.ListUpdatesData.updates:type_name -> customer.v1.Update
-	26, // 33: customer.v1.ListUpdatesResponse.data:type_name -> customer.v1.ListUpdatesData
-	46, // 34: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
-	23, // 35: customer.v1.GetUpdateData.update:type_name -> customer.v1.Update
-	24, // 36: customer.v1.GetUpdateData.files:type_name -> customer.v1.UpdateFile
-	29, // 37: customer.v1.GetUpdateResponse.data:type_name -> customer.v1.GetUpdateData
-	46, // 38: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
-	5,  // 39: customer.v1.SetChannelApprovalData.app:type_name -> customer.v1.App
-	32, // 40: customer.v1.SetChannelApprovalResponse.data:type_name -> customer.v1.SetChannelApprovalData
-	46, // 41: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
-	45, // 42: customer.v1.SigningRoot.create_time:type_name -> google.protobuf.Timestamp
-	45, // 43: customer.v1.SigningRoot.expire_time:type_name -> google.protobuf.Timestamp
-	34, // 44: customer.v1.SigningRoot.keys:type_name -> customer.v1.SigningKey
-	35, // 45: customer.v1.ListRootsData.roots:type_name -> customer.v1.SigningRoot
-	37, // 46: customer.v1.ListRootsResponse.data:type_name -> customer.v1.ListRootsData
-	46, // 47: customer.v1.ListRootsResponse.meta:type_name -> common.v1.Meta
-	1,  // 48: customer.v1.SetAppFrameworkRequest.framework:type_name -> customer.v1.Framework
-	5,  // 49: customer.v1.SetAppFrameworkData.app:type_name -> customer.v1.App
-	40, // 50: customer.v1.SetAppFrameworkResponse.data:type_name -> customer.v1.SetAppFrameworkData
-	46, // 51: customer.v1.SetAppFrameworkResponse.meta:type_name -> common.v1.Meta
-	5,  // 52: customer.v1.SetAppCountryData.app:type_name -> customer.v1.App
-	43, // 53: customer.v1.SetAppCountryResponse.data:type_name -> customer.v1.SetAppCountryData
-	46, // 54: customer.v1.SetAppCountryResponse.meta:type_name -> common.v1.Meta
-	8,  // 55: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
-	11, // 56: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
-	14, // 57: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
-	17, // 58: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
-	31, // 59: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
-	20, // 60: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
-	25, // 61: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
-	28, // 62: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
-	39, // 63: customer.v1.Apps.SetAppFramework:input_type -> customer.v1.SetAppFrameworkRequest
-	36, // 64: customer.v1.Apps.ListRoots:input_type -> customer.v1.ListRootsRequest
-	42, // 65: customer.v1.Apps.SetAppCountry:input_type -> customer.v1.SetAppCountryRequest
-	10, // 66: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
-	13, // 67: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
-	16, // 68: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
-	19, // 69: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
-	33, // 70: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
-	22, // 71: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
-	27, // 72: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
-	30, // 73: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
-	41, // 74: customer.v1.Apps.SetAppFramework:output_type -> customer.v1.SetAppFrameworkResponse
-	38, // 75: customer.v1.Apps.ListRoots:output_type -> customer.v1.ListRootsResponse
-	44, // 76: customer.v1.Apps.SetAppCountry:output_type -> customer.v1.SetAppCountryResponse
-	66, // [66:77] is the sub-list for method output_type
-	55, // [55:66] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	54, // 6: customer.v1.App.delete_time:type_name -> google.protobuf.Timestamp
+	0,  // 7: customer.v1.Runtime.platform:type_name -> customer.v1.Platform
+	54, // 8: customer.v1.Runtime.create_time:type_name -> google.protobuf.Timestamp
+	0,  // 9: customer.v1.Release.platform:type_name -> customer.v1.Platform
+	54, // 10: customer.v1.Release.create_time:type_name -> google.protobuf.Timestamp
+	3,  // 11: customer.v1.CreateAppRequest.platforms:type_name -> customer.v1.AppPlatform
+	1,  // 12: customer.v1.CreateAppRequest.framework:type_name -> customer.v1.Framework
+	5,  // 13: customer.v1.CreateAppData.app:type_name -> customer.v1.App
+	9,  // 14: customer.v1.CreateAppResponse.data:type_name -> customer.v1.CreateAppData
+	55, // 15: customer.v1.CreateAppResponse.meta:type_name -> common.v1.Meta
+	0,  // 16: customer.v1.ListAppsRequest.platform:type_name -> customer.v1.Platform
+	5,  // 17: customer.v1.ListAppsData.apps:type_name -> customer.v1.App
+	12, // 18: customer.v1.ListAppsResponse.data:type_name -> customer.v1.ListAppsData
+	55, // 19: customer.v1.ListAppsResponse.meta:type_name -> common.v1.Meta
+	5,  // 20: customer.v1.GetAppData.app:type_name -> customer.v1.App
+	15, // 21: customer.v1.GetAppResponse.data:type_name -> customer.v1.GetAppData
+	55, // 22: customer.v1.GetAppResponse.meta:type_name -> common.v1.Meta
+	6,  // 23: customer.v1.ListRuntimesData.runtimes:type_name -> customer.v1.Runtime
+	18, // 24: customer.v1.ListRuntimesResponse.data:type_name -> customer.v1.ListRuntimesData
+	55, // 25: customer.v1.ListRuntimesResponse.meta:type_name -> common.v1.Meta
+	7,  // 26: customer.v1.ListReleasesData.releases:type_name -> customer.v1.Release
+	21, // 27: customer.v1.ListReleasesResponse.data:type_name -> customer.v1.ListReleasesData
+	55, // 28: customer.v1.ListReleasesResponse.meta:type_name -> common.v1.Meta
+	0,  // 29: customer.v1.Update.platform:type_name -> customer.v1.Platform
+	2,  // 30: customer.v1.Update.status:type_name -> customer.v1.UpdateStatus
+	54, // 31: customer.v1.Update.create_time:type_name -> google.protobuf.Timestamp
+	54, // 32: customer.v1.Update.sign_time:type_name -> google.protobuf.Timestamp
+	23, // 33: customer.v1.ListUpdatesData.updates:type_name -> customer.v1.Update
+	26, // 34: customer.v1.ListUpdatesResponse.data:type_name -> customer.v1.ListUpdatesData
+	55, // 35: customer.v1.ListUpdatesResponse.meta:type_name -> common.v1.Meta
+	23, // 36: customer.v1.GetUpdateData.update:type_name -> customer.v1.Update
+	24, // 37: customer.v1.GetUpdateData.files:type_name -> customer.v1.UpdateFile
+	29, // 38: customer.v1.GetUpdateResponse.data:type_name -> customer.v1.GetUpdateData
+	55, // 39: customer.v1.GetUpdateResponse.meta:type_name -> common.v1.Meta
+	5,  // 40: customer.v1.SetChannelApprovalData.app:type_name -> customer.v1.App
+	32, // 41: customer.v1.SetChannelApprovalResponse.data:type_name -> customer.v1.SetChannelApprovalData
+	55, // 42: customer.v1.SetChannelApprovalResponse.meta:type_name -> common.v1.Meta
+	54, // 43: customer.v1.SigningRoot.create_time:type_name -> google.protobuf.Timestamp
+	54, // 44: customer.v1.SigningRoot.expire_time:type_name -> google.protobuf.Timestamp
+	34, // 45: customer.v1.SigningRoot.keys:type_name -> customer.v1.SigningKey
+	35, // 46: customer.v1.ListRootsData.roots:type_name -> customer.v1.SigningRoot
+	37, // 47: customer.v1.ListRootsResponse.data:type_name -> customer.v1.ListRootsData
+	55, // 48: customer.v1.ListRootsResponse.meta:type_name -> common.v1.Meta
+	1,  // 49: customer.v1.SetAppFrameworkRequest.framework:type_name -> customer.v1.Framework
+	5,  // 50: customer.v1.SetAppFrameworkData.app:type_name -> customer.v1.App
+	40, // 51: customer.v1.SetAppFrameworkResponse.data:type_name -> customer.v1.SetAppFrameworkData
+	55, // 52: customer.v1.SetAppFrameworkResponse.meta:type_name -> common.v1.Meta
+	5,  // 53: customer.v1.SetAppCountryData.app:type_name -> customer.v1.App
+	43, // 54: customer.v1.SetAppCountryResponse.data:type_name -> customer.v1.SetAppCountryData
+	55, // 55: customer.v1.SetAppCountryResponse.meta:type_name -> common.v1.Meta
+	3,  // 56: customer.v1.UpdateAppRequest.platforms:type_name -> customer.v1.AppPlatform
+	5,  // 57: customer.v1.UpdateAppData.app:type_name -> customer.v1.App
+	46, // 58: customer.v1.UpdateAppResponse.data:type_name -> customer.v1.UpdateAppData
+	55, // 59: customer.v1.UpdateAppResponse.meta:type_name -> common.v1.Meta
+	54, // 60: customer.v1.DeleteAppData.delete_time:type_name -> google.protobuf.Timestamp
+	49, // 61: customer.v1.DeleteAppResponse.data:type_name -> customer.v1.DeleteAppData
+	55, // 62: customer.v1.DeleteAppResponse.meta:type_name -> common.v1.Meta
+	5,  // 63: customer.v1.RestoreAppData.app:type_name -> customer.v1.App
+	52, // 64: customer.v1.RestoreAppResponse.data:type_name -> customer.v1.RestoreAppData
+	55, // 65: customer.v1.RestoreAppResponse.meta:type_name -> common.v1.Meta
+	8,  // 66: customer.v1.Apps.CreateApp:input_type -> customer.v1.CreateAppRequest
+	11, // 67: customer.v1.Apps.ListApps:input_type -> customer.v1.ListAppsRequest
+	14, // 68: customer.v1.Apps.GetApp:input_type -> customer.v1.GetAppRequest
+	17, // 69: customer.v1.Apps.ListRuntimes:input_type -> customer.v1.ListRuntimesRequest
+	31, // 70: customer.v1.Apps.SetChannelApproval:input_type -> customer.v1.SetChannelApprovalRequest
+	20, // 71: customer.v1.Apps.ListReleases:input_type -> customer.v1.ListReleasesRequest
+	25, // 72: customer.v1.Apps.ListUpdates:input_type -> customer.v1.ListUpdatesRequest
+	28, // 73: customer.v1.Apps.GetUpdate:input_type -> customer.v1.GetUpdateRequest
+	39, // 74: customer.v1.Apps.SetAppFramework:input_type -> customer.v1.SetAppFrameworkRequest
+	36, // 75: customer.v1.Apps.ListRoots:input_type -> customer.v1.ListRootsRequest
+	42, // 76: customer.v1.Apps.SetAppCountry:input_type -> customer.v1.SetAppCountryRequest
+	45, // 77: customer.v1.Apps.UpdateApp:input_type -> customer.v1.UpdateAppRequest
+	48, // 78: customer.v1.Apps.DeleteApp:input_type -> customer.v1.DeleteAppRequest
+	51, // 79: customer.v1.Apps.RestoreApp:input_type -> customer.v1.RestoreAppRequest
+	10, // 80: customer.v1.Apps.CreateApp:output_type -> customer.v1.CreateAppResponse
+	13, // 81: customer.v1.Apps.ListApps:output_type -> customer.v1.ListAppsResponse
+	16, // 82: customer.v1.Apps.GetApp:output_type -> customer.v1.GetAppResponse
+	19, // 83: customer.v1.Apps.ListRuntimes:output_type -> customer.v1.ListRuntimesResponse
+	33, // 84: customer.v1.Apps.SetChannelApproval:output_type -> customer.v1.SetChannelApprovalResponse
+	22, // 85: customer.v1.Apps.ListReleases:output_type -> customer.v1.ListReleasesResponse
+	27, // 86: customer.v1.Apps.ListUpdates:output_type -> customer.v1.ListUpdatesResponse
+	30, // 87: customer.v1.Apps.GetUpdate:output_type -> customer.v1.GetUpdateResponse
+	41, // 88: customer.v1.Apps.SetAppFramework:output_type -> customer.v1.SetAppFrameworkResponse
+	38, // 89: customer.v1.Apps.ListRoots:output_type -> customer.v1.ListRootsResponse
+	44, // 90: customer.v1.Apps.SetAppCountry:output_type -> customer.v1.SetAppCountryResponse
+	47, // 91: customer.v1.Apps.UpdateApp:output_type -> customer.v1.UpdateAppResponse
+	50, // 92: customer.v1.Apps.DeleteApp:output_type -> customer.v1.DeleteAppResponse
+	53, // 93: customer.v1.Apps.RestoreApp:output_type -> customer.v1.RestoreAppResponse
+	80, // [80:94] is the sub-list for method output_type
+	66, // [66:80] is the sub-list for method input_type
+	66, // [66:66] is the sub-list for extension type_name
+	66, // [66:66] is the sub-list for extension extendee
+	0,  // [0:66] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_app_proto_init() }
@@ -3397,7 +3961,7 @@ func file_customer_v1_app_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_app_proto_rawDesc), len(file_customer_v1_app_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   42,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

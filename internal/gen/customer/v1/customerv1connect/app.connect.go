@@ -55,6 +55,12 @@ const (
 	AppsListRootsProcedure = "/customer.v1.Apps/ListRoots"
 	// AppsSetAppCountryProcedure is the fully-qualified name of the Apps's SetAppCountry RPC.
 	AppsSetAppCountryProcedure = "/customer.v1.Apps/SetAppCountry"
+	// AppsUpdateAppProcedure is the fully-qualified name of the Apps's UpdateApp RPC.
+	AppsUpdateAppProcedure = "/customer.v1.Apps/UpdateApp"
+	// AppsDeleteAppProcedure is the fully-qualified name of the Apps's DeleteApp RPC.
+	AppsDeleteAppProcedure = "/customer.v1.Apps/DeleteApp"
+	// AppsRestoreAppProcedure is the fully-qualified name of the Apps's RestoreApp RPC.
+	AppsRestoreAppProcedure = "/customer.v1.Apps/RestoreApp"
 )
 
 // AppsClient is a client for the customer.v1.Apps service.
@@ -81,6 +87,12 @@ type AppsClient interface {
 	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
 	// SetAppCountry turns recording each event batch's country on or off (owners and admins, audited). On by default.
 	SetAppCountry(context.Context, *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error)
+	// UpdateApp renames an app and adds platforms or changes their store IDs (owners and admins, audited). The slug never changes and platforms are never removed (ADR-0040).
+	UpdateApp(context.Context, *connect.Request[v1.UpdateAppRequest]) (*connect.Response[v1.UpdateAppResponse], error)
+	// DeleteApp schedules an app's purge 30 days ahead and locks it meanwhile (owners only, exact name, audited). Installed apps keep their current update (ADR-0040).
+	DeleteApp(context.Context, *connect.Request[v1.DeleteAppRequest]) (*connect.Response[v1.DeleteAppResponse], error)
+	// RestoreApp cancels a scheduled purge (owners only, audited).
+	RestoreApp(context.Context, *connect.Request[v1.RestoreAppRequest]) (*connect.Response[v1.RestoreAppResponse], error)
 }
 
 // NewAppsClient constructs a client for the customer.v1.Apps service. By default, it uses the
@@ -160,6 +172,24 @@ func NewAppsClient(httpClient connect.HTTPClient, baseURL string, opts ...connec
 			connect.WithSchema(appsMethods.ByName("SetAppCountry")),
 			connect.WithClientOptions(opts...),
 		),
+		updateApp: connect.NewClient[v1.UpdateAppRequest, v1.UpdateAppResponse](
+			httpClient,
+			baseURL+AppsUpdateAppProcedure,
+			connect.WithSchema(appsMethods.ByName("UpdateApp")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteApp: connect.NewClient[v1.DeleteAppRequest, v1.DeleteAppResponse](
+			httpClient,
+			baseURL+AppsDeleteAppProcedure,
+			connect.WithSchema(appsMethods.ByName("DeleteApp")),
+			connect.WithClientOptions(opts...),
+		),
+		restoreApp: connect.NewClient[v1.RestoreAppRequest, v1.RestoreAppResponse](
+			httpClient,
+			baseURL+AppsRestoreAppProcedure,
+			connect.WithSchema(appsMethods.ByName("RestoreApp")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -176,6 +206,9 @@ type appsClient struct {
 	setAppFramework    *connect.Client[v1.SetAppFrameworkRequest, v1.SetAppFrameworkResponse]
 	listRoots          *connect.Client[v1.ListRootsRequest, v1.ListRootsResponse]
 	setAppCountry      *connect.Client[v1.SetAppCountryRequest, v1.SetAppCountryResponse]
+	updateApp          *connect.Client[v1.UpdateAppRequest, v1.UpdateAppResponse]
+	deleteApp          *connect.Client[v1.DeleteAppRequest, v1.DeleteAppResponse]
+	restoreApp         *connect.Client[v1.RestoreAppRequest, v1.RestoreAppResponse]
 }
 
 // CreateApp calls customer.v1.Apps.CreateApp.
@@ -233,6 +266,21 @@ func (c *appsClient) SetAppCountry(ctx context.Context, req *connect.Request[v1.
 	return c.setAppCountry.CallUnary(ctx, req)
 }
 
+// UpdateApp calls customer.v1.Apps.UpdateApp.
+func (c *appsClient) UpdateApp(ctx context.Context, req *connect.Request[v1.UpdateAppRequest]) (*connect.Response[v1.UpdateAppResponse], error) {
+	return c.updateApp.CallUnary(ctx, req)
+}
+
+// DeleteApp calls customer.v1.Apps.DeleteApp.
+func (c *appsClient) DeleteApp(ctx context.Context, req *connect.Request[v1.DeleteAppRequest]) (*connect.Response[v1.DeleteAppResponse], error) {
+	return c.deleteApp.CallUnary(ctx, req)
+}
+
+// RestoreApp calls customer.v1.Apps.RestoreApp.
+func (c *appsClient) RestoreApp(ctx context.Context, req *connect.Request[v1.RestoreAppRequest]) (*connect.Response[v1.RestoreAppResponse], error) {
+	return c.restoreApp.CallUnary(ctx, req)
+}
+
 // AppsHandler is an implementation of the customer.v1.Apps service.
 type AppsHandler interface {
 	// CreateApp registers an app with its platforms; production (protected) and staging channels are created with it.
@@ -257,6 +305,12 @@ type AppsHandler interface {
 	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
 	// SetAppCountry turns recording each event batch's country on or off (owners and admins, audited). On by default.
 	SetAppCountry(context.Context, *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error)
+	// UpdateApp renames an app and adds platforms or changes their store IDs (owners and admins, audited). The slug never changes and platforms are never removed (ADR-0040).
+	UpdateApp(context.Context, *connect.Request[v1.UpdateAppRequest]) (*connect.Response[v1.UpdateAppResponse], error)
+	// DeleteApp schedules an app's purge 30 days ahead and locks it meanwhile (owners only, exact name, audited). Installed apps keep their current update (ADR-0040).
+	DeleteApp(context.Context, *connect.Request[v1.DeleteAppRequest]) (*connect.Response[v1.DeleteAppResponse], error)
+	// RestoreApp cancels a scheduled purge (owners only, audited).
+	RestoreApp(context.Context, *connect.Request[v1.RestoreAppRequest]) (*connect.Response[v1.RestoreAppResponse], error)
 }
 
 // NewAppsHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -332,6 +386,24 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 		connect.WithSchema(appsMethods.ByName("SetAppCountry")),
 		connect.WithHandlerOptions(opts...),
 	)
+	appsUpdateAppHandler := connect.NewUnaryHandler(
+		AppsUpdateAppProcedure,
+		svc.UpdateApp,
+		connect.WithSchema(appsMethods.ByName("UpdateApp")),
+		connect.WithHandlerOptions(opts...),
+	)
+	appsDeleteAppHandler := connect.NewUnaryHandler(
+		AppsDeleteAppProcedure,
+		svc.DeleteApp,
+		connect.WithSchema(appsMethods.ByName("DeleteApp")),
+		connect.WithHandlerOptions(opts...),
+	)
+	appsRestoreAppHandler := connect.NewUnaryHandler(
+		AppsRestoreAppProcedure,
+		svc.RestoreApp,
+		connect.WithSchema(appsMethods.ByName("RestoreApp")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Apps/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AppsCreateAppProcedure:
@@ -356,6 +428,12 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 			appsListRootsHandler.ServeHTTP(w, r)
 		case AppsSetAppCountryProcedure:
 			appsSetAppCountryHandler.ServeHTTP(w, r)
+		case AppsUpdateAppProcedure:
+			appsUpdateAppHandler.ServeHTTP(w, r)
+		case AppsDeleteAppProcedure:
+			appsDeleteAppHandler.ServeHTTP(w, r)
+		case AppsRestoreAppProcedure:
+			appsRestoreAppHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -407,4 +485,16 @@ func (UnimplementedAppsHandler) ListRoots(context.Context, *connect.Request[v1.L
 
 func (UnimplementedAppsHandler) SetAppCountry(context.Context, *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.SetAppCountry is not implemented"))
+}
+
+func (UnimplementedAppsHandler) UpdateApp(context.Context, *connect.Request[v1.UpdateAppRequest]) (*connect.Response[v1.UpdateAppResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.UpdateApp is not implemented"))
+}
+
+func (UnimplementedAppsHandler) DeleteApp(context.Context, *connect.Request[v1.DeleteAppRequest]) (*connect.Response[v1.DeleteAppResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.DeleteApp is not implemented"))
+}
+
+func (UnimplementedAppsHandler) RestoreApp(context.Context, *connect.Request[v1.RestoreAppRequest]) (*connect.Response[v1.RestoreAppResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.RestoreApp is not implemented"))
 }

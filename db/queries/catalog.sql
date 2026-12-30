@@ -11,7 +11,9 @@ RETURNING id, name, slug, framework, created_at;
 -- One page by (lower(name), id) after an optional cursor. search (a LIKE
 -- pattern, already escaped) matches the name or slug; platform ('' for any)
 -- keeps apps that ship on it.
-SELECT a.id, a.name, a.slug, a.framework, a.created_at, lower(a.name)::text AS sort_key
+-- Apps waiting for their purge appear only when the transaction set
+-- app.deleted_apps (an owner's list, ADR-0040).
+SELECT a.id, a.name, a.slug, a.framework, a.created_at, lower(a.name)::text AS sort_key, a.delete_after
 FROM apps a
 WHERE a.org_id = sqlc.arg(org_id)
   AND (sqlc.narg(after_key)::text IS NULL
@@ -23,8 +25,28 @@ ORDER BY lower(a.name), a.id
 LIMIT sqlc.arg(max_rows);
 
 -- name: GetApp :one
-SELECT id, name, slug, framework, created_at, record_country
+SELECT id, name, slug, framework, created_at, record_country, delete_after
 FROM apps WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
+
+-- name: RenameApp :execrows
+UPDATE apps SET name = sqlc.arg(name)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
+
+-- name: UpsertAppPlatform :exec
+-- Adds a platform or changes its store ID; platforms are never removed (ADR-0040).
+INSERT INTO app_platforms (org_id, app_id, platform, store_id)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(store_id))
+ON CONFLICT (org_id, app_id, platform) DO UPDATE SET store_id = excluded.store_id;
+
+-- name: ScheduleAppDeletion :one
+-- The caller set app.deleted_apps, so the row stays visible after the update.
+UPDATE apps SET delete_after = now() + interval '30 days'
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id) AND delete_after IS NULL
+RETURNING delete_after;
+
+-- name: RestoreApp :execrows
+UPDATE apps SET delete_after = NULL
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id) AND delete_after IS NOT NULL AND delete_after > now();
 
 -- name: SetAppFramework :execrows
 UPDATE apps SET framework = sqlc.arg(framework)

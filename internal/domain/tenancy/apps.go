@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
-	"github.com/sohantalukder/patchpilot/internal/fingerprint"
 	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
@@ -28,6 +27,8 @@ type App struct {
 	Platforms map[string]string
 	// Channels is set by GetApp only.
 	Channels []Channel
+	// DeleteAfter is when a scheduled purge runs (zero when none); only owners list such apps (ADR-0040).
+	DeleteAfter time.Time
 }
 
 // Channel is where updates for an app go. "production" is protected.
@@ -81,13 +82,8 @@ func (s *Service) CreateApp(ctx context.Context, a Actor, orgID uuid.UUID, in Ne
 	if len(in.Platforms) == 0 {
 		return App{}, fmt.Errorf("%w: register at least one platform (android or ios)", ErrInvalidArgument)
 	}
-	for platform, storeID := range in.Platforms {
-		if platform != fingerprint.Android && platform != fingerprint.IOS {
-			return App{}, fmt.Errorf("%w: platform must be android or ios", ErrInvalidArgument)
-		}
-		if len(storeID) > 155 || !storeIDPattern.MatchString(storeID) {
-			return App{}, fmt.Errorf("%w: %s store ID must look like com.example.app", ErrInvalidArgument, platform)
-		}
+	if err := checkPlatforms(in.Platforms); err != nil {
+		return App{}, err
 	}
 	var out App
 	err = s.as(ctx, a, orgID, needAppsManage, "app.create", func(q *tenantstore.Queries, m member) error {
@@ -128,7 +124,12 @@ func (s *Service) ListApps(ctx context.Context, a Actor, orgID uuid.UUID, platfo
 	}
 	var out []App
 	var next string
-	err = s.as(ctx, a, orgID, needAppsRead, "app.list", func(q *tenantstore.Queries, _ member) error {
+	err = s.as(ctx, a, orgID, needAppsRead, "app.list", func(q *tenantstore.Queries, m member) error {
+		if m.actorType == "" && m.role == authz.Owner {
+			if err := showDeletedApps(ctx, q); err != nil {
+				return err
+			}
+		}
 		rows, err := q.ListApps(ctx, tenantstore.ListAppsParams{OrgID: orgID, Platform: platform, AfterKey: ak, AfterID: aid, Search: search, MaxRows: limit + 1})
 		if err != nil {
 			return fmt.Errorf("list apps: %w", err)
@@ -137,7 +138,7 @@ func (s *Service) ListApps(ctx context.Context, a Actor, orgID uuid.UUID, platfo
 		ids := make([]uuid.UUID, len(rows))
 		for i, r := range rows {
 			ids[i] = r.ID
-			out = append(out, App{ID: r.ID, Name: r.Name, Slug: r.Slug, Framework: r.Framework, CreatedAt: r.CreatedAt.Time, Platforms: map[string]string{}})
+			out = append(out, App{ID: r.ID, Name: r.Name, Slug: r.Slug, Framework: r.Framework, CreatedAt: r.CreatedAt.Time, Platforms: map[string]string{}, DeleteAfter: r.DeleteAfter.Time})
 		}
 		platforms, err := q.ListAppPlatforms(ctx, tenantstore.ListAppPlatformsParams{OrgID: orgID, AppIds: ids})
 		if err != nil {
@@ -182,7 +183,7 @@ func loadApp(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID
 	if err != nil {
 		return App{}, notFound(err, "get app")
 	}
-	app := App{ID: row.ID, Name: row.Name, Slug: row.Slug, Framework: row.Framework, CreatedAt: row.CreatedAt.Time, RecordCountry: row.RecordCountry, Platforms: map[string]string{}}
+	app := App{ID: row.ID, Name: row.Name, Slug: row.Slug, Framework: row.Framework, CreatedAt: row.CreatedAt.Time, RecordCountry: row.RecordCountry, Platforms: map[string]string{}, DeleteAfter: row.DeleteAfter.Time}
 	platforms, err := q.ListAppPlatforms(ctx, tenantstore.ListAppPlatformsParams{OrgID: orgID, AppIds: []uuid.UUID{appID}})
 	if err != nil {
 		return App{}, fmt.Errorf("list platforms: %w", err)

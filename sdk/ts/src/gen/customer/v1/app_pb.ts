@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/app.proto.
  */
 export const file_customer_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("ChVjdXN0b21lci92MS9hcHAucHJvdG8SC2N1c3RvbWVyLnYxIkgKC0FwcFBsYXRmb3JtEicKCHBsYXRmb3JtGAEgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEAoIc3RvcmVfaWQYAiABKAkiZwoHQ2hhbm5lbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXByb3RlY3RlZBgDIAEoCBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi9gEKA0FwcBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSKwoJcGxhdGZvcm1zGAQgAygLMhguY3VzdG9tZXIudjEuQXBwUGxhdGZvcm0SJgoIY2hhbm5lbHMYBSADKAsyFC5jdXN0b21lci52MS5DaGFubmVsEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCglmcmFtZXdvcmsYByABKA4yFi5jdXN0b21lci52MS5GcmFtZXdvcmsSFgoOcmVjb3JkX2NvdW50cnkYCCABKAgi5QEKB1J1bnRpbWUSCgoCaWQYASABKAkSJwoIcGxhdGZvcm0YAiABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRITCgtmaW5nZXJwcmludBgDIAEoCRIZChFmcmFtZXdvcmtfdmVyc2lvbhgEIAEoCRIWCg5lbmdpbmVfdmVyc2lvbhgFIAEoCRIVCg1idWlsZF92YXJpYW50GAYgASgJEhUKDXJlbGVhc2VfY291bnQYByABKAUSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wItUBCgdSZWxlYXNlEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SDwoHdmVyc2lvbhgDIAEoCRINCgVidWlsZBgEIAEoCRISCgpydW50aW1lX2lkGAUgASgJEhMKC2ZpbmdlcnByaW50GAYgASgJEhsKE3JlZ2lzdGVyZWRfYnlfdG9rZW4YByABKAgSLwoLY3JlYXRlX3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIp8BChBDcmVhdGVBcHBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSKwoJcGxhdGZvcm1zGAQgAygLMhguY3VzdG9tZXIudjEuQXBwUGxhdGZvcm0SKQoJZnJhbWV3b3JrGAUgASgOMhYuY3VzdG9tZXIudjEuRnJhbWV3b3JrIi4KDUNyZWF0ZUFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIlwKEUNyZWF0ZUFwcFJlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5DcmVhdGVBcHBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKKAQoPTGlzdEFwcHNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIRCglwYWdlX3NpemUYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIOCgZzZWFyY2gYBCABKAkSJwoIcGxhdGZvcm0YBSABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybSJHCgxMaXN0QXBwc0RhdGESHgoEYXBwcxgBIAMoCzIQLmN1c3RvbWVyLnYxLkFwcBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiWgoQTGlzdEFwcHNSZXNwb25zZRInCgRkYXRhGAEgASgLMhkuY3VzdG9tZXIudjEuTGlzdEFwcHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSI4Cg1HZXRBcHBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiKwoKR2V0QXBwRGF0YRIdCgNhcHAYASABKAsyEC5jdXN0b21lci52MS5BcHAiVgoOR2V0QXBwUmVzcG9uc2USJQoEZGF0YRgBIAEoCzIXLmN1c3RvbWVyLnYxLkdldEFwcERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhInUKE0xpc3RSdW50aW1lc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCglwYWdlX3NpemUYAyABKAUSEgoKcGFnZV90b2tlbhgEIAEoCRIOCgZzZWFyY2gYBSABKAkiUwoQTGlzdFJ1bnRpbWVzRGF0YRImCghydW50aW1lcxgBIAMoCzIULmN1c3RvbWVyLnYxLlJ1bnRpbWUSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJImIKFExpc3RSdW50aW1lc1Jlc3BvbnNlEisKBGRhdGEYASABKAsyHS5jdXN0b21lci52MS5MaXN0UnVudGltZXNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJ1ChNMaXN0UmVsZWFzZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJcGFnZV9zaXplGAMgASgFEhIKCnBhZ2VfdG9rZW4YBCABKAkSDgoGc2VhcmNoGAUgASgJIlMKEExpc3RSZWxlYXNlc0RhdGESJgoIcmVsZWFzZXMYASADKAsyFC5jdXN0b21lci52MS5SZWxlYXNlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJiChRMaXN0UmVsZWFzZXNSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uY3VzdG9tZXIudjEuTGlzdFJlbGVhc2VzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEi9QIKBlVwZGF0ZRIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDgoGZm9ybWF0GAQgASgJEikKBnN0YXR1cxgFIAEoDjIZLmN1c3RvbWVyLnYxLlVwZGF0ZVN0YXR1cxIXCg9tYW5pZmVzdF9zaGEyNTYYBiABKAkSFgoOYXJ0aWZhY3RfY291bnQYByABKAUSFAoMcm9vdF92ZXJzaW9uGAggASgDEhYKDnNpZ25lcl9rZXlfaWRzGAkgAygJEhgKEGNyZWF0ZWRfYnlfdG9rZW4YCiABKAgSLwoLY3JlYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXNpZ25fdGltZRgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbnVtYmVyGA0gASgFInEKClVwZGF0ZUZpbGUSDAoEcGF0aBgBIAEoCRITCgthcnRpZmFjdF9pZBgCIAEoCRIMCgRraW5kGAMgASgJEg4KBnNoYTI1NhgEIAEoCRISCgpzaXplX2J5dGVzGAUgASgDEg4KBnN0YXR1cxgGIAEoCSJ0ChJMaXN0VXBkYXRlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCglwYWdlX3NpemUYAyABKAUSEgoKcGFnZV90b2tlbhgEIAEoCRIOCgZzZWFyY2gYBSABKAkiUAoPTGlzdFVwZGF0ZXNEYXRhEiQKB3VwZGF0ZXMYASADKAsyEy5jdXN0b21lci52MS5VcGRhdGUSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJImAKE0xpc3RVcGRhdGVzUmVzcG9uc2USKgoEZGF0YRgBIAEoCzIcLmN1c3RvbWVyLnYxLkxpc3RVcGRhdGVzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiTgoQR2V0VXBkYXRlUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhEKCXVwZGF0ZV9pZBgDIAEoCSJcCg1HZXRVcGRhdGVEYXRhEiMKBnVwZGF0ZRgBIAEoCzITLmN1c3RvbWVyLnYxLlVwZGF0ZRImCgVmaWxlcxgCIAMoCzIXLmN1c3RvbWVyLnYxLlVwZGF0ZUZpbGUiXAoRR2V0VXBkYXRlUmVzcG9uc2USKAoEZGF0YRgBIAEoCzIaLmN1c3RvbWVyLnYxLkdldFVwZGF0ZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhInMKGVNldENoYW5uZWxBcHByb3ZhbFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRISCgpjaGFubmVsX2lkGAMgASgJEhkKEWFwcHJvdmFsX3JlcXVpcmVkGAQgASgIIjcKFlNldENoYW5uZWxBcHByb3ZhbERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIm4KGlNldENoYW5uZWxBcHByb3ZhbFJlc3BvbnNlEjEKBGRhdGEYASABKAsyIy5jdXN0b21lci52MS5TZXRDaGFubmVsQXBwcm92YWxEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSIrCgpTaWduaW5nS2V5Eg4KBmtleV9pZBgBIAEoCRINCgVyb2xlcxgCIAMoCSKmAgoLU2lnbmluZ1Jvb3QSDwoHdmVyc2lvbhgBIAEoAxIvCgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLZXhwaXJlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2N1cnJlbnQYBCABKAgSJQoEa2V5cxgFIAMoCzIXLmN1c3RvbWVyLnYxLlNpZ25pbmdLZXkSFgoOcm9vdF90aHJlc2hvbGQYBiABKAUSGQoRY29udGVudF90aHJlc2hvbGQYByABKAUSHAoUZGVwbG95bWVudF90aHJlc2hvbGQYCCABKAUSGwoTZGVwbG95bWVudF9jaGFubmVscxgJIAMoCSI7ChBMaXN0Um9vdHNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiOAoNTGlzdFJvb3RzRGF0YRInCgVyb290cxgBIAMoCzIYLmN1c3RvbWVyLnYxLlNpZ25pbmdSb290IlwKEUxpc3RSb290c1Jlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5MaXN0Um9vdHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJsChZTZXRBcHBGcmFtZXdvcmtSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSKQoJZnJhbWV3b3JrGAMgASgOMhYuY3VzdG9tZXIudjEuRnJhbWV3b3JrIjQKE1NldEFwcEZyYW1ld29ya0RhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwImgKF1NldEFwcEZyYW1ld29ya1Jlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5TZXRBcHBGcmFtZXdvcmtEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJXChRTZXRBcHBDb3VudHJ5UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhYKDnJlY29yZF9jb3VudHJ5GAMgASgIIjIKEVNldEFwcENvdW50cnlEYXRhEh0KA2FwcBgBIAEoCzIQLmN1c3RvbWVyLnYxLkFwcCJkChVTZXRBcHBDb3VudHJ5UmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLlNldEFwcENvdW50cnlEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSpMCghQbGF0Zm9ybRIYChRQTEFURk9STV9VTlNQRUNJRklFRBAAEhQKEFBMQVRGT1JNX0FORFJPSUQQARIQCgxQTEFURk9STV9JT1MQAiqTAQoJRnJhbWV3b3JrEhkKFUZSQU1FV09SS19VTlNQRUNJRklFRBAAEhoKFkZSQU1FV09SS19SRUFDVF9OQVRJVkUQARIVChFGUkFNRVdPUktfRkxVVFRFUhACEhQKEEZSQU1FV09SS19OQVRJVkUQAxIiCh5GUkFNRVdPUktfS09UTElOX01VTFRJUExBVEZPUk0QBCpgCgxVcGRhdGVTdGF0dXMSHQoZVVBEQVRFX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1VQREFURV9TVEFUVVNfRFJBRlQQARIYChRVUERBVEVfU1RBVFVTX1NJR05FRBACMo8HCgRBcHBzEkoKCUNyZWF0ZUFwcBIdLmN1c3RvbWVyLnYxLkNyZWF0ZUFwcFJlcXVlc3QaHi5jdXN0b21lci52MS5DcmVhdGVBcHBSZXNwb25zZRJHCghMaXN0QXBwcxIcLmN1c3RvbWVyLnYxLkxpc3RBcHBzUmVxdWVzdBodLmN1c3RvbWVyLnYxLkxpc3RBcHBzUmVzcG9uc2USQQoGR2V0QXBwEhouY3VzdG9tZXIudjEuR2V0QXBwUmVxdWVzdBobLmN1c3RvbWVyLnYxLkdldEFwcFJlc3BvbnNlElMKDExpc3RSdW50aW1lcxIgLmN1c3RvbWVyLnYxLkxpc3RSdW50aW1lc1JlcXVlc3QaIS5jdXN0b21lci52MS5MaXN0UnVudGltZXNSZXNwb25zZRJlChJTZXRDaGFubmVsQXBwcm92YWwSJi5jdXN0b21lci52MS5TZXRDaGFubmVsQXBwcm92YWxSZXF1ZXN0GicuY3VzdG9tZXIudjEuU2V0Q2hhbm5lbEFwcHJvdmFsUmVzcG9uc2USUwoMTGlzdFJlbGVhc2VzEiAuY3VzdG9tZXIudjEuTGlzdFJlbGVhc2VzUmVxdWVzdBohLmN1c3RvbWVyLnYxLkxpc3RSZWxlYXNlc1Jlc3BvbnNlElAKC0xpc3RVcGRhdGVzEh8uY3VzdG9tZXIudjEuTGlzdFVwZGF0ZXNSZXF1ZXN0GiAuY3VzdG9tZXIudjEuTGlzdFVwZGF0ZXNSZXNwb25zZRJKCglHZXRVcGRhdGUSHS5jdXN0b21lci52MS5HZXRVcGRhdGVSZXF1ZXN0Gh4uY3VzdG9tZXIudjEuR2V0VXBkYXRlUmVzcG9uc2USXAoPU2V0QXBwRnJhbWV3b3JrEiMuY3VzdG9tZXIudjEuU2V0QXBwRnJhbWV3b3JrUmVxdWVzdBokLmN1c3RvbWVyLnYxLlNldEFwcEZyYW1ld29ya1Jlc3BvbnNlEkoKCUxpc3RSb290cxIdLmN1c3RvbWVyLnYxLkxpc3RSb290c1JlcXVlc3QaHi5jdXN0b21lci52MS5MaXN0Um9vdHNSZXNwb25zZRJWCg1TZXRBcHBDb3VudHJ5EiEuY3VzdG9tZXIudjEuU2V0QXBwQ291bnRyeVJlcXVlc3QaIi5jdXN0b21lci52MS5TZXRBcHBDb3VudHJ5UmVzcG9uc2VCsQEKD2NvbS5jdXN0b21lci52MUIIQXBwUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChVjdXN0b21lci92MS9hcHAucHJvdG8SC2N1c3RvbWVyLnYxIkgKC0FwcFBsYXRmb3JtEicKCHBsYXRmb3JtGAEgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEAoIc3RvcmVfaWQYAiABKAkiZwoHQ2hhbm5lbBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhEKCXByb3RlY3RlZBgDIAEoCBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAipwIKA0FwcBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBHNsdWcYAyABKAkSKwoJcGxhdGZvcm1zGAQgAygLMhguY3VzdG9tZXIudjEuQXBwUGxhdGZvcm0SJgoIY2hhbm5lbHMYBSADKAsyFC5jdXN0b21lci52MS5DaGFubmVsEi8KC2NyZWF0ZV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCglmcmFtZXdvcmsYByABKA4yFi5jdXN0b21lci52MS5GcmFtZXdvcmsSFgoOcmVjb3JkX2NvdW50cnkYCCABKAgSLwoLZGVsZXRlX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuUBCgdSdW50aW1lEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEwoLZmluZ2VycHJpbnQYAyABKAkSGQoRZnJhbWV3b3JrX3ZlcnNpb24YBCABKAkSFgoOZW5naW5lX3ZlcnNpb24YBSABKAkSFQoNYnVpbGRfdmFyaWFudBgGIAEoCRIVCg1yZWxlYXNlX2NvdW50GAcgASgFEi8KC2NyZWF0ZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLVAQoHUmVsZWFzZRIKCgJpZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEg8KB3ZlcnNpb24YAyABKAkSDQoFYnVpbGQYBCABKAkSEgoKcnVudGltZV9pZBgFIAEoCRITCgtmaW5nZXJwcmludBgGIAEoCRIbChNyZWdpc3RlcmVkX2J5X3Rva2VuGAcgASgIEi8KC2NyZWF0ZV90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKfAQoQQ3JlYXRlQXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRzbHVnGAMgASgJEisKCXBsYXRmb3JtcxgEIAMoCzIYLmN1c3RvbWVyLnYxLkFwcFBsYXRmb3JtEikKCWZyYW1ld29yaxgFIAEoDjIWLmN1c3RvbWVyLnYxLkZyYW1ld29yayIuCg1DcmVhdGVBcHBEYXRhEh0KA2FwcBgBIAEoCzIQLmN1c3RvbWVyLnYxLkFwcCJcChFDcmVhdGVBcHBSZXNwb25zZRIoCgRkYXRhGAEgASgLMhouY3VzdG9tZXIudjEuQ3JlYXRlQXBwRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiigEKD0xpc3RBcHBzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkSDgoGc2VhcmNoGAQgASgJEicKCHBsYXRmb3JtGAUgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0iRwoMTGlzdEFwcHNEYXRhEh4KBGFwcHMYASADKAsyEC5jdXN0b21lci52MS5BcHASFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIloKEExpc3RBcHBzUmVzcG9uc2USJwoEZGF0YRgBIAEoCzIZLmN1c3RvbWVyLnYxLkxpc3RBcHBzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiOAoNR2V0QXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIisKCkdldEFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIlYKDkdldEFwcFJlc3BvbnNlEiUKBGRhdGEYASABKAsyFy5jdXN0b21lci52MS5HZXRBcHBEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJ1ChNMaXN0UnVudGltZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJcGFnZV9zaXplGAMgASgFEhIKCnBhZ2VfdG9rZW4YBCABKAkSDgoGc2VhcmNoGAUgASgJIlMKEExpc3RSdW50aW1lc0RhdGESJgoIcnVudGltZXMYASADKAsyFC5jdXN0b21lci52MS5SdW50aW1lEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJiChRMaXN0UnVudGltZXNSZXNwb25zZRIrCgRkYXRhGAEgASgLMh0uY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEidQoTTGlzdFJlbGVhc2VzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBRISCgpwYWdlX3Rva2VuGAQgASgJEg4KBnNlYXJjaBgFIAEoCSJTChBMaXN0UmVsZWFzZXNEYXRhEiYKCHJlbGVhc2VzGAEgAygLMhQuY3VzdG9tZXIudjEuUmVsZWFzZRIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiYgoUTGlzdFJlbGVhc2VzUmVzcG9uc2USKwoEZGF0YRgBIAEoCzIdLmN1c3RvbWVyLnYxLkxpc3RSZWxlYXNlc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIvUCCgZVcGRhdGUSCgoCaWQYASABKAkSJwoIcGxhdGZvcm0YAiABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRISCgpydW50aW1lX2lkGAMgASgJEg4KBmZvcm1hdBgEIAEoCRIpCgZzdGF0dXMYBSABKA4yGS5jdXN0b21lci52MS5VcGRhdGVTdGF0dXMSFwoPbWFuaWZlc3Rfc2hhMjU2GAYgASgJEhYKDmFydGlmYWN0X2NvdW50GAcgASgFEhQKDHJvb3RfdmVyc2lvbhgIIAEoAxIWCg5zaWduZXJfa2V5X2lkcxgJIAMoCRIYChBjcmVhdGVkX2J5X3Rva2VuGAogASgIEi8KC2NyZWF0ZV90aW1lGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCglzaWduX3RpbWUYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBm51bWJlchgNIAEoBSJxCgpVcGRhdGVGaWxlEgwKBHBhdGgYASABKAkSEwoLYXJ0aWZhY3RfaWQYAiABKAkSDAoEa2luZBgDIAEoCRIOCgZzaGEyNTYYBCABKAkSEgoKc2l6ZV9ieXRlcxgFIAEoAxIOCgZzdGF0dXMYBiABKAkidAoSTGlzdFVwZGF0ZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJcGFnZV9zaXplGAMgASgFEhIKCnBhZ2VfdG9rZW4YBCABKAkSDgoGc2VhcmNoGAUgASgJIlAKD0xpc3RVcGRhdGVzRGF0YRIkCgd1cGRhdGVzGAEgAygLMhMuY3VzdG9tZXIudjEuVXBkYXRlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJgChNMaXN0VXBkYXRlc1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5jdXN0b21lci52MS5MaXN0VXBkYXRlc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIk4KEEdldFVwZGF0ZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkiXAoNR2V0VXBkYXRlRGF0YRIjCgZ1cGRhdGUYASABKAsyEy5jdXN0b21lci52MS5VcGRhdGUSJgoFZmlsZXMYAiADKAsyFy5jdXN0b21lci52MS5VcGRhdGVGaWxlIlwKEUdldFVwZGF0ZVJlc3BvbnNlEigKBGRhdGEYASABKAsyGi5jdXN0b21lci52MS5HZXRVcGRhdGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJzChlTZXRDaGFubmVsQXBwcm92YWxSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEgoKY2hhbm5lbF9pZBgDIAEoCRIZChFhcHByb3ZhbF9yZXF1aXJlZBgEIAEoCCI3ChZTZXRDaGFubmVsQXBwcm92YWxEYXRhEh0KA2FwcBgBIAEoCzIQLmN1c3RvbWVyLnYxLkFwcCJuChpTZXRDaGFubmVsQXBwcm92YWxSZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuY3VzdG9tZXIudjEuU2V0Q2hhbm5lbEFwcHJvdmFsRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiKwoKU2lnbmluZ0tleRIOCgZrZXlfaWQYASABKAkSDQoFcm9sZXMYAiADKAkipgIKC1NpZ25pbmdSb290Eg8KB3ZlcnNpb24YASABKAMSLwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC2V4cGlyZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgdjdXJyZW50GAQgASgIEiUKBGtleXMYBSADKAsyFy5jdXN0b21lci52MS5TaWduaW5nS2V5EhYKDnJvb3RfdGhyZXNob2xkGAYgASgFEhkKEWNvbnRlbnRfdGhyZXNob2xkGAcgASgFEhwKFGRlcGxveW1lbnRfdGhyZXNob2xkGAggASgFEhsKE2RlcGxveW1lbnRfY2hhbm5lbHMYCSADKAkiOwoQTGlzdFJvb3RzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIjgKDUxpc3RSb290c0RhdGESJwoFcm9vdHMYASADKAsyGC5jdXN0b21lci52MS5TaWduaW5nUm9vdCJcChFMaXN0Um9vdHNSZXNwb25zZRIoCgRkYXRhGAEgASgLMhouY3VzdG9tZXIudjEuTGlzdFJvb3RzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEibAoWU2V0QXBwRnJhbWV3b3JrUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEikKCWZyYW1ld29yaxgDIAEoDjIWLmN1c3RvbWVyLnYxLkZyYW1ld29yayI0ChNTZXRBcHBGcmFtZXdvcmtEYXRhEh0KA2FwcBgBIAEoCzIQLmN1c3RvbWVyLnYxLkFwcCJoChdTZXRBcHBGcmFtZXdvcmtSZXNwb25zZRIuCgRkYXRhGAEgASgLMiAuY3VzdG9tZXIudjEuU2V0QXBwRnJhbWV3b3JrRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiVwoUU2V0QXBwQ291bnRyeVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIWCg5yZWNvcmRfY291bnRyeRgDIAEoCCIyChFTZXRBcHBDb3VudHJ5RGF0YRIdCgNhcHAYASABKAsyEC5jdXN0b21lci52MS5BcHAiZAoVU2V0QXBwQ291bnRyeVJlc3BvbnNlEiwKBGRhdGEYASABKAsyHi5jdXN0b21lci52MS5TZXRBcHBDb3VudHJ5RGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEidgoQVXBkYXRlQXBwUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEgwKBG5hbWUYAyABKAkSKwoJcGxhdGZvcm1zGAQgAygLMhguY3VzdG9tZXIudjEuQXBwUGxhdGZvcm0iLgoNVXBkYXRlQXBwRGF0YRIdCgNhcHAYASABKAsyEC5jdXN0b21lci52MS5BcHAiXAoRVXBkYXRlQXBwUmVzcG9uc2USKAoEZGF0YRgBIAEoCzIaLmN1c3RvbWVyLnYxLlVwZGF0ZUFwcERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIlEKEERlbGV0ZUFwcFJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIUCgxjb25maXJtX25hbWUYAyABKAkiQAoNRGVsZXRlQXBwRGF0YRIvCgtkZWxldGVfdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXAoRRGVsZXRlQXBwUmVzcG9uc2USKAoEZGF0YRgBIAEoCzIaLmN1c3RvbWVyLnYxLkRlbGV0ZUFwcERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIjwKEVJlc3RvcmVBcHBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkiLwoOUmVzdG9yZUFwcERhdGESHQoDYXBwGAEgASgLMhAuY3VzdG9tZXIudjEuQXBwIl4KElJlc3RvcmVBcHBSZXNwb25zZRIpCgRkYXRhGAEgASgLMhsuY3VzdG9tZXIudjEuUmVzdG9yZUFwcERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhKkwKCFBsYXRmb3JtEhgKFFBMQVRGT1JNX1VOU1BFQ0lGSUVEEAASFAoQUExBVEZPUk1fQU5EUk9JRBABEhAKDFBMQVRGT1JNX0lPUxACKpMBCglGcmFtZXdvcmsSGQoVRlJBTUVXT1JLX1VOU1BFQ0lGSUVEEAASGgoWRlJBTUVXT1JLX1JFQUNUX05BVElWRRABEhUKEUZSQU1FV09SS19GTFVUVEVSEAISFAoQRlJBTUVXT1JLX05BVElWRRADEiIKHkZSQU1FV09SS19LT1RMSU5fTVVMVElQTEFURk9STRAEKmAKDFVwZGF0ZVN0YXR1cxIdChlVUERBVEVfU1RBVFVTX1VOU1BFQ0lGSUVEEAASFwoTVVBEQVRFX1NUQVRVU19EUkFGVBABEhgKFFVQREFURV9TVEFUVVNfU0lHTkVEEAIy9ggKBEFwcHMSSgoJQ3JlYXRlQXBwEh0uY3VzdG9tZXIudjEuQ3JlYXRlQXBwUmVxdWVzdBoeLmN1c3RvbWVyLnYxLkNyZWF0ZUFwcFJlc3BvbnNlEkcKCExpc3RBcHBzEhwuY3VzdG9tZXIudjEuTGlzdEFwcHNSZXF1ZXN0Gh0uY3VzdG9tZXIudjEuTGlzdEFwcHNSZXNwb25zZRJBCgZHZXRBcHASGi5jdXN0b21lci52MS5HZXRBcHBSZXF1ZXN0GhsuY3VzdG9tZXIudjEuR2V0QXBwUmVzcG9uc2USUwoMTGlzdFJ1bnRpbWVzEiAuY3VzdG9tZXIudjEuTGlzdFJ1bnRpbWVzUmVxdWVzdBohLmN1c3RvbWVyLnYxLkxpc3RSdW50aW1lc1Jlc3BvbnNlEmUKElNldENoYW5uZWxBcHByb3ZhbBImLmN1c3RvbWVyLnYxLlNldENoYW5uZWxBcHByb3ZhbFJlcXVlc3QaJy5jdXN0b21lci52MS5TZXRDaGFubmVsQXBwcm92YWxSZXNwb25zZRJTCgxMaXN0UmVsZWFzZXMSIC5jdXN0b21lci52MS5MaXN0UmVsZWFzZXNSZXF1ZXN0GiEuY3VzdG9tZXIudjEuTGlzdFJlbGVhc2VzUmVzcG9uc2USUAoLTGlzdFVwZGF0ZXMSHy5jdXN0b21lci52MS5MaXN0VXBkYXRlc1JlcXVlc3QaIC5jdXN0b21lci52MS5MaXN0VXBkYXRlc1Jlc3BvbnNlEkoKCUdldFVwZGF0ZRIdLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVJlcXVlc3QaHi5jdXN0b21lci52MS5HZXRVcGRhdGVSZXNwb25zZRJcCg9TZXRBcHBGcmFtZXdvcmsSIy5jdXN0b21lci52MS5TZXRBcHBGcmFtZXdvcmtSZXF1ZXN0GiQuY3VzdG9tZXIudjEuU2V0QXBwRnJhbWV3b3JrUmVzcG9uc2USSgoJTGlzdFJvb3RzEh0uY3VzdG9tZXIudjEuTGlzdFJvb3RzUmVxdWVzdBoeLmN1c3RvbWVyLnYxLkxpc3RSb290c1Jlc3BvbnNlElYKDVNldEFwcENvdW50cnkSIS5jdXN0b21lci52MS5TZXRBcHBDb3VudHJ5UmVxdWVzdBoiLmN1c3RvbWVyLnYxLlNldEFwcENvdW50cnlSZXNwb25zZRJKCglVcGRhdGVBcHASHS5jdXN0b21lci52MS5VcGRhdGVBcHBSZXF1ZXN0Gh4uY3VzdG9tZXIudjEuVXBkYXRlQXBwUmVzcG9uc2USSgoJRGVsZXRlQXBwEh0uY3VzdG9tZXIudjEuRGVsZXRlQXBwUmVxdWVzdBoeLmN1c3RvbWVyLnYxLkRlbGV0ZUFwcFJlc3BvbnNlEk0KClJlc3RvcmVBcHASHi5jdXN0b21lci52MS5SZXN0b3JlQXBwUmVxdWVzdBofLmN1c3RvbWVyLnYxLlJlc3RvcmVBcHBSZXNwb25zZUKxAQoPY29tLmN1c3RvbWVyLnYxQghBcHBQcm90b1ABWkdnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vY3VzdG9tZXIvdjE7Y3VzdG9tZXJ2MaICA0NYWKoCC0N1c3RvbWVyLlYxygILQ3VzdG9tZXJcVjHiAhdDdXN0b21lclxWMVxHUEJNZXRhZGF0YeoCDEN1c3RvbWVyOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * AppPlatform is the app on one platform.
@@ -148,6 +148,13 @@ export type App = Message<"customer.v1.App"> & {
    * @generated from field: bool record_country = 8;
    */
   recordCountry: boolean;
+
+  /**
+   * delete_time is when a scheduled purge runs; unset when none is scheduled. Only owners see such apps, in ListApps.
+   *
+   * @generated from field: google.protobuf.Timestamp delete_time = 9;
+   */
+  deleteTime?: Timestamp | undefined;
 };
 
 /**
@@ -1590,6 +1597,258 @@ export const SetAppCountryResponseSchema: GenMessage<SetAppCountryResponse> = /*
   messageDesc(file_customer_v1_app, 41);
 
 /**
+ * UpdateAppRequest names the app and its new name and platforms.
+ *
+ * @generated from message customer.v1.UpdateAppRequest
+ */
+export type UpdateAppRequest = Message<"customer.v1.UpdateAppRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * name is the new display name (1 to 100 characters).
+   *
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * platforms are added, or their store IDs changed. Platforms not listed stay as they are.
+   *
+   * @generated from field: repeated customer.v1.AppPlatform platforms = 4;
+   */
+  platforms: AppPlatform[];
+};
+
+/**
+ * Describes the message customer.v1.UpdateAppRequest.
+ * Use `create(UpdateAppRequestSchema)` to create a new message.
+ */
+export const UpdateAppRequestSchema: GenMessage<UpdateAppRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 42);
+
+/**
+ * UpdateAppData is the updated app.
+ *
+ * @generated from message customer.v1.UpdateAppData
+ */
+export type UpdateAppData = Message<"customer.v1.UpdateAppData"> & {
+  /**
+   * app is the updated app.
+   *
+   * @generated from field: customer.v1.App app = 1;
+   */
+  app?: App | undefined;
+};
+
+/**
+ * Describes the message customer.v1.UpdateAppData.
+ * Use `create(UpdateAppDataSchema)` to create a new message.
+ */
+export const UpdateAppDataSchema: GenMessage<UpdateAppData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 43);
+
+/**
+ * UpdateAppResponse is UpdateApp's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.UpdateAppResponse
+ */
+export type UpdateAppResponse = Message<"customer.v1.UpdateAppResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.UpdateAppData data = 1;
+   */
+  data?: UpdateAppData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.UpdateAppResponse.
+ * Use `create(UpdateAppResponseSchema)` to create a new message.
+ */
+export const UpdateAppResponseSchema: GenMessage<UpdateAppResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 44);
+
+/**
+ * DeleteAppRequest names the app and confirms its name.
+ *
+ * @generated from message customer.v1.DeleteAppRequest
+ */
+export type DeleteAppRequest = Message<"customer.v1.DeleteAppRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * confirm_name must equal the app's name exactly.
+   *
+   * @generated from field: string confirm_name = 3;
+   */
+  confirmName: string;
+};
+
+/**
+ * Describes the message customer.v1.DeleteAppRequest.
+ * Use `create(DeleteAppRequestSchema)` to create a new message.
+ */
+export const DeleteAppRequestSchema: GenMessage<DeleteAppRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 45);
+
+/**
+ * DeleteAppData says when the purge runs.
+ *
+ * @generated from message customer.v1.DeleteAppData
+ */
+export type DeleteAppData = Message<"customer.v1.DeleteAppData"> & {
+  /**
+   * delete_time is when the app and its data are purged unless an owner restores it first.
+   *
+   * @generated from field: google.protobuf.Timestamp delete_time = 1;
+   */
+  deleteTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message customer.v1.DeleteAppData.
+ * Use `create(DeleteAppDataSchema)` to create a new message.
+ */
+export const DeleteAppDataSchema: GenMessage<DeleteAppData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 46);
+
+/**
+ * DeleteAppResponse is DeleteApp's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.DeleteAppResponse
+ */
+export type DeleteAppResponse = Message<"customer.v1.DeleteAppResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.DeleteAppData data = 1;
+   */
+  data?: DeleteAppData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.DeleteAppResponse.
+ * Use `create(DeleteAppResponseSchema)` to create a new message.
+ */
+export const DeleteAppResponseSchema: GenMessage<DeleteAppResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 47);
+
+/**
+ * RestoreAppRequest names the app.
+ *
+ * @generated from message customer.v1.RestoreAppRequest
+ */
+export type RestoreAppRequest = Message<"customer.v1.RestoreAppRequest"> & {
+  /**
+   * organization_id is the organization ID.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app ID.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+};
+
+/**
+ * Describes the message customer.v1.RestoreAppRequest.
+ * Use `create(RestoreAppRequestSchema)` to create a new message.
+ */
+export const RestoreAppRequestSchema: GenMessage<RestoreAppRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 48);
+
+/**
+ * RestoreAppData is the restored app.
+ *
+ * @generated from message customer.v1.RestoreAppData
+ */
+export type RestoreAppData = Message<"customer.v1.RestoreAppData"> & {
+  /**
+   * app is the restored app.
+   *
+   * @generated from field: customer.v1.App app = 1;
+   */
+  app?: App | undefined;
+};
+
+/**
+ * Describes the message customer.v1.RestoreAppData.
+ * Use `create(RestoreAppDataSchema)` to create a new message.
+ */
+export const RestoreAppDataSchema: GenMessage<RestoreAppData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 49);
+
+/**
+ * RestoreAppResponse is RestoreApp's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.RestoreAppResponse
+ */
+export type RestoreAppResponse = Message<"customer.v1.RestoreAppResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.RestoreAppData data = 1;
+   */
+  data?: RestoreAppData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.RestoreAppResponse.
+ * Use `create(RestoreAppResponseSchema)` to create a new message.
+ */
+export const RestoreAppResponseSchema: GenMessage<RestoreAppResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_app, 50);
+
+/**
  * Platform is a mobile platform.
  *
  * @generated from enum customer.v1.Platform
@@ -1810,6 +2069,36 @@ export const Apps: GenService<{
     methodKind: "unary";
     input: typeof SetAppCountryRequestSchema;
     output: typeof SetAppCountryResponseSchema;
+  },
+  /**
+   * UpdateApp renames an app and adds platforms or changes their store IDs (owners and admins, audited). The slug never changes and platforms are never removed (ADR-0040).
+   *
+   * @generated from rpc customer.v1.Apps.UpdateApp
+   */
+  updateApp: {
+    methodKind: "unary";
+    input: typeof UpdateAppRequestSchema;
+    output: typeof UpdateAppResponseSchema;
+  },
+  /**
+   * DeleteApp schedules an app's purge 30 days ahead and locks it meanwhile (owners only, exact name, audited). Installed apps keep their current update (ADR-0040).
+   *
+   * @generated from rpc customer.v1.Apps.DeleteApp
+   */
+  deleteApp: {
+    methodKind: "unary";
+    input: typeof DeleteAppRequestSchema;
+    output: typeof DeleteAppResponseSchema;
+  },
+  /**
+   * RestoreApp cancels a scheduled purge (owners only, audited).
+   *
+   * @generated from rpc customer.v1.Apps.RestoreApp
+   */
+  restoreApp: {
+    methodKind: "unary";
+    input: typeof RestoreAppRequestSchema;
+    output: typeof RestoreAppResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_app, 0);
