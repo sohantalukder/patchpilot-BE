@@ -12,6 +12,7 @@ The script has been checked with shellcheck, `bash -n` and its dry run in an Ubu
 - Sets UFW to deny all incoming except 22/tcp (only from `ADMIN_SSH_FROM` if set), 80/tcp and 443/tcp. The rules are reset on each run.
 - Turns on unattended security upgrades, with a reboot at `REBOOT_TIME` (05:00 UTC) when an update needs one. The unit's containers restart on their own after a reboot.
 - Installs `patchpilot-backup.service` and its timer: `make backup DEPLOY_ENV=<env file>` as `deploy` from the checkout, nightly at `BACKUP_TIME` (03:00 UTC) plus up to 30 minutes, and at the next boot if a run was missed.
+- Installs `patchpilot-partitions.service` and its timer: `make partitions DEPLOY_ENV=<env file>` daily at 00:20 UTC plus up to 10 minutes, which keeps 14 days of monitoring partitions ahead and drops expired ones (ADR-0036 §15).
 - Caps the journal at 1 GB and one month, sets the clock to UTC with NTP.
 - Ends with a self-check that prints `ok`, `FAIL` or `skip` per line and exits 1 on any `FAIL`.
 

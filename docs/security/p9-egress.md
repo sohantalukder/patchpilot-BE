@@ -12,6 +12,7 @@ Scope: ADR-0024, `infra/deploy/compose.yaml`, `infra/deploy/egress/squid.conf`, 
 | admin-api (+ admin-web in its namespace) | backend, edge, outbound | through the proxy, port 3128: allowlisted hosts on 443 |
 | worker | backend, outbound (`172.30.11.10`) | port 3128 as above; port 3129: any public address on 443 (alert webhooks, P9.6) |
 | delivery-api | backend, edge | none |
+| ingest-api | backend, edge | none |
 | public-web | edge | none |
 | migrate, Postgres, Valkey | backend | none |
 

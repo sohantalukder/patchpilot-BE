@@ -12,6 +12,7 @@ Status: design for deployment (P1 slice 4b). No environment is provisioned; the 
 | customer-api | `patchpilot/customer-api` | 8080 | customer dashboard server, and CLI/CI via the edge | `api.example.com` | `/v1/*` (REST for CLI/CI), `/common.v1.*`, `/customer.v1.*` (Connect RPC, ADR-0018), `/openapi.yaml`, `/docs` | `/admin.v1.*`, `/healthz`, `/readyz` |
 | admin-api | `patchpilot/admin-api` | 8081 | staff dashboard server only, on the private network | none | n/a (no public route) | everything from the public edge |
 | delivery-api | `patchpilot/delivery-api` | 8082 | mobile devices via CDN/WAF | `updates.example.com`, `events.example.com` | `/v1/*`, `/openapi.yaml`, `/docs` | any `/patchpilot.*` RPC path, `/healthz`, `/readyz` |
+| ingest-api | `patchpilot/ingest-api` | 8084 | app monitoring SDKs on mobile devices, via CDN/WAF | `ingest.example.com` | `/v1/monitor/*`, `/openapi.yaml`, `/docs` | any other path, `/healthz`, `/readyz`, `/metrics` |
 | worker | `patchpilot/worker` | 8083 | orchestrator health probes only | none | n/a | everything |
 | migrate | `patchpilot/migrate` | none | run as a one-off job before a release | none | n/a | n/a |
 

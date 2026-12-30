@@ -69,7 +69,9 @@ services:
   migrate:
     build: { <<: *go-build, args: { BINARY: migrate } }
     image: patchpilot/migrate:unit
-    command: ["up"]
+    # Then the monitoring tables' day partitions (ADR-0036 §15), so a fresh unit
+    # can store records at once; the host timer keeps them current after that.
+    command: ["up", "partitions"]
     environment:
       APP_ENV: ${APP_ENV:?}
       MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?}
@@ -207,6 +209,25 @@ services:
     mem_limit: 256m
     cpus: 1
 
+  # App monitoring ingest (ADR-0036 §12): its own role, pool and CPU, so a flood
+  # of records can't slow update checks. No outbound route and no object store.
+  ingest-api:
+    build: { <<: *go-build, args: { BINARY: ingest-api, PORT: "8084" } }
+    image: patchpilot/ingest-api:unit
+    environment:
+      <<: *go-env
+      DATABASE_URL: ${INGEST_DATABASE_URL:?}
+      # Keys installation tokens and the installation, user and rate-limit hashes.
+      # Rotating it leaves records unverified until each device's next config call.
+      MONITOR_KEY: ${MONITOR_KEY:?}
+    networks: [backend, edge]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+    <<: *hardened
+    mem_limit: 256m
+    cpus: 1
+
   worker:
     build: { <<: *go-build, args: { BINARY: worker, PORT: "8083" } }
     image: patchpilot/worker:unit
@@ -301,10 +322,10 @@ services:
     # aliases let the blackbox probe the public hosts through the edge.
     networks:
       edge:
-        aliases: ["app.${DOMAIN:?}", "www.${DOMAIN:?}", "api.${DOMAIN:?}", "updates.${DOMAIN:?}"]
+        aliases: ["app.${DOMAIN:?}", "www.${DOMAIN:?}", "api.${DOMAIN:?}", "updates.${DOMAIN:?}", "ingest.${DOMAIN:?}"]
       internet: {}
       ops: {}
-    depends_on: [customer-web, admin-web, public-web, delivery-api]
+    depends_on: [customer-web, admin-web, public-web, delivery-api, ingest-api]
     <<: *hardened
     # The caddy binary carries the cap_net_bind_service file capability, so exec
     # fails unless that one capability stays in the bounding set.

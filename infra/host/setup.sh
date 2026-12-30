@@ -3,7 +3,8 @@
 # (ADR-0011, docs/ops/host-setup.md): Docker Engine and the compose plugin from
 # Docker's apt repo, a deploy user with SSH key login only, sshd hardening, UFW
 # with only 22, 80 and 443 open, unattended security upgrades with a reboot at a
-# fixed time, the nightly backup timer (ADR-0032), log size caps, and UTC time
+# fixed time, the nightly backup timer (ADR-0032), the daily monitoring
+# partitions timer (ADR-0036), log size caps, and UTC time
 # with NTP. Ends with a self-check. Running it again is safe. It holds no secret.
 #
 # Environment:
@@ -95,7 +96,7 @@ deploy_user_ok() {
 
 docker_ok() { systemctl is-active --quiet docker && docker compose version; }
 
-timer_ok() { systemctl is-enabled --quiet patchpilot-backup.timer && systemctl is-active --quiet patchpilot-backup.timer; }
+timer_ok() { systemctl is-enabled --quiet "$1" && systemctl is-active --quiet "$1"; }
 
 upgrades_ok() {
 	local U='' R=''
@@ -132,7 +133,8 @@ self_check() {
 	report "sshd: no root, no passwords, no keyboard-interactive, AllowUsers $DEPLOY_USER, MaxAuthTries 3" sshd_effective
 	report "$DEPLOY_USER is in the docker group and has an authorized key" deploy_user_ok
 	report "docker is running and has the compose plugin" docker_ok
-	report "patchpilot-backup.timer is enabled and active" timer_ok
+	report "patchpilot-backup.timer is enabled and active" timer_ok patchpilot-backup.timer
+	report "patchpilot-partitions.timer is enabled and active" timer_ok patchpilot-partitions.timer
 	report "unattended security upgrades on, with automatic reboot" upgrades_ok
 	report "clock is UTC and NTP is on" time_ok
 	report "Docker publishes nothing beyond loopback except 80 and 443 ($(docker ps -q 2>/dev/null | wc -l | tr -d ' ') containers running)" published_ok
@@ -145,7 +147,7 @@ self_check() {
 	if [ -f "${PATCHPILOT_DIR:-}/Makefile" ]; then
 		echo "ok   checkout found at $PATCHPILOT_DIR"
 	else
-		echo "skip no checkout at ${PATCHPILOT_DIR:-(unknown)} yet; the backup timer fails until it exists"
+		echo "skip no checkout at ${PATCHPILOT_DIR:-(unknown)} yet; the backup and partitions timers fail until it exists"
 	fi
 	echo "$fails failed"
 	[ "$fails" -eq 0 ]
@@ -346,8 +348,35 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
+
+echo "# daily monitoring partitions"
+put "$UNIT_DIR/patchpilot-partitions.service" 0644 <<EOF
+[Unit]
+Description=PatchPilot monitoring day partitions (ADR-0036, docs/ops/runbook.md)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=$DEPLOY_USER
+WorkingDirectory=$PATCHPILOT_DIR
+ExecStart=/usr/bin/make partitions DEPLOY_ENV=$DEPLOY_ENV
+TimeoutStartSec=30min
+EOF
+put "$UNIT_DIR/patchpilot-partitions.timer" 0644 <<EOF
+[Unit]
+Description=Daily PatchPilot monitoring partitions
+
+[Timer]
+OnCalendar=*-*-* 00:20:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
 run systemctl daemon-reload
-run systemctl enable --now patchpilot-backup.timer
+run systemctl enable --now patchpilot-backup.timer patchpilot-partitions.timer
 
 echo "# journald"
 CHANGED=0

@@ -1,5 +1,5 @@
 # Edge for the single-unit deployment (ADR-0011), implementing docs/ops/ingress-map.md.
-# Public listeners serve app., api., updates., events. and www.; admin. exists only on the
+# Public listeners serve app., api., updates., events., ingest. and www.; admin. exists only on the
 # staff listener (ADMIN_PORT), which compose publishes on a private address.
 {
 	http_port {$HTTP_PORT}
@@ -53,6 +53,19 @@ updates.{$DOMAIN}, events.{$DOMAIN} {
 	}
 }
 
+# App monitoring ingest (ADR-0036). Its own host, so a CDN or WAF can limit it
+# apart from update checks. Bodies are capped by ingest-api (256 KiB).
+ingest.{$DOMAIN} {
+	import edge
+	@ingest path /v1/monitor/* /openapi.yaml /docs /docs/*
+	handle @ingest {
+		reverse_proxy ingest-api:8084
+	}
+	handle {
+		respond 404
+	}
+}
+
 www.{$DOMAIN} {
 	import edge
 	reverse_proxy public-web:3002
@@ -67,7 +80,7 @@ http://admin.{$DOMAIN}, http://prometheus.{$DOMAIN}, http://alerts.{$DOMAIN} {
 # The API hosts get no redirect either: a CLI or SDK set to http:// must fail
 # at once, not send its token or device ID in clear text and then follow a 308.
 # ACME HTTP challenges are still answered (Caddy handles them before any site).
-http://api.{$DOMAIN}, http://updates.{$DOMAIN}, http://events.{$DOMAIN} {
+http://api.{$DOMAIN}, http://updates.{$DOMAIN}, http://events.{$DOMAIN}, http://ingest.{$DOMAIN} {
 	abort
 }
 

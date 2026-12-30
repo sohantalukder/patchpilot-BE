@@ -14,7 +14,7 @@ scrape_configs:
   # Each Go binary's private metrics listener (METRICS_ADDR), backend network only.
   - job_name: services
     static_configs:
-      - targets: ["customer-api:9464", "admin-api:9464", "delivery-api:9464", "worker:9464"]
+      - targets: ["customer-api:9464", "admin-api:9464", "delivery-api:9464", "worker:9464", "ingest-api:9464"]
     relabel_configs:
       - { source_labels: [__address__], regex: "([^:]+):.*", target_label: instance }
 
@@ -26,7 +26,7 @@ scrape_configs:
     metrics_path: /probe
     params: { module: [http_ready] }
     static_configs:
-      - targets: ["http://customer-api:8080/readyz", "http://admin-api:8081/readyz", "http://delivery-api:8082/readyz", "http://worker:8083/readyz"]
+      - targets: ["http://customer-api:8080/readyz", "http://admin-api:8081/readyz", "http://delivery-api:8082/readyz", "http://worker:8083/readyz", "http://ingest-api:8084/readyz"]
     relabel_configs:
       - { source_labels: [__address__], target_label: __param_target }
       - { source_labels: [__param_target], regex: "http://([^:]+):.*", target_label: instance }
@@ -42,6 +42,7 @@ scrape_configs:
           - "https://www.__DOMAIN__:__HTTPS_PORT__/"
           - "https://api.__DOMAIN__:__HTTPS_PORT__/openapi.yaml"
           - "https://updates.__DOMAIN__:__HTTPS_PORT__/openapi.yaml"
+          - "https://ingest.__DOMAIN__:__HTTPS_PORT__/openapi.yaml"
     relabel_configs:
       - { source_labels: [__address__], target_label: __param_target }
       - { source_labels: [__param_target], regex: "https://([^:/]+).*", target_label: instance }

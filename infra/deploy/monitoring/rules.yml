@@ -91,3 +91,12 @@ groups:
         for: 30m
         labels: { severity: critical }
         annotations: { summary: "No successful backup in the last 26 hours", runbook: "docs/ops/backup.md" }
+
+      # Monitoring records for a day without a partition fail to insert (ADR-0036
+      # §15). The host timer creates 14 days ahead, so this fires only after it
+      # has failed for 11 days; ingest-api reports the gauge.
+      - alert: MonitorPartitionsLow
+        expr: min by (table) (patchpilot_monitor_partition_days_ahead) < 3 or absent(patchpilot_monitor_partition_days_ahead)
+        for: 1h
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.table }} has day partitions for fewer than 3 days ahead; run make partitions and check patchpilot-partitions.timer", runbook: "docs/ops/runbook.md#monitoring-partitions" }

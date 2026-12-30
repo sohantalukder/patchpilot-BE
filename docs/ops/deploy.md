@@ -12,6 +12,7 @@ One `docker compose` project, `patchpilot-unit`, from `infra/deploy/compose.yaml
 | customer-web + customer-api | patchpilot-FE / patchpilot-BE | `app.` (web), `api.` (REST, customer RPC) |
 | admin-web + admin-api | patchpilot-FE / patchpilot-BE | `admin.` on the staff port only |
 | delivery-api | patchpilot-BE | `updates.`, `events.` |
+| ingest-api | patchpilot-BE | `ingest.` (app monitoring, ADR-0036) |
 | public-web | patchpilot-FE | `www.` |
 | worker, migrate, postgres, valkey | patchpilot-BE / pinned images | internal network only |
 | egress (Squid) | `ubuntu/squid` pinned by digest | internal `outbound` network; the only way out for customer-api, admin-api and the worker (ADR-0024) |
@@ -40,9 +41,9 @@ Local mode has no identity provider, so sign-in answers 503. For sign-in work us
 
 Copy `infra/deploy/production.env.example` outside the repo, fill it from the secret store, then run `make deploy-up DEPLOY_ENV=<that file>`. Before the first production start the founder must decide and provide:
 
-1. the host and the domain (DNS for `app.`, `api.`, `updates.`, `events.`, `www.`; no public record for `admin.`);
+1. the host and the domain (DNS for `app.`, `api.`, `updates.`, `events.`, `ingest.`, `www.`; no public record for `admin.`);
 2. the production identity provider and its two clients (ADR-0003);
-3. Postgres TLS and production role passwords (the binaries require `sslmode=verify-full`);
+3. Postgres TLS and production role passwords, `pp_ingest_api` included (the binaries require `sslmode=verify-full`), and `MONITOR_KEY`;
 4. how staff reach `ADMIN_PUBLISH` (VPN or SSH tunnel);
 5. the backup bucket and its offline age key, and a first restore check (`docs/ops/backup.md`);
 6. where images are built: on the host, or pushed to a registry.

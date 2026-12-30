@@ -27,7 +27,7 @@ report() {
 	if [ "$1" = "$2" ]; then echo "ok   $3 ($2)"; else echo "FAIL $3 (want $1, got $2)"; fails=$((fails + 1)); fi
 }
 
-R="--resolve admin.localhost:8443:127.0.0.1 --resolve admin.localhost:8444:127.0.0.1 --resolve api.localhost:8443:127.0.0.1 --resolve app.localhost:8443:127.0.0.1 --resolve updates.localhost:8443:127.0.0.1 --resolve prometheus.localhost:8443:127.0.0.1 --resolve prometheus.localhost:8444:127.0.0.1 --resolve alerts.localhost:8444:127.0.0.1"
+R="--resolve admin.localhost:8443:127.0.0.1 --resolve admin.localhost:8444:127.0.0.1 --resolve api.localhost:8443:127.0.0.1 --resolve app.localhost:8443:127.0.0.1 --resolve updates.localhost:8443:127.0.0.1 --resolve ingest.localhost:8443:127.0.0.1 --resolve prometheus.localhost:8443:127.0.0.1 --resolve prometheus.localhost:8444:127.0.0.1 --resolve alerts.localhost:8444:127.0.0.1"
 RPC="-X POST -H Content-Type:application/json -H Connect-Protocol-Version:1 -d {}"
 
 echo "# staff ingress"
@@ -38,8 +38,9 @@ expect 401 "staff GetMe on the staff port needs a session" $R $RPC -H Origin:htt
 expect 404 "admin RPC on api." $R $RPC https://api.localhost:8443/admin.v1.Session/GetMe
 expect 404 "admin RPC through app." $R $RPC https://app.localhost:8443/api/admin.v1.Session/GetMe
 expect 404 "admin RPC on updates." $R $RPC https://updates.localhost:8443/admin.v1.Session/GetMe
+expect 404 "admin RPC on ingest." $R $RPC https://ingest.localhost:8443/admin.v1.Session/GetMe
 expect 404 "health probe on the staff port" $R https://admin.localhost:8444/healthz
-for s in admin-api admin-web customer-api delivery-api worker egress postgres valkey public-web customer-web prometheus alertmanager blackbox node-exporter; do
+for s in admin-api admin-web customer-api delivery-api ingest-api worker egress postgres valkey public-web customer-web prometheus alertmanager blackbox node-exporter; do
 	report "" "$(docker port $P-$s-1 2>/dev/null)" "$s publishes no port"
 done
 case "$(docker port $P-edge-1 8444)" in 127.0.0.1:*) report x x "staff port bound to loopback" ;; *) report loopback other "staff port bound to loopback" ;; esac
@@ -47,6 +48,12 @@ case "$(docker port $P-edge-1 8444)" in 127.0.0.1:*) report x x "staff port boun
 echo "# edge"
 expect 000 "plain HTTP to api. is dropped, no redirect" -H Host:api.localhost http://127.0.0.1:8880/v1/organizations
 expect 000 "plain HTTP to updates. is dropped, no redirect" -H Host:updates.localhost http://127.0.0.1:8880/v1/check
+expect 000 "plain HTTP to ingest. is dropped, no redirect" -H Host:ingest.localhost http://127.0.0.1:8880/v1/monitor/config
+expect 404 "health probe on ingest." $R https://ingest.localhost:8443/readyz
+expect 404 "customer API paths on ingest." $R https://ingest.localhost:8443/v1/organizations
+# An app ID nobody has: paused, no token (ADR-0036), answered through the edge.
+paused=$(curl -sk --max-time 8 $R -H Content-Type:application/json -d '{"protocol":1,"organizationId":"00000000-0000-7000-8000-000000000001","appId":"00000000-0000-7000-8000-000000000002","platform":"android","installationId":"deploy-check-0000","sdk":{"name":"android","version":"0.0.0"},"appVersion":"1.0.0","appBuild":"1","osVersion":"15"}' https://ingest.localhost:8443/v1/monitor/config | grep -o '"monitoring":"[a-z]*"')
+report '"monitoring":"paused"' "$paused" "ingest. answers a config call for an unknown app with paused"
 expect 308 "plain HTTP to app. redirects to HTTPS" -H Host:app.localhost http://127.0.0.1:8880/
 expect 405 "TRACE on app." $R -X TRACE https://app.localhost:8443/
 expect 405 "TRACE on api." $R -X TRACE https://api.localhost:8443/v1/organizations
@@ -68,6 +75,7 @@ expect 200 "prometheus. with the ops password" $R $OPS https://prometheus.localh
 expect 200 "alerts. with the ops password" $R $OPS https://alerts.localhost:8444/-/ready
 expect 404 "no /metrics on api." $R https://api.localhost:8443/metrics
 expect 404 "no /metrics on updates." $R https://updates.localhost:8443/metrics
+expect 404 "no /metrics on ingest." $R https://ingest.localhost:8443/metrics
 expect 404 "no /metrics through app." $R https://app.localhost:8443/api/metrics
 from public-web 000/000 "cannot reach Prometheus" http://prometheus:9090/-/ready
 # Every scrape target and probe is up (needs one scrape interval after start).
@@ -75,18 +83,19 @@ down=$(curl -sk $R $OPS --max-time 8 https://prometheus.localhost:8444/api/v1/qu
 	grep -o '"instance":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
 report "" "$down" "every target scraped and every probe succeeds"
 targets=$(curl -sk $R $OPS --max-time 8 https://prometheus.localhost:8444/api/v1/query --data-urlencode 'query=count(up)' | grep -o '"[0-9]*"]' | tr -dc 0-9)
-report 13 "$targets" "targets: 4 services, node, 4 readiness and 4 public probes"
+report 16 "$targets" "targets: 5 services, node, 5 readiness and 5 public probes"
 rules=$(curl -sk $R $OPS --max-time 8 https://prometheus.localhost:8444/api/v1/rules | grep -o '"type":"alerting"' | wc -l | tr -d ' ')
-report 14 "$rules" "alert rules loaded"
+report 15 "$rules" "alert rules loaded"
 watchdog=$(curl -sk $R $OPS --max-time 8 https://alerts.localhost:8444/api/v2/alerts | grep -c '"alertname":"Watchdog"')
 report 1 "$watchdog" "Alertmanager receives the Watchdog alert from Prometheus"
 
 echo "# egress"
-for s in customer-api admin-api delivery-api worker public-web customer-web admin-web; do
+for s in customer-api admin-api delivery-api ingest-api worker public-web customer-web admin-web; do
 	from $s 000/000 "no direct route out" https://api.paddle.com
 done
 from delivery-api 000/000 "no route to a literal address" https://1.1.1.1
 from delivery-api 000/000 "cannot reach the proxy" -x http://egress:3128 https://sandbox-api.paddle.com
+from ingest-api 000/000 "cannot reach the proxy" -x http://egress:3128 https://sandbox-api.paddle.com
 from public-web 000/000 "cannot reach the proxy" -x http://egress:3128 https://sandbox-api.paddle.com
 from customer-api 200/200 "proxy allows sandbox-api.paddle.com" -x http://egress:3128 https://sandbox-api.paddle.com
 from customer-api 200/200 "proxy allows api.paddle.com" -x http://egress:3128 https://api.paddle.com

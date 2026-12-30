@@ -14,7 +14,9 @@ Each Go binary serves `GET /metrics` on `METRICS_ADDR` (`:9464` in the unit), a 
 | `patchpilot_jobs{state}` | worker | River jobs per state (available, retryable, discarded, ...) |
 | `patchpilot_jobs_discarded_last_hour` | worker | jobs that gave up after every retry in the last hour |
 | `patchpilot_backup_last_success_timestamp_seconds` | worker, from `ops.backup_runs` | when the last backup finished |
-| `patchpilot_ratelimit_fallback_total` | delivery-api | rate-limit checks answered locally because Valkey failed |
+| `patchpilot_ratelimit_fallback_total` | delivery-api, ingest-api | rate-limit checks answered locally because Valkey failed |
+| `patchpilot_monitor_records_total{result}` | ingest-api | monitor records by result: accepted, duplicate, invalid, refused |
+| `patchpilot_monitor_partition_days_ahead{table}` | ingest-api, from the system catalogs | days ahead of today (UTC) the newest day partition covers; -1 when there is none |
 | `up`, `probe_success`, `probe_ssl_earliest_cert_expiry` | Prometheus, blackbox | scrape health, `/readyz` from inside the unit, public hosts through the edge |
 | `node_*` | node-exporter | host disk and memory |
 
@@ -40,6 +42,7 @@ Rules are in `infra/deploy/monitoring/rules.yml`. Thresholds are starting points
 | DiskFilling | under 15% of the root disk free | `docker system df`, Prometheus data (2 GB cap), Postgres size |
 | MemoryLow | under 10% of memory available for 10 min | `docker stats` |
 | BackupMissing | no successful backup in 26 hours | `systemctl status patchpilot-backup`, `docs/ops/backup.md` |
+| MonitorPartitionsLow | a monitoring table has day partitions for fewer than 3 days ahead, or ingest-api reports none, for 1 h | `make partitions`, `systemctl status patchpilot-partitions` (runbook, "Monitoring partitions") |
 
 ## Where alerts go
 

@@ -26,14 +26,14 @@ u restart egress                                                  # after an all
 ## Health
 
 - `u ps`: every service `Up`, Postgres and Valkey `healthy`, `migrate` `Exited (0)`. A service in `Restarting` is failing its config check; its log says which value.
-- The Go and web images have no shell, so probe from a throwaway container in the service's network namespace. Ports: customer-api 8080, admin-api 8081, delivery-api 8082, worker 8083.
+- The Go and web images have no shell, so probe from a throwaway container in the service's network namespace. Ports: customer-api 8080, admin-api 8081, delivery-api 8082, worker 8083, ingest-api 8084.
 
   ```sh
   docker run --rm --network container:patchpilot-unit-customer-api-1 curlimages/curl:8.17.0 -s http://127.0.0.1:8080/readyz
   ```
 
   The edge answers 404 for `/healthz` and `/readyz` on every public host on purpose.
-- Local unit only: `make deploy-check` runs the staff-ingress and egress checks (42 of them). Run it after any change to the compose file, the Caddyfile or the egress config.
+- Local unit only: `make deploy-check` runs the staff-ingress, edge, monitoring and egress checks (79 of them). Run it after any change to the compose file, the Caddyfile or the egress config.
 
 ## Where the logs are
 
@@ -60,12 +60,13 @@ Every runtime secret is in the env file, which lives outside the repo. The patte
 
 | Secret | Change it at | Services to recreate |
 |---|---|---|
-| Postgres role password (`pp_customer_api`, `pp_admin_api`, `pp_delivery_api`, `pp_worker`, `pp_owner`) | `ALTER ROLE <role> PASSWORD '<new>'` as `postgres` (`u exec postgres psql -U postgres -d patchpilot`) | the one service using that role; `migrate` for `pp_owner` |
-| `VALKEY_PASSWORD` | env file only (Valkey reads it at start) | valkey, then customer-api, admin-api, delivery-api, worker |
+| Postgres role password (`pp_customer_api`, `pp_admin_api`, `pp_delivery_api`, `pp_worker`, `pp_ingest_api`, `pp_owner`) | `ALTER ROLE <role> PASSWORD '<new>'` as `postgres` (`u exec postgres psql -U postgres -d patchpilot`) | the one service using that role; `migrate` for `pp_owner` |
+| `VALKEY_PASSWORD` | env file only (Valkey reads it at start) | valkey, then customer-api, admin-api, delivery-api, ingest-api, worker |
 | OIDC client secrets | the IdP's client settings | customer-api (customer client) or admin-api (staff client) |
 | S3/R2 access keys | create the new token in the storage console, then delete the old one after the restart | customer-api, worker or delivery-api: each has its own key |
 | `PADDLE_API_KEY` | Paddle dashboard, Developer tools | customer-api, worker |
 | `PADDLE_WEBHOOK_SECRET` | Paddle notification settings | customer-api, worker. Paddle signs with the new secret at once; events that fail during the swap are retried by Paddle |
+| `MONITOR_KEY` | env file only. There is no previous-key slot: installation tokens issued under the old key stop verifying, so records are unverified until each device's next config call (at most an hour), and new installation and user hashes no longer match stored ones | ingest-api |
 | `NPM_TOKEN` | GitHub; build time only, never in an image | none |
 | `STORE_CREDENTIAL_KEY`, `WEBHOOK_SECRET_KEY`, `IDP_TOKEN_KEY` | `docs/ops/key-rotation.md`, "Sealing keys": the old value moves to `<NAME>_PREVIOUS` until the worker has re-sealed | customer-api, and the worker for the first two |
 
@@ -122,3 +123,10 @@ Sign-in, Paddle calls and artifact verification fail; delivery to devices keeps 
 ## Backup and restore
 
 Nightly encrypted backups of the database and the verified artifacts go to a separate bucket (ADR-0032). Setup, the monthly restore check, a full restore and the drill log are in `docs/ops/backup.md`. Valkey needs nothing: it holds only rate-limit counters and runs without persistence.
+
+## Monitoring partitions
+
+App monitoring tables are split into one partition per day (ADR-0036 §15). A record for a day without a partition fails to insert, and ingest answers 503. `migrate` creates them on every start (`up partitions`), and `patchpilot-partitions.timer` runs `make partitions` daily at 00:20 UTC to create 14 days ahead and drop expired days. Retention is those drops; no rows are deleted one by one.
+
+- **MonitorPartitionsLow fired.** Run `make partitions DEPLOY_ENV=<env file>` and read its output. It prints each partition it creates or drops and exits non-zero when fewer than 3 future days remain. Then `systemctl status patchpilot-partitions` for why the timer failed. A lock timeout means a long query held a monitoring table; run it again.
+- **A unit created before migration 00046** has no `pp_ingest_api` role, and `migrate` stops at 00046 until it exists. As `postgres` (`u exec postgres psql -U postgres -d patchpilot`), create it with the statement from `infra/docker/postgres/init.sql` and a password from the secret store, `GRANT CONNECT ON DATABASE patchpilot TO pp_ingest_api`, and put the URL in `INGEST_DATABASE_URL`. Then set `MONITOR_KEY` and deploy.
