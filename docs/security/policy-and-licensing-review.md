@@ -12,7 +12,7 @@ Status: Task list (P0). Nothing here is a legal opinion or proof of compliance. 
 | SP4 | Decide whether Hermes bytecode updates fall under the interpreted-code allowances on both stores; get independent review | SP1–SP3 | before P6 gate | NOT STARTED |
 | SP5 | Write the customer attestation text (no change of primary purpose, no features inconsistent with review, no review bypass) | ADR-0001 | P5 | NOT STARTED |
 | SP6 | Review marketing and docs copy for prohibited claims (review bypass, unhackable, compliant, production-ready, framework parity) | CLAUDE.md | every release | NOT STARTED |
-| SP7 | Flutter Dart code OTA policy viability | P11 | P11 | NOT STARTED |
+| SP7 | Flutter Dart code OTA policy viability | P11 | P11 | IN PROGRESS: wording read 2026-12-30 (Apple DPLA §3.3.1(B) allows downloaded interpreted code that keeps the app's purpose and bypasses no OS security; Guideline 2.5.2, updated 2026-10-16, reads stricter; Play allows code run by a VM or interpreter with indirect access to Android APIs and names `.so` files and native code as banned). ADR-0037: patches are interpreted on both platforms, never AOT. Written counsel opinions still needed before P11.5 |
 | SP8 | Re-check all of the above before P12 launch | | P12 | NOT STARTED |
 
 ## License inventory (to verify)
@@ -30,8 +30,12 @@ Licenses below are what we expect from upstream; P1 adds an automated license ch
 | Garage (if chosen as local S3) | AGPL-3.0 | dev only, never shipped |
 | Next.js, React, Tailwind, TanStack Query, shadcn/ui, Recharts | MIT | none expected |
 | React Native, Hermes | MIT | none expected |
-| Flutter engine and Dart SDK | BSD-3 | P11 needs a per-file audit of any engine or compiler code reused |
-| Shorebird | research reference only | no code reuse without a per-file license audit |
+| Flutter engine and Dart SDK | BSD-3 (checked 2026-12-30) | forked in P11 (ADR-0037); keep upstream notices in the fork |
+| Shorebird Flutter monorepo fork (`shorebirdtech/flutter`) | BSD-3 (2026-12-30) | read for reference; a file reused needs its notice kept and a row here |
+| Shorebird updater and CLI | MIT OR Apache-2.0 (2026-12-30) | reusable with notices; nothing reused yet |
+| Shorebird Dart SDK fork | private, not available | nothing to reuse; PatchPilot writes its own interpreter and linker |
+| `oschwald/maxminddb-golang/v2` | ISC (checked 2026-12-30) | country lookup in delivery-api |
+| DB-IP Country Lite data | CC BY 4.0 | operator downloads monthly; the console credits "IP Geolocation by DB-IP" |
 
 Trademark: "PatchPilot" is a working name and not cleared. A trademark search is needed before any public launch or domain purchase.
 

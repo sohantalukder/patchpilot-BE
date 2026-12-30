@@ -18,8 +18,10 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P9 Staff app, customer workflows, integrations | VERIFIED (founder approved gate 2026-12-26) | P2–P8 | Slice plan below; email/Slack alert delivery needs a provider decision |
 | P10 Native/KMP/Flutter data SDKs | VERIFIED (founder approved gate 2026-12-26) | P6 | Founder scope 2026-12-26: Kotlin, Swift, KMP, Flutter; config, flags, resources; store adapters deferred |
 | P10.1 Store release adapters | VERIFIED (founder approved gate 2026-12-26; real-store smoke test pending credentials) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
-| P11 Flutter code-push research | NOT STARTED (deferred: founder chose P12 first, 2026-12-26) | specialist + policy | Not an MVP dependency |
-| P12 Hardening and launch | READY FOR GATE REVIEW (slices 1–6 built 2026-12-26 to 2026-12-28; founder items open) | P1–P9 | Needs pentest and go-live approval; physical iPhone release test deferred from P6 |
+| P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
+| P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
+| P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
+| P14 App monitoring | A0 VERIFIED (founder approved 2026-12-30) | P7, P12 | ADR-0036 third version; next A1, foundation. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1158,7 +1160,7 @@ Known limits (not blocking): approval requests show "You / Another member / CLI"
 ## P12
 
 Milestone: P12 Production hardening, launch and operation
-Status: READY FOR GATE REVIEW (2026-12-28). All six slices are built and checked; go-live still needs the founder items in `docs/launch/go-live-checklist.md`. Not VERIFIED until the founder reviews the gate.
+Status: VERIFIED. The founder approved the gate on 2026-12-30. All six slices are built and checked; go-live still needs the external and founder items in `docs/launch/go-live-checklist.md` (pentest, legal reading, real-host drills, physical iPhone test).
 Dependencies: P1–P9 verified (P10/P10.1 verified too, so their features may be advertised).
 
 Founder decisions (2026-12-26): backups are age-encrypted nightly pg_dump plus the artifact buckets, sent to any S3-compatible bucket (real bucket chosen later; tested on SeaweedFS); a host setup script for any Ubuntu VM replaces the plan's Terraform until a provider is chosen (ADR-0011 keeps the single compose unit); Prometheus metrics on a private port per Go binary, with Prometheus and Alertmanager in the deploy stack.
@@ -1366,3 +1368,78 @@ Checks (2026-12-29): none apply; no code, contract or migration changed.
 Open for the A0 gate: founder review of ADR-0036 and the spec. The founder's to do: choose test phones before A4; the lawyer's reading before any customer's real users send data.
 
 Next: A1, foundation. The `ingest-api` binary, role and container; migrations and `migrate partitions`; the config and records calls with limits, caps and tokens; the monitor core in Kotlin and Swift; the React Native and Flutter wrappers; `patchpilot monitor embed`; the Setup screen; the load test with a flood against `/v1/check`. Gate: a test error from a React Native and a Flutter demo app appears in the console.
+
+### Founder decisions (2026-12-30)
+
+- Gates approved: P12 hardening and launch, P13 Track B slice B0 (ADR-0035 and `ui-v1`), P14 phase A0 (ADR-0036 and `monitor-v1`). External items stay open: pentest, a lawyer's reading, real-host drills, the physical iPhone test and an outside security review of ADR-0035.
+- P11 started, on the engine-fork route (patch any Dart code, like Shorebird), after research found Shorebird the only production system, its interpreter and linker work in a private Dart SDK fork, and Google Play's wording on downloaded native code a risk for compiled Dart patches. ADR and plan come before any code.
+- Insights: the charts are to show everything. Today stays on the charts, drawn as partial. Country is collected, on by default per app: the server looks the address up in an offline country file at ingest, keeps only the country and never stores the address. Customers must then declare approximate location in their store privacy labels. This needs ADR-0017 and ADR-0007 amendments first.
+
+Research files (2026-12-30): the P11 study and the insights gap study, summarized in the P11 and insights sections below as each slice lands.
+
+
+### Insights completion, slice A: every value readable (2026-12-30)
+
+Founder report: the charts did not show all their information. Research (`docs/research/2026-12-30-insights-gaps.md`) and screenshots at 1440 and 390 px found values only on mouse hover, today's partial day shown as a full one ("Daily active 0"), three ticks per axis, cut-off labels, silent top-N lists and a heatmap whose evening hours sat in a hidden scroll area on phones. Frontend only (patchpilot-FE), no contract change.
+
+- Every chart (`LineChart`, `DailyColumns`, `WeekHourHeatmap`) answers taps as well as hover and focus, keeps the tapped day, and has "Show values", which opens the full table that screen readers already had.
+- Today is drawn as partial: a dotted last segment or a lighter last column, "(so far)" in the readout and the table. The Daily active figure reads the last full day and names today's count so far; its comparison uses the matching day before.
+- Axes: 3 to 6 whole-step value lines (`axisTicks`), up to 6 evenly spaced dates (`spread`), and point markers up to 14 days.
+- `BarList` wraps long labels, never draws past 100%, and takes `limit` with "Show all N" (versions in use shows 8 first). The org usage panel's "Other apps" bar no longer overflows.
+- The heatmap fits a 390 px screen with every hour label.
+
+Checks (2026-12-30): patchpilot-FE `pnpm run ci` 20/20 (ui 47, customer 375, admin 65, web 197). Browser check against the local stack's seeded app at 1440 and 390 px: no sideways scroll; a tap on Dec 25 reads out 51; the values table opens; today's segment is dotted.
+
+Next: slice B, the dimensions already collected (OS version, SDK version, channel, failure reasons) rolled up daily before the 90-day raw window drops them, plus adoption of each update and the full delivery funnel per day.
+
+### Insights completion, slice B: what devices already send, charted (2026-12-30)
+
+Backend: migration 00041 (`telemetry_daily_dimensions`, `telemetry_daily_errors`, forced RLS, worker write and customer-API read grants, the raw window's days marked dirty); worker recompute fills both; `GetAppInsights.dimensions` and `.errors`; ADR-0017 amendment. RPC package 0.14.0, packed locally into patchpilot-FE `src/api/vendor/` (not published).
+
+Frontend, on the Insights tab:
+- Adoption: each update's share of the day's active installations (a gap on days nobody was active), and every update's installations on the last full day.
+- Delivery shows all five stages per day: downloaded, failed, started, healthy, rolled back.
+- Failure reasons: installations per reason in plain words (the Problems labels) over the range, and the main reasons per day.
+- Devices: platform, OS version, SDK version, channel and native build, every value on the last full day with its share and the largest values over the range. "Native build" replaces the old Versions in use section, so there is one breakdown path (`breakdown-rules.ts`).
+- `LineChart` accepts missing values and draws them as gaps.
+
+Checks (2026-12-30): `make integration` ok (224.9 s; migrations up/down/up with 00041; `TestRollupCountsInstallationsOnceADay` now checks dimensions with and without versions and the three reasons); `make lint` ok; `make test` ok; `make proto-lint` ok. patchpilot-FE `pnpm run ci` 20/20 (customer 380, ui 48). Local stack: migrated the dev database, the worker filled 7 days for the seeded app, page checked at 1440 and 390 px with no sideways scroll. The seeded reports come from an SDK before 0.2.0, so OS and SDK read "Not reported" there.
+
+Open: RPC 0.14.0 needs publishing (founder approval) before a clean `pnpm install` works outside this machine; deploy the backend before the frontend.
+
+Next: country, after the ADR-0017 and ADR-0007 amendments.
+
+### Insights completion, slice C: country (2026-12-30)
+
+Founder decision: record country, on by default per app. ADR-0017 and ADR-0007 amendments first, then:
+
+- `internal/platform/geoip`: a country code from a local DB-IP Country Lite file (`github.com/oschwald/maxminddb-golang/v2` v2.10.0, the GeoIP reader approved on 2026-12-28; chosen so `golang.org/x/tools` stays where it was). Private and loopback addresses have none.
+- delivery-api reads `GEOIP_COUNTRY_FILE`; without it, it logs that country lookup is off and records none. `POST /v1/events` looks up the same client address the rate limits use and passes only the code on. No contract change for devices.
+- Migration 00042: `apps.record_country` (default true; customer-API update grant; delivery reads only `org_id, id, record_country`), `device_events.country` (ISO code or NULL), `'country'` added to the dimensions rollup. Ingest stores the code only when the app records country.
+- `customer.v1.Apps.SetAppCountry` (owners and admins, audited `app.country_on` / `app.country_off`) and `App.record_country`. RPC package 0.15.0, packed locally.
+- Deploy unit: optional `GEOIP_COUNTRY_FILE` with `infra/deploy/geoip/` mounted read-only (`*.mmdb` ignored by git); `production.env.example` says where to put the file.
+- Console: a "Record country" switch on the app page (read-only text for other roles), Country in Insights → Devices with English names and the DB-IP credit. SDK README, public SDK docs and the privacy draft say what is recorded and that customers must declare approximate location.
+
+Checks (2026-12-30): `make integration` ok (216.9 s; migrations up/down/up with 00042; new `TestCountryIsRecordedUnlessTheAppTurnsItOff`: on by default, the code stored and rolled up, a developer refused, an owner turns it off with an audit row, later events stored without a country; the privilege test pins delivery to `record_country`); `make lint`, `make test` ok; `go test ./internal/platform/geoip` with the real DB-IP December 2026 file (`GEOIP_TEST_FILE`) ok; `make deploy-config` ok. patchpilot-FE `pnpm run ci` 20/20 (customer 383). Browser: the switch and the Country view's empty state with the credit.
+
+Not done or open: the DB-IP file is not committed and must be downloaded monthly by the operator (no automatic refresh yet); no children's-app switch exists to force country off (none was built before); RPC 0.15.0 unpublished; customers' privacy-label change needs a line in the launch announcement; legal reading of the privacy draft still open.
+
+## P11
+
+Milestone: P11 Flutter code updates (research to engine fork)
+Status: IN PROGRESS. Phase P11.0 (desk, licences, toolchain, budgets). The founder started P11 on 2026-12-30 and chose the engine-fork route.
+Dependencies: P1–P9 for the RN MVP; P10. Not an MVP dependency.
+
+### P11.0, research and route (2026-12-30)
+
+Research (`docs/research/2026-12-30-flutter-code-push.md`, primary sources listed there): Shorebird is the only production Flutter code-push system. Its interpreter, stable-output compiler and linker sit in a private Dart SDK fork. On Android it ships AOT machine code, which matches Play's literal ban on downloaded `.so` and native code. Apple allows downloaded interpreted code that keeps the app's purpose. The research recommended seam-based interpreted patches and deferring the fork. The founder chose the fork so patches can change any Dart function.
+
+ADR-0037 (accepted for the route): fork the Flutter monorepo and the Dart SDK at one pinned stable. Interpret changed functions on both platforms, never AOT. Use the existing content and deployment signatures with native verification before the engine sees a file. Keep the engine and Dart code in a separate `patchpilot-flutter` repository. Six phases, each with a gate (`docs/plans/p11-flutter-engine-fork.md`); nothing is advertised before the security review and store trial pass. The old spike brief is marked superseded. Policy wording and licences are recorded in `docs/security/policy-and-licensing-review.md` (SP7 in progress).
+
+Toolchain on this Mac: Apple M4, 16 GB RAM, Xcode 27.0, NDK 28.2, Flutter 3.47.9. No depot_tools, gn or ninja. 48 GiB of free disk, likely too little for an engine checkout and builds; P11.1 records the real figure.
+
+Checks: none apply (documents only; no code, contract or migration changed).
+
+Open for gate G0 (founder): performance and size budgets before anything is measured; written counsel opinions for Apple and Play; staffing for the interpreter and linker work (Dart VM and engine experience), or acceptance of a slower pace; disk for engine builds; approval to create the `patchpilot-flutter` repository.
+
+Next after G0: P11.1, a stock engine built from source and a forked engine with a verified-patch loader hook, on the Android emulator.

@@ -1,6 +1,6 @@
 # Spike brief: Dart code updates for Flutter (Track A, phase A0)
 
-Status: prepared 2026-12-28, not started. The founder decides who does the engine work after Track B (UI screens) ships.
+Status: superseded on 2026-12-30 by `docs/plans/p11-flutter-engine-fork.md` (ADR-0037). Its measurements and exit rules carry over into P11.1 to P11.3; one change: patches are interpreted on Android as well, never AOT.
 
 ## Question the spike answers
 
