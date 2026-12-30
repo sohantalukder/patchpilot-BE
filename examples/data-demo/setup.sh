@@ -1,48 +1,68 @@
 #!/usr/bin/env bash
-# Sets up the data demos against the LOCAL stack: a demo organization, app and API token, local test keys and
-# root, schema demo@1, two resources, revision 1 on production at 100% for Android and iOS, and each demo app's
-# PatchPilotData.embedded.json, and a production store release 2.0.0 so the apps' "Update available" banners show
-# (for the data demo app and the bare-rn sample app). Safe to run again: it reuses what .local/ remembers and publishes a fresh revision.
+# Sets up one data demo app (DEMO_APP, see common.sh) against the LOCAL stack, in an existing organization
+# (ORG_NAME, default "sohan"): the app and an API token, local test keys and root, schema demo@1, two resources,
+# revision 1 on production at 100% for each of its platforms, the demo app's PatchPilotData.embedded.json, and a
+# production store release 2.0.0 so its "Update available" banner shows. Safe to run again: it reuses what
+# .local/<app>/ remembers and publishes a fresh revision. setup-all.sh runs every app.
 #
-#   ./setup.sh               everything
-#   ./setup.sh --embed-only  stop after writing the embedded files (the apps then show their defaults)
+#   DEMO_APP=kotlin ./setup.sh               everything
+#   DEMO_APP=kotlin ./setup.sh --embed-only  stop after writing the embedded files (the app then shows its defaults)
+#
+# When the local dev-customer account has an authenticator, pass its current code: PATCHPILOT_OTP=123456.
 source "$(dirname "$0")/common.sh"
-
-# Sign in as the seeded local customer (infra/docker Keycloak realm, local-dev-only password) the way the console
-# does, with curl: start the login on customer-api, post the Keycloak form, finish the callback on customer-api.
-session() {
-  jar="$state/cookies"; rm -f "$jar"
-  local login form callback
-  login=$(curl -sf -c "$jar" -b "$jar" -o /dev/null -w '%{redirect_url}' "$API_URL/v1/auth/login?returnTo=/")
-  case "$login" in "$KEYCLOAK_URL"/*) ;; *) echo "unexpected sign-in redirect: $login" >&2; exit 1 ;; esac
-  form=$(curl -sf -c "$jar" -b "$jar" "$login" | grep -o 'action="[^"]*"' | head -1 | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
-  callback=$(curl -s -c "$jar" -b "$jar" -o /dev/null -w '%{redirect_url}' \
-    --data-urlencode username=dev-customer --data-urlencode password=dev-customer-local-dev-only "$form")
-  case "$callback" in "$CONSOLE_ORIGIN/api/v1/auth/callback?"*) ;; *) echo "Keycloak sign-in failed (got $callback)" >&2; exit 1 ;; esac
-  curl -sf -c "$jar" -b "$jar" -o /dev/null "$API_URL/v1/auth/callback?${callback#*\?}"
-}
+ORG_NAME=${ORG_NAME:-sohan}
+cookies="$shared/cookies"
 
 rpc() { # rpc METHOD JSON: a console RPC with the session cookie; prints .data
-  curl -sf -b "$state/cookies" -H "Origin: $CONSOLE_ORIGIN" -H 'Content-Type: application/json' \
+  curl -sf -b "$cookies" -H "Origin: $CONSOLE_ORIGIN" -H 'Content-Type: application/json' \
     -H 'Connect-Protocol-Version: 1' -d "$2" "$API_URL/$1" | jq -c '.data'
+}
+
+# Signs in as the seeded local customer (infra/docker Keycloak realm, local-dev-only password) the way the console
+# does, with curl: start the login on customer-api, post the Keycloak form (and the one-time code, when the account
+# has an authenticator), finish the callback on customer-api. Reuses a session that still works.
+session() {
+  rpc customer.v1.Organizations/ListOrganizations '{"pageSize":1}' > /dev/null 2>&1 && return
+  rm -f "$cookies"
+  local login form callback page="$shared/kc-page.html"
+  login=$(curl -sf -c "$cookies" -b "$cookies" -o /dev/null -w '%{redirect_url}' "$API_URL/v1/auth/login?returnTo=/")
+  case "$login" in "$KEYCLOAK_URL"/*) ;; *) echo "unexpected sign-in redirect: $login" >&2; exit 1 ;; esac
+  form=$(curl -sf -c "$cookies" -b "$cookies" "$login" | grep -o 'action="[^"]*"' | head -1 | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
+  callback=$(curl -s -c "$cookies" -b "$cookies" -o "$page" -w '%{redirect_url}' \
+    --data-urlencode username=dev-customer --data-urlencode password=dev-customer-local-dev-only "$form")
+  if [ -z "$callback" ] && grep -q 'name="otp"' "$page"; then
+    [ -n "${PATCHPILOT_OTP:-}" ] || { rm -f "$page"; echo "dev-customer has an authenticator: run again with PATCHPILOT_OTP=<current code>" >&2; exit 1; }
+    form=$(grep -o 'action="[^"]*"' "$page" | head -1 | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
+    callback=$(curl -s -c "$cookies" -b "$cookies" -o /dev/null -w '%{redirect_url}' --data-urlencode "otp=$PATCHPILOT_OTP" "$form")
+  fi
+  rm -f "$page"
+  case "$callback" in "$CONSOLE_ORIGIN/api/v1/auth/callback?"*) ;; *) echo "Keycloak sign-in failed (got $callback)" >&2; exit 1 ;; esac
+  curl -sf -c "$cookies" -b "$cookies" -o /dev/null "$API_URL/v1/auth/callback?${callback#*\?}"
 }
 
 token_ok() { [ -n "${TOKEN:-}" ] && curl -sf -o /dev/null -H "Authorization: Bearer $TOKEN" "$API_URL/v1/token"; }
 
-sample_org=$(jq -r .organizationId "$examples/bare-rn/patchpilot/android/PatchPilot.embedded.json" 2>/dev/null || true)
-sample_app=$(jq -r .appId "$examples/bare-rn/patchpilot.json" 2>/dev/null || true)
-
-if [ -z "${APPROVAL_OFF:-}" ] || ! token_ok || [ -z "${STORE_SCOPE:-}" ] || { [ -n "$sample_org" ] && ! TOKEN=${SAMPLE_TOKEN:-} token_ok; }; then
+if [ -z "${APP_ID:-}" ] || [ -z "${APPROVAL_OFF:-}" ] || ! token_ok; then
   session
   stamp=$(date +%s | tail -c 7)
+  if [ -z "${ORG_ID:-}" ]; then
+    org=$(rpc customer.v1.Organizations/ListOrganizations '{"pageSize":200}' |
+      jq -r --arg n "$ORG_NAME" '[.organizations[] | select(.name == $n and (.deleteTime // "") == "")][0].id // empty')
+    [ -n "$org" ] || { echo "no organization named $ORG_NAME" >&2; exit 1; }
+    save ORG_ID "$org"
+  fi
   if [ -z "${APP_ID:-}" ]; then
-    org=$(rpc customer.v1.Organizations/CreateOrganization "{\"name\":\"Data demo $stamp\"}")
-    save ORG_ID "$(jq -r '.organization.id' <<<"$org")"
-    app=$(rpc customer.v1.Apps/CreateApp "$(jq -nc --arg o "$ORG_ID" --arg s "data-demo-$stamp" '{organizationId: $o,
-      name: "Data demo", slug: $s, platforms: [{platform: "PLATFORM_ANDROID", storeId: "dev.patchpilot.datademo"},
-      {platform: "PLATFORM_IOS", storeId: "dev.patchpilot.datademo"}]}')")
-    save APP_ID "$(jq -r '.app.id' <<<"$app")"
-    save APP_SLUG "$(jq -r '.app.slug' <<<"$app")"
+    if [ "$DEMO_APP" = rn ]; then
+      save APP_ID "$(jq -r .appId "$examples/bare-rn/patchpilot.json")"
+      save APP_SLUG "$(jq -r .appSlug "$examples/bare-rn/patchpilot.json")"
+    else
+      app=$(rpc customer.v1.Apps/CreateApp "$(jq -nc --arg o "$ORG_ID" --arg n "$app_name" --arg s "$DEMO_APP-demo-$stamp" \
+        --arg f "$app_framework" --arg a "${store_android:-}" --arg i "${store_ios:-}" '{organizationId: $o, name: $n, slug: $s,
+        framework: $f, platforms: ([if $a != "" then {platform: "PLATFORM_ANDROID", storeId: $a} else empty end] +
+                                   [if $i != "" then {platform: "PLATFORM_IOS", storeId: $i} else empty end])}')")
+      save APP_ID "$(jq -r '.app.id' <<<"$app")"
+      save APP_SLUG "$(jq -r '.app.slug' <<<"$app")"
+    fi
   fi
   if [ -z "${APPROVAL_OFF:-}" ]; then
     # A demo deploys alone: turn production's two-person approval off (owners only, audited).
@@ -52,25 +72,17 @@ if [ -z "${APPROVAL_OFF:-}" ] || ! token_ok || [ -z "${STORE_SCOPE:-}" ] || { [ 
       '{organizationId: $o, appId: $a, channelId: $c, approvalRequired: false}')" > /dev/null
     save APPROVAL_OFF 1
   fi
-  if ! token_ok || [ -z "${STORE_SCOPE:-}" ]; then
-    tok=$(rpc customer.v1.ApiTokens/CreateApiToken "$(jq -nc --arg o "$ORG_ID" --arg n "Data demo CLI $stamp" '{organizationId: $o,
+  if ! token_ok; then
+    tok=$(rpc customer.v1.ApiTokens/CreateApiToken "$(jq -nc --arg o "$ORG_ID" --arg n "$app_name demo CLI $stamp" '{organizationId: $o,
       name: $n, scopes: ["apps:read", "roots:write", "data:read", "data:write", "deployments:write", "store:write"], lifetimeDays: 7}')")
     save TOKEN "$(jq -r '.secret' <<<"$tok")"
-    save STORE_SCOPE 1
   fi
-  # The bare-rn sample lives in its own organization; a store:write token there reports its store release.
-  if [ -n "$sample_org" ] && ! TOKEN=${SAMPLE_TOKEN:-} token_ok; then
-    tok=$(rpc customer.v1.ApiTokens/CreateApiToken "$(jq -nc --arg o "$sample_org" --arg n "Store demo $stamp" '{organizationId: $o,
-      name: $n, scopes: ["apps:read", "store:write"], lifetimeDays: 7}')")
-    save SAMPLE_TOKEN "$(jq -r '.secret' <<<"$tok")"
-  fi
-  rm -f "$state/cookies"
 fi
 printf '{"appId": "%s", "appSlug": "%s"}\n' "$APP_ID" "$APP_SLUG" > "$project/patchpilot.json"
-echo "App $APP_SLUG ($APP_ID) in organization $ORG_ID"
+echo "$app_name: app $APP_SLUG ($APP_ID) in organization $ORG_ID"
 
-# Local test keys and root v1, made once.
-if [ ! -f "$keys/root-v1.signed.json" ]; then
+# Local test keys and root v1, made once (bare-rn's root is pushed by its own walkthrough).
+if [ "$DEMO_APP" != rn ] && [ ! -f "$keys/root-v1.signed.json" ]; then
   for k in root content deployment; do "$cli" keys generate --out "$keys/$k.pem"; done
   pp root create --version 1 --root-key "$keys/root.pem.pub" --content-key "$keys/content.pem.pub" \
     --deployment-key "$keys/deployment.pem.pub" --out "$keys/root-v1.json"
@@ -94,36 +106,35 @@ fi
 
 # Any numeric ID will do: it only names the page the iOS banner's button opens (the simulator can't load it).
 APP_STORE_ID=${APP_STORE_ID:-1234567890}
-pp data embed --schema demo@1 --platform android --delivery-url "$DELIVERY_URL" --channel production \
-  --out "$state/android.embedded.json"
-pp data embed --schema demo@1 --platform ios --delivery-url "$DELIVERY_URL" --channel production \
-  --app-store-id "$APP_STORE_ID" --out "$state/ios.embedded.json"
-copy() { mkdir -p "$(dirname "$examples/$2")"; cp "$state/$1.embedded.json" "$examples/$2"; echo "  $2"; }
+target() { # target APP.PLATFORM: where that build reads its embedded file (bash 3.2: no associative arrays)
+  case "$1" in
+    kotlin.android) echo android-kotlin/app/src/main/assets ;;   swift.ios) echo ios-swift/DataDemo ;;
+    kmp.android) echo kmp/androidApp/src/main/assets ;;          kmp.ios) echo kmp/iosApp/iosApp ;;
+    flutter.android) echo flutter/android/app/src/main/assets ;; flutter.ios) echo flutter/ios/Runner ;;
+    rn.android) echo bare-rn/patchpilot/android ;;               rn.ios) echo bare-rn/patchpilot/ios ;;
+  esac
+}
 echo "Embedded files:"
-copy android android-kotlin/app/src/main/assets/PatchPilotData.embedded.json
-copy ios ios-swift/DataDemo/PatchPilotData.embedded.json
-copy android kmp/androidApp/src/main/assets/PatchPilotData.embedded.json
-copy ios kmp/iosApp/iosApp/PatchPilotData.embedded.json
-copy android flutter/android/app/src/main/assets/PatchPilotData.embedded.json
-copy ios flutter/ios/Runner/PatchPilotData.embedded.json
-copy android bare-rn/patchpilot/android/PatchPilotData.embedded.json
-copy ios bare-rn/patchpilot/ios/PatchPilotData.embedded.json
+for p in $platforms; do
+  extra=(--channel production); [ "$p" = ios ] && extra+=(--app-store-id "$APP_STORE_ID")
+  dest="$examples/$(target "$DEMO_APP.$p")/PatchPilotData.embedded.json"
+  mkdir -p "$(dirname "$dest")"
+  pp data embed --schema demo@1 --platform "$p" --delivery-url "$DELIVERY_URL" "${extra[@]}" --out "$dest"
+  echo "  ${dest#"$examples"/}"
+done
 
-# report_store TOKEN APP_ID: a completed production release 2.0.0 per platform, as `patchpilot store` reports one
-# after a real store change. /v1/store/check then answers update_available to the installed 1.0 builds.
-report_store() {
-  local done_var="STORE_REPORTED_${2//-/_}"
-  [ -n "${!done_var:-}" ] && return
-  for p in android:production ios:app_store; do
-    curl -sf -o /dev/null -H "Authorization: Bearer $1" -H 'Content-Type: application/json' "$API_URL/v1/apps/$2/store/releases" \
-      -d "$(jq -nc --arg p "${p%%:*}" --arg t "${p#*:}" '{event: "complete", platform: $p, version: "2.0.0", build: "200",
+# A completed production release 2.0.0 per platform, as `patchpilot store` reports one after a real store change.
+# /v1/store/check then answers update_available to the installed 1.0 builds.
+if [ -z "${STORE_REPORTED:-}" ]; then
+  for p in $platforms; do
+    track=production; [ "$p" = ios ] && track=app_store
+    curl -sf -o /dev/null -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$API_URL/v1/apps/$APP_ID/store/releases" \
+      -d "$(jq -nc --arg p "$p" --arg t "$track" '{event: "complete", platform: $p, version: "2.0.0", build: "200",
         track: $t, status: "completed"}')"
   done
-  save "$done_var" 1
-}
-report_store "$TOKEN" "$APP_ID"
-if [ -n "$sample_org" ]; then report_store "$SAMPLE_TOKEN" "$sample_app"; fi
-echo "Store release 2.0.0 reported (production) for the data demo${sample_org:+ and the bare-rn sample}"
+  save STORE_REPORTED 1
+  echo "Store release 2.0.0 reported (production)"
+fi
 [ "${1:-}" = "--embed-only" ] && exit 0
 
 resource() { pp data resource add "$here/resources/$1" | sed -n 's/.*"artifactId": "\([^"]*\)".*/\1/p'; }
@@ -131,4 +142,4 @@ resource() { pp data resource add "$here/resources/$1" | sed -n 's/.*"artifactId
 [ -n "${CATALOG_ID:-}" ] || save CATALOG_ID "$(resource catalog.json)"
 
 publish "Spring sale" "#1E88E5"
-echo "Revision deployed. Tap Refresh in the demo apps."
+echo "Revision deployed. Tap Refresh in the $app_name demo."

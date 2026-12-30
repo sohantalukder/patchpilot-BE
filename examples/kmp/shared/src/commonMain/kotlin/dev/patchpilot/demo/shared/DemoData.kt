@@ -39,6 +39,9 @@ class DemoData(val data: PatchPilotData) {
     suspend fun storeVersion(): String? =
         runCatching { data.storeStatus() }.getOrNull()?.takeIf { it.status == "update_available" }?.latestVersion
 
+    /** Reports one app session for the dashboard's insights (ADR-0039); call once per launch. */
+    suspend fun reportSession(): Boolean = data.reportSession()
+
     /** Checks for new signed data; returns the outcome as text ("data_available", "error network", ...). */
     suspend fun refresh(): String = data.refresh().let { listOfNotNull(it.status, it.error).joinToString(" ") }
 }

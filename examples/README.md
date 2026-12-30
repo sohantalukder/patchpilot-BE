@@ -26,14 +26,18 @@ None of this is production setup. The keys are throwaway local test keys, the ap
 
 ```sh
 cd examples/data-demo
-./setup.sh --embed-only
+./setup-all.sh                      # every demo app below, in the organization named "sohan"
+DEMO_APP=kotlin ./setup.sh          # or one app: kotlin, swift, kmp, flutter or rn
+ORG_NAME=Acme DEMO_APP=swift ./setup.sh --embed-only   # another organization; stop after the embedded files
 ```
 
-The script signs in to the local Keycloak as the seeded `dev-customer` user with curl, the way the console does, and creates an organization, an app and a 7-day API token. It turns off two-person approval on the app's `production` channel so the demo can deploy alone. Then it makes a root key, content key and deployment key, signs root v1 and uploads it, creates schema `demo@1`, and writes `PatchPilotData.embedded.json` into each app (`patchpilot data embed`). Everything it makes is kept in `data-demo/.local/`, which git ignores; run it again and it reuses what is there. It refuses to run against anything but 127.0.0.1 or localhost.
+Each demo is its own PatchPilot app in an organization you already have (`ORG_NAME`, default `sohan`): Kotlin (Android), Swift (iOS), KMP (both), Flutter (both), and `rn`, which reuses bare-rn's own app and keys. The script signs in to the local Keycloak as the seeded `dev-customer` user with curl, the way the console does. If that account has an authenticator, pass its current code as `PATCHPILOT_OTP=123456`. It creates the app and a 7-day API token, and turns off two-person approval on the app's `production` channel so the demo can deploy alone. Then it makes a root key, content key and deployment key, signs root v1 and uploads it, creates schema `demo@1`, and writes `PatchPilotData.embedded.json` into that app's project (`patchpilot data embed`). Everything it makes is kept in `data-demo/.local/<app>/`, which git ignores; run it again and it reuses what is there. It refuses to run against anything but 127.0.0.1 or localhost. The local API rate-limits bursts: if `setup-all.sh` stops with "rate limited", wait a minute and run the app it stopped on again.
+
+Every demo app calls `reportSession()` once at launch (ADR-0039), so its installs, reach, OS, SDK, channel and app version show in the console's Insights within a minute (the worker's rollup). React Native needs telemetry embedded: `patchpilot embed --platform <p> --delivery-url http://127.0.0.1:8082 --channel staging --telemetry` in `bare-rn`, with a token that has `releases:write`.
 
 The schema keys are `home.title` (string), `banner.enabled` (bool), `banner.color` (string), `maxItems` (int), `ratio` (double) and `theme` (json).
 
-It also reports a completed production store release 2.0.0 for the demo app and for the bare-rn sample app, the way `patchpilot store` reports one after a real store change, so `POST /v1/store/check` answers `update_available` to the installed builds (1.0.0, 1.0 and the Flutter app's 0.1.0). The iOS embedded files get `appStoreId` 1234567890 (`APP_STORE_ID=… ./setup.sh` picks another); any number works, because only the banner's button uses it. And it writes the data embedded files for `bare-rn` into `bare-rn/patchpilot/<platform>/`, next to its code-update files.
+It also reports a completed production store release 2.0.0 for each app it sets up, the way `patchpilot store` reports one after a real store change, so `POST /v1/store/check` answers `update_available` to the installed builds (1.0.0, 1.0 and the Flutter app's 0.1.0). The iOS embedded files get `appStoreId` 1234567890 (`APP_STORE_ID=… ./setup.sh` picks another); any number works, because only the banner's button uses it. And it writes the data embedded files for `bare-rn` into `bare-rn/patchpilot/<platform>/`, next to its code-update files.
 
 ## 2. Build and start an app
 

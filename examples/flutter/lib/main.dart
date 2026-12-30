@@ -94,6 +94,8 @@ class _DemoPageState extends State<DemoPage> {
   @override
   void initState() {
     super.initState();
+    // One session report per launch, for the dashboard's insights (ADR-0039).
+    _data.reportSession();
     const MethodChannel('patchpilot_data_demo/launch')
         .invokeMethod<bool>('refreshAtLaunch')
         .then((yes) {
