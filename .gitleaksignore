@@ -14,3 +14,5 @@ e902eafce36c6707afd3f4118ee585a5cd5cfe21:internal/transport/customer/api.gen.go:
 7e23308c6d075ba70a6654b584a57ba67822b1db:internal/platform/opslog/redact_test.go:jwt:63
 # A bare PEM header string used as the "not JSON" input in a parser test.
 e2a76b098839d151dd0b414af6cab3440508b319:internal/storeapi/play/credentials_test.go:private-key:29
+# A dummy PEM block (body "MIIB") in the monitor-v1 redaction vectors, the input the redactor must remove.
+74369620ba3b2dd74599891c5feb5f29107f8861:docs/spec/vectors/monitor-v1.json:private-key:143
