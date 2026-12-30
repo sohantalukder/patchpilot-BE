@@ -242,10 +242,12 @@ func TestDeleteAppLocksRestoresAndPurges(t *testing.T) {
 
 // TestEveryAppTableFollowsItsApp fails when a table with app_id lacks the
 // <table>_app_live policy, so a deleted app's rows would stay visible (ADR-0040).
+// Partitions are left out: their rows are only reached through the parent's policies.
 func TestEveryAppTableFollowsItsApp(t *testing.T) {
 	rows, err := pool(t, ownerURL).Query(context.Background(), `SELECT c.table_schema || '.' || c.table_name FROM information_schema.columns c
 		JOIN information_schema.tables tb ON tb.table_schema = c.table_schema AND tb.table_name = c.table_name AND tb.table_type = 'BASE TABLE'
 		WHERE c.column_name = 'app_id' AND c.table_schema IN ('public', 'ops') AND c.table_name <> 'usage_ledger'
+		  AND NOT (SELECT relispartition FROM pg_class WHERE oid = format('%I.%I', c.table_schema, c.table_name)::regclass)
 		  AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = c.table_schema AND p.tablename = c.table_name AND p.policyname = c.table_name || '_app_live')`)
 	if err != nil {
 		t.Fatal(err)

@@ -1,0 +1,6 @@
+package: ingest
+output: api.gen.go
+generate:
+  chi-server: true
+  models: true
+  embedded-spec: true

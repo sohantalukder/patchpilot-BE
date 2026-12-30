@@ -1,0 +1,447 @@
+package monitor
+
+import (
+	"cmp"
+	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/platform/db"
+	"github.com/sohantalukder/patchpilot/internal/store/ingeststore"
+)
+
+// Monitoring states, in rising order of how much they stop.
+const (
+	On     = "on"
+	Paused = "paused"
+	Off    = "off"
+)
+
+var stateRank = map[string]int{On: 0, Paused: 1, Off: 2}
+
+// dailyCaps are records per app per UTC day by plan code (ADR-0036 §16); an
+// unknown code gets the free cap. Logs may use logShare of a cap, so errors
+// and sessions always have the rest.
+var dailyCaps = map[string]int64{billing.FreePlan: 10_000, "starter": 100_000, "pro": 500_000, "business": 2_000_000}
+
+const logShare = 0.8
+
+// Config answer expiry: a day for a known app, an hour for an unknown one (monitor-v1).
+const (
+	knownExpiry   = 24 * time.Hour
+	unknownExpiry = time.Hour
+)
+
+// Service answers ingest-api's two calls.
+type Service struct {
+	pool *pgxpool.Pool
+	keys Keys
+	now  func() time.Time
+}
+
+// NewService uses pool, which must connect as pp_ingest_api.
+func NewService(pool *pgxpool.Pool, keys Keys) *Service {
+	return &Service{pool: pool, keys: keys, now: time.Now}
+}
+
+// Capture is what the app's console settings allow the SDK to capture.
+type Capture struct {
+	Screenshot bool `json:"screenshot"`
+	Video      bool `json:"video"`
+	Taps       bool `json:"taps"`
+}
+
+// ConfigAnswer is the answer to a config call. Token is "" for an unknown app.
+type ConfigAnswer struct {
+	Monitoring        string
+	Capture           Capture
+	LaunchCrashWaitMs int
+	Token             string
+	ExpiresAt         time.Time
+}
+
+// app is what the database says about the app a request names.
+type app struct {
+	known      bool
+	monitoring string
+	capture    Capture
+	waitMs     int
+	stops      []ingeststore.MonitoringStopsRow
+}
+
+// load reads the app's state. An unknown or deleted app is paused, never
+// off, so a registration gap can't make devices delete what they hold.
+func load(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID, platform string) (app, error) {
+	live, err := q.AppLive(ctx, ingeststore.AppLiveParams{OrgID: org, AppID: appID, Platform: platform})
+	if err != nil || !live {
+		return app{monitoring: Paused}, err
+	}
+	a := app{known: true, monitoring: Paused, waitMs: 2000}
+	row, err := q.MonitoringSettings(ctx, ingeststore.MonitoringSettingsParams{OrgID: org, AppID: appID})
+	switch {
+	case err == nil:
+		a.monitoring, a.waitMs = row.Monitoring, int(row.LaunchCrashWaitMs)
+		a.capture = Capture{Screenshot: row.CaptureScreenshot, Video: row.CaptureVideo, Taps: row.CaptureTaps}
+	case !errors.Is(err, pgx.ErrNoRows):
+		return app{}, err
+	}
+	a.stops, err = q.MonitoringStops(ctx, ingeststore.MonitoringStopsParams{OrgID: org, AppID: appID})
+	return a, err
+}
+
+// state is the app's monitoring state for code at appVersion on osVersion with sdk.
+func (a app) state(appVersion, osVersion string, sdk SDK) string {
+	out := a.monitoring
+	for _, s := range a.stops {
+		match := (s.Dimension == "app_version" && s.Value == appVersion) || (s.Dimension == "os_version" && s.Value == osVersion) ||
+			(s.Dimension == "sdk_version" && s.Value == sdk.Name+"@"+sdk.Version)
+		if match && stateRank[s.Monitoring] > stateRank[out] {
+			out = s.Monitoring
+		}
+	}
+	return out
+}
+
+// Config answers a config call and issues the installation's token, keeping
+// the first-seen day of a valid token it was given.
+func (s *Service) Config(ctx context.Context, r ConfigRequest) (ConfigAnswer, error) {
+	now := s.now().UTC()
+	var a app
+	err := db.InTenantTx(ctx, s.pool, r.Org, func(tx pgx.Tx) error {
+		var err error
+		a, err = load(ctx, ingeststore.New(tx), r.Org, r.App, r.Platform)
+		return err
+	})
+	if err != nil {
+		return ConfigAnswer{}, fmt.Errorf("monitor config: %w", err)
+	}
+	if !a.known {
+		return ConfigAnswer{Monitoring: Paused, ExpiresAt: now.Add(unknownExpiry)}, nil
+	}
+	today := now.Truncate(24 * time.Hour)
+	t := Token{Org: r.Org, App: r.App, Installation: r.Installation, FirstSeen: today, IssuedDay: today}
+	if old, ok := s.keys.Verify(r.Token, r.Org, r.App, r.Installation, now); ok {
+		t.FirstSeen = old.FirstSeen
+	}
+	return ConfigAnswer{
+		Monitoring: a.state(r.AppVersion, r.OSVersion, r.SDK), Capture: a.capture, LaunchCrashWaitMs: a.waitMs,
+		Token: s.keys.Issue(t), ExpiresAt: now.Add(knownExpiry),
+	}, nil
+}
+
+// Answer counts what happened to a batch's records; the counts add up to the records sent.
+type Answer struct {
+	Accepted, Duplicate, Invalid, Refused int
+	Monitoring                            string
+}
+
+// counts tallies outcomes by kind for monitor_ingest_daily.
+type counts map[[2]string]int64
+
+func (c counts) add(kind, outcome string) { c[[2]string{kind, outcome}]++ }
+
+// Records stores a decoded batch (monitor-v1 "What the server does with a
+// batch", steps 3 to 9). An error means nothing was stored: answer 503 and
+// the device keeps the batch.
+func (s *Service) Records(ctx context.Context, b Batch) (Answer, error) {
+	now := s.now().UTC()
+	var out Answer
+	err := db.InTenantTx(ctx, s.pool, b.Org, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.records(ctx, ingeststore.New(tx), b, now)
+		return err
+	})
+	if err != nil {
+		return Answer{}, fmt.Errorf("monitor records: %w", err)
+	}
+	return out, nil
+}
+
+func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, now time.Time) (Answer, error) {
+	a, err := load(ctx, q, b.Org, b.App, b.Platform)
+	if err != nil {
+		return Answer{}, err
+	}
+	osVersion, _ := b.Device["osVersion"].(string)
+	out := Answer{Monitoring: a.state(b.Sessions[0].Code.AppVersion, osVersion, b.SDK)}
+	if !a.known || a.monitoring != On {
+		out.Refused = len(b.Records)
+		return out, nil
+	}
+	today := pgtype.Date{Time: now.Truncate(24 * time.Hour), Valid: true}
+	plan, retention, err := orgPlan(ctx, q, b.Org, now)
+	if err != nil {
+		return Answer{}, err
+	}
+	tally := counts{}
+	ids := []uuid.UUID{b.ID}
+	for _, r := range b.Records {
+		if r.Invalid {
+			out.Invalid++
+			tally.add(cmp.Or(r.Kind, "unknown"), "invalid")
+			continue
+		}
+		ids = append(ids, r.ID)
+	}
+	claimed, err := q.ClaimIDs(ctx, ingeststore.ClaimIDsParams{OrgID: b.Org, AppID: b.App, Day: today, Ids: ids})
+	if err != nil {
+		return Answer{}, err
+	}
+	fresh := make(map[uuid.UUID]bool, len(claimed))
+	for _, id := range claimed {
+		fresh[id] = true
+	}
+	if fresh[b.ID] {
+		for reason, n := range b.Dropped {
+			if n > 0 {
+				tally[[2]string{"dropped", reason}] += n
+			}
+		}
+	}
+	used, err := q.AcceptedToday(ctx, ingeststore.AcceptedTodayParams{OrgID: b.Org, AppID: b.App, Day: today})
+	if err != nil {
+		return Answer{}, err
+	}
+	limit := dailyCaps[plan]
+	if limit == 0 {
+		limit = dailyCaps[billing.FreePlan]
+	}
+	var logs []logRow
+	var errs []errorRow
+	sessions := map[int]*sessionRow{}
+	for _, r := range b.Records {
+		if r.Invalid {
+			continue
+		}
+		if !fresh[r.ID] || r.ID == b.ID {
+			out.Duplicate++
+			tally.add(r.Kind, "duplicate")
+			continue
+		}
+		delete(fresh, r.ID)
+		sess := b.Sessions[r.Session]
+		capped := used >= limit || (r.Kind == "log" && float64(used) >= logShare*float64(limit))
+		if capped || a.state(sess.Code.AppVersion, osVersion, b.SDK) != On {
+			out.Refused++
+			tally.add(r.Kind, "refused")
+			continue
+		}
+		used++
+		out.Accepted++
+		tally.add(r.Kind, "accepted")
+		switch r.Kind {
+		case "log":
+			logs = append(logs, newLogRow(r, sess))
+		case "error":
+			row, err := s.newErrorRow(r, sess, b.Org, a.capture.Taps)
+			if err != nil {
+				return Answer{}, err
+			}
+			errs = append(errs, row)
+		case "session":
+			addSession(sessions, r, sess)
+		}
+	}
+	verified := false
+	if b.Token != "" {
+		_, verified = s.keys.Verify(b.Token, b.Org, b.App, b.Installation, now)
+	}
+	hash := s.keys.InstallationHash(b.Org, b.Installation)
+	device, err := json.Marshal(b.Device, json.Deterministic(true))
+	if err != nil {
+		return Answer{}, err
+	}
+	if len(logs) > 0 {
+		p := ingeststore.InsertLogsParams{OrgID: b.Org, AppID: b.App, RetentionDays: retention, Day: today, InstallationHash: hash,
+			Platform: b.Platform, Verified: verified, SdkName: b.SDK.Name, SdkVersion: b.SDK.Version, Device: device}
+		if p.Records, err = json.Marshal(logs); err != nil {
+			return Answer{}, err
+		}
+		if err := q.InsertLogs(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(errs) > 0 {
+		p := ingeststore.InsertErrorsParams{OrgID: b.Org, AppID: b.App, RetentionDays: retention, InstallationHash: hash,
+			Platform: b.Platform, Verified: verified, SdkName: b.SDK.Name, SdkVersion: b.SDK.Version, Device: device}
+		if p.Errors, err = json.Marshal(errs); err != nil {
+			return Answer{}, err
+		}
+		if err := q.InsertErrors(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(sessions) > 0 {
+		rows := make([]*sessionRow, 0, len(sessions))
+		for _, r := range sessions {
+			rows = append(rows, r)
+		}
+		p := ingeststore.UpsertSessionsParams{OrgID: b.Org, AppID: b.App, InstallationHash: hash, Platform: b.Platform, Verified: verified}
+		if p.Sessions, err = json.Marshal(rows); err != nil {
+			return Answer{}, err
+		}
+		if err := q.UpsertSessions(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	return out, addCounts(ctx, q, b.Org, b.App, today, tally)
+}
+
+// orgPlan is the organization's effective plan code and its monitoring
+// retention class: the plan's days, rounded up to 7, 30 or 90.
+func orgPlan(ctx context.Context, q *ingeststore.Queries, org uuid.UUID, now time.Time) (string, int16, error) {
+	code, days := billing.FreePlan, int32(0)
+	row, err := q.OrgPlan(ctx, org)
+	switch {
+	case err == nil && (billing.Subscription{Status: row.Status, PastDueSince: row.PastDueSince.Time}).Paying(now):
+		code, days = row.Code, row.RetentionDays
+	case err != nil && !errors.Is(err, pgx.ErrNoRows):
+		return "", 0, err
+	}
+	if code == billing.FreePlan {
+		if days, err = q.FreePlanRetention(ctx); err != nil {
+			return "", 0, err
+		}
+	}
+	switch {
+	case days <= 7:
+		return code, 7, nil
+	case days <= 30:
+		return code, 30, nil
+	}
+	return code, 90, nil
+}
+
+// addCounts writes the tally in key order, so concurrent batches lock rows in the same order.
+func addCounts(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID, day pgtype.Date, tally counts) error {
+	type row struct {
+		Kind    string `json:"kind"`
+		Outcome string `json:"outcome"`
+		N       int64  `json:"n"`
+	}
+	rows := make([]row, 0, len(tally))
+	for k, n := range tally {
+		rows = append(rows, row{k[0], k[1], n})
+	}
+	slices.SortFunc(rows, func(x, y row) int { return cmp.Or(cmp.Compare(x.Kind, y.Kind), cmp.Compare(x.Outcome, y.Outcome)) })
+	b, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	return q.AddCounts(ctx, ingeststore.AddCountsParams{OrgID: org, AppID: appID, Day: day, Counts: b})
+}
+
+// codeColumns are the code a session ran, as stored on each row.
+type codeColumns struct {
+	AppVersion   string    `json:"app_version"`
+	AppBuild     string    `json:"app_build"`
+	UpdateID     uuid.UUID `json:"update_id,omitzero"`
+	BundleDigest string    `json:"bundle_digest,omitzero"`
+	DartBuildID  string    `json:"dart_build_id,omitzero"`
+	Channel      string    `json:"channel,omitzero"`
+	Debug        bool      `json:"debug"`
+}
+
+func columnsOf(s Session) codeColumns {
+	return codeColumns{AppVersion: s.Code.AppVersion, AppBuild: s.Code.AppBuild, UpdateID: s.Code.UpdateID,
+		BundleDigest: s.Code.BundleDigest, DartBuildID: s.Code.DartBuildID, Channel: s.Channel, Debug: s.Code.Debug}
+}
+
+type logRow struct {
+	ID         uuid.UUID      `json:"id"`
+	OccurredAt time.Time      `json:"occurred_at"`
+	SessionID  uuid.UUID      `json:"session_id"`
+	Screen     string         `json:"screen,omitzero"`
+	Severity   string         `json:"severity"`
+	Logger     string         `json:"logger,omitzero"`
+	Body       string         `json:"body"`
+	Attributes map[string]any `json:"attributes,omitzero"`
+	Truncated  bool           `json:"truncated"`
+	codeColumns
+}
+
+func newLogRow(r Record, s Session) logRow {
+	l := r.Log
+	return logRow{ID: r.ID, OccurredAt: r.Time, SessionID: s.ID, Screen: l.Screen, Severity: l.Severity, Logger: l.Logger,
+		Body: l.Body, Attributes: l.Attributes, Truncated: l.Truncated, codeColumns: columnsOf(s)}
+}
+
+type errorRow struct {
+	ID         uuid.UUID      `json:"id"`
+	OccurredAt time.Time      `json:"occurred_at"`
+	SessionID  uuid.UUID      `json:"session_id"`
+	Session    jsontext.Value `json:"session"`
+	Record     jsontext.Value `json:"record"`
+}
+
+// newErrorRow removes what the app's options keep out (tap steps, location
+// until that option exists), hashes the user ID, and encodes the error for the inbox.
+func (s *Service) newErrorRow(r Record, sess Session, org uuid.UUID, taps bool) (errorRow, error) {
+	e := r.Error
+	e.Location = nil
+	if !taps {
+		e.Steps = slices.DeleteFunc(e.Steps, func(v jsontext.Value) bool {
+			var st struct {
+				Type string `json:"type"`
+			}
+			return json.Unmarshal(v, &st) == nil && st.Type == "tap"
+		})
+	}
+	if e.User != nil {
+		e.User = &User{IDHash: s.keys.UserHash(org, e.User.ID)}
+	}
+	e.Session, e.Time = nil, r.Time.UnixMilli()
+	rec, err := json.Marshal(e, json.Deterministic(true))
+	if err != nil {
+		return errorRow{}, err
+	}
+	session, err := json.Marshal(struct {
+		ID         uuid.UUID `json:"id"`
+		StartedAt  int64     `json:"startedAt"`
+		Foreground bool      `json:"foreground"`
+		codeColumns
+	}{sess.ID, sess.StartedAt.UnixMilli(), *sess.Foreground, columnsOf(sess)}, json.Deterministic(true))
+	if err != nil {
+		return errorRow{}, err
+	}
+	return errorRow{ID: r.ID, OccurredAt: r.Time, SessionID: sess.ID, Session: session, Record: rec}, nil
+}
+
+type sessionRow struct {
+	StartedDay string    `json:"started_day"`
+	ID         uuid.UUID `json:"id"`
+	StartedAt  time.Time `json:"started_at"`
+	Foreground bool      `json:"foreground"`
+	Status     string    `json:"status"`
+	DurationMs *int64    `json:"duration_ms,omitzero"`
+	codeColumns
+}
+
+var statusRank = map[string]int{"started": 0, "ok": 1, "abnormal": 2, "crashed": 3}
+
+// addSession folds a session record into the batch's row for its session: one
+// upsert can't touch a row twice, so records of one session merge here first.
+func addSession(rows map[int]*sessionRow, r Record, s Session) {
+	row := rows[r.Session]
+	if row == nil {
+		row = &sessionRow{StartedDay: s.StartedAt.UTC().Format(time.DateOnly), ID: s.ID, StartedAt: s.StartedAt,
+			Foreground: *s.Foreground, Status: r.Status, codeColumns: columnsOf(s)}
+		rows[r.Session] = row
+	}
+	if statusRank[r.Status] > statusRank[row.Status] {
+		row.Status = r.Status
+	}
+	if r.DurationMs >= 0 && (row.DurationMs == nil || r.DurationMs > *row.DurationMs) {
+		row.DurationMs = &r.DurationMs
+	}
+}

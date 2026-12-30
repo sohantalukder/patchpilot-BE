@@ -18,3 +18,8 @@ var Admin []byte
 //
 //go:embed delivery.v1.yaml
 var Delivery []byte
+
+// Ingest is api/ingest.v1.yaml.
+//
+//go:embed ingest.v1.yaml
+var Ingest []byte

@@ -170,11 +170,13 @@ func TestDeleteOrganizationLocksRestoresAndPurges(t *testing.T) {
 
 // TestEveryTenantTableIsPurgeable fails when a table with org_id has no purge
 // policy, so purge_organization would leave its rows behind (ADR-0038).
+// Partitions are left out: their rows are only reached through the parent's policies.
 func TestEveryTenantTableIsPurgeable(t *testing.T) {
 	ctx := context.Background()
 	rows, err := pool(t, ownerURL).Query(ctx, `SELECT c.table_schema || '.' || c.table_name FROM information_schema.columns c
 		JOIN information_schema.tables tb ON tb.table_schema = c.table_schema AND tb.table_name = c.table_name AND tb.table_type = 'BASE TABLE'
 		WHERE c.column_name = 'org_id' AND c.table_schema IN ('public', 'ops') AND c.table_name <> 'organization_deletions'
+		  AND NOT (SELECT relispartition FROM pg_class WHERE oid = format('%I.%I', c.table_schema, c.table_name)::regclass)
 		  AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = c.table_schema AND p.tablename = c.table_name AND p.policyname = c.table_name || '_purge')`)
 	if err != nil {
 		t.Fatal(err)

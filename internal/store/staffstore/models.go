@@ -86,6 +86,164 @@ type App struct {
 	DeleteAfter   pgtype.Timestamptz
 }
 
+type AppErrorInbox struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	ID               uuid.UUID
+	RetentionDays    int16
+	ReceivedAt       pgtype.Timestamptz
+	OccurredAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+type AppLogRecord struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	UpdateID         uuid.NullUUID
+	BundleDigest     pgtype.Text
+	DartBuildID      pgtype.Text
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+}
+
+type AppLogRecordsR30 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	UpdateID         uuid.NullUUID
+	BundleDigest     pgtype.Text
+	DartBuildID      pgtype.Text
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+}
+
+type AppLogRecordsR7 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	UpdateID         uuid.NullUUID
+	BundleDigest     pgtype.Text
+	DartBuildID      pgtype.Text
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+}
+
+type AppLogRecordsR90 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	UpdateID         uuid.NullUUID
+	BundleDigest     pgtype.Text
+	DartBuildID      pgtype.Text
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+}
+
+type AppMonitoringSetting struct {
+	OrgID             uuid.UUID
+	AppID             uuid.UUID
+	Monitoring        string
+	CaptureScreenshot bool
+	CaptureVideo      bool
+	CaptureTaps       bool
+	LaunchCrashWaitMs int32
+	UpdatedAt         pgtype.Timestamptz
+}
+
+type AppMonitoringStop struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Dimension  string
+	Value      string
+	Monitoring string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type AppPlatform struct {
 	OrgID     uuid.UUID
 	AppID     uuid.UUID
@@ -104,6 +262,28 @@ type AppRoot struct {
 	CreatedByType string
 	CreatedBy     uuid.UUID
 	CreatedAt     pgtype.Timestamptz
+}
+
+type AppSession struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	StartedDay       pgtype.Date
+	ID               uuid.UUID
+	StartedAt        pgtype.Timestamptz
+	InstallationHash []byte
+	Platform         string
+	Verified         bool
+	Foreground       bool
+	AppVersion       string
+	AppBuild         string
+	UpdateID         uuid.NullUUID
+	BundleDigest     pgtype.Text
+	DartBuildID      pgtype.Text
+	Channel          pgtype.Text
+	Debug            bool
+	Status           string
+	DurationMs       pgtype.Int8
+	UpdatedAt        pgtype.Timestamptz
 }
 
 type Artifact struct {
@@ -446,6 +626,22 @@ type Membership struct {
 	IdentityID uuid.UUID
 	Role       string
 	CreatedAt  pgtype.Timestamptz
+}
+
+type MonitorIngestDaily struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Day     pgtype.Date
+	Kind    string
+	Outcome string
+	N       int64
+}
+
+type MonitorRecordID struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+	ID    uuid.UUID
 }
 
 type OpsAppLog struct {

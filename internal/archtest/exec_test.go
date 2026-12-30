@@ -10,7 +10,7 @@ import (
 // Google auth libraries link os/exec for external-account credentials; the
 // Play client accepts only service_account keys, so that path is unreachable.
 func TestServersDoNotRunCommands(t *testing.T) {
-	for _, bin := range []string{"cmd/customer-api", "cmd/admin-api", "cmd/delivery-api", "cmd/worker", "cmd/migrate"} {
+	for _, bin := range []string{"cmd/customer-api", "cmd/admin-api", "cmd/delivery-api", "cmd/ingest-api", "cmd/worker", "cmd/migrate"} {
 		out, err := exec.Command("go", "list", "-deps", "-f", `{{.ImportPath}} {{join .Imports " "}}`, "../../"+bin).CombinedOutput()
 		if err != nil {
 			t.Fatalf("go list %s: %v\n%s", bin, err, out)

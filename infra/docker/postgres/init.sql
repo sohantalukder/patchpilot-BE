@@ -14,7 +14,9 @@ CREATE ROLE pp_delivery_api LOGIN PASSWORD 'pp_delivery_api-local-dev-only'
     NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
 CREATE ROLE pp_worker LOGIN PASSWORD 'pp_worker-local-dev-only'
     NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
+CREATE ROLE pp_ingest_api LOGIN PASSWORD 'pp_ingest_api-local-dev-only'
+    NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
 
 CREATE DATABASE patchpilot OWNER pp_owner;
 REVOKE ALL ON DATABASE patchpilot FROM PUBLIC;
-GRANT CONNECT ON DATABASE patchpilot TO pp_customer_api, pp_admin_api, pp_delivery_api, pp_worker;
+GRANT CONNECT ON DATABASE patchpilot TO pp_customer_api, pp_admin_api, pp_delivery_api, pp_worker, pp_ingest_api;

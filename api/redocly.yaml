@@ -7,6 +7,8 @@ apis:
     root: admin.v1.yaml
   delivery@v1:
     root: delivery.v1.yaml
+  ingest@v1:
+    root: ingest.v1.yaml
 rules:
   # Every operation must declare security explicitly, including `security: []`.
   security-defined: error

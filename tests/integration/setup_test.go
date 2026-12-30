@@ -25,6 +25,7 @@ const (
 	adminURL    = "PP_TEST_ADMIN_URL"
 	deliveryURL = "PP_TEST_DELIVERY_URL"
 	workerURL   = "PP_TEST_WORKER_URL"
+	ingestURL   = "PP_TEST_INGEST_URL"
 )
 
 // PostgreSQL error codes the tests expect.

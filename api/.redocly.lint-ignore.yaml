@@ -31,3 +31,9 @@ delivery.v1.yaml:
     - '#/paths/~1readyz/get/responses'
     - '#/paths/~1openapi.yaml/get/responses'
     - '#/paths/~1docs/get/responses'
+ingest.v1.yaml:
+  operation-4xx-response:
+    - '#/paths/~1healthz/get/responses'
+    - '#/paths/~1readyz/get/responses'
+    - '#/paths/~1openapi.yaml/get/responses'
+    - '#/paths/~1docs/get/responses'

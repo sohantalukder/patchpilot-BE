@@ -1,0 +1,393 @@
+openapi: 3.1.0
+info:
+  title: PatchPilot Ingest API
+  version: 1.0.0-draft
+  summary: Public device-facing API for app monitoring (monitor-v1). Logs, errors and sessions from the monitor SDK.
+  description: |
+    Conventions are in docs/spec/rest-api-v1.md and the protocol in docs/spec/monitor-v1.md, whose vectors
+    (docs/spec/vectors/monitor-v1.json) decide where this document is silent. Errors use RFC 9457 problem details.
+    Every request is untrusted input from a device that can lie. Request and response bodies are never written to any log.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://127.0.0.1:8084
+    description: Local development
+tags:
+  - name: health
+    description: Liveness and readiness probes. They reveal no internal details.
+  - name: docs
+    description: The API's own contract and an interactive reference for it.
+  - name: monitor
+    description: |
+      App monitoring (ADR-0036). Off until the customer turns it on for an app; an app that doesn't exist, is being
+      deleted or has monitoring off answers paused, and its records are refused, never stored. Rate limited per client
+      address before the body is read and per installation after. The client address is not stored.
+paths:
+  /v1/monitor/config:
+    post:
+      operationId: getMonitorConfig
+      summary: Get monitoring settings and an installation token
+      description: |
+        At most 4,096 bytes. The SDK calls it at start, at most once an hour, and keeps the last answer until expiresAt.
+        An unknown app gets paused, no token and an answer that expires in an hour, never off, so a registration gap
+        can't make devices delete what they hold.
+      tags: [monitor]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MonitorConfigRequest"
+      responses:
+        "200":
+          description: The settings. Never cached (Cache-Control no-store).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitorConfig"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/monitor/records:
+    post:
+      operationId: recordMonitorRecords
+      summary: Send logs, errors and session records
+      description: |
+        At most 262,144 bytes and 100 records. A batch-level problem (unparseable JSON, a bad ID, an unknown protocol,
+        no sessions, no records) is a 400. Below that each record is judged on its own: invalid when it breaks a rule of
+        monitor-v1, duplicate when its ID was stored in the last three days, refused when monitoring is off for it or
+        the app's daily cap is spent. On any 202 the device removes the whole batch.
+      tags: [monitor]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordBatch"
+      responses:
+        "202":
+          description: Taken off the device's hands. The four counts add up to the records sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordsAnswer"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness probe
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: The process is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Liveness"
+  /readyz:
+    get:
+      operationId: getReadyz
+      summary: Readiness probe
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: Dependencies are reachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          $ref: "#/components/responses/NotReady"
+  /openapi.yaml:
+    get:
+      operationId: getOpenApiDocument
+      summary: This API's OpenAPI document
+      tags: [docs]
+      security: []
+      responses:
+        "200":
+          description: The contract, exactly as maintained in the backend repository.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /docs:
+    get:
+      operationId: getApiDocs
+      summary: Swagger UI for this API
+      tags: [docs]
+      security: []
+      responses:
+        "200":
+          description: Interactive API reference.
+          content:
+            text/html:
+              schema:
+                type: string
+components:
+  schemas:
+    Platform:
+      type: string
+      enum: [android, ios]
+    MonitoringState:
+      description: on; paused (collect nothing new, keep the queue, send nothing); off (also delete the queue, the timeline and any frames).
+      type: string
+      enum: ["on", paused, "off"]
+    Sdk:
+      description: The monitor SDK. Unknown members are ignored.
+      type: object
+      required: [name, version]
+      properties:
+        name:
+          type: string
+          enum: [react-native, flutter, android, ios]
+        version:
+          description: Cut to 32 bytes.
+          type: string
+    MonitorConfigRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol, organizationId, appId, platform, installationId, sdk]
+      properties:
+        protocol:
+          type: integer
+          minimum: 1
+        organizationId:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        installationId:
+          description: Random, app-scoped and stable for the installation; not an account or device identifier.
+          type: string
+          pattern: "^[A-Za-z0-9_-]{8,128}$"
+        sdk:
+          $ref: "#/components/schemas/Sdk"
+        appVersion:
+          description: Any text, cut to 64 bytes.
+          type: string
+        appBuild:
+          description: Any text, cut to 64 bytes.
+          type: string
+        osVersion:
+          description: Any text, cut to 64 bytes.
+          type: string
+        token:
+          description: The previous answer's installation token, absent on first run.
+          type: string
+          maxLength: 1024
+    MonitorConfig:
+      type: object
+      additionalProperties: false
+      required: [protocols, monitoring, capture, launchCrashWaitMs, expiresAt]
+      properties:
+        protocols:
+          description: monitor-v1 versions this server accepts; the SDK uses the highest it also speaks.
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        monitoring:
+          $ref: "#/components/schemas/MonitoringState"
+        capture:
+          type: object
+          additionalProperties: false
+          required: [screenshot, video, taps]
+          properties:
+            screenshot:
+              type: boolean
+            video:
+              type: boolean
+            taps:
+              type: boolean
+        launchCrashWaitMs:
+          type: integer
+          minimum: 0
+          maximum: 2000
+        token:
+          description: The installation token (ppmt_…), absent for an unknown app. Records sent with a valid one are verified.
+          type: string
+        expiresAt:
+          description: Unix milliseconds after which the SDK stops relying on this answer. At most 7 days ahead.
+          type: integer
+          format: int64
+    RecordBatch:
+      description: |
+        One installation's records. The rules for sessions and each record are in docs/spec/monitor-v1.md; a record
+        that breaks one is counted invalid and the rest of the batch is stored.
+      type: object
+      additionalProperties: false
+      required: [protocol, batchId, organizationId, appId, platform, installationId, sdk, sentAt, sessions, records]
+      properties:
+        protocol:
+          type: integer
+          minimum: 1
+          maximum: 1
+        batchId:
+          description: UUIDv7. Makes a re-sent batch's dropped counts idempotent.
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        platform:
+          $ref: "#/components/schemas/Platform"
+        installationId:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{8,128}$"
+        token:
+          type: string
+          maxLength: 1024
+        sdk:
+          $ref: "#/components/schemas/Sdk"
+        sentAt:
+          description: The device's clock, Unix milliseconds. More than 5 minutes off and every time in the batch is shifted.
+          type: integer
+          format: int64
+          minimum: 1
+        device:
+          description: Open map. Known members osVersion, manufacturer, model, arch, locale, timezone (at most 64 bytes) and screenWidth, screenHeight.
+          type: object
+        sessions:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: object
+        dropped:
+          description: Records the SDK discarded since its last accepted batch, by reason.
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 0
+        records:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+    RecordsAnswer:
+      type: object
+      additionalProperties: false
+      required: [accepted, duplicate, invalid, refused, protocols, monitoring]
+      properties:
+        accepted:
+          type: integer
+          minimum: 0
+        duplicate:
+          type: integer
+          minimum: 0
+        invalid:
+          type: integer
+          minimum: 0
+        refused:
+          type: integer
+          minimum: 0
+        protocols:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        monitoring:
+          $ref: "#/components/schemas/MonitoringState"
+    Liveness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready]
+    Problem:
+      description: RFC 9457 problem details. Never contains internal error text.
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          maxLength: 200
+        title:
+          type: string
+          maxLength: 200
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,63}$"
+        detail:
+          type: string
+          maxLength: 500
+        requestId:
+          type: string
+          pattern: "^[0-9a-f]{32}$"
+  responses:
+    BadRequest:
+      description: The request is malformed; sending it again won't help, so the device drops it.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooLarge:
+      description: The body is over the call's limit.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    RateLimited:
+      description: Too many requests; keep the batch and retry after the Retry-After header.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unavailable:
+      description: Nothing was taken; keep the batch and retry later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotReady:
+      description: A dependency is unreachable. Retry later.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

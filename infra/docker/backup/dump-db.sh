@@ -1,5 +1,10 @@
 #!/bin/sh
 # dump-db.sh DEST: the database as of the exported snapshot in PP_SNAPSHOT, encrypted, to DEST.
+# App monitoring rows (end users' logs, errors and sessions, and the record IDs
+# kept for deduplication) are never backed up (ADR-0036 §20): their tables and
+# partitions are dumped without data. counts.sql leaves the same tables out.
 set -eu
 set -o pipefail
-pg_dump -Fc -d patchpilot --snapshot="${PP_SNAPSHOT:?}" | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$1"
+pg_dump -Fc -d patchpilot --snapshot="${PP_SNAPSHOT:?}" \
+	--exclude-table-data='public.app_log_records*' --exclude-table-data='public.app_sessions*' \
+	--exclude-table-data='public.app_error_inbox' --exclude-table-data='public.monitor_record_ids*' | age -r "$BACKUP_AGE_RECIPIENT" | rclone rcat "$1"
