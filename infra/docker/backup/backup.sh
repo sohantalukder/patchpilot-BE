@@ -44,7 +44,8 @@ echo "backup $stamp: $(wc -l < "$list") artifacts present in the backup"
 
 echo "$stamp" | rclone rcat "dst:$BACKUP_S3_BUCKET/db/LATEST"
 # The worker reports this as patchpilot_backup_last_success_timestamp_seconds.
-psql -Xq -v ON_ERROR_STOP=1 -d patchpilot -v stamp="$stamp" -c "INSERT INTO ops.backup_runs (backup) VALUES (:'stamp')"
+# On stdin, not -c: psql expands :'stamp' only in statements it reads.
+echo "INSERT INTO ops.backup_runs (backup) VALUES (:'stamp');" | psql -Xq -v ON_ERROR_STOP=1 -d patchpilot -v stamp="$stamp"
 echo "backup $stamp: removing database backups older than $keep days"
 rclone delete --min-age "${keep}d" --exclude LATEST "dst:$BACKUP_S3_BUCKET/db"
 rclone rmdirs --leave-root "dst:$BACKUP_S3_BUCKET/db"
