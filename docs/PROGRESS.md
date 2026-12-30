@@ -21,7 +21,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
 | P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED (founder approved 2026-12-30) | P7, P12 | ADR-0036 third version; next A1, foundation. Lawyer's reading before real users send data |
+| P14 App monitoring | A0 VERIFIED (founder approved 2026-12-30); A1 IN PROGRESS (slices 1 to 3 of 4 done 2026-12-30) | P7, P12 | ADR-0036 third version; `ingest-api` in the unit; Kotlin and Swift monitor cores and `patchpilot monitor embed`; next the React Native and Flutter wrappers, demo apps and Setup screen (the gate). Caps vs disk open for the founder. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1482,3 +1482,77 @@ Two read-only audits checked every user-facing string in patchpilot-FE (`src/cus
 - Slop: staged two-beat headings rewritten, a repeated sentence said once, "Common questions", one decorative accent instead of four, one sign-up label, arbitrary platform icons removed; console headings, not-found screens, placeholders and status colours made consistent.
 
 Checks (2026-12-30): patchpilot-FE `pnpm run ci` 20/20 (customer 405 tests, web 197, ui 48). Not checked in a browser. Not covered: the staff dashboard, competitor facts against vendor sources, and a few docs pages only skimmed (API, webhooks, CI, troubleshooting).
+
+### P14 app monitoring, phase A1 slice 1: ingest-api (2026-12-30)
+
+A1 is split into four slices: 1 the server that takes records (this one); 2 the deploy unit (container, role provisioning, edge route, metrics target, the `migrate partitions` timer and its alert) and the load test flooding ingest while timing `/v1/check`; 3 the monitor core in Kotlin and Swift with `patchpilot monitor embed`; 4 the React Native and Flutter wrappers, the demo apps and the Setup screen, which reaches the gate (a test error from both demo apps shows in the console).
+
+Built:
+- `cmd/ingest-api` on :8084 with role `pp_ingest_api`, `api/ingest.v1.yaml`, `internal/transport/ingest`. `POST /v1/monitor/config` answers the state, capture options and an installation token; `POST /v1/monitor/records` judges each record and answers accepted, duplicate, invalid and refused. Per-address limit before the body, per-installation after it, both keyed with an HMAC; 32 calls at once, then 503. Request and response bodies never reach the request log, whatever `DEBUG_CAPTURE` says.
+- `internal/domain/monitor`: the decoder on `encoding/json/v2` (duplicate names refused, lone surrogates to U+FFFD), string cleaning, redaction, clock correction, tokens, and the service. One secret, `MONITOR_KEY`, from which the other keys are derived.
+- `docs/spec/vectors/monitor-v1.json`: strings, secret keys, redaction, raw traces and 28 batches, for the Kotlin and Swift cores to pass in slice 3.
+- Migration 00046: settings (paused when there is no row) and stops, `app_log_records` partitioned by retention class (7, 30, 90) and day, `app_sessions` and `monitor_record_ids` by day, `app_error_inbox`, `monitor_ingest_daily`. Forced RLS, tenant, purge and app-lock policies, no grant to `pp_admin_api`.
+- `migrate partitions`: creates 14 days ahead (and the 8 past days a session can start in), detaches expired partitions concurrently under a 5-second lock timeout, and fails when fewer than 3 future days remain. `make migrate` and `make integration` run it.
+- Daily caps by plan (Free 10,000, Starter 100,000, Pro 500,000, Business 2,000,000), with logs held to 80% so errors and sessions keep the rest.
+- Nightly backup: the rows of the four end-user tables are left out of the dump and out of the manifest counts (ADR-0036 §20).
+- ADR-0036 gains implementation notes; the P14 security note says which A1 tests have run.
+
+Found and fixed outside the slice: since commit 8136bac (2026-12-26), `backup.sh` passed a psql variable to `-c`, which doesn't expand it, so every nightly backup failed after uploading. It recorded no run in `ops.backup_runs` (the backup-age alert would fire) and never pruned old backups. The statement now goes on stdin.
+
+Checks (2026-12-30): full integration suite ok (217.7 s; migrations up/down/up with 00046; new `TestMonitorIngest`; the purge and app-lock coverage tests now skip partitions, whose rows are reached through the parent). `go test ./...` ok; `make lint` ok (gofmt, vet, staticcheck); `make api-lint` ok with the ingest contract added; `make security` ok (govulncheck, osv-scanner, gitleaks). `make backup-drill` ok: the restore matches the manifest and 8,094 artifacts match; a marker row in `monitor_record_ids` is in a plain dump and absent with the new flags. `migrate partitions` run twice on the dev database (the second run changes nothing), then dropping a stale partition from `monitor_record_ids` and from `app_log_records_r7`. `make run-ingest`: ready, an unknown app answers paused with no token, a bad batch is a 400.
+
+Local setup: a dev Postgres volume made before today has no `pp_ingest_api` role. Create it once with the statement in `infra/docker/postgres/init.sql` (as `postgres`) and grant it `CONNECT` on `patchpilot`; a new volume gets it from that file.
+
+Not done or open:
+- The running deploy unit doesn't know the new role: redeploying it runs migration 00046, which stops when the role is missing. Slice 2 adds the role to the unit's provisioning first.
+- `app_error_inbox` only fills until the worker drains it in A2; the daily cap bounds it.
+- Not tested yet: a retry across midnight, a failed insert followed by a stored retry, a deleted app, and partition drops by an automated test.
+- Daily counts are written in each batch's transaction; the load test decides whether they move to memory.
+- Two batches racing at the cap can go over it by up to 100 records.
+- The lawyer's reading named in plan section 6 is still needed before any customer's real users send data.
+
+### P14 app monitoring, phase A1 slice 2: deploy unit and load test (2026-12-30)
+
+Built:
+- `ingest-api` in `infra/deploy/compose.yaml`: 1 CPU, 256 MiB, read-only, no capabilities, on the backend and edge networks only (no route out, no object store), with `INGEST_DATABASE_URL` and `MONITOR_KEY` in `local.env` and `production.env.example`.
+- The edge serves `ingest.<domain>`: `/v1/monitor/*`, `/openapi.yaml` and `/docs` go to ingest-api, everything else is 404, plain HTTP is dropped without a redirect.
+- `migrate` takes several commands in order; the unit's job runs `up partitions`. `make partitions` and `patchpilot-partitions.timer` (daily, 00:20 UTC) from `infra/host/setup.sh`, whose self-check now covers that timer.
+- Metrics: `patchpilot_monitor_records_total{result}` and `patchpilot_monitor_partition_days_ahead{table}` (system catalogs only), the `MonitorPartitionsLow` alert, and ingest-api as a scrape target, readiness probe and public probe.
+- `make images`, `make image-check` and `make image-scan` cover `ingest-api` (it was missing from `IMAGE_SPECS`, so CI built no image for it).
+- `tests/load/monitor.js` and a monitor phase in `tests/load/run.sh` (`LOAD_RUNS=monitor`). `run.sh` now copies the dev database with `pg_dump` instead of as a template, so the dev servers may stay connected.
+- Docs: deploy, ingress map, runbook ("Monitoring partitions", role and `MONITOR_KEY` rotation), monitoring, host setup, egress networks, load results; ADR-0036 and the P14 security note gain slice 2 notes.
+
+Load test: one ingest-api with 1 CPU stores about 21,000 records a second, then sheds with 503. Update checks at 400 a second never failed; their p95 went from 1.4 ms alone to 6.4 ms beside 16,000 records a second and to 52 ms at saturation. About 375 bytes per stored log. Daily counts stay in each batch's transaction. Details in `docs/ops/load.md`.
+
+The local unit was upgraded: `pp_ingest_api` created in its Postgres by hand (runbook steps), the Go images rebuilt, migrations 40 to 46 applied, the web containers recreated because they share their APIs' network namespace. The web images were not rebuilt.
+
+Checks (2026-12-30): `make deploy-config` ok; `make deploy-check` on the local unit 79 checks, 0 failed (ingest checks, 16 Prometheus targets, 15 rules); `make partitions` on the unit ok; `promtool check rules` ok; `make host-check` ok; shellcheck on the changed scripts ok. Full integration suite ok (209.2 s, with the new `TestMonitorPartitionGauge`). `go test ./...`, `make lint`, `make api-lint`, `make security` ok. `make images`, `make image-check` (ingest-api non-root, no shell, read-only, no capabilities, ready) and `make image-scan` ok.
+
+Not done or open:
+- Caps against disk (founder decision): a Business app at its cap for the 90-day class holds about 67 GB, a Pro app about 17 GB. Options in ADR-0036's slice 2 notes.
+- The flood ran on a laptop VM without the edge, TLS or a CDN, with little dev data; run it again on the first real host.
+- Production still needs the `ingest.` DNS record, the `pp_ingest_api` password and `MONITOR_KEY` (added to the list in `docs/ops/deploy.md`).
+- Still owed from slice 1: a retry across midnight, a failed insert followed by a stored retry, a deleted app, an automated partition-drop test, and the race at the cap.
+
+Next: slice 3, the monitor core in Kotlin and Swift (config, queue, consent, redaction against the vectors, timeline file, session header, send triggers, stop switch) and `patchpilot monitor embed`.
+
+### P14 app monitoring, phase A1 slice 3: Kotlin and Swift monitor cores (2026-12-30)
+
+Built:
+- `docs/spec/monitor-v1.md` gains "Device SDK": the embedded file, storage, queue limits and send rules, consent, sessions and errors, and the API names both cores use. Its sentence on backtracking engines is made exact.
+- `sdk/kotlin/monitor` (`io.github.sohantalukder:patchpilot-monitor` 0.1.0, Android and JVM, no dependencies): string rules and redaction, record building with the shrink order, the queue and timeline files, consent, the saved config answer and stop states, sessions, the start-up guard, batching and the send rules, the uncaught JVM exception handler chained to the previous one, and Android glue (assets, no-backup directory, activity callbacks).
+- `sdk/swift` gains the `PatchPilotMonitor` library with the same engine, and iOS glue (main bundle, Application Support excluded from backup, waiting for first unlock, app lifecycle notifications).
+- `patchpilot monitor embed` writes `PatchPilotMonitor.embedded.json`; `checkDeliveryURL` became `checkOrigin`, shared by both embed commands.
+- `make sdk-monitor-test`; READMEs for both; `docs/sdk/compatibility.md` gains a monitor section. ADR-0036 and the P14 security note gain slice 3 notes.
+
+Checks (2026-12-30): `make sdk-monitor-test` ok: Go vectors; Kotlin 21 JVM tests, 0 failures, and the Android library (`patchpilot-monitor.aar`); Swift 21 tests (1 skipped, the live test), 0 failures, and an iOS Simulator build with no warnings. Full `swift test` (data 13, store 2, monitor 21) and the root `jvmTest` (data and store 24) ok, so the existing SDKs still pass. Each core against a temporary ingest-api on a scratch copy of the dev database: all records accepted, none invalid, stored rows redacted (`paid by [email] with [card]`). `go test ./...`, `make lint`, `make security` ok; the CLI test checks the exact file the cores require.
+
+Not done or open:
+- No device or emulator run; slice 4's demo apps are the first.
+- Native crashes (signals, Mach exceptions, ANRs, MetricKit) stay in Release 2. Screenshot, video and tap capture aren't built; their flags are only saved.
+- The JSON reader is copied once more (ADR-0029 point 4's debt).
+- Queue files are not encrypted by the SDK (app sandbox and OS file protection only).
+- Still owed from slices 1 and 2: the midnight and failed-insert retries, a deleted app, an automated partition-drop test, the race at the cap, the flood on a real host, and the caps-versus-disk decision.
+
+Next: slice 4, the React Native and Flutter wrappers over these cores, the demo apps, and the console's Setup screen; a test error from both demo apps appearing in the console is the A1 gate.
+

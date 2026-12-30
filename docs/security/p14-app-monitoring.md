@@ -55,3 +55,40 @@ Limitations known at A0:
 - Monitoring data is not backed up.
 - Until Release 2, native crashes are not caught; after it, native Android crashes need Android 12 or later.
 - No claim of GDPR, PCI DSS or other compliance follows from these controls. The legal reading named in the plan's section 6 is outstanding.
+
+## A1 slice 1: what has run (2026-12-30)
+
+Built: `ingest-api` with the `config` and `records` calls, migration 00046, `migrate partitions`, the Go decoder and redactor with `docs/spec/vectors/monitor-v1.json`. Tests that now exist and pass:
+
+- A batch with one bad record stores the rest; a retried batch stores nothing and adds its `dropped` counts once (`TestMonitorIngest`, the vectors).
+- An unknown app, an app without settings and another organization's ID with this app all answer paused, never off, and store nothing. A deleted app is treated as unknown by the same query, but no test deletes one yet.
+- Logs past their share of the Free cap are refused while an error still gets in; at the cap the error is refused too, and both are counted.
+- Redaction vectors pass in Go, including every example in the spec, and stored rows hold the redacted text. The inbox record keeps no card number, email, raw user ID, location or tap step.
+- A token for another installation leaves records unverified; a stopped app version answers off.
+- With a full-body request log sink, an ingest call's row has empty request and response bodies. `pp_admin_api` is denied on every monitoring table, and the architecture test keeps `admin-api` from linking the ingest store or the monitor domain.
+- Day partitions have forced RLS and no runtime grants; expired ones are detached and dropped (checked by hand on the dev database, not yet by a test).
+- The nightly dump leaves out the rows of `app_log_records`, `app_sessions`, `app_error_inbox` and `monitor_record_ids`, and the restore check still matches (`make backup-drill`, and a marker row absent from a dump with the same flags).
+
+Still owed by A1: a retry across midnight, a failed insert answering 503 with the retry stored, the flood test timing `/v1/check`, the OTA SDK 0.2.0 test, the Kotlin and Swift vectors, consent and the saved stop switch on the device, and an automated test of partition drops.
+
+## A1 slice 2: what has run (2026-12-30)
+
+Built: the `ingest-api` container in the deployment unit, the `ingest.` host on the edge, the `pp_ingest_api` role and `MONITOR_KEY` in the env files, the daily partitions timer, and the partitions gauge and alert.
+
+- `make deploy-check` on the local unit (79 checks, 0 failed) adds: ingest-api publishes no port, has no direct route out and can't reach the egress proxy; plain HTTP to `ingest.` is dropped without a redirect; `/readyz`, `/metrics`, customer API paths and admin RPC answer 404 on `ingest.`; a config call through the edge for an unknown app answers paused.
+- The partitions gauge works as `pp_ingest_api`, which reads only the system catalogs (`TestMonitorPartitionGauge`). A unit test keeps its table list equal to `migrate`'s.
+- The flood test ran: update checks never failed beside an ingest flood, and ingest shed past its capacity with 503 (`docs/ops/load.md`).
+
+Still owed by A1: a retry across midnight, a failed insert answering 503 with the retry stored, the OTA SDK 0.2.0 test, the Kotlin and Swift vectors, consent and the saved stop switch on the device, an automated test of partition drops, and a run of the flood on a real host with the edge in front.
+
+## A1 slice 3: what has run (2026-12-30)
+
+Built: the Kotlin core (`sdk/kotlin/monitor`), the Swift core (`sdk/swift`, `PatchPilotMonitor`) and `patchpilot monitor embed`.
+
+- Both cores pass every redaction, secret-key, string and trace vector the Go server passes, and stay under 500 ms on hostile 32 KiB inputs for each rule (`VectorTest`, `VectorTests`).
+- Redaction happens before a record is written to the queue: tests check stored and sent bodies, attribute values under secret keys, exception messages and step bodies.
+- Nothing is sent while consent is pending; refused deletes the queue and counts it; paused collects nothing new and sends nothing; off deletes the queue and the timeline; a malformed config answer changes nothing (the engine tests in both cores).
+- The embedded file refuses unknown members, a plain-http URL other than loopback and user info in the URL. The HTTP clients follow no redirects and leave certificate validation to the platform.
+- Against a real ingest-api on a scratch database, each core's batches were accepted with no invalid record, and the stored log and inbox rows were redacted.
+
+Gaps: queue files are not encrypted by the SDK. They rely on the app sandbox, Android's no-backup directory and iOS file protection until first unlock. The user ID goes over TLS as given and is hashed by the server, not the device. No device or emulator run yet; slice 4's demo apps are the first.

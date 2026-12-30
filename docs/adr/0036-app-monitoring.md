@@ -89,3 +89,36 @@ Founder decisions:
 ## Verification
 
 A0 is documents only. The contract file for `ingest-api`, the decoder and the first vectors come in A1 with their code. Each phase's tests are in `docs/security/p14-app-monitoring.md`.
+
+## Implementation notes, phase A1 slice 1 (2026-12-30)
+
+Choices made while building `ingest-api`, where this record left room or where the code differs from it:
+
+- Duplicates are found in one table, `monitor_record_ids`, partitioned by arrival day and kept four days, instead of in each kind's own table. One statement claims a batch's IDs over the last three days. It works the same for errors after the worker has deleted their inbox rows, and two same-day retries racing each other collide on its primary key. Batch IDs go in the same table, which makes `dropped` counts idempotent.
+- An app with no settings row is paused: monitoring stays off until the customer turns it on. A known app gets a token even while paused, so its devices are verified from the day it is turned on.
+- Daily counts are written in the batch's own transaction. Adding them up in memory and flushing every 10 seconds waits for the A1 load test to show it is needed.
+- The per-installation limit runs after the body is parsed, because the installation ID is in the body. The per-address limit runs before.
+- Rate-limit keys are an HMAC under a key derived from `MONITOR_KEY`, not the platform limiter's plain SHA-256, which can be reversed for IPv4 addresses.
+- `MONITOR_KEY` is the only secret; the token, installation-hash, user-hash and limit keys are derived from it. Rotating it makes old tokens invalid, so records are unverified until each device's next config call, at most an hour later.
+- Stops match the record's own session for the app version, `device.osVersion` exactly for the OS, and `name@version` for the SDK.
+- Location is always dropped and the client address is never stored, until those options exist in the settings.
+- The decoder is Go's `encoding/json/v2`: it refuses duplicate member names and turns lone surrogates into U+FFFD. The request, a record, an exception and a frame refuse unknown members; `sdk`, sessions and `code` ignore them, so a newer SDK can add fields without losing a batch.
+- Limits the spec didn't give, chosen here: a thread holds at most 50 frames, an image ID is 8 to 64 lowercase hexadecimal characters, and the trace lines redaction leaves alone are frame lines (`at …`, `#NN …`) and the Dart header lines. The trace rule has vectors; the spec gains all three when it is next revised.
+
+## Implementation notes, phase A1 slice 2 (2026-12-30)
+
+- `ingest-api` is served on its own host, `ingest.<domain>`, so a CDN or WAF can limit it apart from update checks. It is on the backend and edge networks only, with no route out and no object store.
+- `migrate` runs `up partitions` on every start, so a new unit can store records at once. The host timer runs `migrate partitions` daily at 00:20 UTC.
+- ingest-api reports `patchpilot_monitor_partition_days_ahead` from the system catalogs, and `MonitorPartitionsLow` fires below 3 days. The gauge lives in ingest-api because `migrate` has no long-running process to scrape.
+- Load test (`docs/ops/load.md`): one ingest-api with 1 CPU stores about 21,000 records a second and sheds past that. Update checks never failed beside the flood; their p95 rose from 1.4 ms to 6.4 ms at 16,000 records a second and to 52 ms at saturation. Daily counts stay in the batch's transaction.
+- The caps of §16 hold for throughput and not for disk: about 375 bytes per stored log means a Business app at its cap for 90 days holds about 67 GB, and a Pro app about 17 GB. Open for the founder: lower caps for the 90-day class, a per-organization storage limit, or a smaller log share for paid plans.
+
+## Implementation notes, phase A1 slice 3 (2026-12-30)
+
+- The Kotlin core is a module of `sdk/kotlin`, `patchpilot-monitor`, with Android and JVM targets only. iOS apps, KMP apps' iOS side and the wrappers' iOS hosts use the Swift `PatchPilotMonitor` library, as §1 says. Neither depends on the data SDK.
+- Each core has its own small JSON reader, copied from the data SDK's. That is the debt ADR-0029 point 4 already records, now one copy larger.
+- Redaction on the devices uses scanners for the JWT, PEM and card rules and platform regular expressions for the rest, with RE2's `\b` and `\s` written as ASCII classes and possessive or bounded repetition. The spec's sentence on backtracking engines now says this, and each core has a timing test on hostile 32 KiB inputs.
+- The queue is one file per record, named by time and a per-process sequence so records written in the same millisecond keep their order. The timeline is one append-only file with a CRC-32 per line.
+- iOS can't tell a debug build from inside a library, so the app passes `debugBuild` (the wrappers will pass it for their apps).
+- What this version catches: uncaught JVM exceptions on Android and the JVM, and what the app or a wrapper reports. Native crashes on both platforms stay in Release 2. The capture flags are read and saved, but nothing captures the screen or taps yet.
+- `sendTestError` sends type `PatchPilotTestError` with the fingerprint `patchpilot-test-error`, which the Setup screen will look for.
