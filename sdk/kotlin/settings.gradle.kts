@@ -19,3 +19,7 @@ rootProject.name = "patchpilot-data"
 // in Play libraries.
 include(":patchpilot-store")
 project(":patchpilot-store").projectDir = file("store")
+
+// App monitoring (ADR-0036) is its own artifact, so an app can take it without the data SDK and the reverse.
+include(":patchpilot-monitor")
+project(":patchpilot-monitor").projectDir = file("monitor")

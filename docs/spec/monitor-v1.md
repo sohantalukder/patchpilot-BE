@@ -231,7 +231,7 @@ Applied by the SDK before a record is written to its queue and again by the serv
 
 Keys. An attribute or tag key is split into words at every character that isn't a letter or digit and at each change from lower to upper case, and lowercased. The value becomes `[redacted]` when a word is one of `token`, `secret`, `password`, `passwd`, `pwd`, `signature`, `cookie`, `otp`, `pin`, `cvv`, `authorization`, `auth`, `credential`, `credentials`, `apikey`, `privatekey`, or when `api` or `private` is directly followed by `key`. So `shipping_option`, `spinner` and `sessionCount` are untouched, and `user_pin`, `authToken` and `api-key` are redacted.
 
-Values. These patterns are replaced wherever they occur. They are written in the subset of regular expressions that RE2 accepts, so they run in linear time; a core on a backtracking engine must implement them as scanners.
+Values. These patterns are replaced wherever they occur. They are written in the subset of regular expressions that RE2 accepts, so they run in linear time. A core on a backtracking engine must keep that bound: it scans by hand any rule whose failed attempts could rescan the input (the JWT, PEM and card rules), writes `\b` and `\s` as the ASCII classes RE2 means, and leaves the rest as patterns with bounded or possessive repetition. A test times each core on hostile input.
 
 | Pattern | Replaced with |
 |---|---|
@@ -278,6 +278,73 @@ Normalizing a message replaces, in this order: the redaction markers and email a
 A frame counts as symbolicated when the platform reported real names or the worker rewrote it from a symbol file. A JavaScript frame from a Hermes release build is never symbolicated until its map is applied.
 
 When the same failure is reported twice by two mechanisms, one record is kept: a `jvmUncaught` error replaces the `osCrash` exit record of the same session, a `signal` or `mach` error replaces a MetricKit diagnostic of the same session, and a fatal JavaScript error replaces the native `RCTFatalException` or `JavascriptException` it caused.
+
+## Device SDK
+
+Added in A1 slice 3 (2026-12-30). The Kotlin core (`sdk/kotlin/monitor`, Android and the JVM) and the Swift core (`sdk/swift`, target `PatchPilotMonitor`) follow these rules; the React Native and Flutter wrappers call them.
+
+### Embedded file
+
+`PatchPilotMonitor.embedded.json`, written by `patchpilot monitor embed` and shipped in the app (Android assets, the iOS main bundle):
+
+```json
+{
+  "format": 1,
+  "ingestUrl": "https://ingest.example.com",
+  "organizationId": "…", "appId": "…", "platform": "android", "channel": "production",
+  "capture": { "screenshot": false, "video": false, "taps": false }
+}
+```
+
+Every member is required and unknown members are refused. `ingestUrl` is `https`, or plain `http` only to the device's own loopback (`127.0.0.1`, `localhost`, `[::1]`), with no user info. A missing or invalid file means the core does nothing. `capture` says what this build allows; the server's answer can only narrow it.
+
+### Storage
+
+Everything lives in one directory the platform leaves out of backups: Android's no-backup files directory, and on iOS Application Support, excluded from backup and protected until first unlock. Files are written whole and renamed into place.
+
+- `state.json`: the installation ID, consent, the saved config answer and when it was fetched, the start-up counter, and the `dropped` counts not yet accepted.
+- `session.json`: the current session entry, saved when the session starts and whenever its code changes, so a crash right after start still names the code that ran.
+- `queue/`: one file per record, named by its time and ID, holding the record and its session entry.
+- `timeline`: the last steps, one line each with a CRC-32 in front, appended in batches; at most 200 lines before it is rewritten with the last 100.
+
+The installation ID is 16 random bytes in base64url without padding. It lasts until the app's data is cleared.
+
+### Queue and sending
+
+- At most 1,000 records and 4 MiB. When a new record doesn't fit, the oldest log goes first, then the oldest record of any kind, each counted as `queueFull`. A record older than 7 days is deleted and counted as `expired`.
+- Sends at start once the config is known, when the app goes to the background, when 30 records wait, and at once after an error. One request at a time.
+- A batch takes records oldest first while it stays within 100 records, 16 sessions and 262,144 bytes.
+- `202`: the batch's files are deleted and its `dropped` counts subtracted. `400` and `413`: the batch is deleted. `429`: nothing is sent before `Retry-After`. Anything else, including no answer: the batch stays and the next send waits 30 seconds, doubling to at most an hour.
+- `config` is called at start when the saved answer is missing or more than an hour old, and again when a `records` answer reports a different `monitoring` state.
+
+### Consent
+
+`pending` is the default. Pending records are kept, never sent, and deleted after 7 days. `granted` sends them. `refused` deletes the queue, counts the deleted records as `consentRefused`, and collects nothing more until consent changes. Consent is saved.
+
+### Sessions and errors
+
+- A session starts when the process first reaches the foreground, or on return after more than 30 seconds in the background; the second case first records `ok` for the old session with its foreground time as `durationMs`. Work that never reaches the foreground gets a session entry with `foreground` false and no `started` record.
+- An uncaught JVM exception (Kotlin core) is written as an error with `mechanism` `jvmUncaught` and `handled` false, then a `crashed` session record, both before the previously installed handler runs. A wrapper reports its own fatal errors the same way.
+- An error within 5 seconds of start has `launchCrash` true. On the next start the core waits up to `launchCrashWaitMs` for such an error to be sent.
+- The start-up counter goes up when a start begins and back to 0 when it ends. A start that finds it at 3 or more for the same app version does nothing.
+- A debug build collects nothing unless the app passes `sendDebug` to `start`; its sessions then carry `code.debug` true.
+
+### API
+
+The same names in Kotlin and Swift; the wrappers mirror them.
+
+| Call | Does |
+|---|---|
+| `start(options)` | Reads the embedded file and saved state, applies the saved answer, installs the handlers. Options: `sendDebug`, `appPackage` (Kotlin, for `inApp`). |
+| `setConsent(pending \| granted \| refused)` | As above. |
+| `log(severity, body, attributes)` | A log record, and a `log` step. |
+| `addStep(body)`, `addScreen(name)` | A `step` or `screen` step. |
+| `captureError(error)` | A handled error from a Throwable (Kotlin) or Error (Swift), with its causes. |
+| `captureException(exceptions, handled, mechanism, rawTrace, fatal)` | For wrappers: an error already in protocol form. `fatal` also records `crashed` and returns only once both are written. |
+| `setUser(id)` | Errors carry `user.id` until it is set to null. |
+| `setCode(updateId, bundleDigest, dartBuildId)` | Updates the current session's code. |
+| `sendTestError()` | A handled error of type `PatchPilotTestError` with the fingerprint `patchpilot-test-error`, sent at once. The console's setup checklist looks for it. |
+| `flush()` | Sends now. |
 
 ## Vector classes
 

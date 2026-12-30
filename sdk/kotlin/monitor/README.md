@@ -1,0 +1,35 @@
+# PatchPilot Monitor for Android and the JVM
+
+`io.github.sohantalukder:patchpilot-monitor` sends an app's logs, errors and sessions to PatchPilot's ingest API (ADR-0036, `docs/spec/monitor-v1.md`). Free text is redacted on the device before anything is written: secrets, emails, card numbers, and URL queries. Nothing leaves the device until the app sets consent to granted.
+
+Status: unreleased. A lawyer's reading is still needed before a customer's real users send data (ADR-0036, "Consequences"). Native crashes (signals, ANRs) come in Release 2; this version catches uncaught JVM exceptions and what the app or a wrapper reports.
+
+## Requirements
+
+- Android minSdk 24, or any JVM 17. No dependencies.
+- Built with Kotlin 2.3.21 and the root project's Gradle setup (`sdk/kotlin`).
+
+## Use
+
+1. Write the embedded file for the build and put it in `src/main/assets/`:
+
+   ```sh
+   patchpilot monitor embed --platform android --ingest-url https://ingest.example.com
+   ```
+
+2. Start it in `Application.onCreate`, then set consent when your app knows it:
+
+   ```kotlin
+   PatchPilotMonitor.start(this)
+   PatchPilotMonitor.setConsent(Consent.GRANTED)
+   PatchPilotMonitor.log(Severity.WARNING, "Cart was empty at checkout", mapOf("cartId" to id))
+   PatchPilotMonitor.addStep("Tapped Pay")
+   PatchPilotMonitor.captureError(e)
+   PatchPilotMonitor.sendTestError()   // shows up in the console's setup checklist
+   ```
+
+A debug build sends nothing unless you pass `MonitorOptions(sendDebug = true)`. Files live in the app's no-backup directory.
+
+## Tests
+
+`make sdk-monitor-test` runs the shared vectors and the engine scenarios on the JVM and builds the Android library. `LiveIngestTest` runs against a real ingest-api when `PP_LIVE_INGEST` is set to `<ingest URL> <organization ID> <app ID>`.

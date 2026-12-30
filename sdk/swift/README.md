@@ -155,3 +155,25 @@ xcodebuild -scheme PatchPilotData -destination 'platform=iOS Simulator,name=iPho
 ```
 
 The tests run all 95 data vectors and 34 flag cases from `docs/spec/vectors/data-protocol-v1.json`, the root and bucket vectors from `update-protocol-v1.json`, and engine scenarios with signed documents, a fake network and a temporary directory.
+
+## PatchPilotMonitor
+
+A separate library in this package, with no dependency on `PatchPilotData`: an app's logs, errors and sessions to PatchPilot's ingest API (ADR-0036, `docs/spec/monitor-v1.md`). It shares the engine rules and test vectors of the Kotlin `patchpilot-monitor` module. Free text is redacted before anything is written, and nothing is sent until consent is granted. Native crash capture (signals, Mach exceptions, MetricKit) comes in Release 2; this version records what the app or a wrapper reports.
+
+Write the embedded file with `patchpilot monitor embed --platform ios --ingest-url https://ingest.example.com` and add `PatchPilotMonitor.embedded.json` to the app target's resources. Then, in `application(_:didFinishLaunchingWithOptions:)`:
+
+```swift
+import PatchPilotMonitor
+
+#if DEBUG
+PatchPilotMonitor.start(options: MonitorOptions(debugBuild: true))   // sends nothing unless sendDebug is also true
+#else
+PatchPilotMonitor.start()
+#endif
+PatchPilotMonitor.setConsent(.granted)
+PatchPilotMonitor.log(.warning, "Cart was empty at checkout", attributes: ["cartId": id])
+PatchPilotMonitor.captureError(error)
+```
+
+Files live in Application Support, excluded from backup and protected until first unlock; before the device's first unlock the SDK waits. `swift test --filter PatchPilotMonitorTests` runs the vectors and the engine scenarios.
+

@@ -71,6 +71,20 @@ A TurboModule over the two native SDKs, like the Flutter plugin; JavaScript does
 | iOS | 16.0+, CocoaPods. Depends on the `PatchPilotData` pod; the app's Podfile adds `pod 'PatchPilotData', :path => '<checkout>/sdk/swift'` | `PatchPilotReactNativeData.podspec` |
 | JS tests | Node's built-in runner (`node --test`), no npm dependencies; Node 26 strips the TypeScript types | `package.json` |
 
+## Monitor SDKs (P14 A1)
+
+App monitoring (ADR-0036, `docs/spec/monitor-v1.md`). Separate from the data SDKs: neither depends on the other. Both cores pass the shared `monitor-v1` vectors and mirror one set of engine scenarios.
+
+| Item | Version | Where it is set |
+|---|---|---|
+| Kotlin artifact | `io.github.sohantalukder:patchpilot-monitor` 0.1.0, targets `android` and `jvm` only (iOS apps use the Swift library) | `sdk/kotlin/monitor/build.gradle.kts` |
+| Android minSdk / compileSdk | 24 / 36 | `sdk/kotlin/monitor/build.gradle.kts` |
+| Kotlin dependencies | none | |
+| Swift library | `PatchPilotMonitor` in `sdk/swift`, iOS 16+ (macOS 13+ for `swift test`), links only libz (for CRC-32) | `sdk/swift/Package.swift` |
+| Embedded file | `PatchPilotMonitor.embedded.json`, format 1, written by `patchpilot monitor embed` | `internal/cli/cmd_monitor.go` |
+
+Tested with `make sdk-monitor-test`: Kotlin 21 JVM tests and the Android library build; Swift 21 tests and an iOS Simulator build. Both cores were also run against a real ingest-api on a scratch database (all records accepted, none invalid). No device or emulator run yet.
+
 ## What is tested where
 
 | SDK | Where | What runs | Command |

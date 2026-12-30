@@ -1,0 +1,494 @@
+import Foundation
+
+/// What the platform glue knows about the app and device.
+public struct MonitorEnvironment: Sendable {
+    public var dir: URL
+    public var embeddedJSON: Data?
+    public var appVersion: String, appBuild: String, osVersion: String
+    public var device: [String: String]
+    public var debugBuild: Bool
+    public var foregroundAtStart: Bool
+
+    public init(dir: URL, embeddedJSON: Data?, appVersion: String, appBuild: String, osVersion: String, device: [String: String] = [:],
+                debugBuild: Bool = false, foregroundAtStart: Bool = false) {
+        self.dir = dir; self.embeddedJSON = embeddedJSON; self.appVersion = appVersion; self.appBuild = appBuild
+        self.osVersion = osVersion; self.device = device; self.debugBuild = debugBuild; self.foregroundAtStart = foregroundAtStart
+    }
+}
+
+/// What the app chooses at start (monitor-v1, "API"). Wrappers set `sdkName` and `sdkVersion`. iOS can't tell a
+/// debug build from inside a library, so the app passes `debugBuild` (`#if DEBUG`); wrappers pass it for you.
+public struct MonitorOptions: Sendable {
+    public var sendDebug: Bool, debugBuild: Bool
+    public var sdkName: String, sdkVersion: String
+
+    public init(sendDebug: Bool = false, debugBuild: Bool = false, sdkName: String = "ios", sdkVersion: String = PatchPilotMonitor.version) {
+        self.sendDebug = sendDebug; self.debugBuild = debugBuild; self.sdkName = sdkName; self.sdkVersion = sdkVersion
+    }
+}
+
+/// The monitor core (monitor-v1, "Device SDK"), the same engine as the Kotlin core. State changes hold `lock`; file
+/// writes and network calls run on `io`, one at a time. Only a fatal error writes on the caller's thread.
+final class Core: @unchecked Sendable {
+    private let env: MonitorEnvironment
+    private let embedded: Embedded
+    private let options: MonitorOptions
+    private let http: MonitorHTTP
+    private let clock: () -> Int64
+    private let io = DispatchQueue(label: "dev.patchpilot.monitor")
+    private let lock = NSRecursiveLock()
+    private let store: Store
+    private var state: [String: MJSON]
+    private let startedAt: Int64
+    private var disabled = false
+    private var session: [String: MJSON] = [:]
+    private var sessionStarted = false
+    private var backgroundAt: Int64?
+    private var steps: [String] = []
+    private var pendingTimeline: [String] = []
+    private var timelineLines = 0
+    private var user: String?
+    private var screen: String?
+    private var failures = 0
+    private var sinceSend = 0
+
+    init(env: MonitorEnvironment, embedded: Embedded, options: MonitorOptions, http: MonitorHTTP,
+         clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
+        self.env = env; self.embedded = embedded; self.options = options; self.http = http; self.clock = clock
+        try? FileManager.default.createDirectory(at: env.dir, withIntermediateDirectories: true)
+        store = Store(dir: env.dir)
+        state = store.readJSON("state.json") ?? [:]
+        startedAt = clock()
+    }
+
+    private func locked<T>(_ f: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return f()
+    }
+
+    var active: Bool { locked { !disabled } }
+
+    // MARK: start
+
+    func start() {
+        let go: Bool = locked {
+            if state["installationId"]?.string == nil { state["installationId"] = .string(Store.installationId()) }
+            let version = "\(env.appVersion) (\(env.appBuild))"
+            let count = state["startupVersion"]?.string == version ? (state["startupCount"]?.int ?? 0) : 0
+            if count >= 3 || (options.debugBuild && !options.sendDebug) {
+                disabled = true
+                return false
+            }
+            state["startupVersion"] = .string(version)
+            state["startupCount"] = .int(count + 1)
+            saveState()
+            if monitoring() == "off" { wipe() }
+            newSession()
+            steps = Array(store.readTimeline().suffix(Records.maxSteps))
+            timelineLines = steps.count
+            store.rewriteTimeline(steps)
+            return true
+        }
+        guard go else { return }
+        if env.foregroundAtStart { onForeground() }
+        let wait: Int64 = locked {
+            state["startupCount"] = .int(0)
+            saveState()
+            return state["pendingCrash"] == .bool(true) ? (answer()?["launchCrashWaitMs"]?.int ?? 0) : 0
+        }
+        let done = DispatchSemaphore(value: 0)
+        io.async {
+            self.refreshConfig(force: false)
+            self.send()
+            done.signal()
+        }
+        if wait > 0 { _ = done.wait(timeout: .now() + .milliseconds(Int(wait))) }
+    }
+
+    private func newSession() {
+        var code: [String: MJSON] = ["appVersion": .string(Text.clean(env.appVersion, 64)), "appBuild": .string(Text.clean(env.appBuild, 64))]
+        if options.debugBuild { code["debug"] = .bool(true) }
+        session = ["id": .string(Store.uuid7(clock())), "startedAt": .int(clock()), "foreground": .bool(false),
+                   "channel": .string(embedded.channel), "code": .object(code)]
+        sessionStarted = false
+        store.writeJSON("session.json", session)
+    }
+
+    // MARK: state
+
+    private func saveState() { store.writeJSON("state.json", state) }
+
+    private func answer() -> [String: MJSON]? {
+        guard let a = state["config"]?.object, (a["expiresAt"]?.int ?? 0) > clock() else { return nil }
+        return a
+    }
+
+    /// The saved answer's state while it is valid; with none, on (monitor-v1, "config").
+    private func monitoring() -> String { answer()?["monitoring"]?.string ?? "on" }
+
+    private func consent() -> Consent { state["consent"]?.string.flatMap(Consent.init(rawValue:)) ?? .pending }
+
+    private func collecting() -> Bool { !disabled && monitoring() == "on" && consent() != .refused }
+
+    private func wipe() {
+        store.clearQueue()
+        store.clearTimeline()
+        steps = []
+        pendingTimeline = []
+        state["pendingCrash"] = nil
+        saveState()
+    }
+
+    private func drop(_ reason: String, _ n: Int) {
+        guard n > 0 else { return }
+        var d = state["dropped"]?.object ?? [:]
+        d[reason] = .int((d[reason]?.int ?? 0) + Int64(n))
+        state["dropped"] = .object(d)
+        saveState()
+    }
+
+    // MARK: public calls
+
+    func setConsent(_ c: Consent) {
+        let ok: Bool = locked {
+            guard !disabled else { return false }
+            state["consent"] = .string(c.rawValue)
+            if c == .refused {
+                drop("consentRefused", store.clearQueue())
+                state["pendingCrash"] = nil
+            }
+            saveState()
+            return true
+        }
+        if ok && c == .granted { io.async { self.send() } }
+    }
+
+    func log(_ severity: Severity, _ body: String, _ attributes: [(String, Any)]) {
+        let now = clock()
+        guard let r = Records.log(Store.uuid7(now), now, severity, body, attributes) else { return }
+        addStep(Records.step(now, "log", ["severity": severity.rawValue, "body": body]))
+        enqueue(r)
+    }
+
+    func addStep(_ body: String) { addStep(Records.step(clock(), "step", ["body": body])) }
+
+    func addScreen(_ name: String) {
+        locked { screen = Text.clean(name, 128) }
+        addStep(Records.step(clock(), "screen", ["name": name]))
+    }
+
+    func setUser(_ id: String?) { locked { user = id } }
+
+    func setCode(updateId: String?, bundleDigest: String?, dartBuildId: String?) {
+        locked {
+            guard !disabled, var code = session["code"]?.object else { return }
+            code["updateId"] = updateId.map { .string(Text.clean($0, 64)) }
+            let digest = bundleDigest?.lowercased()
+            code["bundleDigest"] = digest.flatMap { $0.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil ? .string($0) : nil }
+            code["dartBuildId"] = dartBuildId.map { .string(Text.clean($0, 64)) }
+            session["code"] = .object(code)
+            store.writeJSON("session.json", session)
+        }
+    }
+
+    func captureError(_ error: Error) {
+        let type = String(reflecting: Swift.type(of: error))
+        let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+        capture(Records.ErrorInput(exceptions: [MonitorException(type: type, message: message, language: "native")], handled: true, mechanism: "captured"), fatal: false)
+    }
+
+    func captureException(_ input: Records.ErrorInput, fatal: Bool) { capture(input, fatal: fatal) }
+
+    func sendTestError() {
+        let frames = Thread.callStackReturnAddresses.prefix(50).map { MonitorFrame(address: String(format: "0x%llx", $0.uint64Value)) }
+        capture(Records.ErrorInput(
+            exceptions: [MonitorException(type: "PatchPilotTestError", message: "Test error from the PatchPilot monitor SDK", language: "native", frames: Array(frames))],
+            handled: true, mechanism: "captured", fingerprint: ["patchpilot-test-error"]), fatal: false)
+    }
+
+    func flush() {
+        locked { flushTimeline() }
+        io.async { self.send() }
+    }
+
+    // MARK: lifecycle
+
+    func onForeground() {
+        let ok: Bool = locked {
+            guard !disabled else { return false }
+            let now = clock()
+            let bg = backgroundAt
+            backgroundAt = nil
+            if sessionStarted, let bg, now - bg > 30_000 {
+                record(Records.session(Store.uuid7(now), now, "ok", bg - (session["startedAt"]?.int ?? now)))
+                newSession()
+            }
+            if !sessionStarted {
+                sessionStarted = true
+                session["foreground"] = .bool(true)
+                store.writeJSON("session.json", session)
+                record(Records.session(Store.uuid7(now), now, "started", nil))
+            }
+            return true
+        }
+        if ok { addStep(Records.step(clock(), "lifecycle", ["event": "foreground"])) }
+    }
+
+    func onBackground() {
+        let ok: Bool = locked {
+            guard !disabled else { return false }
+            backgroundAt = clock()
+            return true
+        }
+        guard ok else { return }
+        addStep(Records.step(clock(), "lifecycle", ["event": "background"]))
+        flush()
+    }
+
+    // MARK: records
+
+    private func addStep(_ step: MJSON) {
+        locked {
+            guard collecting() else { return }
+            let json = step.text
+            steps.append(json)
+            if steps.count > Records.maxSteps { steps.removeFirst(steps.count - Records.maxSteps) }
+            pendingTimeline.append(json)
+            if pendingTimeline.count >= 10 { flushTimeline() }
+        }
+    }
+
+    private func flushTimeline() {
+        guard !pendingTimeline.isEmpty else { return }
+        let lines = pendingTimeline
+        pendingTimeline = []
+        timelineLines += lines.count
+        if timelineLines > 2 * Records.maxSteps {
+            let keep = steps
+            timelineLines = keep.count
+            io.async { self.locked { self.store.rewriteTimeline(keep) } }
+        } else {
+            io.async { self.locked { self.store.appendTimeline(lines) } }
+        }
+    }
+
+    private func enqueue(_ r: MJSON) {
+        let entry: [String: MJSON]? = locked { collecting() ? ["session": .object(session), "record": r] : nil }
+        guard let entry else { return }
+        io.async {
+            let count: Int = self.locked {
+                self.write(r, entry)
+                self.sinceSend += 1
+                return self.sinceSend
+            }
+            if count >= 30 { self.send() }
+        }
+    }
+
+    /// Writes a record for the current session now; the caller holds `lock`.
+    private func record(_ r: MJSON) {
+        guard collecting() else { return }
+        write(r, ["session": .object(session), "record": r])
+    }
+
+    private func write(_ r: MJSON, _ entry: [String: MJSON]) {
+        drop("queueFull", store.enqueue(time: r["time"]?.int ?? 0, id: r["id"]?.string ?? "", kind: r["kind"]?.string ?? "", entry: entry))
+    }
+
+    private func capture(_ input: Records.ErrorInput, fatal: Bool) {
+        locked {
+            guard collecting() else { return }
+            let now = clock()
+            let stepValues = steps.compactMap { try? MJSON.parse($0) }
+            let st: [String: MJSON] = ["foreground": .bool(sessionStarted && backgroundAt == nil), "uptimeMs": .int(now - startedAt)]
+            let r = Records.error(Store.uuid7(now), now, input, steps: stepValues, state: st, user: user, screen: screen,
+                                  launchCrash: now - startedAt < 5_000)
+            if fatal {
+                record(r)
+                record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"]?.int ?? now)))
+                state["pendingCrash"] = .bool(true)
+                saveState()
+                store.appendTimeline(pendingTimeline)
+                pendingTimeline = []
+                return
+            }
+            flushTimeline()
+            let entry: [String: MJSON] = ["session": .object(session), "record": r]
+            io.async {
+                self.locked { self.write(r, entry) }
+                self.send()
+            }
+        }
+    }
+
+    // MARK: network (on io only)
+
+    private func base() -> [String: MJSON] {
+        ["protocol": .int(1), "organizationId": .string(embedded.organizationId), "appId": .string(embedded.appId),
+         "platform": .string(embedded.platform), "installationId": state["installationId"] ?? .null,
+         "sdk": .object(["name": .string(options.sdkName), "version": .string(options.sdkVersion)])]
+    }
+
+    private func token() -> MJSON { state["config"]?["token"] ?? .null }
+
+    /// Calls config when the saved answer is missing or over an hour old, or when forced.
+    private func refreshConfig(force: Bool) {
+        let body: [String: MJSON]? = locked {
+            guard !disabled else { return nil }
+            let fetched = state["configFetchedAt"]?.int ?? 0
+            if !force && answer() != nil && clock() - fetched < 3_600_000 { return nil }
+            var b = base()
+            b["appVersion"] = .string(Text.clean(env.appVersion, 64))
+            b["appBuild"] = .string(Text.clean(env.appBuild, 64))
+            b["osVersion"] = .string(Text.clean(env.osVersion, 64))
+            b["token"] = token()
+            return b
+        }
+        guard let body, let a = try? http.post(embedded.ingestUrl + "/v1/monitor/config", body: MJSON.object(body).data),
+              a.status == 200, let parsed = parseConfig(a.body) else { return }
+        locked {
+            state["config"] = .object(parsed)
+            state["configFetchedAt"] = .int(clock())
+            saveState()
+            apply()
+        }
+    }
+
+    /// A config answer in saved form, or nil when it is malformed; a malformed answer changes nothing.
+    private func parseConfig(_ data: Data) -> [String: MJSON]? {
+        guard let o = (try? MJSON.parse(data))?.object, let m = o["monitoring"]?.string, ["on", "paused", "off"].contains(m),
+              let capture = o["capture"]?.object, let expires = o["expiresAt"]?.int, o["protocols"]?.array?.contains(.int(1)) == true
+        else { return nil }
+        var cap: [String: MJSON] = [:]
+        for k in ["screenshot", "video", "taps"] { cap[k] = .bool(capture[k] == .bool(true) && embedded.capture[k] == true) }
+        return ["monitoring": .string(m), "capture": .object(cap),
+                "launchCrashWaitMs": .int(min(max(o["launchCrashWaitMs"]?.int ?? 0, 0), 2_000)),
+                "token": o["token"]?.string.map { .string($0) } ?? .null,
+                "expiresAt": .int(min(expires, clock() + 7 * 86_400_000))]
+    }
+
+    /// Off deletes everything held. Holds `lock`.
+    private func apply() {
+        if monitoring() == "off" { wipe() }
+    }
+
+    private func canSend() -> Bool {
+        !disabled && monitoring() == "on" && consent() == .granted && clock() >= (state["notBefore"]?.int ?? 0)
+    }
+
+    private struct Batch { let body: Data, names: [String], dropped: [String: Int64] }
+
+    /// Sends batches until the queue is empty or a send fails.
+    private func send() {
+        for _ in 0..<20 {
+            let batch: Batch? = locked {
+                sinceSend = 0
+                return canSend() ? build() : nil
+            }
+            guard let batch else { return }
+            let answer = try? http.post(embedded.ingestUrl + "/v1/monitor/records", body: batch.body)
+            guard locked({ settle(batch, answer) }) else { return }
+        }
+    }
+
+    /// The oldest records that fit in one request, deleting expired ones on the way. Holds `lock`.
+    private func build() -> Batch? {
+        let now = clock()
+        var sessions: [[String: MJSON]] = []
+        var records: [MJSON] = []
+        var names: [String] = []
+        let dropped = (state["dropped"]?.object ?? [:]).compactMapValues { $0.int }.filter { $0.value > 0 }
+        var head = base()
+        head["batchId"] = .string(Store.uuid7(now))
+        head["token"] = token()
+        head["sentAt"] = .int(now)
+        var device = env.device
+        device["osVersion"] = env.osVersion
+        head["device"] = .object(device.mapValues { .string(Text.clean($0, 64)) })
+        if !dropped.isEmpty { head["dropped"] = .object(dropped.mapValues { .int($0) }) }
+        var size = MJSON.object(head).data.count + 64
+        var expired = 0
+        for name in store.queueNames() {
+            if records.count == 100 { break }
+            let entry = store.readEntry(name)
+            guard let record = entry?["record"]?.object, let s = entry?["session"]?.object,
+                  (record["time"]?.int ?? 0) >= now - 7 * 86_400_000 else {
+                store.remove(name)
+                if entry?["record"] != nil { expired += 1 }
+                continue
+            }
+            var index = sessions.firstIndex { $0["id"] == s["id"] }
+            if index == nil && sessions.count == 16 { break }
+            let add = index == nil ? MJSON.object(s).data.count + 1 : 0
+            var r = record
+            r["session"] = .int(Int64(index ?? sessions.count))
+            let rs = MJSON.object(r).data.count + 1
+            if size + add + rs > 262_144 { break }
+            if index == nil {
+                index = sessions.count
+                sessions.append(s)
+            } else if s["foreground"] == .bool(true) {
+                sessions[index!] = s
+            }
+            size += add + rs
+            records.append(.object(r))
+            names.append(name)
+        }
+        drop("expired", expired)
+        guard !records.isEmpty else { return nil }
+        head["sessions"] = .array(sessions.map { .object($0) })
+        head["records"] = .array(records)
+        return Batch(body: MJSON.object(head).data, names: names, dropped: dropped)
+    }
+
+    /// Applies a records answer; true when another batch may follow. Holds `lock`.
+    private func settle(_ batch: Batch, _ answer: HTTPAnswer?) -> Bool {
+        let status = answer?.status ?? 0
+        switch status {
+        case 202, 400, 413:
+            batch.names.forEach(store.remove)
+            failures = 0
+            state["notBefore"] = nil
+            if status == 202 {
+                var d = state["dropped"]?.object ?? [:]
+                for (k, v) in batch.dropped { d[k] = .int(max(0, (d[k]?.int ?? 0) - v)) }
+                state["dropped"] = .object(d.filter { $0.value != .int(0) })
+                if !store.queueNames().contains(where: { $0.hasSuffix("-e.json") }) { state["pendingCrash"] = nil }
+                reportedState(answer!.body)
+            }
+            saveState()
+            return true
+        case 429:
+            state["notBefore"] = .int(clock() + 1_000 * min(max(answer!.retryAfterSeconds ?? 60, 1), 3_600))
+        default:
+            state["notBefore"] = .int(clock() + min(3_600_000, 30_000 << Int64(min(failures, 7))))
+            failures += 1
+        }
+        saveState()
+        return false
+    }
+
+    /// A records answer's monitoring state is saved like config's; a change asks config again. Holds `lock`.
+    private func reportedState(_ body: Data) {
+        guard let m = (try? MJSON.parse(body))?["monitoring"]?.string, ["on", "paused", "off"].contains(m), m != monitoring() else { return }
+        var saved = answer() ?? ["capture": .object([:]), "launchCrashWaitMs": .int(0), "expiresAt": .int(clock() + 3_600_000)]
+        saved["monitoring"] = .string(m)
+        state["config"] = .object(saved)
+        state["configFetchedAt"] = .int(0)
+        apply()
+        io.async { self.refreshConfig(force: true) }
+    }
+
+    /// Waits until queued work is done; for tests.
+    func drain() { for _ in 0..<3 { io.sync {} } }
+
+    func debugState() -> [String: MJSON] {
+        locked {
+            var s = state
+            s["queue"] = .int(Int64(store.queueCount))
+            s["session"] = .object(session)
+            return s
+        }
+    }
+}

@@ -1,0 +1,76 @@
+package dev.patchpilot.monitor
+
+import java.util.concurrent.Executors
+
+/**
+ * App monitoring for Android and JVM apps (ADR-0036, docs/spec/monitor-v1.md). On Android call
+ * `PatchPilotMonitor.start(context)`; elsewhere pass a [MonitorEnvironment]. Every call before a successful start,
+ * or after the core disabled itself, does nothing.
+ */
+public object PatchPilotMonitor {
+    public const val VERSION: String = "0.1.0"
+
+    @Volatile
+    private var core: Core? = null
+
+    /**
+     * Starts the core once. False when the embedded file is missing or invalid, when this is a debug build without
+     * [MonitorOptions.sendDebug], or when the last three starts of this app version died during start-up.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun start(env: MonitorEnvironment, options: MonitorOptions = MonitorOptions(), http: MonitorHttp? = null): Boolean =
+        synchronized(this) {
+            core?.let { return it.active }
+            val embedded = env.embeddedJson?.let { Embedded.parse(it) } ?: return false
+            val c = Core(env, embedded, options, http ?: UrlConnectionHttp, Executors.newSingleThreadExecutor { r ->
+                Thread(r, "patchpilot-monitor").apply { isDaemon = true }
+            })
+            core = c
+            c.start()
+            c.active
+        }
+
+    @JvmStatic public fun setConsent(consent: Consent): Unit = core?.setConsent(consent) ?: Unit
+
+    @JvmStatic
+    @JvmOverloads
+    public fun log(severity: Severity, body: String, attributes: Map<String, Any?> = emptyMap()): Unit =
+        core?.log(severity, body, attributes) ?: Unit
+
+    @JvmStatic public fun addStep(body: String): Unit = core?.addStep(body) ?: Unit
+
+    @JvmStatic public fun addScreen(name: String): Unit = core?.addScreen(name) ?: Unit
+
+    /** A handled error with its causes. */
+    @JvmStatic public fun captureError(error: Throwable): Unit = core?.captureError(error) ?: Unit
+
+    /**
+     * For wrappers: an error already in protocol form. With [fatal] the error and a `crashed` session record are on
+     * disk when this returns.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun captureException(
+        exceptions: List<MonitorException>, handled: Boolean, mechanism: String, rawTrace: String? = null, fatal: Boolean = false,
+    ): Unit = core?.captureException(Records.ErrorInput(exceptions, handled, mechanism, rawTrace), fatal) ?: Unit
+
+    /** Errors carry this ID (stored hashed by the server) until it is set to null. */
+    @JvmStatic public fun setUser(id: String?): Unit = core?.setUser(id) ?: Unit
+
+    /** The code the current session runs: the OTA update and bundle digest (React Native) or the Dart build ID. */
+    @JvmStatic
+    @JvmOverloads
+    public fun setCode(updateId: String? = null, bundleDigest: String? = null, dartBuildId: String? = null): Unit =
+        core?.setCode(updateId, bundleDigest, dartBuildId) ?: Unit
+
+    /** A handled `PatchPilotTestError`, sent at once, for the console's setup checklist. */
+    @JvmStatic public fun sendTestError(): Unit = core?.sendTestError() ?: Unit
+
+    @JvmStatic public fun flush(): Unit = core?.flush() ?: Unit
+
+    /** Platform glue: the app came to the foreground or went to the background. */
+    @JvmStatic public fun onForeground(): Unit = core?.onForeground() ?: Unit
+
+    @JvmStatic public fun onBackground(): Unit = core?.onBackground() ?: Unit
+}

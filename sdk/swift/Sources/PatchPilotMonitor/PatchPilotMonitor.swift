@@ -1,0 +1,128 @@
+import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// App monitoring for iOS apps (ADR-0036, docs/spec/monitor-v1.md). Call `PatchPilotMonitor.start()` early in
+/// `application(_:didFinishLaunchingWithOptions:)`. Every call before a successful start, or after the core disabled
+/// itself, does nothing.
+public enum PatchPilotMonitor {
+    public static let version = "0.1.0"
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var core: Core?
+
+    private static var current: Core? {
+        lock.lock()
+        defer { lock.unlock() }
+        return core
+    }
+
+    /// Starts the core once. False when the embedded file is missing or invalid, when this is a debug build without
+    /// `sendDebug`, or when the last three starts of this app version died during start-up.
+    @discardableResult
+    public static func start(_ env: MonitorEnvironment, options: MonitorOptions = MonitorOptions(), http: MonitorHTTP? = nil) -> Bool {
+        lock.lock()
+        if let c = core {
+            lock.unlock()
+            return c.active
+        }
+        guard let data = env.embeddedJSON, let embedded = Embedded.parse(data) else {
+            lock.unlock()
+            return false
+        }
+        let c = Core(env: env, embedded: embedded, options: options, http: http ?? URLSessionMonitorHTTP())
+        core = c
+        lock.unlock()
+        c.start()
+        return c.active
+    }
+
+    public static func setConsent(_ consent: Consent) { current?.setConsent(consent) }
+
+    public static func log(_ severity: Severity, _ body: String, attributes: KeyValuePairs<String, Any> = [:]) {
+        current?.log(severity, body, attributes.map { ($0.key, $0.value) })
+    }
+
+    public static func addStep(_ body: String) { current?.addStep(body) }
+
+    public static func addScreen(_ name: String) { current?.addScreen(name) }
+
+    /// A handled error.
+    public static func captureError(_ error: Error) { current?.captureError(error) }
+
+    /// For wrappers: an error already in protocol form. With `fatal` the error and a `crashed` session record are
+    /// on disk when this returns.
+    public static func captureException(_ exceptions: [MonitorException], handled: Bool, mechanism: String, rawTrace: String? = nil,
+                                        fatal: Bool = false) {
+        current?.captureException(Records.ErrorInput(exceptions: exceptions, handled: handled, mechanism: mechanism, rawTrace: rawTrace), fatal: fatal)
+    }
+
+    /// Errors carry this ID (stored hashed by the server) until it is set to nil.
+    public static func setUser(_ id: String?) { current?.setUser(id) }
+
+    /// The code the current session runs: the OTA update and bundle digest (React Native) or the Dart build ID.
+    public static func setCode(updateId: String? = nil, bundleDigest: String? = nil, dartBuildId: String? = nil) {
+        current?.setCode(updateId: updateId, bundleDigest: bundleDigest, dartBuildId: dartBuildId)
+    }
+
+    /// A handled `PatchPilotTestError`, sent at once, for the console's setup checklist.
+    public static func sendTestError() { current?.sendTestError() }
+
+    public static func flush() { current?.flush() }
+
+    /// Platform glue: the app came to the foreground or went to the background.
+    public static func onForeground() { current?.onForeground() }
+
+    public static func onBackground() { current?.onBackground() }
+}
+
+#if canImport(UIKit) && !os(watchOS)
+@MainActor private var unlockObserver: NSObjectProtocol?
+
+extension PatchPilotMonitor {
+    /// Starts from the main bundle's `PatchPilotMonitor.embedded.json`, keeping files in Application Support,
+    /// excluded from backup and protected until first unlock, and following the app's foreground and background.
+    /// Before the device's first unlock it waits for protected data, so nothing is read or written earlier.
+    @MainActor
+    @discardableResult
+    public static func start(options: MonitorOptions = MonitorOptions()) -> Bool {
+        let app = UIApplication.shared
+        guard app.isProtectedDataAvailable else {
+            unlockObserver = NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    if let o = unlockObserver { NotificationCenter.default.removeObserver(o) }
+                    unlockObserver = nil
+                    _ = start(options: options)
+                }
+            }
+            return true
+        }
+        var dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("patchpilot-monitor")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+        let info = Bundle.main.infoDictionary ?? [:]
+        var uts = utsname()
+        uname(&uts)
+        let model = withUnsafeBytes(of: &uts.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
+        let env = MonitorEnvironment(
+            dir: dir,
+            embeddedJSON: Bundle.main.url(forResource: "PatchPilotMonitor.embedded", withExtension: "json").flatMap { try? Data(contentsOf: $0) },
+            appVersion: info["CFBundleShortVersionString"] as? String ?? "0",
+            appBuild: info["CFBundleVersion"] as? String ?? "0",
+            osVersion: UIDevice.current.systemVersion,
+            device: ["manufacturer": "Apple", "model": model, "arch": "arm64"],
+            debugBuild: options.debugBuild,
+            foregroundAtStart: app.applicationState == .active
+        )
+        guard start(env, options: options) else { return false }
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in onForeground() }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in onBackground() }
+        return true
+    }
+}
+#endif

@@ -1,0 +1,528 @@
+package dev.patchpilot.monitor
+
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
+
+/** What the platform glue knows about the app and device. */
+public class MonitorEnvironment(
+    public val dir: File,
+    public val embeddedJson: String?,
+    public val appVersion: String,
+    public val appBuild: String,
+    public val osVersion: String,
+    public val device: Map<String, String> = emptyMap(),
+    public val debugBuild: Boolean = false,
+    public val foregroundAtStart: Boolean = false,
+)
+
+/** What the app chooses at start (monitor-v1, "API"). Wrappers set [sdkName] and [sdkVersion]. */
+public class MonitorOptions(
+    public val sendDebug: Boolean = false,
+    public val appPackage: String? = null,
+    public val sdkName: String = "android",
+    public val sdkVersion: String = PatchPilotMonitor.VERSION,
+)
+
+/**
+ * The monitor core (monitor-v1, "Device SDK"). Every method is safe from any thread; state changes hold [lock], and
+ * file writes and network calls run on [io], one at a time. Only a fatal error writes on the caller's thread, so it
+ * is on disk before the process dies.
+ */
+internal class Core(
+    private val env: MonitorEnvironment,
+    private val embedded: Embedded,
+    private val options: MonitorOptions,
+    private val http: MonitorHttp,
+    private val io: ExecutorService,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val lock = Any()
+    private val store = Store(env.dir.also { it.mkdirs() })
+    private var state: MutableMap<String, Any?> = store.readJson("state.json") ?: linkedMapOf()
+    private val startedAt = clock()
+    private var disabled = false
+    private var handlerInstalled = false
+    private var session: MutableMap<String, Any?> = linkedMapOf()
+    private var sessionStarted = false
+    private var backgroundAt: Long? = null
+    private val steps = ArrayDeque<String>()
+    private val pendingTimeline = ArrayList<String>()
+    private var timelineLines = 0
+    private var user: String? = null
+    private var screen: String? = null
+    private var failures = 0
+    private var sinceSend = 0
+
+    val active: Boolean get() = synchronized(lock) { !disabled }
+
+    // ---- start ----
+
+    fun start() {
+        synchronized(lock) {
+            if (state["installationId"] !is String) state["installationId"] = Store.installationId()
+            val version = "${env.appVersion} (${env.appBuild})"
+            val count = if (state["startupVersion"] == version) (state["startupCount"] as? Long ?: 0L) else 0L
+            if (count >= 3) {
+                disabled = true
+                return
+            }
+            if (env.debugBuild && !options.sendDebug) {
+                disabled = true
+                return
+            }
+            state["startupVersion"] = version
+            state["startupCount"] = count + 1
+            saveState()
+            if (monitoring() == "off") wipe()
+            newSession()
+            store.readTimeline().takeLast(Records.MAX_STEPS).forEach { steps.addLast(it) }
+            timelineLines = steps.size
+            store.rewriteTimeline(steps.toList())
+            if (monitoring() == "on") installHandler()
+        }
+        if (env.foregroundAtStart) onForeground()
+        synchronized(lock) {
+            state["startupCount"] = 0L
+            saveState()
+        }
+        val wait = synchronized(lock) { if (state["pendingCrash"] == true) answer()?.let { it["launchCrashWaitMs"] as? Long } ?: 0L else 0L }
+        val job = io.submit {
+            refreshConfig(false)
+            send()
+        }
+        if (wait > 0) runCatching { job.get(wait, TimeUnit.MILLISECONDS) }
+    }
+
+    private fun newSession() {
+        val code = linkedMapOf<String, Any?>("appVersion" to Text.clean(env.appVersion, 64), "appBuild" to Text.clean(env.appBuild, 64))
+        if (env.debugBuild) code["debug"] = true
+        session = linkedMapOf("id" to Store.uuid7(clock()), "startedAt" to clock(), "foreground" to false, "channel" to embedded.channel, "code" to code)
+        sessionStarted = false
+        store.writeJson("session.json", session)
+    }
+
+    private fun installHandler() {
+        if (handlerInstalled) return
+        handlerInstalled = true
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                capture(Records.ErrorInput(exceptions(e), handled = false, mechanism = "jvmUncaught"), fatal = true)
+            } catch (_: Throwable) {
+            }
+            if (previous != null) previous.uncaughtException(t, e) else e.printStackTrace()
+        }
+    }
+
+    // ---- state ----
+
+    private fun saveState() = store.writeJson("state.json", state)
+
+    @Suppress("UNCHECKED_CAST")
+    private fun answer(): Map<String, Any?>? =
+        (state["config"] as? Map<String, Any?>)?.takeIf { (it["expiresAt"] as? Long ?: 0L) > clock() }
+
+    /** The saved answer's state while it is valid; with none, on (monitor-v1, "config"). */
+    private fun monitoring(): String = answer()?.get("monitoring") as? String ?: "on"
+
+    private fun consent() = Consent.of(state["consent"])
+
+    private fun collecting() = !disabled && monitoring() == "on" && consent() != Consent.REFUSED
+
+    private fun wipe() {
+        store.clearQueue()
+        store.clearTimeline()
+        steps.clear()
+        pendingTimeline.clear()
+        state.remove("pendingCrash")
+        saveState()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun drop(reason: String, n: Int) {
+        if (n <= 0) return
+        val d = LinkedHashMap(state["dropped"] as? Map<String, Any?> ?: emptyMap())
+        d[reason] = (d[reason] as? Long ?: 0L) + n
+        state["dropped"] = d
+        saveState()
+    }
+
+    // ---- public calls ----
+
+    fun setConsent(c: Consent) {
+        synchronized(lock) {
+            if (disabled) return
+            state["consent"] = c.wire
+            if (c == Consent.REFUSED) {
+                drop("consentRefused", store.clearQueue())
+                state.remove("pendingCrash")
+            }
+            saveState()
+        }
+        if (c == Consent.GRANTED) io.execute { send() }
+    }
+
+    fun log(severity: Severity, body: String, attributes: Map<String, Any?>) {
+        val now = clock()
+        val r = Records.log(Store.uuid7(now), now, severity, body, attributes) ?: return
+        addStep(Records.step(now, "log", mapOf("severity" to severity.wire, "body" to body)))
+        enqueue(r)
+    }
+
+    fun addStep(body: String) = addStep(Records.step(clock(), "step", mapOf("body" to body)))
+
+    fun addScreen(name: String) {
+        synchronized(lock) { screen = Text.clean(name, 128) }
+        addStep(Records.step(clock(), "screen", mapOf("name" to name)))
+    }
+
+    fun setUser(id: String?) = synchronized(lock) { user = id }
+
+    fun setCode(updateId: String?, bundleDigest: String?, dartBuildId: String?) = synchronized(lock) {
+        if (disabled) return
+        @Suppress("UNCHECKED_CAST")
+        val code = LinkedHashMap(session["code"] as Map<String, Any?>)
+        code["updateId"] = updateId?.let { Text.clean(it, 64) }
+        code["bundleDigest"] = bundleDigest?.lowercase()?.takeIf { Regex("[0-9a-f]{64}").matches(it) }
+        code["dartBuildId"] = dartBuildId?.let { Text.clean(it, 64) }
+        session = LinkedHashMap(session).also { it["code"] = code }
+        store.writeJson("session.json", session)
+    }
+
+    fun captureError(e: Throwable) = capture(Records.ErrorInput(exceptions(e), handled = true, mechanism = "captured"), fatal = false)
+
+    fun captureException(input: Records.ErrorInput, fatal: Boolean) = capture(input, fatal)
+
+    fun sendTestError() {
+        val frames = Thread.currentThread().stackTrace.drop(1).map { frame(it) }
+        capture(
+            Records.ErrorInput(
+                listOf(MonitorException("PatchPilotTestError", "Test error from the PatchPilot monitor SDK", "jvm", frames)),
+                handled = true, mechanism = "captured", fingerprint = listOf("patchpilot-test-error"),
+            ),
+            fatal = false,
+        )
+    }
+
+    fun flush() {
+        synchronized(lock) { flushTimeline() }
+        io.execute { send() }
+    }
+
+    // ---- lifecycle ----
+
+    fun onForeground() {
+        synchronized(lock) {
+            if (disabled) return
+            val now = clock()
+            val bg = backgroundAt
+            backgroundAt = null
+            if (sessionStarted && bg != null && now - bg > 30_000) {
+                record(Records.session(Store.uuid7(now), now, "ok", bg - (session["startedAt"] as Long)))
+                newSession()
+            }
+            if (!sessionStarted) {
+                sessionStarted = true
+                session["foreground"] = true
+                store.writeJson("session.json", session)
+                record(Records.session(Store.uuid7(now), now, "started", null))
+            }
+        }
+        addStep(Records.step(clock(), "lifecycle", mapOf("event" to "foreground")))
+    }
+
+    fun onBackground() {
+        synchronized(lock) {
+            if (disabled) return
+            backgroundAt = clock()
+        }
+        addStep(Records.step(clock(), "lifecycle", mapOf("event" to "background")))
+        flush()
+    }
+
+    // ---- records ----
+
+    private fun addStep(step: Map<String, Any?>) = synchronized(lock) {
+        if (!collecting()) return
+        val json = Json.write(step)
+        steps.addLast(json)
+        while (steps.size > Records.MAX_STEPS) steps.removeFirst()
+        pendingTimeline.add(json)
+        if (pendingTimeline.size >= 10) flushTimeline()
+    }
+
+    private fun flushTimeline() {
+        if (pendingTimeline.isEmpty()) return
+        val lines = pendingTimeline.toList()
+        pendingTimeline.clear()
+        timelineLines += lines.size
+        if (timelineLines > 2 * Records.MAX_STEPS) {
+            val keep = steps.toList()
+            timelineLines = keep.size
+            io.execute { synchronized(lock) { store.rewriteTimeline(keep) } }
+        } else {
+            io.execute { synchronized(lock) { store.appendTimeline(lines) } }
+        }
+    }
+
+    private fun enqueue(r: Map<String, Any?>) {
+        val entry = synchronized(lock) {
+            if (!collecting()) return
+            mapOf("session" to LinkedHashMap(session), "record" to r)
+        }
+        io.execute {
+            val count = synchronized(lock) {
+                write(r, entry)
+                ++sinceSend
+            }
+            if (count >= 30) send()
+        }
+    }
+
+    /** Writes a record for the current session now; the caller holds [lock]. */
+    private fun record(r: Map<String, Any?>) {
+        if (!collecting()) return
+        write(r, mapOf("session" to LinkedHashMap(session), "record" to r))
+    }
+
+    private fun write(r: Map<String, Any?>, entry: Map<String, Any?>) {
+        drop("queueFull", store.enqueue(r["time"] as Long, r["id"] as String, r["kind"] as String, entry))
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun capture(input: Records.ErrorInput, fatal: Boolean) {
+        synchronized(lock) {
+            if (!collecting()) return
+            val now = clock()
+            val steps = this.steps.map { Json.parse(it) as Map<String, Any?> }
+            val state = mapOf("foreground" to (sessionStarted && backgroundAt == null), "uptimeMs" to now - startedAt)
+            val r = Records.error(Store.uuid7(now), now, input, steps, state, user, screen, now - startedAt < 5_000)
+            if (fatal) {
+                record(r)
+                record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"] as Long)))
+                this.state["pendingCrash"] = true
+                saveState()
+                store.appendTimeline(pendingTimeline.toList())
+                pendingTimeline.clear()
+                return
+            }
+            flushTimeline()
+            io.execute {
+                synchronized(lock) { write(r, mapOf("session" to LinkedHashMap(session), "record" to r)) }
+                send()
+            }
+        }
+    }
+
+    private fun exceptions(e: Throwable): List<MonitorException> {
+        val chain = ArrayList<Throwable>()
+        var t: Throwable? = e
+        while (t != null && chain.size < 8 && chain.none { it === t }) {
+            chain.add(t)
+            t = t.cause
+        }
+        return chain.map { MonitorException(it.javaClass.name, it.message, "jvm", it.stackTrace.map { f -> frame(f) }) }
+    }
+
+    private fun frame(f: StackTraceElement): MonitorFrame {
+        val pkg = options.appPackage
+        return MonitorFrame(
+            function = f.methodName, file = f.fileName, module = f.className, line = f.lineNumber.toLong().takeIf { it > 0 },
+            inApp = pkg != null && f.className.startsWith("$pkg."),
+        )
+    }
+
+    // ---- network (on io only) ----
+
+    private fun base(): LinkedHashMap<String, Any?> = linkedMapOf(
+        "protocol" to 1L, "organizationId" to embedded.organizationId, "appId" to embedded.appId, "platform" to embedded.platform,
+        "installationId" to state["installationId"], "sdk" to mapOf("name" to options.sdkName, "version" to options.sdkVersion),
+    )
+
+    @Suppress("UNCHECKED_CAST")
+    private fun token(): String? = (state["config"] as? Map<String, Any?>)?.get("token") as? String
+
+    /** Calls config when the saved answer is missing or over an hour old, or when [force]d. */
+    private fun refreshConfig(force: Boolean) {
+        val body = synchronized(lock) {
+            if (disabled) return
+            val fetched = state["configFetchedAt"] as? Long ?: 0L
+            if (!force && answer() != null && clock() - fetched < 3_600_000) return
+            base().apply {
+                put("appVersion", Text.clean(env.appVersion, 64))
+                put("appBuild", Text.clean(env.appBuild, 64))
+                put("osVersion", Text.clean(env.osVersion, 64))
+                put("token", token())
+            }
+        }
+        val answer = try {
+            http.post("${embedded.ingestUrl}/v1/monitor/config", Json.write(body).toByteArray())
+        } catch (e: Exception) {
+            return
+        }
+        if (answer.status != 200) return
+        val parsed = parseConfig(answer.body) ?: return
+        synchronized(lock) {
+            state["config"] = parsed
+            state["configFetchedAt"] = clock()
+            saveState()
+            apply()
+        }
+    }
+
+    /** A config answer in saved form, or null when it is malformed; a malformed answer changes nothing. */
+    @Suppress("UNCHECKED_CAST")
+    private fun parseConfig(bytes: ByteArray): Map<String, Any?>? = try {
+        val o = Json.parse(String(bytes)) as Map<String, Any?>
+        val monitoring = o["monitoring"] as String
+        val capture = o["capture"] as Map<String, Any?>
+        val expires = o["expiresAt"] as Long
+        if (monitoring !in setOf("on", "paused", "off") || 1L !in (o["protocols"] as List<Any?>)) null
+        else linkedMapOf(
+            "monitoring" to monitoring,
+            "capture" to listOf("screenshot", "video", "taps").associateWith { capture[it] == true && embedded.capture[it] == true },
+            "launchCrashWaitMs" to ((o["launchCrashWaitMs"] as? Long) ?: 0L).coerceIn(0, 2_000),
+            "token" to o["token"] as? String,
+            "expiresAt" to minOf(expires, clock() + 7 * 86_400_000L),
+        )
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Applies the current state: off deletes everything held, on installs the handler. Holds [lock]. */
+    private fun apply() {
+        when (monitoring()) {
+            "off" -> wipe()
+            "on" -> installHandler()
+        }
+    }
+
+    private fun canSend() = !disabled && monitoring() == "on" && consent() == Consent.GRANTED &&
+        clock() >= (state["notBefore"] as? Long ?: 0L)
+
+    /** Sends batches until the queue is empty or a send fails. */
+    @Suppress("UNCHECKED_CAST")
+    private fun send() {
+        repeat(20) {
+            val batch = synchronized(lock) {
+                sinceSend = 0
+                if (!canSend()) return
+                build() ?: return
+            }
+            val answer = try {
+                http.post("${embedded.ingestUrl}/v1/monitor/records", batch.body)
+            } catch (e: Exception) {
+                null
+            }
+            val again = synchronized(lock) { settle(batch, answer) }
+            if (!again) return
+        }
+    }
+
+    private class Batch(val body: ByteArray, val names: List<String>, val dropped: Map<String, Long>)
+
+    /** The oldest records that fit in one request, deleting expired ones on the way. Holds [lock]. */
+    @Suppress("UNCHECKED_CAST")
+    private fun build(): Batch? {
+        val now = clock()
+        val sessions = ArrayList<Map<String, Any?>>()
+        val records = ArrayList<Map<String, Any?>>()
+        val names = ArrayList<String>()
+        val dropped = (state["dropped"] as? Map<String, Any?>).orEmpty().mapValues { it.value as Long }.filterValues { it > 0 }
+        val head = base().apply {
+            put("batchId", Store.uuid7(now))
+            put("token", token())
+            put("sentAt", now)
+            put("device", (env.device + ("osVersion" to env.osVersion)).mapValues { Text.clean(it.value, 64) })
+            if (dropped.isNotEmpty()) put("dropped", dropped)
+        }
+        var size = Text.utf8Length(Json.write(head)) + 64
+        var expired = 0
+        for (name in store.queueNames()) {
+            if (records.size == 100) break
+            val entry = store.readEntry(name)
+            val record = entry?.get("record") as? Map<String, Any?>
+            val s = entry?.get("session") as? Map<String, Any?>
+            if (record == null || s == null || (record["time"] as? Long ?: 0L) < now - 7 * 86_400_000L) {
+                store.remove(name)
+                if (record != null) expired++
+                continue
+            }
+            var index = sessions.indexOfFirst { it["id"] == s["id"] }
+            if (index < 0 && sessions.size == 16) break
+            val add = if (index < 0) Text.utf8Length(Json.write(s)) + 1 else 0
+            val r = LinkedHashMap(record).also { it["session"] = (if (index < 0) sessions.size else index).toLong() }
+            val rs = Text.utf8Length(Json.write(r)) + 1
+            if (size + add + rs > 262_144) break
+            if (index < 0) {
+                index = sessions.size
+                sessions.add(s)
+            } else if (s["foreground"] == true) {
+                sessions[index] = s
+            }
+            size += add + rs
+            records.add(r)
+            names.add(name)
+        }
+        drop("expired", expired)
+        if (records.isEmpty()) return null
+        head["sessions"] = sessions
+        head["records"] = records
+        return Batch(Json.write(head).toByteArray(), names, dropped)
+    }
+
+    /** Applies a records answer; true when another batch may follow. Holds [lock]. */
+    @Suppress("UNCHECKED_CAST")
+    private fun settle(batch: Batch, answer: HttpAnswer?): Boolean {
+        val status = answer?.status ?: 0
+        when {
+            status == 202 || status == 400 || status == 413 -> {
+                batch.names.forEach { store.remove(it) }
+                failures = 0
+                state.remove("notBefore")
+                if (status == 202) {
+                    val d = LinkedHashMap(state["dropped"] as? Map<String, Any?> ?: emptyMap())
+                    for ((k, v) in batch.dropped) d[k] = ((d[k] as? Long ?: 0L) - v).coerceAtLeast(0)
+                    state["dropped"] = d.filterValues { it != 0L }
+                    if (store.queueNames().none { it.endsWith("-e.json") }) state.remove("pendingCrash")
+                    reportedState(answer!!.body)
+                }
+                saveState()
+                return true
+            }
+            status == 429 -> state["notBefore"] = clock() + 1_000 * (answer!!.retryAfterSeconds ?: 60L).coerceIn(1, 3_600)
+            else -> {
+                state["notBefore"] = clock() + minOf(3_600_000L, 30_000L shl minOf(failures, 7))
+                failures++
+            }
+        }
+        saveState()
+        return false
+    }
+
+    /** A records answer's monitoring state is saved like config's; a change asks config again. Holds [lock]. */
+    @Suppress("UNCHECKED_CAST")
+    private fun reportedState(body: ByteArray) {
+        val m = try {
+            (Json.parse(String(body)) as Map<String, Any?>)["monitoring"] as? String
+        } catch (e: Exception) {
+            null
+        }
+        if (m == null || m !in setOf("on", "paused", "off") || m == monitoring()) return
+        val saved = LinkedHashMap(answer() ?: mapOf("capture" to emptyMap<String, Any?>(), "launchCrashWaitMs" to 0L, "expiresAt" to clock() + 3_600_000L))
+        saved["monitoring"] = m
+        state["config"] = saved
+        state["configFetchedAt"] = 0L
+        apply()
+        io.execute { refreshConfig(true) }
+    }
+
+    /** Waits until queued work is done; for tests. */
+    fun drain() {
+        repeat(3) { io.submit {}.get(10, TimeUnit.SECONDS) }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun debugState(): Map<String, Any?> = synchronized(lock) { LinkedHashMap(state) + ("queue" to store.queueCount) + ("session" to session) }
+}

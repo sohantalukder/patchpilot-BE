@@ -36,6 +36,8 @@ Usage:
   patchpilot deploy create|list|step|sign|pause|resume ...
                                                      deploy a signed update or data revision and sign each rollout step
   patchpilot data schema|pull|push|sign|resource|embed ...  remote config, feature flags and resources (signed with the content key)
+  patchpilot monitor embed --platform <android|ios> --ingest-url <url>
+                                                     write PatchPilotMonitor.embedded.json for app monitoring
   patchpilot ui validate <screen.json>...            check UI screens (ui-v1) before adding them as resources
   patchpilot store upload|promote|submit|rollout|status ...
                                                      Google Play and App Store releases with your own store key
@@ -57,7 +59,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
-		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "embed": embed, "bundle": bundle, "store": store, "mcp": mcpCommand, "ui": ui,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "monitor": monitor, "embed": embed, "bundle": bundle, "store": store, "mcp": mcpCommand, "ui": ui,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil

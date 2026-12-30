@@ -143,16 +143,19 @@ func runtimeBody(in fingerprint.Inputs) apiclient.RuntimeInputs {
 }
 
 // checkDeliveryURL applies the SDK's own rule, so a build never embeds a URL its devices would refuse.
-func checkDeliveryURL(raw string) error {
+func checkDeliveryURL(raw string) error { return checkOrigin("delivery-url", raw) }
+
+// checkOrigin is the SDKs' URL rule for the flag named name: a bare https origin, or plain http to loopback.
+func checkOrigin(name, raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
-		return fmt.Errorf("delivery-url must be a bare https origin, like https://updates.example.com")
+		return fmt.Errorf("%s must be a bare https origin, like https://updates.example.com", name)
 	}
 	h := u.Hostname()
 	if u.Scheme == "https" || (u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost" || h == "::1")) {
 		return nil
 	}
-	return fmt.Errorf("delivery-url must use https (plain http only to 127.0.0.1 or localhost, for local testing)")
+	return fmt.Errorf("%s must use https (plain http only to 127.0.0.1 or localhost, for local testing)", name)
 }
 
 // checkEmbeddedRoot is what the SDK checks at startup: a valid root for this app, signed by a threshold of its own

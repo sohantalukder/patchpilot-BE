@@ -1,0 +1,55 @@
+package dev.patchpilot.monitor
+
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.Application
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.Build
+import android.os.Bundle
+import java.io.File
+
+/**
+ * Starts monitoring from an Android context: reads `PatchPilotMonitor.embedded.json` from the app's assets, keeps
+ * its files in the no-backup directory, and follows foreground and background through activity callbacks.
+ * Call it in `Application.onCreate`.
+ */
+@JvmOverloads
+public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = MonitorOptions(appPackage = context.packageName)): Boolean {
+    val app = context.applicationContext as Application
+    val embedded = try {
+        app.assets.open("PatchPilotMonitor.embedded.json").use { it.readBytes().decodeToString() }
+    } catch (e: Exception) {
+        null
+    }
+    val info = app.packageManager.getPackageInfo(app.packageName, 0)
+    @Suppress("DEPRECATION")
+    val build = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else info.versionCode.toString()
+    val process = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }
+    val env = MonitorEnvironment(
+        dir = File(app.noBackupFilesDir, "patchpilot-monitor"),
+        embeddedJson = embedded,
+        appVersion = info.versionName ?: build,
+        appBuild = build,
+        osVersion = Build.VERSION.RELEASE,
+        device = mapOf("manufacturer" to Build.MANUFACTURER, "model" to Build.MODEL, "arch" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "")),
+        debugBuild = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+        foregroundAtStart = process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
+    )
+    if (!start(env, options)) return false
+    app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+        private var started = 0
+        override fun onActivityStarted(activity: Activity) {
+            if (started++ == 0) onForeground()
+        }
+        override fun onActivityStopped(activity: Activity) {
+            if (--started == 0 && !activity.isChangingConfigurations) onBackground()
+        }
+        override fun onActivityCreated(activity: Activity, state: Bundle?) {}
+        override fun onActivityResumed(activity: Activity) {}
+        override fun onActivityPaused(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    })
+    return true
+}
