@@ -17,3 +17,7 @@ Date: 2026-12-23
 
 - R2 egress is published as free, but storage, Class A/B operations and Workers still cost money; the pilot cost model uses provider measurements.
 - Presigned URLs depend on R2's S3 compatibility for conditional and length-bound uploads; P4 verifies this against R2's docs and a test bucket (with approval).
+
+## Amendment 2026-12-29: monitoring tables are partitioned from the start (ADR-0036)
+
+Point 7's rule, partition events only after measured need, still holds for device events. The app monitoring tables of ADR-0036 are partitioned by retention class and day from their first migration, because dropping partitions is how their retention works.

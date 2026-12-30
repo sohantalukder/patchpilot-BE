@@ -29,3 +29,7 @@ Rules:
 - A single host is a single point of failure, and edge-to-app traffic inside the host is plain HTTP on a private bridge network. That is accepted for the first deployments and recorded in `docs/security/deploy-single-unit.md`.
 - Still needed before a production start, each a founder decision: the host, the domain and TLS certificates, the production identity provider (ADR-0003), database TLS and role passwords, backups, and how staff reach the private listener.
 - Splitting the unit later (separate hosts or a managed platform) needs no code change: the services, ports and ingress rules are the same.
+
+## Amendment 2026-12-29: `ingest-api` (ADR-0036)
+
+The unit gains one container, `ingest-api`, which takes app monitoring records. It has its own database role and connection pool, so a flood of records can't take capacity from delivery-api's update checks. Planned, not yet built.

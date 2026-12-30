@@ -88,6 +88,7 @@ Operations that cost more than a normal request, and what bounds them (ASVS V15.
 | Artifact verification | per file size caps from ADR-0013, streamed hashing, worker queue |
 | Store upload and sync | runs on the customer's CLI, not on PatchPilot; sync every 30 minutes per connection |
 | Telemetry ingest | 600 requests a minute per address, 10 batches a minute per installation, bounded batch size (ADR-0017) |
+| Monitoring ingest (planned, ADR-0036) | its own container, pool and concurrency limit; limits per address and installation before the body is read; 256 KiB per batch and 128 KiB per record; daily record caps per app; a cap on new issues per hour |
 | Update check | per-address rate limit with an in-process fallback when Valkey is down |
 | Debug log capture | bounded in-process queue, records dropped and counted when full (ADR-0022) |
 | Ticket attachments | 10 MiB each, type allowlist |
@@ -124,6 +125,9 @@ Operations that cost more than a normal request, and what bounds them (ASVS V15.
 | T25 | Bad update bricks app at startup (boot loop) | device | Attempt counter before load, health confirmation window, quarantine, embedded fallback (plan 6.4) | P6 device crash tests | Irreversible data migrations can't auto-revert |
 | T26 | Audit log tampering by a compromised writer | B6 | Append-only table, no UPDATE/DELETE grants, separate retention store | P2 grant tests | Compromised DB owner can still alter it |
 | T27 | Redis outage grants extra access or disables limits | B6 | Redis never authoritative; fail closed on writes and login | P1/P2 outage tests | Delivery degrades to lower local limits |
+| T28 | Monitoring records carry end users' personal data or secrets, or reach staff, backups or logs | B3 | Off by default with a switch per option, redaction on device and server, masked capture, tenant RLS, `monitoring.sensitive`, no staff grant, bodies kept out of the request log, no backup (ADR-0036) | P14 A1, A2, A4 tests in `p14-app-monitoring.md` | Plain-text personal data a customer logs; masking is best effort |
+| T29 | Fake or flooding monitoring records | B3 | A separate ingest service, rate limits, caps, installation tokens, only verified records steer alerts and guardrails, optional attestation | P14 A1 flood test, B3 and C3 forgery tests | Installations registered in advance by an attacker |
+| T30 | Symbol files or attachments leak, are poisoned or are abused for hosting | B1/B3/B4 | `symbols:write`, first upload wins, ID checks, a separate bucket, token-bound uploads, re-encoding | P14 A3, A4 tests | Parser bugs in symbol formats; fuzzing reduces them |
 
 ## Declared limitations
 
@@ -133,6 +137,7 @@ Operations that cost more than a normal request, and what bounds them (ASVS V15.
 - Telemetry comes from devices we do not control; it is never proof of a real user or a real crash.
 - A compromised embedded trust root may require a new store release.
 - PatchPilot cannot make an update policy-compliant; customers attest and stores decide.
+- Monitoring (planned, ADR-0036) can't tell a real error from a forged one, and can't keep a customer from logging personal data in plain text.
 
 ## Review log
 
@@ -140,3 +145,5 @@ Operations that cost more than a normal request, and what bounds them (ASVS V15.
 |---|---|---|
 | 2026-12-23 | Initial draft (P0) | pending founder review; external review required before P6 production use |
 | 2026-12-26 | P12 review: ASVS 5.0 L1/L2 requirement checklist (`asvs-checklist.md`), authentication pathways, resource-heavy operations; fixes for session revocation, login CSRF, customer step-up MFA, edge headers | self-review only; the independent pentest is still required |
+| 2026-12-28 | P14 M0: app monitoring added as planned scope (T28 to T30, ADR-0036); nothing built | self-review only |
+| 2026-12-29 | P14 A0: app monitoring redesigned after a review of 35 faults (ADR-0036 third version); T28 to T30 rewritten; nothing built | self-review only |

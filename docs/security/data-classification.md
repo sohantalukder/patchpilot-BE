@@ -20,6 +20,17 @@ ASVS 5.0 V14.1.1, V14.1.2 and V8.1.2. Written in P12 (2026-12-26) from the migra
 | Internal | `ops.request_logs`, `ops.app_logs`, `ops.crashes` (redacted, may still hold emails in bodies), `telemetry_*` rollups, `river.*` job tables, `plans` |
 | Public | Verified update artifacts once deployed (signed, served to any device that asks), the OpenAPI documents, the public site |
 
+## Planned, not migrated: app monitoring (ADR-0036)
+
+These tables don't exist yet. They are listed so the level is fixed before the first migration. None of them is in the nightly backup or the organization export.
+
+| Level | Tables |
+|---|---|
+| Confidential | `app_log_records`, `app_error_events`, `app_error_inbox` (free text from the customer's app, hashed installation and user IDs, device details, and with the options on the client address and place), `app_sessions`, `app_issue_installations`, `app_session_installations` (hashed installation IDs), `app_error_attachments` (screen pictures), `app_symbol_files` (source maps and mappings), `app_issues` (titles taken from error text), `app_issue_hashes`, `app_monitoring_settings` |
+| Internal | `app_issue_hourly`, `app_sessions_hourly`, `app_ingest_hourly` (counts only) |
+
+Planned windows: records for the plan's retention days, 90 at most; session rows 8 days; attachments 14 days; symbol files as long as their build.
+
 ## Fixed retention windows
 
 | Data | Window | Enforced by |

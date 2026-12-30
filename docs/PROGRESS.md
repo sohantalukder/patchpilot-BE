@@ -1294,3 +1294,75 @@ ADR-0035 adds server-driven UI as signed `ui-v1` screens: the resource `ui/<id>.
 Checks (2026-12-28): `go test ./internal/signing` ok (51 vectors); `go test -fuzz FuzzParseScreen -fuzztime 20s` ok (1,083,209 inputs); `go test ./internal/cli` ok; `make lint` ok; `make test` ok. Not run: `make integration` (no database or server code changed).
 
 Open: founder and security sign-off on ADR-0035. Next slice B1: the Kotlin parser passing the vectors, then the Compose renderer module.
+
+### Founder request: app monitoring (logs, errors, crashes), plan only (2026-12-28)
+
+`docs/plans/app-monitoring.md` plans customer-app logs, errors and crashes in the console, after reading how Sentry and Datadog work. Records come in on a new `POST /v1/logs` on delivery-api, are kept in partitioned PostgreSQL tables, grouped into issues by the worker, and tied to the update each session ran. Nothing is built.
+
+Founder scope the same day: each error shows its code, the scenario before it and full device and app details; screenshot, a 30-second video before the error, IP address and location are options the customer turns on per app. The plan now has nine phases, M0 to M8.
+
+The founder approved the plan with every recommendation on 2026-12-28.
+
+### P14 app monitoring, M0: contract (2026-12-28)
+
+Documents only. ADR-0036 fixes the design: PatchPilot's own `monitor-v1` protocol on `POST /v1/logs`, separate tables from device events, off by default with a switch per option, redaction on device and server, PostgreSQL partitioned by day, symbolicate then group, native crashes from the OS's own reports, no staff access. `docs/spec/monitor-v1.md` defines the batch, the records, what the server does, redaction and the fingerprint. `docs/security/p14-app-monitoring.md` lists each threat with the test the later phases owe. The threat model gains T28 to T30, the data classification lists the planned tables, and ADR-0007 and ADR-0017 carry amendments.
+
+Changed from the plan: the OpenAPI entry for `/v1/logs` and the shared vectors move to M1 and M2. The delivery contract generates the Go server, so adding the path needs its handler, and vectors without a reference implementation can't be checked.
+
+Checks (2026-12-28): none apply; no code, contract or migration changed. Not run: `make lint`, `make test`, `make integration`.
+
+Open for the M0 gate: founder review of ADR-0036 and the spec; the daily record cap per plan (after the M1 load test); the DB-IP file is downloaded by the operator when M2 needs it.
+
+Console layout (founder pick, 2026-12-28, from three previews): one error opens as a full page in two columns, the code and stack on the left with the screenshot or video below it, the scenario timeline and the device and app details on the right, and the trend, affected updates and installations underneath.
+
+Next: M1, logs end to end. Migration for `app_log_records`, `app_monitoring_settings` and `app_monitoring_daily`; `/v1/logs` in the delivery contract with the decoder, redactor and their vectors; the log API, ring, queue and consent in the React Native SDK; `customer.v1.Monitoring.ListLogs`; the Logs page; a load test.
+
+### P14 app monitoring: plan version 2 after deeper research (2026-12-28)
+
+The founder asked for deeper research and a new plan before reviewing. Five studies read vendor source code and docs, platform docs, the PostgreSQL manual and the store and privacy rules, each told to find faults in version 1. `docs/plans/app-monitoring.md` is rewritten: section 2 lists every change with its evidence, section 7 has nine decisions, section 9 what couldn't be confirmed.
+
+Largest changes: KSCrash on iOS (OS reports alone are unreliable); Android crashes from the JVM handler plus `ApplicationExitInfo` matched to an on-disk timeline; a launch-crash fast path; three-state consent; session records; partitions by server day with Valkey dedupe; a hashes table and sampling for grouping; Hermes maps keyed by bundle digest; R8 as a port of `rust-proguard`; native symbols converted in the CLI; screenshot before video with masking that fails closed; a remote kill switch; no free storage sent on iOS. Eleven phases, M0 to M9 and a later list.
+
+ADR-0036, the `monitor-v1` spec and the P14 security note are marked out of date and are not yet rewritten. No code. Checks: none apply.
+
+Founder answers (2026-12-28): the three dependencies accepted; the IP option keeps two levels with the full address available; pausing a rollout on crash rate is the customer's choice (a guardrail set to alert or pause, now in M6); the hosting region depends on the customer; pricing is to be fair, figures after the M1 load test. Three recommendations went unanswered and stand: Android native crashes from OS reports first, a symbol-conversion helper chosen by a spike, screenshot and video kept as M7 and M8.
+
+M0 redone the same day: ADR-0036, `docs/spec/monitor-v1.md` and `docs/security/p14-app-monitoring.md` are rewritten from plan version 2. No code, contract or migration changed, so no checks apply.
+
+Open for the M0 gate: founder review of the rewritten ADR-0036 and spec. Before launch, not before M1: a lawyer's reading of EU transfers and Bangladesh's rules for bank data; the record allowance per plan.
+
+Next: M1, logs and sessions. Migration for `app_log_records`, `app_sessions_hourly`, `app_ingest_hourly` and `app_monitoring_settings` with partition functions; `/v1/logs` in the delivery contract with the decoder, limits, Valkey dedupe, redactor and their vectors; the log API, timeline file, queue, three-state consent, remote stop and session records in the React Native SDK; `customer.v1.Monitoring.ListLogs`; the Logs page; a load test.
+
+### P14 app monitoring: second review of the design (2026-12-29)
+
+The founder said the design still had many issues and asked for more research before any start. Five reviews read plan version 2, ADR-0036, the spec and the security note against this repository's code and the frontend's, each told to find faults. `docs/plans/app-monitoring-review.md` lists 35 numbered faults with fixes, the wrong statements, the product gaps and a capacity estimate.
+
+The worst: the Valkey dedupe drops batches after a failed insert; one bad value refuses a whole batch; the remote stop wipes queues on an unknown runtime and can't stop an SDK that crashes at start; adding monitoring config to the embedded file turns OTA off on shipped SDKs; a launch crash is attributed to the wrong update after rollback; nothing ties a store build's bundle to its map; the partition removal can't run in a function; ingest shares a process with `/v1/check`; counts that steer guardrails are forgeable; end users' data would reach staging's request log, backups and the artifact store; Flutter and native apps get nothing until the last phase and the protocol can't carry them.
+
+Plan version 2, ADR-0036, the spec and the security note are not to be built from. No code. Checks: none apply.
+
+Open: three founder questions at the end of the review file (first app and framework; the screen that matters; replacement or stability view). Plan version 3 follows the answers.
+
+### P14 app monitoring: plan version 3 (2026-12-29)
+
+Founder answers to the review's three questions: React Native and Flutter both from the start; readable errors, the screenshot and the video all in the first release; a full replacement for Sentry and Crashlytics. `docs/plans/app-monitoring.md` is rewritten as version 3 with a fix for each of the review's 35 faults.
+
+Shape: one monitor core in Kotlin and Swift with thin React Native and Flutter wrappers, as a separate SDK package with its own embedded config; a separate `ingest-api` container; a config endpoint that carries the stop switch and an installation token; errors through an inbox the worker drains; partitions by retention class and day, managed by a `migrate partitions` command; a console area called Stability. Four releases: readable errors with screenshot and video (phases A0 to A5), native crashes (B1 to B3), logs, alerts and guardrail (C1 to C3), and the remaining replacement items.
+
+ADR-0036, the spec and the security note are marked not to be built from. No code. Checks: none apply.
+
+Open: founder review of plan version 3 and the six decisions in its section 12. Next after approval: phase A0.
+
+### P14 app monitoring, phase A0: contract (2026-12-29)
+
+The founder accepted plan version 3's recommendations: the daily record caps (Free 10,000, Starter 100,000, Pro 500,000, Business 2,000,000 per app), monthly active installations as the measure for Flutter and native apps, `monitoring.sensitive` for owner, admin and developer, and user IDs hashed by default.
+
+Documents only. ADR-0036 (third version) records 31 decisions. `docs/spec/monitor-v1.md` defines the `config` and `records` calls, per-record validation, the installation token, sessions, redaction with exact patterns, and grouping with three hashes. `docs/security/p14-app-monitoring.md` has a table of every store a monitoring byte can reach and the test each phase owes. Amendments: ADR-0006 (partitioning), ADR-0011 (`ingest-api`), ADR-0020 (grants exclude monitoring); the threat model's T28 to T30 and the planned tables in the data classification are rewritten.
+
+Changed from the plan: the first vectors, the `ingest-api` contract file and the console layouts are not in A0. Vectors and the contract come with their code in A1; each layout is shown with previews in the phase that builds its page. The config call is a POST, so IDs stay out of URLs.
+
+Checks (2026-12-29): none apply; no code, contract or migration changed.
+
+Open for the A0 gate: founder review of ADR-0036 and the spec. The founder's to do: choose test phones before A4; the lawyer's reading before any customer's real users send data.
+
+Next: A1, foundation. The `ingest-api` binary, role and container; migrations and `migrate partitions`; the config and records calls with limits, caps and tokens; the monitor core in Kotlin and Swift; the React Native and Flutter wrappers; `patchpilot monitor embed`; the Setup screen; the load test with a flood against `/v1/check`. Gate: a test error from a React Native and a Flutter demo app appears in the console.

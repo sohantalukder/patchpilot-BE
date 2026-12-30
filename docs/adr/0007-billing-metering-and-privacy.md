@@ -13,6 +13,10 @@ Date: 2026-12-23
 6. Telemetry privacy: installation ID is random and app-scoped, generated on device. No IMEI, advertising ID, cross-customer device fingerprint, account identifiers, credentials, OTPs or user payloads. Stack traces are scrubbed on device and on server. Events are untrusted input, bounded (initial hypothesis: 100 events and 64 KiB per batch), deduplicated by event UUID, with server receive time as the stored time. Retention follows the plan's tier (7 to 365 days) with a deletion job.
 7. No compliance claim (GDPR, SOC 2, ISO 27001) follows from these controls.
 
+## Amendment 2026-12-28: app monitoring (ADR-0036)
+
+Point 6 still describes device events. Monitoring records (ADR-0036) are a separate class: they may hold text the customer's app logged, a user ID the app set, device details and, as per-app options, the client address, a place and screen pictures. Scrubbing on device and server stays. The founder approved this on 2026-12-28.
+
 ## Open decision (founder)
 
 Payment provider and merchant-of-record arrangement given the founder's business location. Alternatives if Paddle onboarding fails: Lemon Squeezy (now part of Stripe), FastSpring, or Stripe through an eligible entity. No account is created without approval.

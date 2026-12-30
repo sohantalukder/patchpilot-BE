@@ -1,0 +1,284 @@
+# monitor-v1: logs, errors and sessions from an app
+
+Status: draft, third version, ADR-0036, phase A0 (2026-12-29). No reference implementation yet. The Go decoder and redactor come in A1 and the grouping in A2, each with shared vectors in `docs/spec/vectors/monitor-v1.json` that the Kotlin and Swift cores must also pass. Where this text and a later vector disagree, the vector wins and this text is fixed.
+
+The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are two calls in this version: `config` and `records`. Attachment upload is specified with phase A4, deletion with A2, OS crash report upload with B1.
+
+## Common rules
+
+- JSON, UTF-8. No duplicate member names, no trailing data. Member names are plain camelCase; no name contains a dot.
+- The top level of a request, a record, an exception, a frame and a step refuse unknown members. `device`, `state`, `attributes`, `tags` and `flags` are open maps: an unknown member there is ignored or stored, never refused.
+- Every length is in bytes of UTF-8 after unescaping.
+- Strings: U+0000 and unpaired surrogates are replaced with U+FFFD by the SDK and again by the server. The server also removes control characters other than tab and line feed, and all format characters (Unicode Cc and Cf).
+- A string over its limit is cut at the limit on a character boundary by the SDK. The server cuts again and never refuses a record for a long string.
+- Times are Unix milliseconds as integers.
+- IDs are UUIDs. Record IDs and batch IDs are UUIDv7.
+- Error answers use the `Problem` schema of the delivery API.
+
+## config
+
+`POST /v1/monitor/config`, at most 4,096 bytes. The core calls it at start, at most once an hour, and keeps the last answer on disk.
+
+```json
+{
+  "protocol": 1,
+  "organizationId": "…", "appId": "…", "platform": "ios",
+  "installationId": "…",
+  "sdk": { "name": "flutter", "version": "0.1.0" },
+  "appVersion": "4.2.0", "appBuild": "412", "osVersion": "18.2",
+  "token": "ppmt_…"
+}
+```
+
+`platform` is `android` or `ios`. `installationId` is `^[A-Za-z0-9_-]{8,128}$`. `sdk.name` is `react-native`, `flutter`, `android` or `ios`. `token` is the previous answer's token, absent on first run.
+
+Answer, `200`:
+
+```json
+{
+  "protocols": [1],
+  "monitoring": "on",
+  "capture": { "screenshot": false, "video": false, "taps": false },
+  "launchCrashWaitMs": 2000,
+  "token": "ppmt_…",
+  "expiresAt": 1798761600000
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `protocols` | Versions this server accepts. The SDK uses the highest it also speaks. |
+| `monitoring` | `on`. `paused`: collect nothing new, keep the queue, send nothing. `off`: collect nothing and delete the queue, the timeline and any frames. |
+| `capture` | What the app's console settings allow. The SDK captures an option only when its embedded flag, this answer, consent and the host app's start call all allow it. |
+| `launchCrashWaitMs` | 0 to 2,000. How long a start may wait to send a previous launch crash. 0 turns the wait off. |
+| `token` | The installation token. See below. |
+| `expiresAt` | When the SDK must stop relying on this answer. At most 7 days ahead. |
+
+Rules for the SDK:
+
+- The saved answer is read before any handler is installed. With `paused` or `off` saved and not expired, the core installs nothing.
+- With no saved answer, or an expired one, the core runs as `on` with every capture option off.
+- A failed or malformed answer changes nothing saved.
+- Independently of the server, the core disables itself until the app's next version after three starts in a row that ended inside its own start-up.
+
+Rules for the server:
+
+- An organization, app or platform it doesn't know gets `monitoring: "paused"`, no token and an `expiresAt` one hour ahead. It never answers `off` for something it doesn't know, so a registration gap can't make devices delete held reports.
+- `off` and `paused` can be set per app, app version, OS version and SDK version.
+- The answer does reveal whether an app has monitoring and capture on. The IDs needed to ask are in every copy of the app.
+
+### Installation token
+
+`ppmt_` followed by base64url of `organizationId|appId|installationId|firstSeenDay|issuedDay` and an HMAC-SHA256 over it with a server key. The server issues one on the first `config` call of an installation and reissues it, keeping `firstSeenDay`, when a valid one is presented. A token is valid for 30 days after `issuedDay`.
+
+A record is verified when its batch carries a valid token for the batch's installation. Unverified records are stored and marked. Only verified records from installations first seen before their code version was first reported count toward crash-free rates, guardrails and new-issue alerts.
+
+## records
+
+`POST /v1/monitor/records`, at most 262,144 bytes, checked before parsing. The limits per client address and per installation are applied before the body is read.
+
+```json
+{
+  "protocol": 1,
+  "batchId": "…",
+  "organizationId": "…", "appId": "…", "platform": "android",
+  "installationId": "…", "token": "ppmt_…",
+  "sdk": { "name": "react-native", "version": "0.1.0" },
+  "sentAt": 1798675200000,
+  "device": { "osVersion": "15", "manufacturer": "Google", "model": "Pixel 8", "arch": "arm64" },
+  "sessions": [
+    { "id": "…", "startedAt": 1798675100000, "foreground": true, "channel": "production",
+      "code": { "appVersion": "4.2.0", "appBuild": "412", "updateId": "…", "bundleDigest": "…" } }
+  ],
+  "dropped": { "queueFull": 12 },
+  "records": [ … ]
+}
+```
+
+| Member | Rule |
+|---|---|
+| `protocol` | A version from `protocols`. Any other value: 400. |
+| `batchId` | Makes a re-sent batch's `dropped` counts idempotent. |
+| `organizationId`, `appId`, `platform`, `installationId`, `sdk` | As in `config`. Malformed: 400. |
+| `token` | Optional. |
+| `sentAt` | The device's clock when the request was made. |
+| `device` | Open map. Known members: `osVersion`, `manufacturer`, `model`, `arch`, `locale`, `timezone`, `screenWidth`, `screenHeight`. Strings at most 64 bytes. |
+| `sessions` | 1 to 16 entries. |
+| `dropped` | Optional. Records the SDK discarded since its last accepted batch, by reason: `queueFull`, `tooLarge`, `beforeSend`, `consentRefused`, `expired`. Non-negative integers. |
+| `records` | 1 to 100. |
+
+A session entry:
+
+| Member | Rule |
+|---|---|
+| `id` | UUID. |
+| `startedAt` | When the session began. |
+| `foreground` | `false` for work that never came to the foreground. Such an entry gives its records a code version and is not counted as a session. |
+| `channel` | Optional. `^[a-z0-9][a-z0-9-]{0,38}$`. |
+| `code.appVersion`, `code.appBuild` | Required. At most 64 bytes each, any text. |
+| `code.updateId` | React Native: the OTA update that was running. Absent for the bundle in the store build. |
+| `code.bundleDigest` | React Native: lowercase hexadecimal SHA-256 of the JavaScript bundle that was running. Required when any record of the session has JavaScript frames. |
+| `code.dartBuildId` | Flutter: the build ID from the Dart snapshot, when the app can read it. |
+| `code.debug` | `true` for a debug build. |
+
+A batch-level problem (unparseable JSON, a bad ID, an unknown protocol, no sessions, no records) is a 400 and the device drops the batch. Everything below that level is judged per record.
+
+## Records
+
+Common members:
+
+| Member | Rule |
+|---|---|
+| `id` | UUIDv7 made on the device; the deduplication key. |
+| `kind` | `log`, `error` or `session`. An unknown kind makes the record invalid. |
+| `time` | When it happened. |
+| `session` | Index into `sessions`. |
+| `screen` | Optional. At most 128 bytes. |
+| `truncated` | Optional boolean. The SDK shrank the record to fit. |
+
+One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger one shrinks it in this order until it fits: threads other than the failing one; steps, oldest first; `rawTrace`, from the end; frames, keeping the first 30 and the last 20 of each stack; then the message. The SDK packs a batch by encoded size and sends a record that doesn't fit in the next batch.
+
+### Log
+
+| Member | Rule |
+|---|---|
+| `severity` | `debug`, `info`, `warning` or `error`. |
+| `body` | 1 to 8,192 bytes. |
+| `logger` | Optional. At most 64 bytes. |
+| `attributes` | Optional open map, at most 32 members. Keys at most 64 bytes. Values: a string of at most 1,024 bytes, a finite number or a boolean. |
+
+### Error
+
+| Member | Rule |
+|---|---|
+| `exceptions` | 1 to 8. The error that was thrown first, then each cause in order. |
+| `handled` | Boolean. |
+| `mechanism` | How it was caught: `captured`, `jsGlobal`, `jsPromise`, `dartFlutter`, `dartPlatform`, `dartIsolate`, `jvmUncaught`, `kotlinNative`, `nsException`, `signal`, `mach`, `osCrash`, `osAnr`, `osHang`, `watchdog`, `oom`. An unknown value makes the record invalid. |
+| `threads` | Optional. At most 64, each `{ "name", "failing", "language", "frames" }`. |
+| `images` | Optional. At most 128 loaded binaries, each `{ "id", "name", "base" }`: `id` a Mach-O UUID or GNU build ID in lowercase hexadecimal, `base` a load address as `0x…`. |
+| `rawTrace` | Optional. At most 32,768 bytes of a platform trace, unchanged: a Dart AOT trace with its header, for example. |
+| `fingerprint` | Optional. 1 to 8 strings of at most 128 bytes. `{{default}}` stands for the computed grouping. |
+| `steps` | Optional. At most 100, oldest first. |
+| `state` | Optional open map. Known members: `foreground` (boolean), `uptimeMs`, `memoryFreeBytes`, `storageFreeBytes` (ignored when `platform` is `ios`), `battery` (0 to 100), `charging`, `network` (`wifi`, `cellular`, `other`, `none`), `orientation` (`portrait`, `landscape`), `compromised`. |
+| `user` | Optional. `{ "id" }`, at most 128 bytes. |
+| `tags` | Optional open map, at most 16 members, string values of at most 256 bytes. |
+| `flags` | Optional open map, at most 32 members: the feature flag values the Data SDK gave the app, by flag name. |
+| `dataRevision` | Optional UUID of the active data revision. |
+| `location` | Optional. `{ "lat", "lon" }`. Dropped unless the app's location option is on. |
+| `launchCrash` | Optional boolean. The session ended before the app's first frame was shown or within 5 seconds of start. |
+
+An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
+
+A frame may have `function` and `file` (at most 512 bytes each), `module` (at most 256), `line` and `column` (0 to 2,147,483,647; 0 means unknown; both are 1-based when known), `inApp` (boolean), `address` (`0x` and 1 to 16 hexadecimal digits) and `image` (an index into `images`). It needs a `function`, a `file` or an `address`. A JavaScript frame from a Hermes release build has `line` 1 and the bytecode offset in `column`.
+
+The SDK sets `inApp`: for JavaScript, a file outside `node_modules`; for Dart, a `package:` of the app itself; for JVM frames, a class under the app's package name; for native frames, an image inside the app bundle. The worker may change it after symbolication.
+
+A step is `{ "time", "type", … }` with the members its type allows:
+
+| `type` | Members |
+|---|---|
+| `screen` | `name`, at most 128 bytes |
+| `lifecycle` | `event`: `foreground`, `background`, `lowMemory` |
+| `network` | `state`: `wifi`, `cellular`, `other`, `none` |
+| `http` | `method` (at most 8 bytes), `host` (at most 255), `path` (at most 512; the SDK removes everything from the first `?` or `#`), `status` (0 for no response, else 100 to 599), `durationMs` |
+| `log` | `severity`, `body` (at most 512 bytes) |
+| `step` | `body` (at most 256 bytes), added by the app |
+| `tap` | `target` (at most 128 bytes). Dropped unless the taps option is on |
+
+A step of an unknown type is dropped; the record stays valid.
+
+### Session
+
+| Member | Rule |
+|---|---|
+| `status` | `started`, `ok`, `crashed` or `abnormal`. |
+| `durationMs` | Optional with `started`. Values over 7 days are stored as 7 days. |
+
+`started` is sent once per session, at a cold start that reaches the foreground or on return after more than 30 seconds in the background. One final status follows: `ok`, `crashed` (an unhandled error ended it; its error record carries the same session) or `abnormal` (an ANR, a hang, a watchdog or memory termination).
+
+The server keeps one row per session for 8 days. The first final status wins, except that `crashed` replaces `abnormal` and both replace `ok`. A final status that arrives without its `started` creates the session. A session with no final status when its row expires counts as `ok`. Counters are kept by the hour of `startedAt` and by code version, so a crash reported on the next launch lands with the session it ended.
+
+## What the server does with a batch
+
+1. Applies the limits per address and per installation before reading the body: 429 with `Retry-After`, and the device keeps the batch.
+2. Refuses a body over the limit with 413 and a batch-level problem with 400.
+3. If the app is unknown, or monitoring is paused or off for it, answers 202 with every record `refused` and the current `monitoring` state.
+4. Corrects clocks: when `sentAt` differs from the receive time by more than 5 minutes, every time in the batch is shifted by the difference. A time still ahead of the receive time is set to it. A record more than 7 days old after correction is `invalid`.
+5. Judges each record: `invalid` if it breaks a rule above, `duplicate` if its ID is already stored for the app in the last three days, `refused` if the app's daily cap for its kind is spent or a filter matches it. Errors and sessions have a reserved share of the cap.
+6. Removes what an option the app has off would have stored: `location`, `tap` steps.
+7. Redacts, then stores. Logs and sessions are stored directly. Errors go to the inbox the worker drains.
+8. Uses the client address for the limits and, when the location option is on, a lookup after truncation. It is stored on error records only when the IP option is on, at the level the customer chose.
+9. Adds the batch's `dropped` counts to the app's totals once per `batchId`.
+
+A duplicate can be stored twice in one case: the answer to a stored batch was lost and the device's retry comes more than three days later.
+
+## Answer
+
+`202`:
+
+```json
+{ "accepted": 35, "duplicate": 0, "invalid": 1, "refused": 1,
+  "protocols": [1], "monitoring": "on" }
+```
+
+The four counts add up to the number of records sent. The device removes the whole batch from its queue on any 202: accepted records are the server's, and the rest would fare no better on a retry. `accepted` means taken off the device's hands; whether an error event is kept in full is decided later by sampling, and it is always counted. `503` means nothing was taken and the device keeps the batch.
+
+`monitoring` here follows the same rules as in `config` and is saved the same way.
+
+## Redaction
+
+Applied by the SDK before a record is written to its queue and again by the server. It covers only: a log's `body`, attribute and tag values, an exception's `message`, the `body` of `log` and `step` steps, the `target` of `tap` steps, and `rawTrace`. Identifiers, frames, images, device fields and code versions are never changed.
+
+Keys. An attribute or tag key is split into words at every character that isn't a letter or digit and at each change from lower to upper case, and lowercased. The value becomes `[redacted]` when a word is one of `token`, `secret`, `password`, `passwd`, `pwd`, `signature`, `cookie`, `otp`, `pin`, `cvv`, `authorization`, `auth`, `credential`, `credentials`, `apikey`, `privatekey`, or when `api` or `private` is directly followed by `key`. So `shipping_option`, `spinner` and `sessionCount` are untouched, and `user_pin`, `authToken` and `api-key` are redacted.
+
+Values. These patterns are replaced wherever they occur. They are written in the subset of regular expressions that RE2 accepts, so they run in linear time; a core on a backtracking engine must implement them as scanners.
+
+| Pattern | Replaced with |
+|---|---|
+| `eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}` | `[redacted]` |
+| From `-----BEGIN ` to the next `-----END ` line, or to the end of the string | `[redacted]` |
+| `(?i)\b(bearer\|basic)\s+[A-Za-z0-9._~+/=-]{16,}` | the first word, a space and `[redacted]` |
+| `\b(ppat\|ppwh\|pdl\|ppmt)_[A-Za-z0-9_.-]{8,}` | `[redacted]` |
+| `[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}` | `[email]` |
+| `https?://[^\s"'<>]+` | the same text cut before its first `?` or `#` |
+| A card number, as below | `[card]` |
+
+A card number is a run of digits in which single spaces or hyphens may separate groups, with no digit directly before or after it, holding 14 to 19 digits in total (or exactly 13 when written in groups), that passes the Luhn check as a whole. Sub-runs are never tested. A plain run of 13 digits is left alone, which is what a millisecond timestamp looks like.
+
+Redaction never invalidates a record. In `rawTrace` only lines that are not frames or header lines are scanned; the vectors define which those are per platform.
+
+## Grouping
+
+Computed by the worker after symbolication, as grouping version 1. An error is held for up to 10 minutes when the symbol file for its code version is missing and that code version was first reported in the last 24 hours.
+
+The exception used is the last one in `exceptions` that has an in-app frame; with none, the last one that has any frame; with none, the first. For an error without `exceptions` frames but with `threads`, the failing thread stands in.
+
+Frames are cleaned first:
+- a generated name for an anonymous function, closure or lambda becomes `<anonymous>`, by the per-language patterns in the vectors;
+- a frame identical to the one before it is removed;
+- frames of the platform's entry and lifecycle wrappers listed in the vectors are removed.
+
+Three hashes are computed, each the first 32 hexadecimal characters of the SHA-256 of UTF-8 lines ended by a line feed, the first line `monitor-v1`:
+
+- The app hash. With a `fingerprint`: a line `custom`, then one line per part, `{{default}}` replaced by the hash the rest of this rule gives. Else with a symbolicated in-app frame: a line `stack`, a line with the exception's `type`, then for each in-app frame one line of `module`, a tab and `function`; a frame with no function uses `file`. Else with any symbolicated frame: the same over every frame. Else it is the value hash. Line and column numbers are never used.
+- The system hash: the `stack` form over every symbolicated frame. Absent when there is none.
+- The value hash: a line `value`, a line with `type`, a line with the normalized `message` (empty when there is none).
+
+Joining an issue, in order:
+
+1. The issue the app hash points at.
+2. Else the issue the system hash points at.
+3. Else, when the error is symbolicated, an issue marked unsymbolicated that the value hash points at. That issue loses its mark.
+4. Else a new issue, marked unsymbolicated when the app hash is the value hash.
+
+After joining, every hash of the error that pointed at nothing now points at that issue. A hash never moves from one issue to another except by a member merging two issues.
+
+Normalizing a message replaces, in this order: the redaction markers and email addresses with `<v>`, URLs with `<url>`, UUIDs with `<uuid>`, hexadecimal runs of 32, 40 or 64 characters with `<hash>`, ISO 8601 dates and times with `<date>`, IPv4 and IPv6 addresses with `<ip>`, `0x` numbers with `<hex>`, decimal numbers with `<n>`, and text inside single or double quotes with `<s>`; then collapses whitespace and cuts at 512 bytes.
+
+A frame counts as symbolicated when the platform reported real names or the worker rewrote it from a symbol file. A JavaScript frame from a Hermes release build is never symbolicated until its map is applied.
+
+When the same failure is reported twice by two mechanisms, one record is kept: a `jvmUncaught` error replaces the `osCrash` exit record of the same session, a `signal` or `mach` error replaces a MetricKit diagnostic of the same session, and a fatal JavaScript error replaces the native `RCTFatalException` or `JavascriptException` it caused.
+
+## Vector classes
+
+Decoder: `size`, `parse`, `protocol`, `target` at batch level; per-record outcomes `accepted`, `invalid`, `duplicate`, `refused`. Strings: replacement and removal of characters, cutting. Redaction: a record and its redacted form, including every example named above. Grouping: a symbolicated error and its three hashes, and sequences of errors with the issue each joins.

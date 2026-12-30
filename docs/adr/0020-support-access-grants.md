@@ -26,3 +26,7 @@ ADR-0003 rules out impersonation: staff never act as a customer. Support still n
 ## Tests (P9 gate)
 
 Integration: request without the support role is refused and audited; a second open request is refused; a developer, admin or billing member cannot approve; approval needs a fresh sign-in; approve with 0 or 73 hours is refused; before approval and after revoke or expiry `GetSupportView` returns nothing and the database returns no rows even when admin-api sets `app.org_id` or another organization ID; another staff member gets nothing from someone else's grant; the view never contains emails, token data or signing material; every step leaves both audit rows. Playwright (P9.9): a customer revokes and the staff page loses access.
+
+## Amendment 2026-12-29: grants do not cover app monitoring (ADR-0036)
+
+A support grant never opens app monitoring data: logs, errors, attachments or symbol files from a customer's app. Staff see ingest volume as counts only.
