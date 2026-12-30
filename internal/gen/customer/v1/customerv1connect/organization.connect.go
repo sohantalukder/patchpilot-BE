@@ -45,6 +45,12 @@ const (
 	// OrganizationsRenameOrganizationProcedure is the fully-qualified name of the Organizations's
 	// RenameOrganization RPC.
 	OrganizationsRenameOrganizationProcedure = "/customer.v1.Organizations/RenameOrganization"
+	// OrganizationsDeleteOrganizationProcedure is the fully-qualified name of the Organizations's
+	// DeleteOrganization RPC.
+	OrganizationsDeleteOrganizationProcedure = "/customer.v1.Organizations/DeleteOrganization"
+	// OrganizationsRestoreOrganizationProcedure is the fully-qualified name of the Organizations's
+	// RestoreOrganization RPC.
+	OrganizationsRestoreOrganizationProcedure = "/customer.v1.Organizations/RestoreOrganization"
 	// OrganizationsListMembersProcedure is the fully-qualified name of the Organizations's ListMembers
 	// RPC.
 	OrganizationsListMembersProcedure = "/customer.v1.Organizations/ListMembers"
@@ -81,6 +87,11 @@ type OrganizationsClient interface {
 	GetOrganization(context.Context, *connect.Request[v1.GetOrganizationRequest]) (*connect.Response[v1.GetOrganizationResponse], error)
 	// RenameOrganization changes the display name (owner, admin).
 	RenameOrganization(context.Context, *connect.Request[v1.RenameOrganizationRequest]) (*connect.Response[v1.RenameOrganizationResponse], error)
+	// DeleteOrganization schedules the organization's purge 30 days ahead and locks it (owner, the exact name;
+	// refused while a subscription isn't canceled). Audited. ADR-0038.
+	DeleteOrganization(context.Context, *connect.Request[v1.DeleteOrganizationRequest]) (*connect.Response[v1.DeleteOrganizationResponse], error)
+	// RestoreOrganization cancels a scheduled purge before it runs (owner). Audited.
+	RestoreOrganization(context.Context, *connect.Request[v1.RestoreOrganizationRequest]) (*connect.Response[v1.RestoreOrganizationResponse], error)
 	// ListMembers lists members (any member).
 	ListMembers(context.Context, *connect.Request[v1.ListMembersRequest]) (*connect.Response[v1.ListMembersResponse], error)
 	// ChangeMemberRole changes a member's role (owner, admin; only owners manage owners).
@@ -133,6 +144,18 @@ func NewOrganizationsClient(httpClient connect.HTTPClient, baseURL string, opts 
 			httpClient,
 			baseURL+OrganizationsRenameOrganizationProcedure,
 			connect.WithSchema(organizationsMethods.ByName("RenameOrganization")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteOrganization: connect.NewClient[v1.DeleteOrganizationRequest, v1.DeleteOrganizationResponse](
+			httpClient,
+			baseURL+OrganizationsDeleteOrganizationProcedure,
+			connect.WithSchema(organizationsMethods.ByName("DeleteOrganization")),
+			connect.WithClientOptions(opts...),
+		),
+		restoreOrganization: connect.NewClient[v1.RestoreOrganizationRequest, v1.RestoreOrganizationResponse](
+			httpClient,
+			baseURL+OrganizationsRestoreOrganizationProcedure,
+			connect.WithSchema(organizationsMethods.ByName("RestoreOrganization")),
 			connect.WithClientOptions(opts...),
 		),
 		listMembers: connect.NewClient[v1.ListMembersRequest, v1.ListMembersResponse](
@@ -188,18 +211,20 @@ func NewOrganizationsClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // organizationsClient implements OrganizationsClient.
 type organizationsClient struct {
-	createOrganization *connect.Client[v1.CreateOrganizationRequest, v1.CreateOrganizationResponse]
-	listOrganizations  *connect.Client[v1.ListOrganizationsRequest, v1.ListOrganizationsResponse]
-	getOrganization    *connect.Client[v1.GetOrganizationRequest, v1.GetOrganizationResponse]
-	renameOrganization *connect.Client[v1.RenameOrganizationRequest, v1.RenameOrganizationResponse]
-	listMembers        *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
-	changeMemberRole   *connect.Client[v1.ChangeMemberRoleRequest, v1.ChangeMemberRoleResponse]
-	removeMember       *connect.Client[v1.RemoveMemberRequest, v1.RemoveMemberResponse]
-	createInvitation   *connect.Client[v1.CreateInvitationRequest, v1.CreateInvitationResponse]
-	listInvitations    *connect.Client[v1.ListInvitationsRequest, v1.ListInvitationsResponse]
-	revokeInvitation   *connect.Client[v1.RevokeInvitationRequest, v1.RevokeInvitationResponse]
-	acceptInvitation   *connect.Client[v1.AcceptInvitationRequest, v1.AcceptInvitationResponse]
-	listAuditEvents    *connect.Client[v1.ListAuditEventsRequest, v1.ListAuditEventsResponse]
+	createOrganization  *connect.Client[v1.CreateOrganizationRequest, v1.CreateOrganizationResponse]
+	listOrganizations   *connect.Client[v1.ListOrganizationsRequest, v1.ListOrganizationsResponse]
+	getOrganization     *connect.Client[v1.GetOrganizationRequest, v1.GetOrganizationResponse]
+	renameOrganization  *connect.Client[v1.RenameOrganizationRequest, v1.RenameOrganizationResponse]
+	deleteOrganization  *connect.Client[v1.DeleteOrganizationRequest, v1.DeleteOrganizationResponse]
+	restoreOrganization *connect.Client[v1.RestoreOrganizationRequest, v1.RestoreOrganizationResponse]
+	listMembers         *connect.Client[v1.ListMembersRequest, v1.ListMembersResponse]
+	changeMemberRole    *connect.Client[v1.ChangeMemberRoleRequest, v1.ChangeMemberRoleResponse]
+	removeMember        *connect.Client[v1.RemoveMemberRequest, v1.RemoveMemberResponse]
+	createInvitation    *connect.Client[v1.CreateInvitationRequest, v1.CreateInvitationResponse]
+	listInvitations     *connect.Client[v1.ListInvitationsRequest, v1.ListInvitationsResponse]
+	revokeInvitation    *connect.Client[v1.RevokeInvitationRequest, v1.RevokeInvitationResponse]
+	acceptInvitation    *connect.Client[v1.AcceptInvitationRequest, v1.AcceptInvitationResponse]
+	listAuditEvents     *connect.Client[v1.ListAuditEventsRequest, v1.ListAuditEventsResponse]
 }
 
 // CreateOrganization calls customer.v1.Organizations.CreateOrganization.
@@ -220,6 +245,16 @@ func (c *organizationsClient) GetOrganization(ctx context.Context, req *connect.
 // RenameOrganization calls customer.v1.Organizations.RenameOrganization.
 func (c *organizationsClient) RenameOrganization(ctx context.Context, req *connect.Request[v1.RenameOrganizationRequest]) (*connect.Response[v1.RenameOrganizationResponse], error) {
 	return c.renameOrganization.CallUnary(ctx, req)
+}
+
+// DeleteOrganization calls customer.v1.Organizations.DeleteOrganization.
+func (c *organizationsClient) DeleteOrganization(ctx context.Context, req *connect.Request[v1.DeleteOrganizationRequest]) (*connect.Response[v1.DeleteOrganizationResponse], error) {
+	return c.deleteOrganization.CallUnary(ctx, req)
+}
+
+// RestoreOrganization calls customer.v1.Organizations.RestoreOrganization.
+func (c *organizationsClient) RestoreOrganization(ctx context.Context, req *connect.Request[v1.RestoreOrganizationRequest]) (*connect.Response[v1.RestoreOrganizationResponse], error) {
+	return c.restoreOrganization.CallUnary(ctx, req)
 }
 
 // ListMembers calls customer.v1.Organizations.ListMembers.
@@ -272,6 +307,11 @@ type OrganizationsHandler interface {
 	GetOrganization(context.Context, *connect.Request[v1.GetOrganizationRequest]) (*connect.Response[v1.GetOrganizationResponse], error)
 	// RenameOrganization changes the display name (owner, admin).
 	RenameOrganization(context.Context, *connect.Request[v1.RenameOrganizationRequest]) (*connect.Response[v1.RenameOrganizationResponse], error)
+	// DeleteOrganization schedules the organization's purge 30 days ahead and locks it (owner, the exact name;
+	// refused while a subscription isn't canceled). Audited. ADR-0038.
+	DeleteOrganization(context.Context, *connect.Request[v1.DeleteOrganizationRequest]) (*connect.Response[v1.DeleteOrganizationResponse], error)
+	// RestoreOrganization cancels a scheduled purge before it runs (owner). Audited.
+	RestoreOrganization(context.Context, *connect.Request[v1.RestoreOrganizationRequest]) (*connect.Response[v1.RestoreOrganizationResponse], error)
 	// ListMembers lists members (any member).
 	ListMembers(context.Context, *connect.Request[v1.ListMembersRequest]) (*connect.Response[v1.ListMembersResponse], error)
 	// ChangeMemberRole changes a member's role (owner, admin; only owners manage owners).
@@ -320,6 +360,18 @@ func NewOrganizationsHandler(svc OrganizationsHandler, opts ...connect.HandlerOp
 		OrganizationsRenameOrganizationProcedure,
 		svc.RenameOrganization,
 		connect.WithSchema(organizationsMethods.ByName("RenameOrganization")),
+		connect.WithHandlerOptions(opts...),
+	)
+	organizationsDeleteOrganizationHandler := connect.NewUnaryHandler(
+		OrganizationsDeleteOrganizationProcedure,
+		svc.DeleteOrganization,
+		connect.WithSchema(organizationsMethods.ByName("DeleteOrganization")),
+		connect.WithHandlerOptions(opts...),
+	)
+	organizationsRestoreOrganizationHandler := connect.NewUnaryHandler(
+		OrganizationsRestoreOrganizationProcedure,
+		svc.RestoreOrganization,
+		connect.WithSchema(organizationsMethods.ByName("RestoreOrganization")),
 		connect.WithHandlerOptions(opts...),
 	)
 	organizationsListMembersHandler := connect.NewUnaryHandler(
@@ -380,6 +432,10 @@ func NewOrganizationsHandler(svc OrganizationsHandler, opts ...connect.HandlerOp
 			organizationsGetOrganizationHandler.ServeHTTP(w, r)
 		case OrganizationsRenameOrganizationProcedure:
 			organizationsRenameOrganizationHandler.ServeHTTP(w, r)
+		case OrganizationsDeleteOrganizationProcedure:
+			organizationsDeleteOrganizationHandler.ServeHTTP(w, r)
+		case OrganizationsRestoreOrganizationProcedure:
+			organizationsRestoreOrganizationHandler.ServeHTTP(w, r)
 		case OrganizationsListMembersProcedure:
 			organizationsListMembersHandler.ServeHTTP(w, r)
 		case OrganizationsChangeMemberRoleProcedure:
@@ -419,6 +475,14 @@ func (UnimplementedOrganizationsHandler) GetOrganization(context.Context, *conne
 
 func (UnimplementedOrganizationsHandler) RenameOrganization(context.Context, *connect.Request[v1.RenameOrganizationRequest]) (*connect.Response[v1.RenameOrganizationResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Organizations.RenameOrganization is not implemented"))
+}
+
+func (UnimplementedOrganizationsHandler) DeleteOrganization(context.Context, *connect.Request[v1.DeleteOrganizationRequest]) (*connect.Response[v1.DeleteOrganizationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Organizations.DeleteOrganization is not implemented"))
+}
+
+func (UnimplementedOrganizationsHandler) RestoreOrganization(context.Context, *connect.Request[v1.RestoreOrganizationRequest]) (*connect.Response[v1.RestoreOrganizationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Organizations.RestoreOrganization is not implemented"))
 }
 
 func (UnimplementedOrganizationsHandler) ListMembers(context.Context, *connect.Request[v1.ListMembersRequest]) (*connect.Response[v1.ListMembersResponse], error) {

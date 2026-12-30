@@ -41,6 +41,8 @@ type Organization struct {
 type MyOrganization struct {
 	Organization
 	Role authz.Role
+	// DeleteAfter is when a scheduled purge runs (ADR-0038); zero when none is scheduled.
+	DeleteAfter time.Time
 }
 
 // Member is one membership with the member's profile.

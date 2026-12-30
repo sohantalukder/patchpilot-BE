@@ -7,6 +7,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
@@ -94,6 +95,37 @@ func (h organizationRPC) RenameOrganization(ctx context.Context, r *connect.Requ
 			return nil, err
 		}
 		return &customerv1.RenameOrganizationResponse{Data: &customerv1.RenameOrganizationData{Organization: orgToProto(org)}}, nil
+	})
+}
+
+func (h organizationRPC) DeleteOrganization(ctx context.Context, r *connect.Request[customerv1.DeleteOrganizationRequest]) (*connect.Response[customerv1.DeleteOrganizationResponse], error) {
+	return call(ctx, h, r.Msg, func(me uuid.UUID, m *customerv1.DeleteOrganizationRequest) (*customerv1.DeleteOrganizationResponse, error) {
+		orgID, err := parseID(m.GetOrganizationId())
+		if err != nil {
+			return nil, err
+		}
+		at, err := h.orgs.DeleteOrganization(ctx, me, orgID, m.GetConfirmName())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteOrganizationResponse{Data: &customerv1.DeleteOrganizationData{DeleteTime: timestamppb.New(at)}}, nil
+	})
+}
+
+func (h organizationRPC) RestoreOrganization(ctx context.Context, r *connect.Request[customerv1.RestoreOrganizationRequest]) (*connect.Response[customerv1.RestoreOrganizationResponse], error) {
+	return call(ctx, h, r.Msg, func(me uuid.UUID, m *customerv1.RestoreOrganizationRequest) (*customerv1.RestoreOrganizationResponse, error) {
+		orgID, err := parseID(m.GetOrganizationId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.RestoreOrganization(ctx, me, orgID); err != nil {
+			return nil, err
+		}
+		org, err := h.orgs.GetOrganization(ctx, me, orgID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.RestoreOrganizationResponse{Data: &customerv1.RestoreOrganizationData{Organization: orgToProto(org)}}, nil
 	})
 }
 

@@ -200,6 +200,35 @@ func (q *Queries) DeleteOldHours(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const dueOrganizationDeletions = `-- name: DueOrganizationDeletions :many
+
+SELECT org_id FROM organization_deletions
+WHERE purged_at IS NULL AND restored_at IS NULL AND delete_after <= now()
+ORDER BY delete_after LIMIT 10
+`
+
+// Organization purge (ADR-0038). DueOrganizationDeletions uses the worker's
+// read policy on organization_deletions; the key lists run in the tenant context.
+func (q *Queries) DueOrganizationDeletions(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, dueOrganizationDeletions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var org_id uuid.UUID
+		if err := rows.Scan(&org_id); err != nil {
+			return nil, err
+		}
+		items = append(items, org_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const expireArtifact = `-- name: ExpireArtifact :execrows
 UPDATE artifacts SET status = 'expired'
 WHERE org_id = $1 AND id = $2 AND status = 'awaiting_upload' AND upload_expires_at <= now()
@@ -901,6 +930,59 @@ func (q *Queries) OrgOfTransaction(ctx context.Context, providerTransactionID st
 	return org_id, err
 }
 
+const organizationArtifactKeys = `-- name: OrganizationArtifactKeys :many
+SELECT id, sha256 FROM artifacts WHERE org_id = $1
+`
+
+type OrganizationArtifactKeysRow struct {
+	ID     uuid.UUID
+	Sha256 string
+}
+
+func (q *Queries) OrganizationArtifactKeys(ctx context.Context, orgID uuid.UUID) ([]OrganizationArtifactKeysRow, error) {
+	rows, err := q.db.Query(ctx, organizationArtifactKeys, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OrganizationArtifactKeysRow
+	for rows.Next() {
+		var i OrganizationArtifactKeysRow
+		if err := rows.Scan(&i.ID, &i.Sha256); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const organizationAttachmentIDs = `-- name: OrganizationAttachmentIDs :many
+SELECT id FROM ticket_attachments WHERE org_id = $1
+`
+
+func (q *Queries) OrganizationAttachmentIDs(ctx context.Context, orgID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, organizationAttachmentIDs, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pauseGuardedDeployment = `-- name: PauseGuardedDeployment :execrows
 UPDATE deployments SET state = 'paused'
 WHERE org_id = $1 AND id = $2 AND state = 'active' AND guardrail_max_rollback_bp IS NOT NULL
@@ -959,6 +1041,15 @@ func (q *Queries) PlanByPrice(ctx context.Context, priceID pgtype.Text) (PlanByP
 	var i PlanByPriceRow
 	err := row.Scan(&i.ID, &i.Code, &i.Version)
 	return i, err
+}
+
+const purgeOrganization = `-- name: PurgeOrganization :exec
+SELECT purge_organization($1::uuid)
+`
+
+func (q *Queries) PurgeOrganization(ctx context.Context, orgID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, purgeOrganization, orgID)
+	return err
 }
 
 const resealStoreCredential = `-- name: ResealStoreCredential :execrows

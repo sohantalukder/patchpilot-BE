@@ -52,6 +52,13 @@ func (s *Service) withToken(ctx context.Context, p TokenPrincipal, orgID uuid.UU
 		if err := set(ctx, q, "app.org_id", orgID.String()); err != nil {
 			return err
 		}
+		active, err := q.OrganizationActive(ctx, orgID)
+		if err != nil {
+			return notFound(err, "organization active")
+		}
+		if !active {
+			return ErrNotFound
+		}
 		if scope == "" || !slices.Contains(p.Scopes, scope) {
 			return ErrPermissionDenied
 		}

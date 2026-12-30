@@ -68,7 +68,7 @@ func (s *Service) ListMyOrganizations(ctx context.Context, identityID uuid.UUID,
 		}
 		rows, next = paging.Trim(rows, limit, func(r tenantstore.ListMyOrganizationsRow) string { return paging.TextToken(r.SortKey, r.ID) })
 		for _, r := range rows {
-			out = append(out, MyOrganization{Organization{r.ID, r.Name, r.CreatedAt.Time}, authz.Role(r.Role)})
+			out = append(out, MyOrganization{Organization: Organization{r.ID, r.Name, r.CreatedAt.Time}, Role: authz.Role(r.Role), DeleteAfter: r.DeleteAfter.Time})
 		}
 		return nil
 	})
@@ -83,7 +83,7 @@ func (s *Service) GetOrganization(ctx context.Context, identityID, orgID uuid.UU
 		if err != nil {
 			return notFound(err, "get organization")
 		}
-		out = MyOrganization{Organization{row.ID, row.Name, row.CreatedAt.Time}, m.role}
+		out = MyOrganization{Organization: Organization{row.ID, row.Name, row.CreatedAt.Time}, Role: m.role}
 		return nil
 	})
 	return out, err

@@ -101,7 +101,9 @@ type Organization struct {
 	// create_time is when it was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// my_role is the caller's role in it.
-	MyRole        Role `protobuf:"varint,4,opt,name=my_role,json=myRole,proto3,enum=customer.v1.Role" json:"my_role,omitempty"`
+	MyRole Role `protobuf:"varint,4,opt,name=my_role,json=myRole,proto3,enum=customer.v1.Role" json:"my_role,omitempty"`
+	// delete_time is when a scheduled purge runs; unset when none is scheduled. Only owners see such organizations.
+	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -162,6 +164,13 @@ func (x *Organization) GetMyRole() Role {
 		return x.MyRole
 	}
 	return Role_ROLE_UNSPECIFIED
+}
+
+func (x *Organization) GetDeleteTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeleteTime
+	}
+	return nil
 }
 
 // Member is one membership.
@@ -2403,17 +2412,322 @@ func (x *ListAuditEventsResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// DeleteOrganizationRequest names the organization and repeats its name to confirm.
+type DeleteOrganizationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// confirm_name must equal the organization's name exactly.
+	ConfirmName   string `protobuf:"bytes,2,opt,name=confirm_name,json=confirmName,proto3" json:"confirm_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteOrganizationRequest) Reset() {
+	*x = DeleteOrganizationRequest{}
+	mi := &file_customer_v1_organization_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteOrganizationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteOrganizationRequest) ProtoMessage() {}
+
+func (x *DeleteOrganizationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_organization_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteOrganizationRequest.ProtoReflect.Descriptor instead.
+func (*DeleteOrganizationRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_organization_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *DeleteOrganizationRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *DeleteOrganizationRequest) GetConfirmName() string {
+	if x != nil {
+		return x.ConfirmName
+	}
+	return ""
+}
+
+// DeleteOrganizationData says when the purge runs.
+type DeleteOrganizationData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// delete_time is when the organization and its data are purged unless an owner restores it first.
+	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteOrganizationData) Reset() {
+	*x = DeleteOrganizationData{}
+	mi := &file_customer_v1_organization_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteOrganizationData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteOrganizationData) ProtoMessage() {}
+
+func (x *DeleteOrganizationData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_organization_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteOrganizationData.ProtoReflect.Descriptor instead.
+func (*DeleteOrganizationData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_organization_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *DeleteOrganizationData) GetDeleteTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeleteTime
+	}
+	return nil
+}
+
+// DeleteOrganizationResponse is DeleteOrganization's data and the response meta (ADR-0018).
+type DeleteOrganizationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *DeleteOrganizationData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteOrganizationResponse) Reset() {
+	*x = DeleteOrganizationResponse{}
+	mi := &file_customer_v1_organization_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteOrganizationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteOrganizationResponse) ProtoMessage() {}
+
+func (x *DeleteOrganizationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_organization_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteOrganizationResponse.ProtoReflect.Descriptor instead.
+func (*DeleteOrganizationResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_organization_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *DeleteOrganizationResponse) GetData() *DeleteOrganizationData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *DeleteOrganizationResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+// RestoreOrganizationRequest names the organization.
+type RestoreOrganizationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization ID.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RestoreOrganizationRequest) Reset() {
+	*x = RestoreOrganizationRequest{}
+	mi := &file_customer_v1_organization_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreOrganizationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreOrganizationRequest) ProtoMessage() {}
+
+func (x *RestoreOrganizationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_organization_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreOrganizationRequest.ProtoReflect.Descriptor instead.
+func (*RestoreOrganizationRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_organization_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *RestoreOrganizationRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+// RestoreOrganizationData is the restored organization.
+type RestoreOrganizationData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization is the restored organization.
+	Organization  *Organization `protobuf:"bytes,1,opt,name=organization,proto3" json:"organization,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreOrganizationData) Reset() {
+	*x = RestoreOrganizationData{}
+	mi := &file_customer_v1_organization_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreOrganizationData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreOrganizationData) ProtoMessage() {}
+
+func (x *RestoreOrganizationData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_organization_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreOrganizationData.ProtoReflect.Descriptor instead.
+func (*RestoreOrganizationData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_organization_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *RestoreOrganizationData) GetOrganization() *Organization {
+	if x != nil {
+		return x.Organization
+	}
+	return nil
+}
+
+// RestoreOrganizationResponse is RestoreOrganization's data and the response meta (ADR-0018).
+type RestoreOrganizationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *RestoreOrganizationData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreOrganizationResponse) Reset() {
+	*x = RestoreOrganizationResponse{}
+	mi := &file_customer_v1_organization_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreOrganizationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreOrganizationResponse) ProtoMessage() {}
+
+func (x *RestoreOrganizationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_organization_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreOrganizationResponse.ProtoReflect.Descriptor instead.
+func (*RestoreOrganizationResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_organization_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *RestoreOrganizationResponse) GetData() *RestoreOrganizationData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *RestoreOrganizationResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_organization_proto protoreflect.FileDescriptor
 
 const file_customer_v1_organization_proto_rawDesc = "" +
 	"\n" +
-	"\x1ecustomer/v1/organization.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9b\x01\n" +
+	"\x1ecustomer/v1/organization.proto\x12\vcustomer.v1\x1a\x14common/v1/meta.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd8\x01\n" +
 	"\fOrganization\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12;\n" +
 	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12*\n" +
-	"\amy_role\x18\x04 \x01(\x0e2\x11.customer.v1.RoleR\x06myRole\"\xd2\x01\n" +
+	"\amy_role\x18\x04 \x01(\x0e2\x11.customer.v1.RoleR\x06myRole\x12;\n" +
+	"\vdelete_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"deleteTime\"\xd2\x01\n" +
 	"\x06Member\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\videntity_id\x18\x02 \x01(\tR\n" +
@@ -2556,6 +2870,22 @@ const file_customer_v1_organization_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"t\n" +
 	"\x17ListAuditEventsResponse\x124\n" +
 	"\x04data\x18\x01 \x01(\v2 .customer.v1.ListAuditEventsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"g\n" +
+	"\x19DeleteOrganizationRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12!\n" +
+	"\fconfirm_name\x18\x02 \x01(\tR\vconfirmName\"U\n" +
+	"\x16DeleteOrganizationData\x12;\n" +
+	"\vdelete_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"deleteTime\"z\n" +
+	"\x1aDeleteOrganizationResponse\x127\n" +
+	"\x04data\x18\x01 \x01(\v2#.customer.v1.DeleteOrganizationDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"E\n" +
+	"\x1aRestoreOrganizationRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"X\n" +
+	"\x17RestoreOrganizationData\x12=\n" +
+	"\forganization\x18\x01 \x01(\v2\x19.customer.v1.OrganizationR\forganization\"|\n" +
+	"\x1bRestoreOrganizationResponse\x128\n" +
+	"\x04data\x18\x01 \x01(\v2$.customer.v1.RestoreOrganizationDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta*\xad\x01\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x0e\n" +
@@ -2568,12 +2898,15 @@ const file_customer_v1_organization_proto_rawDesc = "" +
 	"\rROLE_APPROVER\x10\x05\x12\v\n" +
 	"\aROLE_QA\x10\x06\x12\x0f\n" +
 	"\vROLE_VIEWER\x10\a\x12\x10\n" +
-	"\fROLE_BILLING\x10\b2\x86\t\n" +
+	"\fROLE_BILLING\x10\b2\xd7\n" +
+	"\n" +
 	"\rOrganizations\x12e\n" +
 	"\x12CreateOrganization\x12&.customer.v1.CreateOrganizationRequest\x1a'.customer.v1.CreateOrganizationResponse\x12b\n" +
 	"\x11ListOrganizations\x12%.customer.v1.ListOrganizationsRequest\x1a&.customer.v1.ListOrganizationsResponse\x12\\\n" +
 	"\x0fGetOrganization\x12#.customer.v1.GetOrganizationRequest\x1a$.customer.v1.GetOrganizationResponse\x12e\n" +
-	"\x12RenameOrganization\x12&.customer.v1.RenameOrganizationRequest\x1a'.customer.v1.RenameOrganizationResponse\x12P\n" +
+	"\x12RenameOrganization\x12&.customer.v1.RenameOrganizationRequest\x1a'.customer.v1.RenameOrganizationResponse\x12e\n" +
+	"\x12DeleteOrganization\x12&.customer.v1.DeleteOrganizationRequest\x1a'.customer.v1.DeleteOrganizationResponse\x12h\n" +
+	"\x13RestoreOrganization\x12'.customer.v1.RestoreOrganizationRequest\x1a(.customer.v1.RestoreOrganizationResponse\x12P\n" +
 	"\vListMembers\x12\x1f.customer.v1.ListMembersRequest\x1a .customer.v1.ListMembersResponse\x12_\n" +
 	"\x10ChangeMemberRole\x12$.customer.v1.ChangeMemberRoleRequest\x1a%.customer.v1.ChangeMemberRoleResponse\x12S\n" +
 	"\fRemoveMember\x12 .customer.v1.RemoveMemberRequest\x1a!.customer.v1.RemoveMemberResponse\x12_\n" +
@@ -2597,124 +2930,141 @@ func file_customer_v1_organization_proto_rawDescGZIP() []byte {
 }
 
 var file_customer_v1_organization_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_customer_v1_organization_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_customer_v1_organization_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_customer_v1_organization_proto_goTypes = []any{
-	(Role)(0),                          // 0: customer.v1.Role
-	(*Organization)(nil),               // 1: customer.v1.Organization
-	(*Member)(nil),                     // 2: customer.v1.Member
-	(*Invitation)(nil),                 // 3: customer.v1.Invitation
-	(*AuditEvent)(nil),                 // 4: customer.v1.AuditEvent
-	(*CreateOrganizationRequest)(nil),  // 5: customer.v1.CreateOrganizationRequest
-	(*CreateOrganizationData)(nil),     // 6: customer.v1.CreateOrganizationData
-	(*CreateOrganizationResponse)(nil), // 7: customer.v1.CreateOrganizationResponse
-	(*ListOrganizationsRequest)(nil),   // 8: customer.v1.ListOrganizationsRequest
-	(*ListOrganizationsData)(nil),      // 9: customer.v1.ListOrganizationsData
-	(*ListOrganizationsResponse)(nil),  // 10: customer.v1.ListOrganizationsResponse
-	(*GetOrganizationRequest)(nil),     // 11: customer.v1.GetOrganizationRequest
-	(*GetOrganizationData)(nil),        // 12: customer.v1.GetOrganizationData
-	(*GetOrganizationResponse)(nil),    // 13: customer.v1.GetOrganizationResponse
-	(*RenameOrganizationRequest)(nil),  // 14: customer.v1.RenameOrganizationRequest
-	(*RenameOrganizationData)(nil),     // 15: customer.v1.RenameOrganizationData
-	(*RenameOrganizationResponse)(nil), // 16: customer.v1.RenameOrganizationResponse
-	(*ListMembersRequest)(nil),         // 17: customer.v1.ListMembersRequest
-	(*ListMembersData)(nil),            // 18: customer.v1.ListMembersData
-	(*ListMembersResponse)(nil),        // 19: customer.v1.ListMembersResponse
-	(*ChangeMemberRoleRequest)(nil),    // 20: customer.v1.ChangeMemberRoleRequest
-	(*ChangeMemberRoleData)(nil),       // 21: customer.v1.ChangeMemberRoleData
-	(*ChangeMemberRoleResponse)(nil),   // 22: customer.v1.ChangeMemberRoleResponse
-	(*RemoveMemberRequest)(nil),        // 23: customer.v1.RemoveMemberRequest
-	(*RemoveMemberData)(nil),           // 24: customer.v1.RemoveMemberData
-	(*RemoveMemberResponse)(nil),       // 25: customer.v1.RemoveMemberResponse
-	(*CreateInvitationRequest)(nil),    // 26: customer.v1.CreateInvitationRequest
-	(*CreateInvitationData)(nil),       // 27: customer.v1.CreateInvitationData
-	(*CreateInvitationResponse)(nil),   // 28: customer.v1.CreateInvitationResponse
-	(*ListInvitationsRequest)(nil),     // 29: customer.v1.ListInvitationsRequest
-	(*ListInvitationsData)(nil),        // 30: customer.v1.ListInvitationsData
-	(*ListInvitationsResponse)(nil),    // 31: customer.v1.ListInvitationsResponse
-	(*RevokeInvitationRequest)(nil),    // 32: customer.v1.RevokeInvitationRequest
-	(*RevokeInvitationData)(nil),       // 33: customer.v1.RevokeInvitationData
-	(*RevokeInvitationResponse)(nil),   // 34: customer.v1.RevokeInvitationResponse
-	(*AcceptInvitationRequest)(nil),    // 35: customer.v1.AcceptInvitationRequest
-	(*AcceptInvitationData)(nil),       // 36: customer.v1.AcceptInvitationData
-	(*AcceptInvitationResponse)(nil),   // 37: customer.v1.AcceptInvitationResponse
-	(*ListAuditEventsRequest)(nil),     // 38: customer.v1.ListAuditEventsRequest
-	(*ListAuditEventsData)(nil),        // 39: customer.v1.ListAuditEventsData
-	(*ListAuditEventsResponse)(nil),    // 40: customer.v1.ListAuditEventsResponse
-	(*timestamppb.Timestamp)(nil),      // 41: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                    // 42: common.v1.Meta
+	(Role)(0),                           // 0: customer.v1.Role
+	(*Organization)(nil),                // 1: customer.v1.Organization
+	(*Member)(nil),                      // 2: customer.v1.Member
+	(*Invitation)(nil),                  // 3: customer.v1.Invitation
+	(*AuditEvent)(nil),                  // 4: customer.v1.AuditEvent
+	(*CreateOrganizationRequest)(nil),   // 5: customer.v1.CreateOrganizationRequest
+	(*CreateOrganizationData)(nil),      // 6: customer.v1.CreateOrganizationData
+	(*CreateOrganizationResponse)(nil),  // 7: customer.v1.CreateOrganizationResponse
+	(*ListOrganizationsRequest)(nil),    // 8: customer.v1.ListOrganizationsRequest
+	(*ListOrganizationsData)(nil),       // 9: customer.v1.ListOrganizationsData
+	(*ListOrganizationsResponse)(nil),   // 10: customer.v1.ListOrganizationsResponse
+	(*GetOrganizationRequest)(nil),      // 11: customer.v1.GetOrganizationRequest
+	(*GetOrganizationData)(nil),         // 12: customer.v1.GetOrganizationData
+	(*GetOrganizationResponse)(nil),     // 13: customer.v1.GetOrganizationResponse
+	(*RenameOrganizationRequest)(nil),   // 14: customer.v1.RenameOrganizationRequest
+	(*RenameOrganizationData)(nil),      // 15: customer.v1.RenameOrganizationData
+	(*RenameOrganizationResponse)(nil),  // 16: customer.v1.RenameOrganizationResponse
+	(*ListMembersRequest)(nil),          // 17: customer.v1.ListMembersRequest
+	(*ListMembersData)(nil),             // 18: customer.v1.ListMembersData
+	(*ListMembersResponse)(nil),         // 19: customer.v1.ListMembersResponse
+	(*ChangeMemberRoleRequest)(nil),     // 20: customer.v1.ChangeMemberRoleRequest
+	(*ChangeMemberRoleData)(nil),        // 21: customer.v1.ChangeMemberRoleData
+	(*ChangeMemberRoleResponse)(nil),    // 22: customer.v1.ChangeMemberRoleResponse
+	(*RemoveMemberRequest)(nil),         // 23: customer.v1.RemoveMemberRequest
+	(*RemoveMemberData)(nil),            // 24: customer.v1.RemoveMemberData
+	(*RemoveMemberResponse)(nil),        // 25: customer.v1.RemoveMemberResponse
+	(*CreateInvitationRequest)(nil),     // 26: customer.v1.CreateInvitationRequest
+	(*CreateInvitationData)(nil),        // 27: customer.v1.CreateInvitationData
+	(*CreateInvitationResponse)(nil),    // 28: customer.v1.CreateInvitationResponse
+	(*ListInvitationsRequest)(nil),      // 29: customer.v1.ListInvitationsRequest
+	(*ListInvitationsData)(nil),         // 30: customer.v1.ListInvitationsData
+	(*ListInvitationsResponse)(nil),     // 31: customer.v1.ListInvitationsResponse
+	(*RevokeInvitationRequest)(nil),     // 32: customer.v1.RevokeInvitationRequest
+	(*RevokeInvitationData)(nil),        // 33: customer.v1.RevokeInvitationData
+	(*RevokeInvitationResponse)(nil),    // 34: customer.v1.RevokeInvitationResponse
+	(*AcceptInvitationRequest)(nil),     // 35: customer.v1.AcceptInvitationRequest
+	(*AcceptInvitationData)(nil),        // 36: customer.v1.AcceptInvitationData
+	(*AcceptInvitationResponse)(nil),    // 37: customer.v1.AcceptInvitationResponse
+	(*ListAuditEventsRequest)(nil),      // 38: customer.v1.ListAuditEventsRequest
+	(*ListAuditEventsData)(nil),         // 39: customer.v1.ListAuditEventsData
+	(*ListAuditEventsResponse)(nil),     // 40: customer.v1.ListAuditEventsResponse
+	(*DeleteOrganizationRequest)(nil),   // 41: customer.v1.DeleteOrganizationRequest
+	(*DeleteOrganizationData)(nil),      // 42: customer.v1.DeleteOrganizationData
+	(*DeleteOrganizationResponse)(nil),  // 43: customer.v1.DeleteOrganizationResponse
+	(*RestoreOrganizationRequest)(nil),  // 44: customer.v1.RestoreOrganizationRequest
+	(*RestoreOrganizationData)(nil),     // 45: customer.v1.RestoreOrganizationData
+	(*RestoreOrganizationResponse)(nil), // 46: customer.v1.RestoreOrganizationResponse
+	(*timestamppb.Timestamp)(nil),       // 47: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                     // 48: common.v1.Meta
 }
 var file_customer_v1_organization_proto_depIdxs = []int32{
-	41, // 0: customer.v1.Organization.create_time:type_name -> google.protobuf.Timestamp
+	47, // 0: customer.v1.Organization.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 1: customer.v1.Organization.my_role:type_name -> customer.v1.Role
-	0,  // 2: customer.v1.Member.role:type_name -> customer.v1.Role
-	41, // 3: customer.v1.Member.join_time:type_name -> google.protobuf.Timestamp
-	0,  // 4: customer.v1.Invitation.role:type_name -> customer.v1.Role
-	41, // 5: customer.v1.Invitation.expire_time:type_name -> google.protobuf.Timestamp
-	41, // 6: customer.v1.AuditEvent.occur_time:type_name -> google.protobuf.Timestamp
-	1,  // 7: customer.v1.CreateOrganizationData.organization:type_name -> customer.v1.Organization
-	6,  // 8: customer.v1.CreateOrganizationResponse.data:type_name -> customer.v1.CreateOrganizationData
-	42, // 9: customer.v1.CreateOrganizationResponse.meta:type_name -> common.v1.Meta
-	1,  // 10: customer.v1.ListOrganizationsData.organizations:type_name -> customer.v1.Organization
-	9,  // 11: customer.v1.ListOrganizationsResponse.data:type_name -> customer.v1.ListOrganizationsData
-	42, // 12: customer.v1.ListOrganizationsResponse.meta:type_name -> common.v1.Meta
-	1,  // 13: customer.v1.GetOrganizationData.organization:type_name -> customer.v1.Organization
-	12, // 14: customer.v1.GetOrganizationResponse.data:type_name -> customer.v1.GetOrganizationData
-	42, // 15: customer.v1.GetOrganizationResponse.meta:type_name -> common.v1.Meta
-	1,  // 16: customer.v1.RenameOrganizationData.organization:type_name -> customer.v1.Organization
-	15, // 17: customer.v1.RenameOrganizationResponse.data:type_name -> customer.v1.RenameOrganizationData
-	42, // 18: customer.v1.RenameOrganizationResponse.meta:type_name -> common.v1.Meta
-	2,  // 19: customer.v1.ListMembersData.members:type_name -> customer.v1.Member
-	18, // 20: customer.v1.ListMembersResponse.data:type_name -> customer.v1.ListMembersData
-	42, // 21: customer.v1.ListMembersResponse.meta:type_name -> common.v1.Meta
-	0,  // 22: customer.v1.ChangeMemberRoleRequest.role:type_name -> customer.v1.Role
-	21, // 23: customer.v1.ChangeMemberRoleResponse.data:type_name -> customer.v1.ChangeMemberRoleData
-	42, // 24: customer.v1.ChangeMemberRoleResponse.meta:type_name -> common.v1.Meta
-	24, // 25: customer.v1.RemoveMemberResponse.data:type_name -> customer.v1.RemoveMemberData
-	42, // 26: customer.v1.RemoveMemberResponse.meta:type_name -> common.v1.Meta
-	0,  // 27: customer.v1.CreateInvitationRequest.role:type_name -> customer.v1.Role
-	3,  // 28: customer.v1.CreateInvitationData.invitation:type_name -> customer.v1.Invitation
-	27, // 29: customer.v1.CreateInvitationResponse.data:type_name -> customer.v1.CreateInvitationData
-	42, // 30: customer.v1.CreateInvitationResponse.meta:type_name -> common.v1.Meta
-	3,  // 31: customer.v1.ListInvitationsData.invitations:type_name -> customer.v1.Invitation
-	30, // 32: customer.v1.ListInvitationsResponse.data:type_name -> customer.v1.ListInvitationsData
-	42, // 33: customer.v1.ListInvitationsResponse.meta:type_name -> common.v1.Meta
-	33, // 34: customer.v1.RevokeInvitationResponse.data:type_name -> customer.v1.RevokeInvitationData
-	42, // 35: customer.v1.RevokeInvitationResponse.meta:type_name -> common.v1.Meta
-	1,  // 36: customer.v1.AcceptInvitationData.organization:type_name -> customer.v1.Organization
-	36, // 37: customer.v1.AcceptInvitationResponse.data:type_name -> customer.v1.AcceptInvitationData
-	42, // 38: customer.v1.AcceptInvitationResponse.meta:type_name -> common.v1.Meta
-	4,  // 39: customer.v1.ListAuditEventsData.events:type_name -> customer.v1.AuditEvent
-	39, // 40: customer.v1.ListAuditEventsResponse.data:type_name -> customer.v1.ListAuditEventsData
-	42, // 41: customer.v1.ListAuditEventsResponse.meta:type_name -> common.v1.Meta
-	5,  // 42: customer.v1.Organizations.CreateOrganization:input_type -> customer.v1.CreateOrganizationRequest
-	8,  // 43: customer.v1.Organizations.ListOrganizations:input_type -> customer.v1.ListOrganizationsRequest
-	11, // 44: customer.v1.Organizations.GetOrganization:input_type -> customer.v1.GetOrganizationRequest
-	14, // 45: customer.v1.Organizations.RenameOrganization:input_type -> customer.v1.RenameOrganizationRequest
-	17, // 46: customer.v1.Organizations.ListMembers:input_type -> customer.v1.ListMembersRequest
-	20, // 47: customer.v1.Organizations.ChangeMemberRole:input_type -> customer.v1.ChangeMemberRoleRequest
-	23, // 48: customer.v1.Organizations.RemoveMember:input_type -> customer.v1.RemoveMemberRequest
-	26, // 49: customer.v1.Organizations.CreateInvitation:input_type -> customer.v1.CreateInvitationRequest
-	29, // 50: customer.v1.Organizations.ListInvitations:input_type -> customer.v1.ListInvitationsRequest
-	32, // 51: customer.v1.Organizations.RevokeInvitation:input_type -> customer.v1.RevokeInvitationRequest
-	35, // 52: customer.v1.Organizations.AcceptInvitation:input_type -> customer.v1.AcceptInvitationRequest
-	38, // 53: customer.v1.Organizations.ListAuditEvents:input_type -> customer.v1.ListAuditEventsRequest
-	7,  // 54: customer.v1.Organizations.CreateOrganization:output_type -> customer.v1.CreateOrganizationResponse
-	10, // 55: customer.v1.Organizations.ListOrganizations:output_type -> customer.v1.ListOrganizationsResponse
-	13, // 56: customer.v1.Organizations.GetOrganization:output_type -> customer.v1.GetOrganizationResponse
-	16, // 57: customer.v1.Organizations.RenameOrganization:output_type -> customer.v1.RenameOrganizationResponse
-	19, // 58: customer.v1.Organizations.ListMembers:output_type -> customer.v1.ListMembersResponse
-	22, // 59: customer.v1.Organizations.ChangeMemberRole:output_type -> customer.v1.ChangeMemberRoleResponse
-	25, // 60: customer.v1.Organizations.RemoveMember:output_type -> customer.v1.RemoveMemberResponse
-	28, // 61: customer.v1.Organizations.CreateInvitation:output_type -> customer.v1.CreateInvitationResponse
-	31, // 62: customer.v1.Organizations.ListInvitations:output_type -> customer.v1.ListInvitationsResponse
-	34, // 63: customer.v1.Organizations.RevokeInvitation:output_type -> customer.v1.RevokeInvitationResponse
-	37, // 64: customer.v1.Organizations.AcceptInvitation:output_type -> customer.v1.AcceptInvitationResponse
-	40, // 65: customer.v1.Organizations.ListAuditEvents:output_type -> customer.v1.ListAuditEventsResponse
-	54, // [54:66] is the sub-list for method output_type
-	42, // [42:54] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	47, // 2: customer.v1.Organization.delete_time:type_name -> google.protobuf.Timestamp
+	0,  // 3: customer.v1.Member.role:type_name -> customer.v1.Role
+	47, // 4: customer.v1.Member.join_time:type_name -> google.protobuf.Timestamp
+	0,  // 5: customer.v1.Invitation.role:type_name -> customer.v1.Role
+	47, // 6: customer.v1.Invitation.expire_time:type_name -> google.protobuf.Timestamp
+	47, // 7: customer.v1.AuditEvent.occur_time:type_name -> google.protobuf.Timestamp
+	1,  // 8: customer.v1.CreateOrganizationData.organization:type_name -> customer.v1.Organization
+	6,  // 9: customer.v1.CreateOrganizationResponse.data:type_name -> customer.v1.CreateOrganizationData
+	48, // 10: customer.v1.CreateOrganizationResponse.meta:type_name -> common.v1.Meta
+	1,  // 11: customer.v1.ListOrganizationsData.organizations:type_name -> customer.v1.Organization
+	9,  // 12: customer.v1.ListOrganizationsResponse.data:type_name -> customer.v1.ListOrganizationsData
+	48, // 13: customer.v1.ListOrganizationsResponse.meta:type_name -> common.v1.Meta
+	1,  // 14: customer.v1.GetOrganizationData.organization:type_name -> customer.v1.Organization
+	12, // 15: customer.v1.GetOrganizationResponse.data:type_name -> customer.v1.GetOrganizationData
+	48, // 16: customer.v1.GetOrganizationResponse.meta:type_name -> common.v1.Meta
+	1,  // 17: customer.v1.RenameOrganizationData.organization:type_name -> customer.v1.Organization
+	15, // 18: customer.v1.RenameOrganizationResponse.data:type_name -> customer.v1.RenameOrganizationData
+	48, // 19: customer.v1.RenameOrganizationResponse.meta:type_name -> common.v1.Meta
+	2,  // 20: customer.v1.ListMembersData.members:type_name -> customer.v1.Member
+	18, // 21: customer.v1.ListMembersResponse.data:type_name -> customer.v1.ListMembersData
+	48, // 22: customer.v1.ListMembersResponse.meta:type_name -> common.v1.Meta
+	0,  // 23: customer.v1.ChangeMemberRoleRequest.role:type_name -> customer.v1.Role
+	21, // 24: customer.v1.ChangeMemberRoleResponse.data:type_name -> customer.v1.ChangeMemberRoleData
+	48, // 25: customer.v1.ChangeMemberRoleResponse.meta:type_name -> common.v1.Meta
+	24, // 26: customer.v1.RemoveMemberResponse.data:type_name -> customer.v1.RemoveMemberData
+	48, // 27: customer.v1.RemoveMemberResponse.meta:type_name -> common.v1.Meta
+	0,  // 28: customer.v1.CreateInvitationRequest.role:type_name -> customer.v1.Role
+	3,  // 29: customer.v1.CreateInvitationData.invitation:type_name -> customer.v1.Invitation
+	27, // 30: customer.v1.CreateInvitationResponse.data:type_name -> customer.v1.CreateInvitationData
+	48, // 31: customer.v1.CreateInvitationResponse.meta:type_name -> common.v1.Meta
+	3,  // 32: customer.v1.ListInvitationsData.invitations:type_name -> customer.v1.Invitation
+	30, // 33: customer.v1.ListInvitationsResponse.data:type_name -> customer.v1.ListInvitationsData
+	48, // 34: customer.v1.ListInvitationsResponse.meta:type_name -> common.v1.Meta
+	33, // 35: customer.v1.RevokeInvitationResponse.data:type_name -> customer.v1.RevokeInvitationData
+	48, // 36: customer.v1.RevokeInvitationResponse.meta:type_name -> common.v1.Meta
+	1,  // 37: customer.v1.AcceptInvitationData.organization:type_name -> customer.v1.Organization
+	36, // 38: customer.v1.AcceptInvitationResponse.data:type_name -> customer.v1.AcceptInvitationData
+	48, // 39: customer.v1.AcceptInvitationResponse.meta:type_name -> common.v1.Meta
+	4,  // 40: customer.v1.ListAuditEventsData.events:type_name -> customer.v1.AuditEvent
+	39, // 41: customer.v1.ListAuditEventsResponse.data:type_name -> customer.v1.ListAuditEventsData
+	48, // 42: customer.v1.ListAuditEventsResponse.meta:type_name -> common.v1.Meta
+	47, // 43: customer.v1.DeleteOrganizationData.delete_time:type_name -> google.protobuf.Timestamp
+	42, // 44: customer.v1.DeleteOrganizationResponse.data:type_name -> customer.v1.DeleteOrganizationData
+	48, // 45: customer.v1.DeleteOrganizationResponse.meta:type_name -> common.v1.Meta
+	1,  // 46: customer.v1.RestoreOrganizationData.organization:type_name -> customer.v1.Organization
+	45, // 47: customer.v1.RestoreOrganizationResponse.data:type_name -> customer.v1.RestoreOrganizationData
+	48, // 48: customer.v1.RestoreOrganizationResponse.meta:type_name -> common.v1.Meta
+	5,  // 49: customer.v1.Organizations.CreateOrganization:input_type -> customer.v1.CreateOrganizationRequest
+	8,  // 50: customer.v1.Organizations.ListOrganizations:input_type -> customer.v1.ListOrganizationsRequest
+	11, // 51: customer.v1.Organizations.GetOrganization:input_type -> customer.v1.GetOrganizationRequest
+	14, // 52: customer.v1.Organizations.RenameOrganization:input_type -> customer.v1.RenameOrganizationRequest
+	41, // 53: customer.v1.Organizations.DeleteOrganization:input_type -> customer.v1.DeleteOrganizationRequest
+	44, // 54: customer.v1.Organizations.RestoreOrganization:input_type -> customer.v1.RestoreOrganizationRequest
+	17, // 55: customer.v1.Organizations.ListMembers:input_type -> customer.v1.ListMembersRequest
+	20, // 56: customer.v1.Organizations.ChangeMemberRole:input_type -> customer.v1.ChangeMemberRoleRequest
+	23, // 57: customer.v1.Organizations.RemoveMember:input_type -> customer.v1.RemoveMemberRequest
+	26, // 58: customer.v1.Organizations.CreateInvitation:input_type -> customer.v1.CreateInvitationRequest
+	29, // 59: customer.v1.Organizations.ListInvitations:input_type -> customer.v1.ListInvitationsRequest
+	32, // 60: customer.v1.Organizations.RevokeInvitation:input_type -> customer.v1.RevokeInvitationRequest
+	35, // 61: customer.v1.Organizations.AcceptInvitation:input_type -> customer.v1.AcceptInvitationRequest
+	38, // 62: customer.v1.Organizations.ListAuditEvents:input_type -> customer.v1.ListAuditEventsRequest
+	7,  // 63: customer.v1.Organizations.CreateOrganization:output_type -> customer.v1.CreateOrganizationResponse
+	10, // 64: customer.v1.Organizations.ListOrganizations:output_type -> customer.v1.ListOrganizationsResponse
+	13, // 65: customer.v1.Organizations.GetOrganization:output_type -> customer.v1.GetOrganizationResponse
+	16, // 66: customer.v1.Organizations.RenameOrganization:output_type -> customer.v1.RenameOrganizationResponse
+	43, // 67: customer.v1.Organizations.DeleteOrganization:output_type -> customer.v1.DeleteOrganizationResponse
+	46, // 68: customer.v1.Organizations.RestoreOrganization:output_type -> customer.v1.RestoreOrganizationResponse
+	19, // 69: customer.v1.Organizations.ListMembers:output_type -> customer.v1.ListMembersResponse
+	22, // 70: customer.v1.Organizations.ChangeMemberRole:output_type -> customer.v1.ChangeMemberRoleResponse
+	25, // 71: customer.v1.Organizations.RemoveMember:output_type -> customer.v1.RemoveMemberResponse
+	28, // 72: customer.v1.Organizations.CreateInvitation:output_type -> customer.v1.CreateInvitationResponse
+	31, // 73: customer.v1.Organizations.ListInvitations:output_type -> customer.v1.ListInvitationsResponse
+	34, // 74: customer.v1.Organizations.RevokeInvitation:output_type -> customer.v1.RevokeInvitationResponse
+	37, // 75: customer.v1.Organizations.AcceptInvitation:output_type -> customer.v1.AcceptInvitationResponse
+	40, // 76: customer.v1.Organizations.ListAuditEvents:output_type -> customer.v1.ListAuditEventsResponse
+	63, // [63:77] is the sub-list for method output_type
+	49, // [49:63] is the sub-list for method input_type
+	49, // [49:49] is the sub-list for extension type_name
+	49, // [49:49] is the sub-list for extension extendee
+	0,  // [0:49] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_organization_proto_init() }
@@ -2728,7 +3078,7 @@ func file_customer_v1_organization_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_organization_proto_rawDesc), len(file_customer_v1_organization_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   40,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

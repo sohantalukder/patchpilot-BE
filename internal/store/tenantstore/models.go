@@ -499,9 +499,21 @@ type OpsRequestLog struct {
 }
 
 type Organization struct {
-	ID        uuid.UUID
-	Name      string
-	CreatedAt pgtype.Timestamptz
+	ID          uuid.UUID
+	Name        string
+	CreatedAt   pgtype.Timestamptz
+	DeleteAfter pgtype.Timestamptz
+}
+
+type OrganizationDeletion struct {
+	OrgID       uuid.UUID
+	Name        string
+	RequestedBy uuid.UUID
+	RequestedAt pgtype.Timestamptz
+	DeleteAfter pgtype.Timestamptz
+	RestoredBy  uuid.NullUUID
+	RestoredAt  pgtype.Timestamptz
+	PurgedAt    pgtype.Timestamptz
 }
 
 type Plan struct {

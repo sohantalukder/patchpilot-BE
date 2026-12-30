@@ -31,7 +31,7 @@ func roleFromProto(r customerv1.Role) string {
 }
 
 func orgToProto(o tenancy.MyOrganization) *customerv1.Organization {
-	return &customerv1.Organization{Id: o.ID.String(), Name: o.Name, CreateTime: timestamppb.New(o.CreatedAt), MyRole: roleToProto[o.Role]}
+	return &customerv1.Organization{Id: o.ID.String(), Name: o.Name, CreateTime: timestamppb.New(o.CreatedAt), MyRole: roleToProto[o.Role], DeleteTime: optTimestamp(o.DeleteAfter)}
 }
 
 func memberToProto(m tenancy.Member) *customerv1.Member {

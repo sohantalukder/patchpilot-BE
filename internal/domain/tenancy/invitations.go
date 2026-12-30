@@ -123,6 +123,12 @@ func (s *Service) AcceptInvitation(ctx context.Context, identityID uuid.UUID, to
 		if err := set(ctx, q, "app.org_id", inv.OrgID.String()); err != nil {
 			return err
 		}
+		if active, err := q.OrganizationActive(ctx, inv.OrgID); err != nil || !active {
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return fmt.Errorf("organization active: %w", err)
+			}
+			return ErrInvitationUnusable
+		}
 		if err := allowSeat(ctx, q, inv.OrgID, authz.Role(inv.Role), false); err != nil {
 			return err
 		}
@@ -141,7 +147,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, identityID uuid.UUID, to
 		if err != nil {
 			return fmt.Errorf("get organization: %w", err)
 		}
-		out = MyOrganization{Organization{org.ID, org.Name, org.CreatedAt.Time}, authz.Role(inv.Role)}
+		out = MyOrganization{Organization: Organization{org.ID, org.Name, org.CreatedAt.Time}, Role: authz.Role(inv.Role)}
 		m := member{identityID: identityID, orgID: inv.OrgID, role: authz.Role(inv.Role)}
 		if err := audit(ctx, q, m, "invitation.accept", "success", "invitation", inv.ID); err != nil {
 			return err

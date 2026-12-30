@@ -136,6 +136,15 @@ func (s *Store) DeleteStaged(ctx context.Context, key string) error {
 	return nil
 }
 
+// DeleteVerified removes the verified object at key, only when its
+// organization is purged (ADR-0038). A missing object is not an error.
+func (s *Store) DeleteVerified(ctx context.Context, key string) error {
+	if _, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.verified, Key: &key}); err != nil && !isCode(err, "NoSuchKey", "NotFound") {
+		return fmt.Errorf("delete verified object: %w", err)
+	}
+	return nil
+}
+
 func isCode(err error, codes ...string) bool {
 	var api smithy.APIError
 	if !errors.As(err, &api) {

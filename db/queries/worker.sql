@@ -332,3 +332,20 @@ SELECT id, org_id, credential_sealed FROM store_connections WHERE credential_sea
 
 -- name: ResealStoreCredential :execrows
 UPDATE store_connections SET credential_sealed = @sealed WHERE id = @id AND credential_sealed = @old;
+
+-- Organization purge (ADR-0038). DueOrganizationDeletions uses the worker's
+-- read policy on organization_deletions; the key lists run in the tenant context.
+
+-- name: DueOrganizationDeletions :many
+SELECT org_id FROM organization_deletions
+WHERE purged_at IS NULL AND restored_at IS NULL AND delete_after <= now()
+ORDER BY delete_after LIMIT 10;
+
+-- name: OrganizationArtifactKeys :many
+SELECT id, sha256 FROM artifacts WHERE org_id = sqlc.arg(org_id);
+
+-- name: OrganizationAttachmentIDs :many
+SELECT id FROM ticket_attachments WHERE org_id = sqlc.arg(org_id);
+
+-- name: PurgeOrganization :exec
+SELECT purge_organization(sqlc.arg(org_id)::uuid);

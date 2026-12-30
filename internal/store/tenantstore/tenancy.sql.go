@@ -127,8 +127,9 @@ func (q *Queries) GetMember(ctx context.Context, arg GetMemberParams) (GetMember
 }
 
 const getMembership = `-- name: GetMembership :one
-SELECT m.id, m.role
+SELECT m.id, m.role, o.delete_after
 FROM memberships m
+JOIN organizations o ON o.id = m.org_id
 WHERE m.org_id = $1 AND m.identity_id = $2
 `
 
@@ -138,14 +139,16 @@ type GetMembershipParams struct {
 }
 
 type GetMembershipRow struct {
-	ID   uuid.UUID
-	Role string
+	ID          uuid.UUID
+	Role        string
+	DeleteAfter pgtype.Timestamptz
 }
 
+// delete_after is set while the organization waits for its purge (ADR-0038).
 func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (GetMembershipRow, error) {
 	row := q.db.QueryRow(ctx, getMembership, arg.OrgID, arg.IdentityID)
 	var i GetMembershipRow
-	err := row.Scan(&i.ID, &i.Role)
+	err := row.Scan(&i.ID, &i.Role, &i.DeleteAfter)
 	return i, err
 }
 
@@ -153,9 +156,15 @@ const getOrganization = `-- name: GetOrganization :one
 SELECT id, name, created_at FROM organizations WHERE id = $1
 `
 
-func (q *Queries) GetOrganization(ctx context.Context, orgID uuid.UUID) (Organization, error) {
+type GetOrganizationRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetOrganization(ctx context.Context, orgID uuid.UUID) (GetOrganizationRow, error) {
 	row := q.db.QueryRow(ctx, getOrganization, orgID)
-	var i Organization
+	var i GetOrganizationRow
 	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }
@@ -299,9 +308,15 @@ type InsertOrganizationParams struct {
 	Name string
 }
 
-func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (Organization, error) {
+type InsertOrganizationRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) InsertOrganization(ctx context.Context, arg InsertOrganizationParams) (InsertOrganizationRow, error) {
 	row := q.db.QueryRow(ctx, insertOrganization, arg.ID, arg.Name)
-	var i Organization
+	var i InsertOrganizationRow
 	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }
@@ -525,10 +540,11 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 }
 
 const listMyOrganizations = `-- name: ListMyOrganizations :many
-SELECT o.id, o.name, o.created_at, m.role, lower(o.name)::text AS sort_key
+SELECT o.id, o.name, o.created_at, m.role, lower(o.name)::text AS sort_key, o.delete_after
 FROM memberships m
 JOIN organizations o ON o.id = m.org_id
 WHERE m.identity_id = $1
+  AND (o.delete_after IS NULL OR m.role = 'owner')
   AND ($2::text IS NULL
        OR (lower(o.name), o.id) > ($2::text, $3::uuid))
   AND ($4::text = '' OR o.name ILIKE $4::text)
@@ -545,14 +561,16 @@ type ListMyOrganizationsParams struct {
 }
 
 type ListMyOrganizationsRow struct {
-	ID        uuid.UUID
-	Name      string
-	CreatedAt pgtype.Timestamptz
-	Role      string
-	SortKey   string
+	ID          uuid.UUID
+	Name        string
+	CreatedAt   pgtype.Timestamptz
+	Role        string
+	SortKey     string
+	DeleteAfter pgtype.Timestamptz
 }
 
 // One page by (lower(name), id) after an optional cursor; search matches the name.
+// Organizations waiting for their purge are listed to owners only, who can restore them.
 func (q *Queries) ListMyOrganizations(ctx context.Context, arg ListMyOrganizationsParams) ([]ListMyOrganizationsRow, error) {
 	rows, err := q.db.Query(ctx, listMyOrganizations,
 		arg.IdentityID,
@@ -574,6 +592,7 @@ func (q *Queries) ListMyOrganizations(ctx context.Context, arg ListMyOrganizatio
 			&i.CreatedAt,
 			&i.Role,
 			&i.SortKey,
+			&i.DeleteAfter,
 		); err != nil {
 			return nil, err
 		}
@@ -677,6 +696,72 @@ func (q *Queries) MarkInvitationAccepted(ctx context.Context, arg MarkInvitation
 	return result.RowsAffected(), nil
 }
 
+const organizationActive = `-- name: OrganizationActive :one
+
+SELECT (delete_after IS NULL)::boolean AS active FROM organizations WHERE id = $1
+`
+
+// Organization deletion (ADR-0038).
+func (q *Queries) OrganizationActive(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, organizationActive, orgID)
+	var active bool
+	err := row.Scan(&active)
+	return active, err
+}
+
+const recordOrganizationDeletion = `-- name: RecordOrganizationDeletion :exec
+INSERT INTO organization_deletions (org_id, name, requested_by, delete_after)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (org_id) DO UPDATE
+SET name = excluded.name, requested_by = excluded.requested_by, requested_at = now(), delete_after = excluded.delete_after,
+    restored_by = NULL, restored_at = NULL
+`
+
+type RecordOrganizationDeletionParams struct {
+	OrgID       uuid.UUID
+	Name        string
+	RequestedBy uuid.UUID
+	DeleteAfter pgtype.Timestamptz
+}
+
+func (q *Queries) RecordOrganizationDeletion(ctx context.Context, arg RecordOrganizationDeletionParams) error {
+	_, err := q.db.Exec(ctx, recordOrganizationDeletion,
+		arg.OrgID,
+		arg.Name,
+		arg.RequestedBy,
+		arg.DeleteAfter,
+	)
+	return err
+}
+
+const recordOrganizationRestore = `-- name: RecordOrganizationRestore :exec
+UPDATE organization_deletions SET restored_by = $1, restored_at = now()
+WHERE org_id = $2
+`
+
+type RecordOrganizationRestoreParams struct {
+	RestoredBy uuid.NullUUID
+	OrgID      uuid.UUID
+}
+
+func (q *Queries) RecordOrganizationRestore(ctx context.Context, arg RecordOrganizationRestoreParams) error {
+	_, err := q.db.Exec(ctx, recordOrganizationRestore, arg.RestoredBy, arg.OrgID)
+	return err
+}
+
+const restoreOrganization = `-- name: RestoreOrganization :execrows
+UPDATE organizations SET delete_after = NULL
+WHERE id = $1 AND delete_after IS NOT NULL AND delete_after > now()
+`
+
+func (q *Queries) RestoreOrganization(ctx context.Context, orgID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, restoreOrganization, orgID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokeAPIToken = `-- name: RevokeAPIToken :execrows
 UPDATE api_tokens SET revoked_at = now()
 WHERE org_id = $1 AND id = $2 AND revoked_at IS NULL
@@ -713,6 +798,24 @@ func (q *Queries) RevokeInvitation(ctx context.Context, arg RevokeInvitationPara
 	return result.RowsAffected(), nil
 }
 
+const scheduleOrganizationDeletion = `-- name: ScheduleOrganizationDeletion :one
+UPDATE organizations SET delete_after = now() + interval '30 days'
+WHERE id = $1 AND delete_after IS NULL
+RETURNING name, delete_after
+`
+
+type ScheduleOrganizationDeletionRow struct {
+	Name        string
+	DeleteAfter pgtype.Timestamptz
+}
+
+func (q *Queries) ScheduleOrganizationDeletion(ctx context.Context, orgID uuid.UUID) (ScheduleOrganizationDeletionRow, error) {
+	row := q.db.QueryRow(ctx, scheduleOrganizationDeletion, orgID)
+	var i ScheduleOrganizationDeletionRow
+	err := row.Scan(&i.Name, &i.DeleteAfter)
+	return i, err
+}
+
 const setTenantSetting = `-- name: SetTenantSetting :exec
 
 SELECT set_config($1::text, $2::text, true)
@@ -730,6 +833,17 @@ type SetTenantSettingParams struct {
 func (q *Queries) SetTenantSetting(ctx context.Context, arg SetTenantSettingParams) error {
 	_, err := q.db.Exec(ctx, setTenantSetting, arg.Name, arg.Value)
 	return err
+}
+
+const subscriptionBlocksDeletion = `-- name: SubscriptionBlocksDeletion :one
+SELECT EXISTS (SELECT 1 FROM subscriptions WHERE org_id = $1 AND status <> 'canceled')
+`
+
+func (q *Queries) SubscriptionBlocksDeletion(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, subscriptionBlocksDeletion, orgID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const touchAPIToken = `-- name: TouchAPIToken :exec
@@ -772,9 +886,15 @@ type UpdateOrganizationNameParams struct {
 	OrgID uuid.UUID
 }
 
-func (q *Queries) UpdateOrganizationName(ctx context.Context, arg UpdateOrganizationNameParams) (Organization, error) {
+type UpdateOrganizationNameRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) UpdateOrganizationName(ctx context.Context, arg UpdateOrganizationNameParams) (UpdateOrganizationNameRow, error) {
 	row := q.db.QueryRow(ctx, updateOrganizationName, arg.Name, arg.OrgID)
-	var i Organization
+	var i UpdateOrganizationNameRow
 	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }

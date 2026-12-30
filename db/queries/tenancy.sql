@@ -7,8 +7,10 @@
 SELECT set_config(sqlc.arg(name)::text, sqlc.arg(value)::text, true);
 
 -- name: GetMembership :one
-SELECT m.id, m.role
+-- delete_after is set while the organization waits for its purge (ADR-0038).
+SELECT m.id, m.role, o.delete_after
 FROM memberships m
+JOIN organizations o ON o.id = m.org_id
 WHERE m.org_id = sqlc.arg(org_id) AND m.identity_id = sqlc.arg(identity_id);
 
 -- name: LockOrganization :one
@@ -28,10 +30,12 @@ RETURNING id, name, created_at;
 
 -- name: ListMyOrganizations :many
 -- One page by (lower(name), id) after an optional cursor; search matches the name.
-SELECT o.id, o.name, o.created_at, m.role, lower(o.name)::text AS sort_key
+-- Organizations waiting for their purge are listed to owners only, who can restore them.
+SELECT o.id, o.name, o.created_at, m.role, lower(o.name)::text AS sort_key, o.delete_after
 FROM memberships m
 JOIN organizations o ON o.id = m.org_id
 WHERE m.identity_id = sqlc.arg(identity_id)
+  AND (o.delete_after IS NULL OR m.role = 'owner')
   AND (sqlc.narg(after_key)::text IS NULL
        OR (lower(o.name), o.id) > (sqlc.narg(after_key)::text, sqlc.narg(after_id)::uuid))
   AND (sqlc.arg(search)::text = '' OR o.name ILIKE sqlc.arg(search)::text)
@@ -169,3 +173,31 @@ WHERE token_hash = sqlc.arg(token_hash) AND revoked_at IS NULL AND expires_at > 
 
 -- name: TouchAPIToken :exec
 UPDATE api_tokens SET last_used_at = now() WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(token_id);
+
+-- Organization deletion (ADR-0038).
+
+-- name: OrganizationActive :one
+SELECT (delete_after IS NULL)::boolean AS active FROM organizations WHERE id = sqlc.arg(org_id);
+
+-- name: SubscriptionBlocksDeletion :one
+SELECT EXISTS (SELECT 1 FROM subscriptions WHERE org_id = sqlc.arg(org_id) AND status <> 'canceled');
+
+-- name: ScheduleOrganizationDeletion :one
+UPDATE organizations SET delete_after = now() + interval '30 days'
+WHERE id = sqlc.arg(org_id) AND delete_after IS NULL
+RETURNING name, delete_after;
+
+-- name: RecordOrganizationDeletion :exec
+INSERT INTO organization_deletions (org_id, name, requested_by, delete_after)
+VALUES (sqlc.arg(org_id), sqlc.arg(name), sqlc.arg(requested_by), sqlc.arg(delete_after))
+ON CONFLICT (org_id) DO UPDATE
+SET name = excluded.name, requested_by = excluded.requested_by, requested_at = now(), delete_after = excluded.delete_after,
+    restored_by = NULL, restored_at = NULL;
+
+-- name: RestoreOrganization :execrows
+UPDATE organizations SET delete_after = NULL
+WHERE id = sqlc.arg(org_id) AND delete_after IS NOT NULL AND delete_after > now();
+
+-- name: RecordOrganizationRestore :exec
+UPDATE organization_deletions SET restored_by = sqlc.arg(restored_by), restored_at = now()
+WHERE org_id = sqlc.arg(org_id);

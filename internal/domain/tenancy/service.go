@@ -79,6 +79,10 @@ func (s *Service) withMember(ctx context.Context, identityID, orgID uuid.UUID, p
 		if err != nil {
 			return fmt.Errorf("get membership: %w", err)
 		}
+		// An organization waiting for its purge answers as if it were gone (ADR-0038).
+		if row.DeleteAfter.Valid {
+			return ErrNotFound
+		}
 		m = member{identityID: identityID, orgID: orgID, role: authz.Role(row.Role)}
 		if err := set(ctx, q, "app.org_id", orgID.String()); err != nil {
 			return err

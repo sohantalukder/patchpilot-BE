@@ -20,6 +20,11 @@ service Organizations {
   rpc GetOrganization(GetOrganizationRequest) returns (GetOrganizationResponse);
   // RenameOrganization changes the display name (owner, admin).
   rpc RenameOrganization(RenameOrganizationRequest) returns (RenameOrganizationResponse);
+  // DeleteOrganization schedules the organization's purge 30 days ahead and locks it (owner, the exact name;
+  // refused while a subscription isn't canceled). Audited. ADR-0038.
+  rpc DeleteOrganization(DeleteOrganizationRequest) returns (DeleteOrganizationResponse);
+  // RestoreOrganization cancels a scheduled purge before it runs (owner). Audited.
+  rpc RestoreOrganization(RestoreOrganizationRequest) returns (RestoreOrganizationResponse);
   // ListMembers lists members (any member).
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
   // ChangeMemberRole changes a member's role (owner, admin; only owners manage owners).
@@ -62,6 +67,8 @@ message Organization {
   google.protobuf.Timestamp create_time = 3;
   // my_role is the caller's role in it.
   Role my_role = 4;
+  // delete_time is when a scheduled purge runs; unset when none is scheduled. Only owners see such organizations.
+  google.protobuf.Timestamp delete_time = 5;
 }
 
 // Member is one membership.
@@ -393,6 +400,48 @@ message ListAuditEventsData {
 message ListAuditEventsResponse {
   // data is the result.
   ListAuditEventsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DeleteOrganizationRequest names the organization and repeats its name to confirm.
+message DeleteOrganizationRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // confirm_name must equal the organization's name exactly.
+  string confirm_name = 2;
+}
+
+// DeleteOrganizationData says when the purge runs.
+message DeleteOrganizationData {
+  // delete_time is when the organization and its data are purged unless an owner restores it first.
+  google.protobuf.Timestamp delete_time = 1;
+}
+
+// DeleteOrganizationResponse is DeleteOrganization's data and the response meta (ADR-0018).
+message DeleteOrganizationResponse {
+  // data is the result.
+  DeleteOrganizationData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// RestoreOrganizationRequest names the organization.
+message RestoreOrganizationRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+}
+
+// RestoreOrganizationData is the restored organization.
+message RestoreOrganizationData {
+  // organization is the restored organization.
+  Organization organization = 1;
+}
+
+// RestoreOrganizationResponse is RestoreOrganization's data and the response meta (ADR-0018).
+message RestoreOrganizationResponse {
+  // data is the result.
+  RestoreOrganizationData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }
