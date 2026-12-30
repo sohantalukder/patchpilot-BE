@@ -130,6 +130,18 @@ func recompute(ctx context.Context, q *workerstore.Queries, d workerstore.ClaimD
 	if err := q.InsertDayRuntimes(ctx, workerstore.InsertDayRuntimesParams(d)); err != nil {
 		return fmt.Errorf("insert runtimes: %w", err)
 	}
+	if err := q.DeleteDayDimensions(ctx, workerstore.DeleteDayDimensionsParams(d)); err != nil {
+		return fmt.Errorf("delete dimensions: %w", err)
+	}
+	if err := q.InsertDayDimensions(ctx, workerstore.InsertDayDimensionsParams(d)); err != nil {
+		return fmt.Errorf("insert dimensions: %w", err)
+	}
+	if err := q.DeleteDayErrors(ctx, workerstore.DeleteDayErrorsParams(d)); err != nil {
+		return fmt.Errorf("delete errors: %w", err)
+	}
+	if err := q.InsertDayErrors(ctx, workerstore.InsertDayErrorsParams(d)); err != nil {
+		return fmt.Errorf("insert errors: %w", err)
+	}
 	if err := q.DeleteDayFunnel(ctx, workerstore.DeleteDayFunnelParams(d)); err != nil {
 		return fmt.Errorf("delete funnel: %w", err)
 	}

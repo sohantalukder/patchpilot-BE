@@ -31,6 +31,16 @@ WHERE r.org_id = sqlc.arg(org_id) AND r.app_id = sqlc.arg(app_id)
                WHERE t.org_id = sqlc.arg(org_id) AND t.app_id = sqlc.arg(app_id) AND t.day >= sqlc.arg(since)::date)
 GROUP BY r.id, r.platform, r.framework_version;
 
+-- name: AppDimensions :many
+SELECT day, platform, dimension, value, installs FROM telemetry_daily_dimensions
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day >= sqlc.arg(since)::date
+ORDER BY day, platform, dimension, value;
+
+-- name: AppErrors :many
+SELECT day, platform, kind, error, installs FROM telemetry_daily_errors
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day >= sqlc.arg(since)::date
+ORDER BY day, platform, kind, error;
+
 -- name: UpdateFunnel :many
 SELECT day, platform, downloaded, download_failed, started, healthy, rolled_back FROM telemetry_daily_funnel
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND update_id = sqlc.arg(update_id)

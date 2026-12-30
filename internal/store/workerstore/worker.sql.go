@@ -33,6 +33,36 @@ func (q *Queries) ClaimDirtyDay(ctx context.Context) (ClaimDirtyDayRow, error) {
 	return i, err
 }
 
+const deleteDayDimensions = `-- name: DeleteDayDimensions :exec
+DELETE FROM telemetry_daily_dimensions WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDayDimensionsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDayDimensions(ctx context.Context, arg DeleteDayDimensionsParams) error {
+	_, err := q.db.Exec(ctx, deleteDayDimensions, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const deleteDayErrors = `-- name: DeleteDayErrors :exec
+DELETE FROM telemetry_daily_errors WHERE org_id = $1 AND app_id = $2 AND day = $3
+`
+
+type DeleteDayErrorsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+func (q *Queries) DeleteDayErrors(ctx context.Context, arg DeleteDayErrorsParams) error {
+	_, err := q.db.Exec(ctx, deleteDayErrors, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
 const deleteDayFunnel = `-- name: DeleteDayFunnel :exec
 DELETE FROM telemetry_daily_funnel WHERE org_id = $1 AND app_id = $2 AND day = $3
 `
@@ -395,6 +425,60 @@ type InsertBillingAuditEventParams struct {
 
 func (q *Queries) InsertBillingAuditEvent(ctx context.Context, arg InsertBillingAuditEventParams) error {
 	_, err := q.db.Exec(ctx, insertBillingAuditEvent, arg.OrgID, arg.Action, arg.RequestID)
+	return err
+}
+
+const insertDayDimensions = `-- name: InsertDayDimensions :exec
+INSERT INTO telemetry_daily_dimensions (org_id, app_id, day, platform, dimension, value, installs)
+SELECT $1, $2, $3, last.platform, d.dimension, d.value, count(*)
+FROM (
+    SELECT DISTINCT ON (installation_id) installation_id, platform, os_version, sdk_version, channel, country
+    FROM device_events
+    WHERE org_id = $1 AND app_id = $2 AND type = 'session_start'
+      AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+      AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+    ORDER BY installation_id, occurred_at DESC, event_id DESC
+) last
+CROSS JOIN LATERAL (VALUES ('os', coalesce(last.os_version, '')), ('sdk', coalesce(last.sdk_version, '')), ('channel', last.channel),
+                         ('country', coalesce(last.country, ''))) AS d (dimension, value)
+GROUP BY last.platform, d.dimension, d.value
+`
+
+type InsertDayDimensionsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// InsertDayDimensions counts each installation once per dimension, under its last session's OS version, SDK version,
+// channel and country that day (” when the event did not say).
+func (q *Queries) InsertDayDimensions(ctx context.Context, arg InsertDayDimensionsParams) error {
+	_, err := q.db.Exec(ctx, insertDayDimensions, arg.OrgID, arg.AppID, arg.Day)
+	return err
+}
+
+const insertDayErrors = `-- name: InsertDayErrors :exec
+INSERT INTO telemetry_daily_errors (org_id, app_id, day, platform, kind, error, installs)
+SELECT $1, $2, $3, platform,
+       CASE type WHEN 'update_download_failed' THEN 'download_failed' ELSE 'rolled_back' END,
+       coalesce(error, CASE type WHEN 'update_download_failed' THEN 'network' ELSE 'unhealthy' END),
+       count(DISTINCT installation_id)
+FROM device_events
+WHERE org_id = $1 AND app_id = $2 AND type IN ('update_download_failed', 'update_rolled_back')
+  AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY 4, 5, 6
+`
+
+type InsertDayErrorsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Day   pgtype.Date
+}
+
+// InsertDayErrors counts the installations that reported each failed-download or rollback reason that day.
+func (q *Queries) InsertDayErrors(ctx context.Context, arg InsertDayErrorsParams) error {
+	_, err := q.db.Exec(ctx, insertDayErrors, arg.OrgID, arg.AppID, arg.Day)
 	return err
 }
 

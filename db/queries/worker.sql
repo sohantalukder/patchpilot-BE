@@ -66,6 +66,42 @@ FROM (
 ) last
 GROUP BY last.platform, last.runtime_id;
 
+-- name: DeleteDayDimensions :exec
+DELETE FROM telemetry_daily_dimensions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
+
+-- InsertDayDimensions counts each installation once per dimension, under its last session's OS version, SDK version,
+-- channel and country that day ('' when the event did not say).
+-- name: InsertDayDimensions :exec
+INSERT INTO telemetry_daily_dimensions (org_id, app_id, day, platform, dimension, value, installs)
+SELECT sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), last.platform, d.dimension, d.value, count(*)
+FROM (
+    SELECT DISTINCT ON (installation_id) installation_id, platform, os_version, sdk_version, channel, country
+    FROM device_events
+    WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND type = 'session_start'
+      AND occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
+      AND occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
+    ORDER BY installation_id, occurred_at DESC, event_id DESC
+) last
+CROSS JOIN LATERAL (VALUES ('os', coalesce(last.os_version, '')), ('sdk', coalesce(last.sdk_version, '')), ('channel', last.channel),
+                         ('country', coalesce(last.country, ''))) AS d (dimension, value)
+GROUP BY last.platform, d.dimension, d.value;
+
+-- name: DeleteDayErrors :exec
+DELETE FROM telemetry_daily_errors WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
+
+-- InsertDayErrors counts the installations that reported each failed-download or rollback reason that day.
+-- name: InsertDayErrors :exec
+INSERT INTO telemetry_daily_errors (org_id, app_id, day, platform, kind, error, installs)
+SELECT sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), platform,
+       CASE type WHEN 'update_download_failed' THEN 'download_failed' ELSE 'rolled_back' END,
+       coalesce(error, CASE type WHEN 'update_download_failed' THEN 'network' ELSE 'unhealthy' END),
+       count(DISTINCT installation_id)
+FROM device_events
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND type IN ('update_download_failed', 'update_rolled_back')
+  AND occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
+  AND occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
+GROUP BY 4, 5, 6;
+
 -- name: DeleteDayFunnel :exec
 DELETE FROM telemetry_daily_funnel WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
 

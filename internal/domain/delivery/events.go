@@ -36,7 +36,10 @@ type Batch struct {
 	InstallationID          string
 	// OSVersion (major.minor) and SDKVersion are optional; "" when the SDK doesn't send them.
 	OSVersion, SDKVersion string
-	Events                []Event
+	// Country is the ISO code the server looked the client address up as, "" when unknown. It is stored only
+	// when the app records country (apps.record_country); the address itself never leaves memory.
+	Country string
+	Events  []Event
 }
 
 // Event is one device event. UpdateID is uuid.Nil for a session on the embedded bundle.
@@ -81,6 +84,7 @@ func (s *Service) Record(ctx context.Context, b Batch) (int64, error) {
 	p := deliverystore.InsertEventsParams{
 		OrgID: b.OrgID, AppID: b.AppID, InstallationID: b.InstallationID, Platform: b.Platform, RuntimeID: b.RuntimeID, Channel: b.Channel,
 		OsVersion: pgtype.Text{String: b.OSVersion, Valid: b.OSVersion != ""}, SdkVersion: pgtype.Text{String: b.SDKVersion, Valid: b.SDKVersion != ""},
+		Country: pgtype.Text{String: b.Country, Valid: b.Country != ""},
 	}
 	for _, e := range b.Events {
 		t, ok := eventTime(e.Time, now)

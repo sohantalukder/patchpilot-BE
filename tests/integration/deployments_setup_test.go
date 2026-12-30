@@ -32,13 +32,19 @@ import (
 // the read-only delivery storage identity and Valkey rate limits.
 func deliveryServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return deliveryServerWith(t, nil)
+}
+
+// deliveryServerWith serves delivery with a country lookup for event batches.
+func deliveryServerWith(t *testing.T, countries transport.CountryLookup) *httptest.Server {
+	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	p := pool(t, deliveryURL)
 	sink := testSink(t, deliveryURL, "delivery-api")
 	log = slog.New(opslog.Tee(log.Handler(), sink, httpx.RequestID))
 	r := httpx.NewRouter(log, sink)
 	transport.Mount(r, transport.Deps{Health: httpx.Health{Log: log, Ready: p}, Checks: delivery.NewService(p, testStore(t, "pp-delivery-api"), log),
-		Limits: ratelimit.Fallback{Primary: testLimits(t), Local: ratelimit.NewLocal()}})
+		Limits: ratelimit.Fallback{Primary: testLimits(t), Local: ratelimit.NewLocal()}, Countries: countries})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv

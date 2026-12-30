@@ -23,11 +23,15 @@ ORDER BY lower(a.name), a.id
 LIMIT sqlc.arg(max_rows);
 
 -- name: GetApp :one
-SELECT id, name, slug, framework, created_at
+SELECT id, name, slug, framework, created_at, record_country
 FROM apps WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
 
 -- name: SetAppFramework :execrows
 UPDATE apps SET framework = sqlc.arg(framework)
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
+
+-- name: SetAppCountry :execrows
+UPDATE apps SET record_country = sqlc.arg(record_country)
 WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id);
 
 -- name: LockAppFramework :one

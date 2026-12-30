@@ -29,6 +29,13 @@ type Deps struct {
 	Checks         *delivery.Service
 	Limits         ratelimit.Checker
 	TrustedProxies []netip.Prefix
+	// Countries looks event batches' client addresses up as a country (a *geoip.Countries, nil for none).
+	Countries CountryLookup
+}
+
+// CountryLookup turns a client address into an ISO country code, "" when unknown.
+type CountryLookup interface {
+	Country(addr netip.Addr) string
 }
 
 // Mount registers this surface on r: REST operations from api/delivery.v1.yaml. It never serves Connect RPC (ADR-0010).
@@ -39,6 +46,6 @@ func Mount(r chi.Router, d Deps) {
 		r.Use(ratelimit.HTTP(d.Limits, AddressLimit, []string{"/v1/check", "/v1/data/check", "/v1/store/check"}, clientIP, d.Health.Log))
 		r.Use(ratelimit.HTTP(d.Limits, EventsAddressLimit, []string{"/v1/events"}, clientIP, d.Health.Log))
 	}
-	s := server{Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Delivery API", Spec: api.Delivery}}, checks: d.Checks, limits: d.Limits}
+	s := server{Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Delivery API", Spec: api.Delivery}}, checks: d.Checks, limits: d.Limits, trusted: d.TrustedProxies, countries: d.Countries}
 	HandlerWithOptions(s, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 }

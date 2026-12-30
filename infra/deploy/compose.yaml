@@ -194,6 +194,11 @@ services:
       S3_VERIFIED_BUCKET: ${S3_VERIFIED_BUCKET:?}
       S3_ACCESS_KEY_ID: ${DELIVERY_S3_ACCESS_KEY_ID:?}
       S3_SECRET_ACCESS_KEY: ${DELIVERY_S3_SECRET_ACCESS_KEY:?}
+      # Country lookup for device events (ADR-0017 amendment 2026-12-30): the
+      # DB-IP Country Lite file the operator puts in ./geoip. Unset: no country.
+      GEOIP_COUNTRY_FILE: ${GEOIP_COUNTRY_FILE:-}
+    volumes:
+      - ./geoip:/etc/patchpilot/geoip:ro
     networks: [backend, edge]
     depends_on:
       migrate: { condition: service_completed_successfully }

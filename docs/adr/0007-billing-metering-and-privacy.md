@@ -20,3 +20,7 @@ Point 6 still describes device events. Monitoring records (ADR-0036) are a separ
 ## Open decision (founder)
 
 Payment provider and merchant-of-record arrangement given the founder's business location. Alternatives if Paddle onboarding fails: Lemon Squeezy (now part of Stripe), FastSpring, or Stripe through an eligible entity. No account is created without approval.
+
+## Amendment 2026-12-30: country of device events (ADR-0017)
+
+Point 6 gains one item: delivery-api derives a country code from each event batch's client address with a local file, and stores the code, never the address. Apps record it unless an owner or admin turns it off. The founder chose on by default on 2026-12-30. Processing the address at ingest is still processing personal data, so the privacy drafts name it; no compliance claim follows.

@@ -43,13 +43,15 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 		ev("update_healthy", s.update, at(3), ""),
 	)
 	recorded(t, dl, a, 6)
-	recorded(t, dl, eventBatch(s, "install-bbbb",
+	b := eventBatch(s, "install-bbbb",
 		ev("session_start", "", at(1), ""),
 		ev("update_downloaded", s.update, at(1), ""),
 		ev("session_start", s.update, at(4), ""),
 		ev("update_started", s.update, at(4), ""),
 		ev("update_rolled_back", s.update, at(5), "unhealthy"),
-	), 5)
+	)
+	b["osVersion"], b["sdkVersion"] = "15.2", "0.2.0"
+	recorded(t, dl, b, 5)
 	recorded(t, dl, eventBatch(s, "install-cccc",
 		ev("session_start", "", at(1), ""),
 		ev("update_download_failed", s.update, at(1), "digest"),
@@ -118,6 +120,30 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 	}
 	if hours[today+" 00"] != 5 || hours[yesterday+" 12"] != 1 || len(hours) != 2 {
 		t.Fatalf("hours = %v, want 5 at %s 00 and 1 at %s 12", hours, today, yesterday)
+	}
+
+	// OS version, SDK version, channel and country: once per installation a day; only install-bbbb sent versions,
+	// and loopback clients have no country.
+	dims := map[string]int32{}
+	for _, p := range in.Msg.GetData().GetDimensions() {
+		dims[fmt.Sprintf("%s %s=%s", p.GetDay(), p.GetDimension(), p.GetValue())] += p.GetInstallations()
+	}
+	wantDims := map[string]int32{
+		today + " os=": 2, today + " os=15.2": 1, today + " sdk=": 2, today + " sdk=0.2.0": 1, today + " channel=production": 3, today + " country=": 3,
+		yesterday + " os=": 1, yesterday + " sdk=": 1, yesterday + " channel=production": 1, yesterday + " country=": 1,
+	}
+	if fmt.Sprint(dims) != fmt.Sprint(wantDims) {
+		t.Fatalf("dimensions = %v, want %v", dims, wantDims)
+	}
+
+	// Reasons: install-cccc failed once for digest and once for network; install-bbbb rolled back as unhealthy.
+	reasons := map[string]int32{}
+	for _, p := range in.Msg.GetData().GetErrors() {
+		reasons[fmt.Sprintf("%s %s.%s", p.GetDay(), p.GetKind(), p.GetError())] += p.GetInstallations()
+	}
+	wantReasons := map[string]int32{today + " download_failed.digest": 1, today + " download_failed.network": 1, today + " rolled_back.unhealthy": 1}
+	if fmt.Sprint(reasons) != fmt.Sprint(wantReasons) {
+		t.Fatalf("reasons = %v, want %v", reasons, wantReasons)
 	}
 
 	// A retried batch and a second recompute change nothing.

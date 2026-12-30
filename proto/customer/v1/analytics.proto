@@ -199,6 +199,42 @@ message GetAppInsightsData {
   // hours is app starts per UTC day and hour over the last 28 days (the
   // plan's window if shorter), whatever the period asked for.
   repeated HourPoint hours = 7;
+  // dimensions are installations per UTC day by OS version, SDK version and
+  // channel. Days before these were counted (the raw events' 90 days before
+  // 2026-12-30) are absent.
+  repeated DimensionPoint dimensions = 8;
+  // errors are installations per UTC day that reported a failed download or
+  // a rollback, by reason. Days before 2026-12-30's raw window are absent.
+  repeated ErrorPoint errors = 9;
+}
+
+// DimensionPoint is one day's installations with one value of a dimension:
+// each installation counts once a day per dimension, under its last session's value.
+message DimensionPoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // dimension is os (major.minor version), sdk (PatchPilot SDK version) or channel.
+  string dimension = 3;
+  // value is the version or channel name; empty when the device did not say (SDKs before 0.2.0 send no versions).
+  string value = 4;
+  // installations is how many installations had that value.
+  int32 installations = 5;
+}
+
+// ErrorPoint is one day's installations that reported one reason.
+message ErrorPoint {
+  // day is the UTC date, YYYY-MM-DD.
+  string day = 1;
+  // platform is android or ios.
+  Platform platform = 2;
+  // kind is download_failed or rolled_back.
+  string kind = 3;
+  // error is the delivery contract's error code: digest, storage, url, parse, network, unhealthy or files_changed.
+  string error = 4;
+  // installations is how many installations reported it that day.
+  int32 installations = 5;
 }
 
 // HourPoint is one UTC hour's app starts.

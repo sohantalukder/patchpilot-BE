@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/analytics.proto.
  */
 export const file_customer_v1_analytics: GenFile = /*@__PURE__*/
-  fileDesc("ChtjdXN0b21lci92MS9hbmFseXRpY3MucHJvdG8SC2N1c3RvbWVyLnYxImwKClVzYWdlUG9pbnQSCwoDZGF5GAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEQoJdXBkYXRlX2lkGAMgASgJEhUKDWluc3RhbGxhdGlvbnMYBCABKAUipwEKC0Z1bm5lbFBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCmRvd25sb2FkZWQYAyABKAUSFwoPZG93bmxvYWRfZmFpbGVkGAQgASgFEg8KB3N0YXJ0ZWQYBSABKAUSDwoHaGVhbHRoeRgGIAEoBRITCgtyb2xsZWRfYmFjaxgHIAEoBSJLChJHZXRBcHBVc2FnZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIoMBCg9HZXRBcHBVc2FnZURhdGESJwoGcG9pbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuVXNhZ2VQb2ludBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJldGFpbmVkX2RheXMYAyABKAUiYAoTR2V0QXBwVXNhZ2VSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJUChZHZXRVcGRhdGVIZWFsdGhSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIpwBChNHZXRVcGRhdGVIZWFsdGhEYXRhEigKBnBvaW50cxgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWluX3NhbXBsZRgDIAEoBRIVCg1yZXRhaW5lZF9kYXlzGAQgASgFImgKF0dldFVwZGF0ZUhlYWx0aFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCh1EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSI0ChpEZWxldGVJbnN0YWxsYXRpb25EYXRhRGF0YRIWCg5kZWxldGVkX2V2ZW50cxgBIAEoAyJ2Ch5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJOChVHZXRBcHBJbnNpZ2h0c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIm8KC1J1bnRpbWVJbmZvEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SGQoRZnJhbWV3b3JrX3ZlcnNpb24YAyABKAkSEAoIdmVyc2lvbnMYBCADKAkiRgoMUnVudGltZVBvaW50EgsKA2RheRgBIAEoCRISCgpydW50aW1lX2lkGAIgASgJEhUKDWluc3RhbGxhdGlvbnMYAyABKAUitwIKEkdldEFwcEluc2lnaHRzRGF0YRIqCghkZWxpdmVyeRgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EioKCHJ1bnRpbWVzGAIgAygLMhguY3VzdG9tZXIudjEuUnVudGltZUluZm8SMQoOcnVudGltZV9wb2ludHMYAyADKAsyGS5jdXN0b21lci52MS5SdW50aW1lUG9pbnQSMAoMY29tcHV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1yZXRhaW5lZF9kYXlzGAUgASgFEiYKBXJlYWNoGAYgAygLMhcuY3VzdG9tZXIudjEuUmVhY2hQb2ludBIlCgVob3VycxgHIAMoCzIWLmN1c3RvbWVyLnYxLkhvdXJQb2ludCI4CglIb3VyUG9pbnQSCwoDZGF5GAEgASgJEgwKBGhvdXIYAiABKAUSEAoIc2Vzc2lvbnMYAyABKAUiWwoKUmVhY2hQb2ludBILCgNkYXkYASABKAkSEQoJYWN0aXZlXzdkGAIgASgFEhIKCmFjdGl2ZV8yOGQYAyABKAUSGQoRbmV3X2luc3RhbGxhdGlvbnMYBCABKAUiZgoWR2V0QXBwSW5zaWdodHNSZXNwb25zZRItCgRkYXRhGAEgASgLMh8uY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJWChhHZXRVcGRhdGVQcm9ibGVtc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkiNgoMUHJvYmxlbUNvdW50Eg8KB3Byb2JsZW0YASABKAkSFQoNaW5zdGFsbGF0aW9ucxgCIAEoBSJXChVHZXRVcGRhdGVQcm9ibGVtc0RhdGESKQoGY291bnRzGAEgAygLMhkuY3VzdG9tZXIudjEuUHJvYmxlbUNvdW50EhMKC3dpbmRvd19kYXlzGAIgASgFImwKGUdldFVwZGF0ZVByb2JsZW1zUmVzcG9uc2USMAoEZGF0YRgBIAEoCzIiLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVByb2JsZW1zRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEirAEKGUxpc3RQcm9ibGVtRGV2aWNlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkSDwoHcHJvYmxlbRgEIAEoCRIbChNpbnN0YWxsYXRpb25fcHJlZml4GAUgASgJEhEKCXBhZ2Vfc2l6ZRgGIAEoBRISCgpwYWdlX3Rva2VuGAcgASgJIp4CCg1Qcm9ibGVtRGV2aWNlEhcKD2luc3RhbGxhdGlvbl9pZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDwoHY2hhbm5lbBgEIAEoCRIPCgdwcm9ibGVtGAUgASgJEg0KBXRyaWVzGAYgASgFEi4KCmZpcnN0X3NlZW4YByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCWxhc3Rfc2VlbhgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKb3NfdmVyc2lvbhgJIAEoCRITCgtzZGtfdmVyc2lvbhgKIAEoCSKKAQoWTGlzdFByb2JsZW1EZXZpY2VzRGF0YRIrCgdkZXZpY2VzGAEgAygLMhouY3VzdG9tZXIudjEuUHJvYmxlbURldmljZRIqCghydW50aW1lcxgCIAMoCzIYLmN1c3RvbWVyLnYxLlJ1bnRpbWVJbmZvEhcKD25leHRfcGFnZV90b2tlbhgDIAEoCSJuChpMaXN0UHJvYmxlbURldmljZXNSZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuY3VzdG9tZXIudjEuTGlzdFByb2JsZW1EZXZpY2VzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiYgoeR2V0SW5zdGFsbGF0aW9uVGltZWxpbmVSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFwoPaW5zdGFsbGF0aW9uX2lkGAMgASgJIvUBCgtEZXZpY2VFdmVudBIMCgR0eXBlGAEgASgJEhEKCXVwZGF0ZV9pZBgCIAEoCRIVCg11cGRhdGVfbnVtYmVyGAMgASgFEg0KBWVycm9yGAQgASgJEicKCHBsYXRmb3JtGAUgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEgoKcnVudGltZV9pZBgGIAEoCRIPCgdjaGFubmVsGAcgASgJEigKBHRpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCm9zX3ZlcnNpb24YCSABKAkSEwoLc2RrX3ZlcnNpb24YCiABKAkimwEKG0dldEluc3RhbGxhdGlvblRpbWVsaW5lRGF0YRIoCgZldmVudHMYASADKAsyGC5jdXN0b21lci52MS5EZXZpY2VFdmVudBIqCghydW50aW1lcxgCIAMoCzIYLmN1c3RvbWVyLnYxLlJ1bnRpbWVJbmZvEhEKCXRydW5jYXRlZBgDIAEoCBITCgt3aW5kb3dfZGF5cxgEIAEoBSJ4Ch9HZXRJbnN0YWxsYXRpb25UaW1lbGluZVJlc3BvbnNlEjYKBGRhdGEYASABKAsyKC5jdXN0b21lci52MS5HZXRJbnN0YWxsYXRpb25UaW1lbGluZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIjAKFUxpc3RTaWxlbnRBcHBzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkiXwoJU2lsZW50QXBwEg4KBmFwcF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEjQKEGxhc3RfcmVwb3J0X3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjoKEkxpc3RTaWxlbnRBcHBzRGF0YRIkCgRhcHBzGAEgAygLMhYuY3VzdG9tZXIudjEuU2lsZW50QXBwImYKFkxpc3RTaWxlbnRBcHBzUmVzcG9uc2USLQoEZGF0YRgBIAEoCzIfLmN1c3RvbWVyLnYxLkxpc3RTaWxlbnRBcHBzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEypQYKCUFuYWx5dGljcxJQCgtHZXRBcHBVc2FnZRIfLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVxdWVzdBogLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVzcG9uc2USXAoPR2V0VXBkYXRlSGVhbHRoEiMuY3VzdG9tZXIudjEuR2V0VXBkYXRlSGVhbHRoUmVxdWVzdBokLmN1c3RvbWVyLnYxLkdldFVwZGF0ZUhlYWx0aFJlc3BvbnNlElkKDkdldEFwcEluc2lnaHRzEiIuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXF1ZXN0GiMuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXNwb25zZRJiChFHZXRVcGRhdGVQcm9ibGVtcxIlLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVByb2JsZW1zUmVxdWVzdBomLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVByb2JsZW1zUmVzcG9uc2USZQoSTGlzdFByb2JsZW1EZXZpY2VzEiYuY3VzdG9tZXIudjEuTGlzdFByb2JsZW1EZXZpY2VzUmVxdWVzdBonLmN1c3RvbWVyLnYxLkxpc3RQcm9ibGVtRGV2aWNlc1Jlc3BvbnNlEnQKF0dldEluc3RhbGxhdGlvblRpbWVsaW5lEisuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uVGltZWxpbmVSZXF1ZXN0GiwuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uVGltZWxpbmVSZXNwb25zZRJZCg5MaXN0U2lsZW50QXBwcxIiLmN1c3RvbWVyLnYxLkxpc3RTaWxlbnRBcHBzUmVxdWVzdBojLmN1c3RvbWVyLnYxLkxpc3RTaWxlbnRBcHBzUmVzcG9uc2UScQoWRGVsZXRlSW5zdGFsbGF0aW9uRGF0YRIqLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFSZXF1ZXN0GisuY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uRGF0YVJlc3BvbnNlQrcBCg9jb20uY3VzdG9tZXIudjFCDkFuYWx5dGljc1Byb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
+  fileDesc("ChtjdXN0b21lci92MS9hbmFseXRpY3MucHJvdG8SC2N1c3RvbWVyLnYxImwKClVzYWdlUG9pbnQSCwoDZGF5GAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEQoJdXBkYXRlX2lkGAMgASgJEhUKDWluc3RhbGxhdGlvbnMYBCABKAUipwEKC0Z1bm5lbFBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCmRvd25sb2FkZWQYAyABKAUSFwoPZG93bmxvYWRfZmFpbGVkGAQgASgFEg8KB3N0YXJ0ZWQYBSABKAUSDwoHaGVhbHRoeRgGIAEoBRITCgtyb2xsZWRfYmFjaxgHIAEoBSJLChJHZXRBcHBVc2FnZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIoMBCg9HZXRBcHBVc2FnZURhdGESJwoGcG9pbnRzGAEgAygLMhcuY3VzdG9tZXIudjEuVXNhZ2VQb2ludBIwCgxjb21wdXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXJldGFpbmVkX2RheXMYAyABKAUiYAoTR2V0QXBwVXNhZ2VSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuR2V0QXBwVXNhZ2VEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJUChZHZXRVcGRhdGVIZWFsdGhSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSEQoJdXBkYXRlX2lkGAMgASgJIpwBChNHZXRVcGRhdGVIZWFsdGhEYXRhEigKBnBvaW50cxgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EjAKDGNvbXB1dGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKbWluX3NhbXBsZRgDIAEoBRIVCg1yZXRhaW5lZF9kYXlzGAQgASgFImgKF0dldFVwZGF0ZUhlYWx0aFJlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5HZXRVcGRhdGVIZWFsdGhEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCh1EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSI0ChpEZWxldGVJbnN0YWxsYXRpb25EYXRhRGF0YRIWCg5kZWxldGVkX2V2ZW50cxgBIAEoAyJ2Ch5EZWxldGVJbnN0YWxsYXRpb25EYXRhUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJOChVHZXRBcHBJbnNpZ2h0c1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIMCgRkYXlzGAMgASgFIm8KC1J1bnRpbWVJbmZvEgoKAmlkGAEgASgJEicKCHBsYXRmb3JtGAIgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SGQoRZnJhbWV3b3JrX3ZlcnNpb24YAyABKAkSEAoIdmVyc2lvbnMYBCADKAkiRgoMUnVudGltZVBvaW50EgsKA2RheRgBIAEoCRISCgpydW50aW1lX2lkGAIgASgJEhUKDWluc3RhbGxhdGlvbnMYAyABKAUikQMKEkdldEFwcEluc2lnaHRzRGF0YRIqCghkZWxpdmVyeRgBIAMoCzIYLmN1c3RvbWVyLnYxLkZ1bm5lbFBvaW50EioKCHJ1bnRpbWVzGAIgAygLMhguY3VzdG9tZXIudjEuUnVudGltZUluZm8SMQoOcnVudGltZV9wb2ludHMYAyADKAsyGS5jdXN0b21lci52MS5SdW50aW1lUG9pbnQSMAoMY29tcHV0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1yZXRhaW5lZF9kYXlzGAUgASgFEiYKBXJlYWNoGAYgAygLMhcuY3VzdG9tZXIudjEuUmVhY2hQb2ludBIlCgVob3VycxgHIAMoCzIWLmN1c3RvbWVyLnYxLkhvdXJQb2ludBIvCgpkaW1lbnNpb25zGAggAygLMhsuY3VzdG9tZXIudjEuRGltZW5zaW9uUG9pbnQSJwoGZXJyb3JzGAkgAygLMhcuY3VzdG9tZXIudjEuRXJyb3JQb2ludCJ/Cg5EaW1lbnNpb25Qb2ludBILCgNkYXkYASABKAkSJwoIcGxhdGZvcm0YAiABKA4yFS5jdXN0b21lci52MS5QbGF0Zm9ybRIRCglkaW1lbnNpb24YAyABKAkSDQoFdmFsdWUYBCABKAkSFQoNaW5zdGFsbGF0aW9ucxgFIAEoBSJ2CgpFcnJvclBvaW50EgsKA2RheRgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEgwKBGtpbmQYAyABKAkSDQoFZXJyb3IYBCABKAkSFQoNaW5zdGFsbGF0aW9ucxgFIAEoBSI4CglIb3VyUG9pbnQSCwoDZGF5GAEgASgJEgwKBGhvdXIYAiABKAUSEAoIc2Vzc2lvbnMYAyABKAUiWwoKUmVhY2hQb2ludBILCgNkYXkYASABKAkSEQoJYWN0aXZlXzdkGAIgASgFEhIKCmFjdGl2ZV8yOGQYAyABKAUSGQoRbmV3X2luc3RhbGxhdGlvbnMYBCABKAUiZgoWR2V0QXBwSW5zaWdodHNSZXNwb25zZRItCgRkYXRhGAEgASgLMh8uY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJWChhHZXRVcGRhdGVQcm9ibGVtc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkiNgoMUHJvYmxlbUNvdW50Eg8KB3Byb2JsZW0YASABKAkSFQoNaW5zdGFsbGF0aW9ucxgCIAEoBSJXChVHZXRVcGRhdGVQcm9ibGVtc0RhdGESKQoGY291bnRzGAEgAygLMhkuY3VzdG9tZXIudjEuUHJvYmxlbUNvdW50EhMKC3dpbmRvd19kYXlzGAIgASgFImwKGUdldFVwZGF0ZVByb2JsZW1zUmVzcG9uc2USMAoEZGF0YRgBIAEoCzIiLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVByb2JsZW1zRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEirAEKGUxpc3RQcm9ibGVtRGV2aWNlc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIRCgl1cGRhdGVfaWQYAyABKAkSDwoHcHJvYmxlbRgEIAEoCRIbChNpbnN0YWxsYXRpb25fcHJlZml4GAUgASgJEhEKCXBhZ2Vfc2l6ZRgGIAEoBRISCgpwYWdlX3Rva2VuGAcgASgJIp4CCg1Qcm9ibGVtRGV2aWNlEhcKD2luc3RhbGxhdGlvbl9pZBgBIAEoCRInCghwbGF0Zm9ybRgCIAEoDjIVLmN1c3RvbWVyLnYxLlBsYXRmb3JtEhIKCnJ1bnRpbWVfaWQYAyABKAkSDwoHY2hhbm5lbBgEIAEoCRIPCgdwcm9ibGVtGAUgASgJEg0KBXRyaWVzGAYgASgFEi4KCmZpcnN0X3NlZW4YByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCWxhc3Rfc2VlbhgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKb3NfdmVyc2lvbhgJIAEoCRITCgtzZGtfdmVyc2lvbhgKIAEoCSKKAQoWTGlzdFByb2JsZW1EZXZpY2VzRGF0YRIrCgdkZXZpY2VzGAEgAygLMhouY3VzdG9tZXIudjEuUHJvYmxlbURldmljZRIqCghydW50aW1lcxgCIAMoCzIYLmN1c3RvbWVyLnYxLlJ1bnRpbWVJbmZvEhcKD25leHRfcGFnZV90b2tlbhgDIAEoCSJuChpMaXN0UHJvYmxlbURldmljZXNSZXNwb25zZRIxCgRkYXRhGAEgASgLMiMuY3VzdG9tZXIudjEuTGlzdFByb2JsZW1EZXZpY2VzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiYgoeR2V0SW5zdGFsbGF0aW9uVGltZWxpbmVSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFwoPaW5zdGFsbGF0aW9uX2lkGAMgASgJIvUBCgtEZXZpY2VFdmVudBIMCgR0eXBlGAEgASgJEhEKCXVwZGF0ZV9pZBgCIAEoCRIVCg11cGRhdGVfbnVtYmVyGAMgASgFEg0KBWVycm9yGAQgASgJEicKCHBsYXRmb3JtGAUgASgOMhUuY3VzdG9tZXIudjEuUGxhdGZvcm0SEgoKcnVudGltZV9pZBgGIAEoCRIPCgdjaGFubmVsGAcgASgJEigKBHRpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCm9zX3ZlcnNpb24YCSABKAkSEwoLc2RrX3ZlcnNpb24YCiABKAkimwEKG0dldEluc3RhbGxhdGlvblRpbWVsaW5lRGF0YRIoCgZldmVudHMYASADKAsyGC5jdXN0b21lci52MS5EZXZpY2VFdmVudBIqCghydW50aW1lcxgCIAMoCzIYLmN1c3RvbWVyLnYxLlJ1bnRpbWVJbmZvEhEKCXRydW5jYXRlZBgDIAEoCBITCgt3aW5kb3dfZGF5cxgEIAEoBSJ4Ch9HZXRJbnN0YWxsYXRpb25UaW1lbGluZVJlc3BvbnNlEjYKBGRhdGEYASABKAsyKC5jdXN0b21lci52MS5HZXRJbnN0YWxsYXRpb25UaW1lbGluZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIjAKFUxpc3RTaWxlbnRBcHBzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkiXwoJU2lsZW50QXBwEg4KBmFwcF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEjQKEGxhc3RfcmVwb3J0X3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjoKEkxpc3RTaWxlbnRBcHBzRGF0YRIkCgRhcHBzGAEgAygLMhYuY3VzdG9tZXIudjEuU2lsZW50QXBwImYKFkxpc3RTaWxlbnRBcHBzUmVzcG9uc2USLQoEZGF0YRgBIAEoCzIfLmN1c3RvbWVyLnYxLkxpc3RTaWxlbnRBcHBzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEypQYKCUFuYWx5dGljcxJQCgtHZXRBcHBVc2FnZRIfLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVxdWVzdBogLmN1c3RvbWVyLnYxLkdldEFwcFVzYWdlUmVzcG9uc2USXAoPR2V0VXBkYXRlSGVhbHRoEiMuY3VzdG9tZXIudjEuR2V0VXBkYXRlSGVhbHRoUmVxdWVzdBokLmN1c3RvbWVyLnYxLkdldFVwZGF0ZUhlYWx0aFJlc3BvbnNlElkKDkdldEFwcEluc2lnaHRzEiIuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXF1ZXN0GiMuY3VzdG9tZXIudjEuR2V0QXBwSW5zaWdodHNSZXNwb25zZRJiChFHZXRVcGRhdGVQcm9ibGVtcxIlLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVByb2JsZW1zUmVxdWVzdBomLmN1c3RvbWVyLnYxLkdldFVwZGF0ZVByb2JsZW1zUmVzcG9uc2USZQoSTGlzdFByb2JsZW1EZXZpY2VzEiYuY3VzdG9tZXIudjEuTGlzdFByb2JsZW1EZXZpY2VzUmVxdWVzdBonLmN1c3RvbWVyLnYxLkxpc3RQcm9ibGVtRGV2aWNlc1Jlc3BvbnNlEnQKF0dldEluc3RhbGxhdGlvblRpbWVsaW5lEisuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uVGltZWxpbmVSZXF1ZXN0GiwuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uVGltZWxpbmVSZXNwb25zZRJZCg5MaXN0U2lsZW50QXBwcxIiLmN1c3RvbWVyLnYxLkxpc3RTaWxlbnRBcHBzUmVxdWVzdBojLmN1c3RvbWVyLnYxLkxpc3RTaWxlbnRBcHBzUmVzcG9uc2UScQoWRGVsZXRlSW5zdGFsbGF0aW9uRGF0YRIqLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvbkRhdGFSZXF1ZXN0GisuY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uRGF0YVJlc3BvbnNlQrcBCg9jb20uY3VzdG9tZXIudjFCDkFuYWx5dGljc1Byb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp, file_customer_v1_app]);
 
 /**
  * UsagePoint counts each installation once a day, under the update its last session that day ran.
@@ -580,6 +580,23 @@ export type GetAppInsightsData = Message<"customer.v1.GetAppInsightsData"> & {
    * @generated from field: repeated customer.v1.HourPoint hours = 7;
    */
   hours: HourPoint[];
+
+  /**
+   * dimensions are installations per UTC day by OS version, SDK version and
+   * channel. Days before these were counted (the raw events' 90 days before
+   * 2026-12-30) are absent.
+   *
+   * @generated from field: repeated customer.v1.DimensionPoint dimensions = 8;
+   */
+  dimensions: DimensionPoint[];
+
+  /**
+   * errors are installations per UTC day that reported a failed download or
+   * a rollback, by reason. Days before 2026-12-30's raw window are absent.
+   *
+   * @generated from field: repeated customer.v1.ErrorPoint errors = 9;
+   */
+  errors: ErrorPoint[];
 };
 
 /**
@@ -588,6 +605,105 @@ export type GetAppInsightsData = Message<"customer.v1.GetAppInsightsData"> & {
  */
 export const GetAppInsightsDataSchema: GenMessage<GetAppInsightsData> = /*@__PURE__*/
   messageDesc(file_customer_v1_analytics, 14);
+
+/**
+ * DimensionPoint is one day's installations with one value of a dimension:
+ * each installation counts once a day per dimension, under its last session's value.
+ *
+ * @generated from message customer.v1.DimensionPoint
+ */
+export type DimensionPoint = Message<"customer.v1.DimensionPoint"> & {
+  /**
+   * day is the UTC date, YYYY-MM-DD.
+   *
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * platform is android or ios.
+   *
+   * @generated from field: customer.v1.Platform platform = 2;
+   */
+  platform: Platform;
+
+  /**
+   * dimension is os (major.minor version), sdk (PatchPilot SDK version) or channel.
+   *
+   * @generated from field: string dimension = 3;
+   */
+  dimension: string;
+
+  /**
+   * value is the version or channel name; empty when the device did not say (SDKs before 0.2.0 send no versions).
+   *
+   * @generated from field: string value = 4;
+   */
+  value: string;
+
+  /**
+   * installations is how many installations had that value.
+   *
+   * @generated from field: int32 installations = 5;
+   */
+  installations: number;
+};
+
+/**
+ * Describes the message customer.v1.DimensionPoint.
+ * Use `create(DimensionPointSchema)` to create a new message.
+ */
+export const DimensionPointSchema: GenMessage<DimensionPoint> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 15);
+
+/**
+ * ErrorPoint is one day's installations that reported one reason.
+ *
+ * @generated from message customer.v1.ErrorPoint
+ */
+export type ErrorPoint = Message<"customer.v1.ErrorPoint"> & {
+  /**
+   * day is the UTC date, YYYY-MM-DD.
+   *
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * platform is android or ios.
+   *
+   * @generated from field: customer.v1.Platform platform = 2;
+   */
+  platform: Platform;
+
+  /**
+   * kind is download_failed or rolled_back.
+   *
+   * @generated from field: string kind = 3;
+   */
+  kind: string;
+
+  /**
+   * error is the delivery contract's error code: digest, storage, url, parse, network, unhealthy or files_changed.
+   *
+   * @generated from field: string error = 4;
+   */
+  error: string;
+
+  /**
+   * installations is how many installations reported it that day.
+   *
+   * @generated from field: int32 installations = 5;
+   */
+  installations: number;
+};
+
+/**
+ * Describes the message customer.v1.ErrorPoint.
+ * Use `create(ErrorPointSchema)` to create a new message.
+ */
+export const ErrorPointSchema: GenMessage<ErrorPoint> = /*@__PURE__*/
+  messageDesc(file_customer_v1_analytics, 16);
 
 /**
  * HourPoint is one UTC hour's app starts.
@@ -622,7 +738,7 @@ export type HourPoint = Message<"customer.v1.HourPoint"> & {
  * Use `create(HourPointSchema)` to create a new message.
  */
 export const HourPointSchema: GenMessage<HourPoint> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 15);
+  messageDesc(file_customer_v1_analytics, 17);
 
 /**
  * ReachPoint is one day's weekly and monthly active installations and new ones.
@@ -665,7 +781,7 @@ export type ReachPoint = Message<"customer.v1.ReachPoint"> & {
  * Use `create(ReachPointSchema)` to create a new message.
  */
 export const ReachPointSchema: GenMessage<ReachPoint> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 16);
+  messageDesc(file_customer_v1_analytics, 18);
 
 /**
  * GetAppInsightsResponse is GetAppInsights' data and the response meta (ADR-0018).
@@ -693,7 +809,7 @@ export type GetAppInsightsResponse = Message<"customer.v1.GetAppInsightsResponse
  * Use `create(GetAppInsightsResponseSchema)` to create a new message.
  */
 export const GetAppInsightsResponseSchema: GenMessage<GetAppInsightsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 17);
+  messageDesc(file_customer_v1_analytics, 19);
 
 /**
  * GetUpdateProblemsRequest names an update.
@@ -728,7 +844,7 @@ export type GetUpdateProblemsRequest = Message<"customer.v1.GetUpdateProblemsReq
  * Use `create(GetUpdateProblemsRequestSchema)` to create a new message.
  */
 export const GetUpdateProblemsRequestSchema: GenMessage<GetUpdateProblemsRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 18);
+  messageDesc(file_customer_v1_analytics, 20);
 
 /**
  * ProblemCount is how many installations have one problem.
@@ -759,7 +875,7 @@ export type ProblemCount = Message<"customer.v1.ProblemCount"> & {
  * Use `create(ProblemCountSchema)` to create a new message.
  */
 export const ProblemCountSchema: GenMessage<ProblemCount> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 19);
+  messageDesc(file_customer_v1_analytics, 21);
 
 /**
  * GetUpdateProblemsData is the update's problems.
@@ -787,7 +903,7 @@ export type GetUpdateProblemsData = Message<"customer.v1.GetUpdateProblemsData">
  * Use `create(GetUpdateProblemsDataSchema)` to create a new message.
  */
 export const GetUpdateProblemsDataSchema: GenMessage<GetUpdateProblemsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 20);
+  messageDesc(file_customer_v1_analytics, 22);
 
 /**
  * GetUpdateProblemsResponse is GetUpdateProblems' data and the response meta (ADR-0018).
@@ -815,7 +931,7 @@ export type GetUpdateProblemsResponse = Message<"customer.v1.GetUpdateProblemsRe
  * Use `create(GetUpdateProblemsResponseSchema)` to create a new message.
  */
 export const GetUpdateProblemsResponseSchema: GenMessage<GetUpdateProblemsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 21);
+  messageDesc(file_customer_v1_analytics, 23);
 
 /**
  * ListProblemDevicesRequest names an update and filters its problem installations.
@@ -878,7 +994,7 @@ export type ListProblemDevicesRequest = Message<"customer.v1.ListProblemDevicesR
  * Use `create(ListProblemDevicesRequestSchema)` to create a new message.
  */
 export const ListProblemDevicesRequestSchema: GenMessage<ListProblemDevicesRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 22);
+  messageDesc(file_customer_v1_analytics, 24);
 
 /**
  * ProblemDevice is one installation with a problem.
@@ -960,7 +1076,7 @@ export type ProblemDevice = Message<"customer.v1.ProblemDevice"> & {
  * Use `create(ProblemDeviceSchema)` to create a new message.
  */
 export const ProblemDeviceSchema: GenMessage<ProblemDevice> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 23);
+  messageDesc(file_customer_v1_analytics, 25);
 
 /**
  * ListProblemDevicesData is one page.
@@ -995,7 +1111,7 @@ export type ListProblemDevicesData = Message<"customer.v1.ListProblemDevicesData
  * Use `create(ListProblemDevicesDataSchema)` to create a new message.
  */
 export const ListProblemDevicesDataSchema: GenMessage<ListProblemDevicesData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 24);
+  messageDesc(file_customer_v1_analytics, 26);
 
 /**
  * ListProblemDevicesResponse is ListProblemDevices' data and the response meta (ADR-0018).
@@ -1023,7 +1139,7 @@ export type ListProblemDevicesResponse = Message<"customer.v1.ListProblemDevices
  * Use `create(ListProblemDevicesResponseSchema)` to create a new message.
  */
 export const ListProblemDevicesResponseSchema: GenMessage<ListProblemDevicesResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 25);
+  messageDesc(file_customer_v1_analytics, 27);
 
 /**
  * GetInstallationTimelineRequest names one installation of an app.
@@ -1058,7 +1174,7 @@ export type GetInstallationTimelineRequest = Message<"customer.v1.GetInstallatio
  * Use `create(GetInstallationTimelineRequestSchema)` to create a new message.
  */
 export const GetInstallationTimelineRequestSchema: GenMessage<GetInstallationTimelineRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 26);
+  messageDesc(file_customer_v1_analytics, 28);
 
 /**
  * DeviceEvent is one event an installation reported.
@@ -1140,7 +1256,7 @@ export type DeviceEvent = Message<"customer.v1.DeviceEvent"> & {
  * Use `create(DeviceEventSchema)` to create a new message.
  */
 export const DeviceEventSchema: GenMessage<DeviceEvent> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 27);
+  messageDesc(file_customer_v1_analytics, 29);
 
 /**
  * GetInstallationTimelineData is the installation's history.
@@ -1182,7 +1298,7 @@ export type GetInstallationTimelineData = Message<"customer.v1.GetInstallationTi
  * Use `create(GetInstallationTimelineDataSchema)` to create a new message.
  */
 export const GetInstallationTimelineDataSchema: GenMessage<GetInstallationTimelineData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 28);
+  messageDesc(file_customer_v1_analytics, 30);
 
 /**
  * GetInstallationTimelineResponse is GetInstallationTimeline's data and the response meta (ADR-0018).
@@ -1210,7 +1326,7 @@ export type GetInstallationTimelineResponse = Message<"customer.v1.GetInstallati
  * Use `create(GetInstallationTimelineResponseSchema)` to create a new message.
  */
 export const GetInstallationTimelineResponseSchema: GenMessage<GetInstallationTimelineResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 29);
+  messageDesc(file_customer_v1_analytics, 31);
 
 /**
  * ListSilentAppsRequest names an organization.
@@ -1231,7 +1347,7 @@ export type ListSilentAppsRequest = Message<"customer.v1.ListSilentAppsRequest">
  * Use `create(ListSilentAppsRequestSchema)` to create a new message.
  */
 export const ListSilentAppsRequestSchema: GenMessage<ListSilentAppsRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 30);
+  messageDesc(file_customer_v1_analytics, 32);
 
 /**
  * SilentApp is an app with a live rollout whose devices stopped reporting.
@@ -1266,7 +1382,7 @@ export type SilentApp = Message<"customer.v1.SilentApp"> & {
  * Use `create(SilentAppSchema)` to create a new message.
  */
 export const SilentAppSchema: GenMessage<SilentApp> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 31);
+  messageDesc(file_customer_v1_analytics, 33);
 
 /**
  * ListSilentAppsData lists the silent apps.
@@ -1287,7 +1403,7 @@ export type ListSilentAppsData = Message<"customer.v1.ListSilentAppsData"> & {
  * Use `create(ListSilentAppsDataSchema)` to create a new message.
  */
 export const ListSilentAppsDataSchema: GenMessage<ListSilentAppsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 32);
+  messageDesc(file_customer_v1_analytics, 34);
 
 /**
  * ListSilentAppsResponse is ListSilentApps' data and the response meta (ADR-0018).
@@ -1315,7 +1431,7 @@ export type ListSilentAppsResponse = Message<"customer.v1.ListSilentAppsResponse
  * Use `create(ListSilentAppsResponseSchema)` to create a new message.
  */
 export const ListSilentAppsResponseSchema: GenMessage<ListSilentAppsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_analytics, 33);
+  messageDesc(file_customer_v1_analytics, 35);
 
 /**
  * Analytics shows what devices report about an app and its updates

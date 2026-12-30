@@ -93,7 +93,7 @@ func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
 	ctx := context.Background()
 	for _, env := range []string{deliveryURL, workerURL} {
 		for _, table := range []string{"memberships", "invitations", "apps", "app_platforms", "runtimes", "releases"} {
-			if (env == deliveryURL && table == "runtimes") || (env == workerURL && table == "app_platforms") {
+			if (env == deliveryURL && (table == "runtimes" || table == "apps")) || (env == workerURL && table == "app_platforms") {
 				continue // checked column by column below
 			}
 			if _, err := pool(t, env).Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1"); sqlState(err) != insufficientPrivilege {
@@ -114,6 +114,13 @@ func TestTenancyTablesAreCustomerOnlyAndAuditIsAppendOnly(t *testing.T) {
 	}
 	if _, err := pool(t, deliveryURL).Exec(ctx, "SELECT id, org_id, app_id, platform FROM runtimes LIMIT 1"); err != nil {
 		t.Errorf("delivery reading runtime IDs: %v", err)
+	}
+	// Apps: delivery reads only whether an app records country (ADR-0017 amendment 2026-12-30).
+	if _, err := pool(t, deliveryURL).Exec(ctx, "SELECT name FROM apps LIMIT 1"); sqlState(err) != insufficientPrivilege {
+		t.Errorf("delivery reading app names: err = %v, want permission denied", err)
+	}
+	if _, err := pool(t, deliveryURL).Exec(ctx, "SELECT org_id, id, record_country FROM apps LIMIT 1"); err != nil {
+		t.Errorf("delivery reading record_country: %v", err)
 	}
 	// Channels: the worker can't read them; delivery reads only the columns a check needs (ADR-0015).
 	if _, err := pool(t, workerURL).Exec(ctx, "SELECT 1 FROM channels LIMIT 1"); sqlState(err) != insufficientPrivilege {

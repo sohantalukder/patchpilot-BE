@@ -36,6 +36,8 @@ All SDKs send an update or data check to PatchPilot: the app, platform, runtime 
 
 Only the React Native OTA SDK sends usage events, and only when the customer turns telemetry on at build time and the app has not turned it off. Each event has a random ID, a type (session start, update downloaded, failed with a short code, started, healthy or set aside), a time and the update ID. Each batch adds the app IDs, platform, runtime, channel and installation ID, and from SDK 0.2.0 the OS version cut to major.minor and the SDK version.
 
+When an event batch arrives, the delivery API looks its client address up in a local country file (DB-IP Country Lite) and stores only the two-letter country code with the events, unless the customer turned this off for the app. The address itself is not stored. Customers who leave it on declare approximate location in their store privacy labels.
+
 The SDKs never send a device model, advertising ID, IMEI, IP address in the payload, account identifiers, user content, logs or stack traces (ADR-0007 §6, ADR-0017). The installation ID changes when the app is reinstalled.
 
 Customers can delete one installation's events from the console.

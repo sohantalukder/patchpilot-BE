@@ -135,7 +135,7 @@ func orgAndApp(org, app string) (uuid.UUID, uuid.UUID, error) {
 }
 
 func appProto(a tenancy.App) *customerv1.App {
-	out := &customerv1.App{Id: a.ID.String(), Name: a.Name, Slug: a.Slug, Framework: frameworkProto(a.Framework), CreateTime: timestamppb.New(a.CreatedAt)}
+	out := &customerv1.App{Id: a.ID.String(), Name: a.Name, Slug: a.Slug, Framework: frameworkProto(a.Framework), CreateTime: timestamppb.New(a.CreatedAt), RecordCountry: a.RecordCountry}
 	for _, name := range []string{"android", "ios"} {
 		if id, ok := a.Platforms[name]; ok {
 			out.Platforms = append(out.Platforms, &customerv1.AppPlatform{Platform: platformProto(name), StoreId: id})

@@ -115,6 +115,12 @@ func (h analyticsRPC) GetAppInsights(ctx context.Context, r *connect.Request[cus
 		for _, p := range in.RuntimePoints {
 			data.RuntimePoints = append(data.RuntimePoints, &customerv1.RuntimePoint{Day: day(p.Day), RuntimeId: p.RuntimeID.String(), Installations: int32(p.Installs)})
 		}
+		for _, p := range in.Dimensions {
+			data.Dimensions = append(data.Dimensions, &customerv1.DimensionPoint{Day: day(p.Day), Platform: platformProto(p.Platform), Dimension: p.Dimension, Value: p.Value, Installations: int32(p.Installs)})
+		}
+		for _, p := range in.Errors {
+			data.Errors = append(data.Errors, &customerv1.ErrorPoint{Day: day(p.Day), Platform: platformProto(p.Platform), Kind: p.Kind, Error: p.Error, Installations: int32(p.Installs)})
+		}
 		return &customerv1.GetAppInsightsResponse{Data: data}, nil
 	})
 }

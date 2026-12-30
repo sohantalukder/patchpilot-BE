@@ -66,3 +66,19 @@ Only the React Native SDK sends events; the data SDKs don't. Its 0.2.0 sets both
 ## Amendment 2026-12-28: app monitoring is a separate channel (ADR-0036)
 
 Point 1 stands for `/v1/events`: no free text, stack trace, device model or IP address, and no client address stored. Logs, errors and crashes go to a separate ingest service and their own tables under ADR-0036, where the device model and full OS version are sent and the client address and a place can be stored when the customer turns those options on. No rollup, guardrail or ledger described here reads those tables, except the crash-free guardrail ADR-0036 plans for M4.
+
+## Amendment 2026-12-30: daily totals by OS, SDK, channel and failure reason (insights completion, slice B)
+
+What event batches already carry is now rolled up so the console can chart it past the 90-day raw window. No new data is collected. Migration 00041 adds `telemetry_daily_dimensions` (installations per day, platform and OS version, SDK version or channel, each installation once a day under its last session's value, `''` when the device did not say) and `telemetry_daily_errors` (installations per day, platform and failed-download or rollback reason). Both hold counts only, no installation IDs, and are kept like the other daily rollups. The worker recomputes them with each dirty day; the migration marks the days the raw events still cover. `GetAppInsights` returns them as `dimensions` and `errors`. Retention is unchanged.
+
+## Amendment 2026-12-30: country of each event batch (founder decision)
+
+Point 1 said the server stores no client address. It still stores none. The founder decided on 2026-12-30 that apps record the country their devices report from, on by default:
+
+- delivery-api looks the batch's client address (the same one the rate limits use, `TRUSTED_PROXIES` rules) up in a local DB-IP Country Lite file (`GEOIP_COUNTRY_FILE`, CC BY 4.0, refreshed monthly by the operator; no hosted lookup, no call out). Private and loopback addresses have no country. The address stays in memory for the request and is not logged (ADR-0022 unchanged).
+- Only the ISO 3166-1 alpha-2 code is stored, on `device_events.country` (migration 00042), next to the installation ID for the raw window of 90 days, then only in `telemetry_daily_dimensions` as counts per country.
+- `apps.record_country` (default true) lets owners and admins turn it off (`SetAppCountry`, audited as `app.country_on` / `app.country_off`); ingest then stores no country. Days already stored keep theirs until the raw events expire and are kept in the daily counts.
+- Without the file, nothing is recorded and delivery-api logs that at start.
+- The console credits DB-IP wherever it shows countries. Customers must declare approximate or coarse location in their store privacy labels (Apple "Coarse Location", Play "Approximate location"); the SDK docs say so.
+
+Rejected: rounding small counts (the customer already sees each installation in failed devices), city-level data, and storing the address.

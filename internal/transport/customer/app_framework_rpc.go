@@ -39,3 +39,17 @@ func (h appRPC) SetAppFramework(ctx context.Context, r *connect.Request[customer
 		return &customerv1.SetAppFrameworkResponse{Data: &customerv1.SetAppFrameworkData{App: appProto(a)}}, nil
 	})
 }
+
+func (h appRPC) SetAppCountry(ctx context.Context, r *connect.Request[customerv1.SetAppCountryRequest]) (*connect.Response[customerv1.SetAppCountryResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetAppCountryRequest) (*customerv1.SetAppCountryResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		a, err := h.orgs.SetAppCountry(ctx, me, orgID, appID, m.GetRecordCountry())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetAppCountryResponse{Data: &customerv1.SetAppCountryData{App: appProto(a)}}, nil
+	})
+}

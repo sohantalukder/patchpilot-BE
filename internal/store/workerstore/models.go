@@ -75,13 +75,14 @@ type ApiToken struct {
 }
 
 type App struct {
-	ID        uuid.UUID
-	OrgID     uuid.UUID
-	Name      string
-	Slug      string
-	Framework string
-	CreatedBy uuid.UUID
-	CreatedAt pgtype.Timestamptz
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	Name          string
+	Slug          string
+	Framework     string
+	CreatedBy     uuid.UUID
+	CreatedAt     pgtype.Timestamptz
+	RecordCountry bool
 }
 
 type AppPlatform struct {
@@ -398,6 +399,7 @@ type DeviceEvent struct {
 	ReceivedAt     pgtype.Timestamptz
 	OsVersion      pgtype.Text
 	SdkVersion     pgtype.Text
+	Country        pgtype.Text
 }
 
 type EmailAlertDelivery struct {
@@ -737,6 +739,26 @@ type TelemetryAppStatus struct {
 	OrgID      uuid.UUID
 	AppID      uuid.UUID
 	ComputedAt pgtype.Timestamptz
+}
+
+type TelemetryDailyDimension struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Day       pgtype.Date
+	Platform  string
+	Dimension string
+	Value     string
+	Installs  int32
+}
+
+type TelemetryDailyError struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Day      pgtype.Date
+	Platform string
+	Kind     string
+	Error    string
+	Installs int32
 }
 
 type TelemetryDailyFunnel struct {

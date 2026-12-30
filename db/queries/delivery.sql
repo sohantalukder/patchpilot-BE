@@ -37,6 +37,7 @@ SELECT EXISTS (
 -- one of the app's signed updates are dropped; event IDs already stored are
 -- skipped. Every UTC day that gained an event is marked for the rollup worker
 -- in the same statement. Empty strings in update_ids and errors mean NULL.
+-- country is kept only when the app records country (on by default).
 -- name: InsertEvents :one
 WITH batch AS (
     -- Set-returning functions in one select list advance together, row by row.
@@ -44,9 +45,11 @@ WITH batch AS (
            NULLIF(unnest(sqlc.arg(update_ids)::text[]), '')::uuid AS update_id, NULLIF(unnest(sqlc.arg(errors)::text[]), '') AS error,
            unnest(sqlc.arg(occurred)::timestamptz[]) AS occurred_at
 ), ins AS (
-    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version)
+    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version, country)
     SELECT sqlc.arg(org_id), sqlc.arg(app_id), b.event_id, sqlc.arg(installation_id), sqlc.arg(platform), sqlc.arg(runtime_id),
-           sqlc.arg(channel), b.type, b.update_id, b.error, b.occurred_at, sqlc.narg(os_version), sqlc.narg(sdk_version)
+           sqlc.arg(channel), b.type, b.update_id, b.error, b.occurred_at, sqlc.narg(os_version), sqlc.narg(sdk_version),
+           CASE WHEN EXISTS (SELECT 1 FROM apps a WHERE a.org_id = sqlc.arg(org_id) AND a.id = sqlc.arg(app_id) AND a.record_country)
+                THEN sqlc.narg(country)::text END AS country
     FROM batch b
     WHERE b.update_id IS NULL OR EXISTS (
         SELECT 1 FROM updates u

@@ -30,6 +30,8 @@ service Apps {
   rpc SetAppFramework(SetAppFrameworkRequest) returns (SetAppFrameworkResponse);
   // ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
   rpc ListRoots(ListRootsRequest) returns (ListRootsResponse);
+  // SetAppCountry turns recording each event batch's country on or off (owners and admins, audited). On by default.
+  rpc SetAppCountry(SetAppCountryRequest) returns (SetAppCountryResponse);
 }
 
 // Platform is a mobile platform.
@@ -87,6 +89,9 @@ message App {
   google.protobuf.Timestamp create_time = 6;
   // framework is what the app is built with.
   Framework framework = 7;
+  // record_country is whether device event batches store the country the server looked their address up as
+  // (the address itself is never stored). Set by GetApp and the app setters only.
+  bool record_country = 8;
 }
 
 // Runtime is a registered native runtime. Immutable.
@@ -482,6 +487,30 @@ message SetAppFrameworkData {
 message SetAppFrameworkResponse {
   // data is the result.
   SetAppFrameworkData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetAppCountryRequest turns country recording on or off for an app.
+message SetAppCountryRequest {
+  // organization_id is the organization ID.
+  string organization_id = 1;
+  // app_id is the app ID.
+  string app_id = 2;
+  // record_country is the new setting.
+  bool record_country = 3;
+}
+
+// SetAppCountryData is the updated app.
+message SetAppCountryData {
+  // app is the updated app.
+  App app = 1;
+}
+
+// SetAppCountryResponse is SetAppCountry's data and the response meta (ADR-0018).
+message SetAppCountryResponse {
+  // data is the result.
+  SetAppCountryData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

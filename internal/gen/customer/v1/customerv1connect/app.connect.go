@@ -53,6 +53,8 @@ const (
 	AppsSetAppFrameworkProcedure = "/customer.v1.Apps/SetAppFramework"
 	// AppsListRootsProcedure is the fully-qualified name of the Apps's ListRoots RPC.
 	AppsListRootsProcedure = "/customer.v1.Apps/ListRoots"
+	// AppsSetAppCountryProcedure is the fully-qualified name of the Apps's SetAppCountry RPC.
+	AppsSetAppCountryProcedure = "/customer.v1.Apps/SetAppCountry"
 )
 
 // AppsClient is a client for the customer.v1.Apps service.
@@ -77,6 +79,8 @@ type AppsClient interface {
 	SetAppFramework(context.Context, *connect.Request[v1.SetAppFrameworkRequest]) (*connect.Response[v1.SetAppFrameworkResponse], error)
 	// ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
 	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
+	// SetAppCountry turns recording each event batch's country on or off (owners and admins, audited). On by default.
+	SetAppCountry(context.Context, *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error)
 }
 
 // NewAppsClient constructs a client for the customer.v1.Apps service. By default, it uses the
@@ -150,6 +154,12 @@ func NewAppsClient(httpClient connect.HTTPClient, baseURL string, opts ...connec
 			connect.WithSchema(appsMethods.ByName("ListRoots")),
 			connect.WithClientOptions(opts...),
 		),
+		setAppCountry: connect.NewClient[v1.SetAppCountryRequest, v1.SetAppCountryResponse](
+			httpClient,
+			baseURL+AppsSetAppCountryProcedure,
+			connect.WithSchema(appsMethods.ByName("SetAppCountry")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -165,6 +175,7 @@ type appsClient struct {
 	getUpdate          *connect.Client[v1.GetUpdateRequest, v1.GetUpdateResponse]
 	setAppFramework    *connect.Client[v1.SetAppFrameworkRequest, v1.SetAppFrameworkResponse]
 	listRoots          *connect.Client[v1.ListRootsRequest, v1.ListRootsResponse]
+	setAppCountry      *connect.Client[v1.SetAppCountryRequest, v1.SetAppCountryResponse]
 }
 
 // CreateApp calls customer.v1.Apps.CreateApp.
@@ -217,6 +228,11 @@ func (c *appsClient) ListRoots(ctx context.Context, req *connect.Request[v1.List
 	return c.listRoots.CallUnary(ctx, req)
 }
 
+// SetAppCountry calls customer.v1.Apps.SetAppCountry.
+func (c *appsClient) SetAppCountry(ctx context.Context, req *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error) {
+	return c.setAppCountry.CallUnary(ctx, req)
+}
+
 // AppsHandler is an implementation of the customer.v1.Apps service.
 type AppsHandler interface {
 	// CreateApp registers an app with its platforms; production (protected) and staging channels are created with it.
@@ -239,6 +255,8 @@ type AppsHandler interface {
 	SetAppFramework(context.Context, *connect.Request[v1.SetAppFrameworkRequest]) (*connect.Response[v1.SetAppFrameworkResponse], error)
 	// ListRoots lists an app's signing roots, newest first, with key IDs and roles (read-only; rotation is `patchpilot root push`).
 	ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error)
+	// SetAppCountry turns recording each event batch's country on or off (owners and admins, audited). On by default.
+	SetAppCountry(context.Context, *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error)
 }
 
 // NewAppsHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -308,6 +326,12 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 		connect.WithSchema(appsMethods.ByName("ListRoots")),
 		connect.WithHandlerOptions(opts...),
 	)
+	appsSetAppCountryHandler := connect.NewUnaryHandler(
+		AppsSetAppCountryProcedure,
+		svc.SetAppCountry,
+		connect.WithSchema(appsMethods.ByName("SetAppCountry")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Apps/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AppsCreateAppProcedure:
@@ -330,6 +354,8 @@ func NewAppsHandler(svc AppsHandler, opts ...connect.HandlerOption) (string, htt
 			appsSetAppFrameworkHandler.ServeHTTP(w, r)
 		case AppsListRootsProcedure:
 			appsListRootsHandler.ServeHTTP(w, r)
+		case AppsSetAppCountryProcedure:
+			appsSetAppCountryHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -377,4 +403,8 @@ func (UnimplementedAppsHandler) SetAppFramework(context.Context, *connect.Reques
 
 func (UnimplementedAppsHandler) ListRoots(context.Context, *connect.Request[v1.ListRootsRequest]) (*connect.Response[v1.ListRootsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.ListRoots is not implemented"))
+}
+
+func (UnimplementedAppsHandler) SetAppCountry(context.Context, *connect.Request[v1.SetAppCountryRequest]) (*connect.Response[v1.SetAppCountryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Apps.SetAppCountry is not implemented"))
 }

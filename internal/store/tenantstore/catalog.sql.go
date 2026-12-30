@@ -72,7 +72,7 @@ func (q *Queries) FindRuntime(ctx context.Context, arg FindRuntimeParams) (FindR
 }
 
 const getApp = `-- name: GetApp :one
-SELECT id, name, slug, framework, created_at
+SELECT id, name, slug, framework, created_at, record_country
 FROM apps WHERE org_id = $1 AND id = $2
 `
 
@@ -82,11 +82,12 @@ type GetAppParams struct {
 }
 
 type GetAppRow struct {
-	ID        uuid.UUID
-	Name      string
-	Slug      string
-	Framework string
-	CreatedAt pgtype.Timestamptz
+	ID            uuid.UUID
+	Name          string
+	Slug          string
+	Framework     string
+	CreatedAt     pgtype.Timestamptz
+	RecordCountry bool
 }
 
 func (q *Queries) GetApp(ctx context.Context, arg GetAppParams) (GetAppRow, error) {
@@ -98,6 +99,7 @@ func (q *Queries) GetApp(ctx context.Context, arg GetAppParams) (GetAppRow, erro
 		&i.Slug,
 		&i.Framework,
 		&i.CreatedAt,
+		&i.RecordCountry,
 	)
 	return i, err
 }
@@ -580,6 +582,25 @@ func (q *Queries) LockAppFramework(ctx context.Context, arg LockAppFrameworkPara
 	var framework string
 	err := row.Scan(&framework)
 	return framework, err
+}
+
+const setAppCountry = `-- name: SetAppCountry :execrows
+UPDATE apps SET record_country = $1
+WHERE org_id = $2 AND id = $3
+`
+
+type SetAppCountryParams struct {
+	RecordCountry bool
+	OrgID         uuid.UUID
+	AppID         uuid.UUID
+}
+
+func (q *Queries) SetAppCountry(ctx context.Context, arg SetAppCountryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAppCountry, arg.RecordCountry, arg.OrgID, arg.AppID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setAppFramework = `-- name: SetAppFramework :execrows

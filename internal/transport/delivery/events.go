@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/delivery"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
+	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 )
 
 // maxEventsBody is the batch size limit (ADR-0017 §1).
@@ -48,6 +50,9 @@ func (s server) RecordEvents(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Retry-After", strconv.Itoa(int(d.RetryAfter.Round(time.Second).Seconds())))
 		httpx.WriteProblem(w, r, http.StatusTooManyRequests, "rate_limited", "Too many batches from this installation; retry later.")
 		return
+	}
+	if addr, err := netip.ParseAddr(ratelimit.ClientIP(r, s.trusted)); err == nil && s.countries != nil {
+		batch.Country = s.countries.Country(addr)
 	}
 	n, err := s.checks.Record(r.Context(), batch)
 	if err != nil {

@@ -3,6 +3,7 @@ package delivery
 import (
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"time"
 
@@ -14,8 +15,10 @@ import (
 // server implements the generated ServerInterface.
 type server struct {
 	httpx.Handlers
-	checks *delivery.Service
-	limits ratelimit.Checker
+	checks    *delivery.Service
+	limits    ratelimit.Checker
+	trusted   []netip.Prefix
+	countries CountryLookup
 }
 
 var _ ServerInterface = server{}

@@ -80,3 +80,29 @@ func (s *Service) SetAppFramework(ctx context.Context, identityID, orgID, appID 
 	})
 	return out, err
 }
+
+// SetAppCountry turns country recording on or off for an app's event batches
+// (owners and admins, audited). Turning it off stops new events storing a
+// country; days already counted keep theirs until the raw events expire.
+func (s *Service) SetAppCountry(ctx context.Context, identityID, orgID, appID uuid.UUID, record bool) (App, error) {
+	var out App
+	err := s.withMember(ctx, identityID, orgID, authz.AppsManage, "app.country", func(q *tenantstore.Queries, m member) error {
+		n, err := q.SetAppCountry(ctx, tenantstore.SetAppCountryParams{OrgID: orgID, AppID: appID, RecordCountry: record})
+		if err != nil {
+			return fmt.Errorf("set app country: %w", err)
+		}
+		if n != 1 {
+			return ErrNotFound
+		}
+		action := "app.country_off"
+		if record {
+			action = "app.country_on"
+		}
+		if err := audit(ctx, q, m, action, "success", "app", appID); err != nil {
+			return err
+		}
+		out, err = loadApp(ctx, q, orgID, appID)
+		return err
+	})
+	return out, err
+}

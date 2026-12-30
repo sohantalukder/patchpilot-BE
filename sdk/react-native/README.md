@@ -119,6 +119,8 @@ Config, flags and resource files are a separate package: `sdk/react-native-data`
 
 Events are off unless you embed the build with `--telemetry`. With it on, the SDK records a session at each cold start and, for each update, when it was downloaded (or failed to, with a short code), first started, confirmed healthy or set aside. Each event carries a random ID, its type, a time in seconds and the update ID. A batch adds the app's IDs, the platform, runtime, channel and the installation ID from `getStatus()`, which is random and changes when the app is reinstalled. Since 0.2.0 it also carries the OS version, cut to major and minor (for example Android 14 or iOS 18.2), and the SDK version, so the dashboard can tell whether failures follow one OS or an old SDK. There is no device model, advertising ID, IP address, user data, log or stack trace.
 
+The server also records the country each batch came from: it looks the connection's address up in a local country file, keeps the two-letter code and drops the address. Owners and admins can turn this off per app in the console (app Settings, "Record country"). While it is on, declare approximate location in your privacy labels: "Coarse Location" on the App Store and "Approximate location" on Google Play.
+
 Events wait in a file of at most 200 (the oldest go first) and leave after an update check, in the same background call. They feed the dashboard's charts and, if you set one, a deployment's guardrail, which can pause a rollout but never roll it back.
 
 If your app asks users for consent, call `setTelemetryEnabled(false)` until they agree. Turning it off deletes events not yet sent, and the choice survives restarts. `DeleteInstallationData` in the dashboard API removes one installation's stored events.

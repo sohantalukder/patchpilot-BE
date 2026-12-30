@@ -82,6 +82,98 @@ func (q *Queries) AppDelivery(ctx context.Context, arg AppDeliveryParams) ([]App
 	return items, nil
 }
 
+const appDimensions = `-- name: AppDimensions :many
+SELECT day, platform, dimension, value, installs FROM telemetry_daily_dimensions
+WHERE org_id = $1 AND app_id = $2 AND day >= $3::date
+ORDER BY day, platform, dimension, value
+`
+
+type AppDimensionsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppDimensionsRow struct {
+	Day       pgtype.Date
+	Platform  string
+	Dimension string
+	Value     string
+	Installs  int32
+}
+
+func (q *Queries) AppDimensions(ctx context.Context, arg AppDimensionsParams) ([]AppDimensionsRow, error) {
+	rows, err := q.db.Query(ctx, appDimensions, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppDimensionsRow
+	for rows.Next() {
+		var i AppDimensionsRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Platform,
+			&i.Dimension,
+			&i.Value,
+			&i.Installs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const appErrors = `-- name: AppErrors :many
+SELECT day, platform, kind, error, installs FROM telemetry_daily_errors
+WHERE org_id = $1 AND app_id = $2 AND day >= $3::date
+ORDER BY day, platform, kind, error
+`
+
+type AppErrorsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Date
+}
+
+type AppErrorsRow struct {
+	Day      pgtype.Date
+	Platform string
+	Kind     string
+	Error    string
+	Installs int32
+}
+
+func (q *Queries) AppErrors(ctx context.Context, arg AppErrorsParams) ([]AppErrorsRow, error) {
+	rows, err := q.db.Query(ctx, appErrors, arg.OrgID, arg.AppID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppErrorsRow
+	for rows.Next() {
+		var i AppErrorsRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Platform,
+			&i.Kind,
+			&i.Error,
+			&i.Installs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const appHours = `-- name: AppHours :many
 SELECT day, hour, sessions FROM telemetry_hourly_sessions
 WHERE org_id = $1 AND app_id = $2 AND day >= $3::date

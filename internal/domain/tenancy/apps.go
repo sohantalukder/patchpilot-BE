@@ -21,6 +21,9 @@ type App struct {
 	Slug      string
 	Framework string
 	CreatedAt time.Time
+	// RecordCountry is whether event batches store the country looked up from their address (on by default).
+	// Set by GetApp and the app setters only.
+	RecordCountry bool
 	// Platforms maps "android" or "ios" to the store ID (application ID or bundle ID).
 	Platforms map[string]string
 	// Channels is set by GetApp only.
@@ -179,7 +182,7 @@ func loadApp(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID
 	if err != nil {
 		return App{}, notFound(err, "get app")
 	}
-	app := App{ID: row.ID, Name: row.Name, Slug: row.Slug, Framework: row.Framework, CreatedAt: row.CreatedAt.Time, Platforms: map[string]string{}}
+	app := App{ID: row.ID, Name: row.Name, Slug: row.Slug, Framework: row.Framework, CreatedAt: row.CreatedAt.Time, RecordCountry: row.RecordCountry, Platforms: map[string]string{}}
 	platforms, err := q.ListAppPlatforms(ctx, tenantstore.ListAppPlatformsParams{OrgID: orgID, AppIds: []uuid.UUID{appID}})
 	if err != nil {
 		return App{}, fmt.Errorf("list platforms: %w", err)

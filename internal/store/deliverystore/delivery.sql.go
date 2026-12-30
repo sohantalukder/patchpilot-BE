@@ -65,9 +65,11 @@ WITH batch AS (
            NULLIF(unnest($3::text[]), '')::uuid AS update_id, NULLIF(unnest($4::text[]), '') AS error,
            unnest($5::timestamptz[]) AS occurred_at
 ), ins AS (
-    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version)
+    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version, country)
     SELECT $6, $7, b.event_id, $8, $9, $10,
-           $11, b.type, b.update_id, b.error, b.occurred_at, $12, $13
+           $11, b.type, b.update_id, b.error, b.occurred_at, $12, $13,
+           CASE WHEN EXISTS (SELECT 1 FROM apps a WHERE a.org_id = $6 AND a.id = $7 AND a.record_country)
+                THEN $14::text END AS country
     FROM batch b
     WHERE b.update_id IS NULL OR EXISTS (
         SELECT 1 FROM updates u
@@ -97,12 +99,14 @@ type InsertEventsParams struct {
 	Channel        string
 	OsVersion      pgtype.Text
 	SdkVersion     pgtype.Text
+	Country        pgtype.Text
 }
 
 // InsertEvents stores one batch (ADR-0017 §2–§3). Events naming anything but
 // one of the app's signed updates are dropped; event IDs already stored are
 // skipped. Every UTC day that gained an event is marked for the rollup worker
 // in the same statement. Empty strings in update_ids and errors mean NULL.
+// country is kept only when the app records country (on by default).
 func (q *Queries) InsertEvents(ctx context.Context, arg InsertEventsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, insertEvents,
 		arg.EventIds,
@@ -118,6 +122,7 @@ func (q *Queries) InsertEvents(ctx context.Context, arg InsertEventsParams) (int
 		arg.Channel,
 		arg.OsVersion,
 		arg.SdkVersion,
+		arg.Country,
 	)
 	var count int64
 	err := row.Scan(&count)

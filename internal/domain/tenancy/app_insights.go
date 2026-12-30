@@ -39,6 +39,21 @@ type HourPoint struct {
 	Hour, Sessions int
 }
 
+// DimensionPoint is one day's installations with one OS version, SDK version
+// or channel ("" when the device did not say).
+type DimensionPoint struct {
+	Day                        time.Time
+	Platform, Dimension, Value string
+	Installs                   int
+}
+
+// ErrorPoint is one day's installations that reported one failed-download or rollback reason.
+type ErrorPoint struct {
+	Day                   time.Time
+	Platform, Kind, Error string
+	Installs              int
+}
+
 // hoursWindow is how far back the start-time heatmap looks.
 const hoursWindow = 28
 
@@ -50,6 +65,8 @@ type AppInsights struct {
 	RuntimePoints []RuntimePoint
 	Reach         []ReachPoint
 	Hours         []HourPoint
+	Dimensions    []DimensionPoint
+	Errors        []ErrorPoint
 	ComputedAt    time.Time
 	RetainedDays  int
 }
@@ -102,6 +119,20 @@ func (s *Service) GetAppInsights(ctx context.Context, a Actor, orgID, appID uuid
 		}
 		for _, r := range reach {
 			out.Reach = append(out.Reach, ReachPoint{Day: r.Day.Time, Active7d: int(r.Active7d), Active28d: int(r.Active28d), NewInst: int(r.NewInstalls)})
+		}
+		dims, err := q.AppDimensions(ctx, tenantstore.AppDimensionsParams{OrgID: orgID, AppID: appID, Since: from})
+		if err != nil {
+			return fmt.Errorf("app dimensions: %w", err)
+		}
+		for _, r := range dims {
+			out.Dimensions = append(out.Dimensions, DimensionPoint{Day: r.Day.Time, Platform: r.Platform, Dimension: r.Dimension, Value: r.Value, Installs: int(r.Installs)})
+		}
+		errs, err := q.AppErrors(ctx, tenantstore.AppErrorsParams{OrgID: orgID, AppID: appID, Since: from})
+		if err != nil {
+			return fmt.Errorf("app errors: %w", err)
+		}
+		for _, r := range errs {
+			out.Errors = append(out.Errors, ErrorPoint{Day: r.Day.Time, Platform: r.Platform, Kind: r.Kind, Error: r.Error, Installs: int(r.Installs)})
 		}
 		hoursFrom, _ := periodStart(hoursWindow)
 		if kept.After(hoursFrom) {

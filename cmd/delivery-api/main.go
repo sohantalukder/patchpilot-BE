@@ -9,6 +9,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/internal/domain/delivery"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
+	"github.com/sohantalukder/patchpilot/internal/platform/geoip"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
@@ -34,9 +35,21 @@ func main() {
 			ConstLabels: prometheus.Labels{"service": "delivery-api"},
 		})
 		rt.Metrics.Registry.MustRegister(fell)
+		// GEOIP_COUNTRY_FILE names a DB-IP Country Lite file; without it event batches record no country.
+		var countries transport.CountryLookup
+		if path := rt.Getenv("GEOIP_COUNTRY_FILE"); path != "" {
+			c, err := geoip.Open(path)
+			if err != nil {
+				return err
+			}
+			countries = c
+		} else {
+			rt.Log.Info("country lookup off: GEOIP_COUNTRY_FILE is not set")
+		}
 		transport.Mount(r, transport.Deps{
 			Health: rt.Health, Checks: delivery.NewService(rt.Pool, objstore.Open(storage), rt.Log),
 			Limits: ratelimit.Fallback{Primary: primary, Local: ratelimit.NewLocal(), Fell: fell.Inc}, TrustedProxies: valkey.TrustedProxies,
+			Countries: countries,
 		})
 		return nil
 	})
