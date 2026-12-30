@@ -171,7 +171,7 @@ paths:
         At most 100 events and 64 KiB per batch. Events are deduplicated by their ID, so a device retries a whole batch
         safely. Events naming anything but one of the app's signed updates, and events older than 7 days, are dropped;
         device times ahead of the server's are set to the server's. A batch for a runtime that isn't this app's on this
-        platform is accepted with nothing stored. Rate limited per installation and per client address. The client
+        platform, or without a runtime for an app without this platform, is accepted with nothing stored. Rate limited per installation and per client address. The client
         address is not stored.
       tags: [events]
       security: []
@@ -287,6 +287,7 @@ components:
         platform:
           $ref: "#/components/schemas/Platform"
         runtimeId:
+          description: The code-update runtime the app runs. The data SDKs send none; a batch without it may hold only session_start events.
           type: string
           format: uuid
         channel:
@@ -500,7 +501,7 @@ components:
     EventBatch:
       type: object
       additionalProperties: false
-      required: [protocol, organizationId, appId, platform, runtimeId, channel, installationId, events]
+      required: [protocol, organizationId, appId, platform, channel, installationId, events]
       properties:
         protocol:
           description: Event protocol version; only 1.
@@ -533,6 +534,10 @@ components:
           description: The PatchPilot SDK's version, such as 0.2.0. Optional.
           type: string
           pattern: "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}(-[0-9A-Za-z.]{1,20})?$"
+        appVersion:
+          description: The store build's version, such as 2.1.0. Optional; the data SDKs send it.
+          type: string
+          pattern: "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
         events:
           type: array
           minItems: 1

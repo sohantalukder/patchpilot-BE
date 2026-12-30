@@ -2073,7 +2073,7 @@ type DeviceEvent struct {
 	Error string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
 	// platform is android or ios.
 	Platform Platform `protobuf:"varint,5,opt,name=platform,proto3,enum=customer.v1.Platform" json:"platform,omitempty"`
-	// runtime_id is the native build, described in runtimes.
+	// runtime_id is the native build, described in runtimes; empty for a data SDK session, which names none.
 	RuntimeId string `protobuf:"bytes,6,opt,name=runtime_id,json=runtimeId,proto3" json:"runtime_id,omitempty"`
 	// channel is the channel the device asked for.
 	Channel string `protobuf:"bytes,7,opt,name=channel,proto3" json:"channel,omitempty"`

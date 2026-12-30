@@ -740,6 +740,25 @@ class PatchPilotDataHostApi {
     return pigeonVar_replyValue! as RefreshMessage;
   }
 
+  /// Reports one app session (ADR-0039); true when delivery-api took it.
+  Future<bool> reportSession() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.reportSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
   /// The active revision ID, starting with the current one.
   Stream<ChangeMessage> changes() {
     final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.changes$pigeonVar_messageChannelSuffix';

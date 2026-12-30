@@ -74,7 +74,10 @@ func (h analyticsRPC) GetInstallationTimeline(ctx context.Context, r *connect.Re
 		data := &customerv1.GetInstallationTimelineData{Runtimes: runtimesOut(runtimes), Truncated: truncated, WindowDays: int32(days)}
 		for _, e := range events {
 			ev := &customerv1.DeviceEvent{Type: e.Type, UpdateNumber: int32(e.UpdateNumber), Error: e.Error, Platform: platformProto(e.Platform),
-				RuntimeId: e.RuntimeID.String(), Channel: e.Channel, Time: timestamppb.New(e.Time), OsVersion: e.OSVersion, SdkVersion: e.SDKVersion}
+				Channel: e.Channel, Time: timestamppb.New(e.Time), OsVersion: e.OSVersion, SdkVersion: e.SDKVersion}
+			if e.RuntimeID != uuid.Nil {
+				ev.RuntimeId = e.RuntimeID.String()
+			}
 			if e.UpdateID != uuid.Nil {
 				ev.UpdateId = e.UpdateID.String()
 			}

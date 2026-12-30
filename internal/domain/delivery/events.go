@@ -29,13 +29,16 @@ var eventErrors = map[string]map[string]bool{
 	"update_rolled_back":     {"unhealthy": true, "files_changed": true},
 }
 
-// Batch is one installation's events for one app runtime and channel.
+// Batch is one installation's events for one app runtime and channel. RuntimeID is uuid.Nil for a data SDK
+// batch, which holds only session_start events (ADR-0039).
 type Batch struct {
 	OrgID, AppID, RuntimeID uuid.UUID
 	Platform, Channel       string
 	InstallationID          string
 	// OSVersion (major.minor) and SDKVersion are optional; "" when the SDK doesn't send them.
 	OSVersion, SDKVersion string
+	// AppVersion is the store build's version the data SDKs send; "" when absent.
+	AppVersion string
 	// Country is the ISO code the server looked the client address up as, "" when unknown. It is stored only
 	// when the app records country (apps.record_country); the address itself never leaves memory.
 	Country string
@@ -77,12 +80,15 @@ func eventTime(t, now time.Time) (time.Time, bool) {
 }
 
 // Record stores a batch of events and returns how many were new. A runtime
-// that isn't this app's on this platform stores nothing and is not an error,
-// so a caller can't probe which IDs exist. Events must already pass ValidEvent.
+// that isn't this app's on this platform, or no runtime for an app without
+// this platform, stores nothing and is not an error, so a caller can't probe
+// which IDs exist. Events must already pass ValidEvent, and a batch without a
+// runtime must hold only session_start events.
 func (s *Service) Record(ctx context.Context, b Batch) (int64, error) {
 	now := s.now()
 	p := deliverystore.InsertEventsParams{
-		OrgID: b.OrgID, AppID: b.AppID, InstallationID: b.InstallationID, Platform: b.Platform, RuntimeID: b.RuntimeID, Channel: b.Channel,
+		OrgID: b.OrgID, AppID: b.AppID, InstallationID: b.InstallationID, Platform: b.Platform, Channel: b.Channel,
+		RuntimeID: uuid.NullUUID{UUID: b.RuntimeID, Valid: b.RuntimeID != uuid.Nil}, AppVersion: pgtype.Text{String: b.AppVersion, Valid: b.AppVersion != ""},
 		OsVersion: pgtype.Text{String: b.OSVersion, Valid: b.OSVersion != ""}, SdkVersion: pgtype.Text{String: b.SDKVersion, Valid: b.SDKVersion != ""},
 		Country: pgtype.Text{String: b.Country, Valid: b.Country != ""},
 	}
@@ -107,7 +113,13 @@ func (s *Service) Record(ctx context.Context, b Batch) (int64, error) {
 	var n int64
 	err := db.InTenantTx(ctx, s.pool, b.OrgID, func(tx pgx.Tx) error {
 		q := deliverystore.New(tx)
-		ok, err := q.RuntimeExists(ctx, deliverystore.RuntimeExistsParams{OrgID: b.OrgID, AppID: b.AppID, Platform: b.Platform, RuntimeID: b.RuntimeID})
+		var ok bool
+		var err error
+		if b.RuntimeID == uuid.Nil {
+			ok, err = q.AppPlatformExists(ctx, deliverystore.AppPlatformExistsParams{OrgID: b.OrgID, AppID: b.AppID, Platform: b.Platform})
+		} else {
+			ok, err = q.RuntimeExists(ctx, deliverystore.RuntimeExistsParams{OrgID: b.OrgID, AppID: b.AppID, Platform: b.Platform, RuntimeID: b.RuntimeID})
+		}
 		if err != nil || !ok {
 			return err
 		}

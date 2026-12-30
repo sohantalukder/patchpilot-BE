@@ -122,15 +122,16 @@ func TestRollupCountsInstallationsOnceADay(t *testing.T) {
 		t.Fatalf("hours = %v, want 5 at %s 00 and 1 at %s 12", hours, today, yesterday)
 	}
 
-	// OS version, SDK version, channel and country: once per installation a day; only install-bbbb sent versions,
-	// and loopback clients have no country.
+	// OS version, SDK version, channel, country and app version: once per installation a day; only install-bbbb
+	// sent OS and SDK versions, loopback clients have no country, and only data SDKs send an app version.
 	dims := map[string]int32{}
 	for _, p := range in.Msg.GetData().GetDimensions() {
 		dims[fmt.Sprintf("%s %s=%s", p.GetDay(), p.GetDimension(), p.GetValue())] += p.GetInstallations()
 	}
 	wantDims := map[string]int32{
 		today + " os=": 2, today + " os=15.2": 1, today + " sdk=": 2, today + " sdk=0.2.0": 1, today + " channel=production": 3, today + " country=": 3,
-		yesterday + " os=": 1, yesterday + " sdk=": 1, yesterday + " channel=production": 1, yesterday + " country=": 1,
+		today + " app_version=": 3,
+		yesterday + " os=":      1, yesterday + " sdk=": 1, yesterday + " channel=production": 1, yesterday + " country=": 1, yesterday + " app_version=": 1,
 	}
 	if fmt.Sprint(dims) != fmt.Sprint(wantDims) {
 		t.Fatalf("dimensions = %v, want %v", dims, wantDims)

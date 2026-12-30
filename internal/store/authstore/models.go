@@ -83,6 +83,7 @@ type App struct {
 	CreatedBy     uuid.UUID
 	CreatedAt     pgtype.Timestamptz
 	RecordCountry bool
+	DeleteAfter   pgtype.Timestamptz
 }
 
 type AppPlatform struct {
@@ -390,7 +391,7 @@ type DeviceEvent struct {
 	EventID        uuid.UUID
 	InstallationID string
 	Platform       string
-	RuntimeID      uuid.UUID
+	RuntimeID      uuid.NullUUID
 	Channel        string
 	Type           string
 	UpdateID       uuid.NullUUID
@@ -400,6 +401,7 @@ type DeviceEvent struct {
 	OsVersion      pgtype.Text
 	SdkVersion     pgtype.Text
 	Country        pgtype.Text
+	AppVersion     pgtype.Text
 }
 
 type EmailAlertDelivery struct {

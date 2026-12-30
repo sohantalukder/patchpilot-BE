@@ -82,6 +82,8 @@ class PatchPilotDataPlugin : FlutterPlugin, ActivityAware, PatchPilotDataHostApi
     override suspend fun refresh(): RefreshMessage =
         data.refresh().let { RefreshMessage(it.status, it.revisionId, it.error) }
 
+    override suspend fun reportSession(): Boolean = data.reportSession()
+
     override fun changes(): Flow<ChangeMessage> = data.changes.map { ChangeMessage(it.revisionId) }
 
     companion object {

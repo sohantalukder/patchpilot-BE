@@ -12,6 +12,45 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const appArtifactKeys = `-- name: AppArtifactKeys :many
+SELECT a.id, a.sha256,
+       EXISTS (SELECT 1 FROM artifacts o WHERE o.org_id = a.org_id AND o.app_id <> a.app_id AND o.sha256 = a.sha256)::boolean AS shared
+FROM artifacts a WHERE a.org_id = $1 AND a.app_id = $2
+`
+
+type AppArtifactKeysParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type AppArtifactKeysRow struct {
+	ID     uuid.UUID
+	Sha256 string
+	Shared bool
+}
+
+// shared is true when an artifact of another app in the organization has the
+// same bytes: verified objects are stored per organization by hash.
+func (q *Queries) AppArtifactKeys(ctx context.Context, arg AppArtifactKeysParams) ([]AppArtifactKeysRow, error) {
+	rows, err := q.db.Query(ctx, appArtifactKeys, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AppArtifactKeysRow
+	for rows.Next() {
+		var i AppArtifactKeysRow
+		if err := rows.Scan(&i.ID, &i.Sha256, &i.Shared); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const claimDirtyDay = `-- name: ClaimDirtyDay :one
 
 SELECT org_id, app_id, day FROM telemetry_dirty_days ORDER BY marked_at LIMIT 1 FOR UPDATE SKIP LOCKED
@@ -198,6 +237,39 @@ func (q *Queries) DeleteOldHours(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const dueAppDeletions = `-- name: DueAppDeletions :many
+
+SELECT org_id, id FROM apps WHERE delete_after IS NOT NULL AND delete_after <= now()
+ORDER BY delete_after LIMIT 10
+`
+
+type DueAppDeletionsRow struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+// App purge (ADR-0040). DueAppDeletions uses the worker's apps_purge_due
+// policy; the key list runs in the tenant context.
+func (q *Queries) DueAppDeletions(ctx context.Context) ([]DueAppDeletionsRow, error) {
+	rows, err := q.db.Query(ctx, dueAppDeletions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DueAppDeletionsRow
+	for rows.Next() {
+		var i DueAppDeletionsRow
+		if err := rows.Scan(&i.OrgID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const dueOrganizationDeletions = `-- name: DueOrganizationDeletions :many
@@ -461,7 +533,7 @@ const insertDayDimensions = `-- name: InsertDayDimensions :exec
 INSERT INTO telemetry_daily_dimensions (org_id, app_id, day, platform, dimension, value, installs)
 SELECT $1, $2, $3, last.platform, d.dimension, d.value, count(*)
 FROM (
-    SELECT DISTINCT ON (installation_id) installation_id, platform, os_version, sdk_version, channel, country
+    SELECT DISTINCT ON (installation_id) installation_id, platform, os_version, sdk_version, channel, country, app_version
     FROM device_events
     WHERE org_id = $1 AND app_id = $2 AND type = 'session_start'
       AND occurred_at >= $3::date::timestamp AT TIME ZONE 'UTC'
@@ -469,7 +541,7 @@ FROM (
     ORDER BY installation_id, occurred_at DESC, event_id DESC
 ) last
 CROSS JOIN LATERAL (VALUES ('os', coalesce(last.os_version, '')), ('sdk', coalesce(last.sdk_version, '')), ('channel', last.channel),
-                         ('country', coalesce(last.country, ''))) AS d (dimension, value)
+                         ('country', coalesce(last.country, '')), ('app_version', coalesce(last.app_version, ''))) AS d (dimension, value)
 GROUP BY last.platform, d.dimension, d.value
 `
 
@@ -480,7 +552,7 @@ type InsertDayDimensionsParams struct {
 }
 
 // InsertDayDimensions counts each installation once per dimension, under its last session's OS version, SDK version,
-// channel and country that day (” when the event did not say).
+// channel, country and app version that day (” when the event did not say).
 func (q *Queries) InsertDayDimensions(ctx context.Context, arg InsertDayDimensionsParams) error {
 	_, err := q.db.Exec(ctx, insertDayDimensions, arg.OrgID, arg.AppID, arg.Day)
 	return err
@@ -652,6 +724,7 @@ FROM (
       AND occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC'
     ORDER BY installation_id, occurred_at DESC, event_id DESC
 ) last
+WHERE last.runtime_id IS NOT NULL
 GROUP BY last.platform, last.runtime_id
 `
 
@@ -661,7 +734,8 @@ type InsertDayRuntimesParams struct {
 	Day   pgtype.Date
 }
 
-// InsertDayRuntimes counts each installation once, under the runtime its last session of the day ran.
+// InsertDayRuntimes counts each installation once, under the runtime its last session of the day ran. Data SDK
+// sessions name no runtime and aren't counted here (ADR-0039).
 func (q *Queries) InsertDayRuntimes(ctx context.Context, arg InsertDayRuntimesParams) error {
 	_, err := q.db.Exec(ctx, insertDayRuntimes, arg.OrgID, arg.AppID, arg.Day)
 	return err
@@ -1041,6 +1115,20 @@ func (q *Queries) PlanByPrice(ctx context.Context, priceID pgtype.Text) (PlanByP
 	var i PlanByPriceRow
 	err := row.Scan(&i.ID, &i.Code, &i.Version)
 	return i, err
+}
+
+const purgeApp = `-- name: PurgeApp :exec
+SELECT purge_app($1::uuid, $2::uuid)
+`
+
+type PurgeAppParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+func (q *Queries) PurgeApp(ctx context.Context, arg PurgeAppParams) error {
+	_, err := q.db.Exec(ctx, purgeApp, arg.OrgID, arg.AppID)
+	return err
 }
 
 const purgeOrganization = `-- name: PurgeOrganization :exec

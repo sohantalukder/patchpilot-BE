@@ -461,7 +461,7 @@ type InstallationTimelineRow struct {
 	UpdateNumber pgtype.Int4
 	Error        pgtype.Text
 	Platform     string
-	RuntimeID    uuid.UUID
+	RuntimeID    uuid.NullUUID
 	Channel      string
 	OccurredAt   pgtype.Timestamptz
 	OsVersion    pgtype.Text

@@ -50,6 +50,14 @@ class FakeHostApi extends PatchPilotDataHostApi {
   @override
   Future<RefreshMessage> refresh() async => nextRefresh;
 
+  int sessions = 0;
+
+  @override
+  Future<bool> reportSession() async {
+    sessions++;
+    return true;
+  }
+
   @override
   Stream<ChangeMessage> changes() => changeEvents.stream;
 }
@@ -141,6 +149,11 @@ void main() {
     expect(r.status, 'error');
     expect(r.revisionId, 'rev-1');
     expect(r.error, 'signature');
+  });
+
+  test('reportSession forwards to the native SDK once', () async {
+    expect(await data.reportSession(), isTrue);
+    expect(api.sessions, 1);
   });
 
   test('revisionId returns the active revision', () async {

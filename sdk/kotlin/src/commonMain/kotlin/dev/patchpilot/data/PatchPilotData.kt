@@ -112,6 +112,16 @@ public class PatchPilotData internal constructor(
         }
     }
 
+    /**
+     * Reports one app session to delivery-api (ADR-0039), for the dashboard's installations, reach, OS, SDK, app
+     * version and country charts. Call it once per launch, and only if your privacy policy covers it. It sends the
+     * IDs from the embedded file, the installation ID, the OS's major.minor version, this SDK's version and
+     * [appVersion]; the server keeps the country of the address, never the address. True when delivery-api took it;
+     * never throws, and a failed report is dropped.
+     */
+    public suspend fun reportSession(): Boolean =
+        withContext(Dispatchers.Default) { Session.report(http, engine.embedded, installationId, appVersion, nowSeconds()) }
+
     /** The numeric App Store ID from the embedded file, or null when it has none. */
     public val appStoreId: String? get() = engine.embedded.appStoreId
 

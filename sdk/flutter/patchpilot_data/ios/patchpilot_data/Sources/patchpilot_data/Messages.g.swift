@@ -722,6 +722,8 @@ protocol PatchPilotDataHostApi {
   func resource(path: String) throws -> String?
   func revisionId() throws -> String?
   func refresh() async throws -> RefreshMessage
+  /// Reports one app session (ADR-0039); true when delivery-api took it.
+  func reportSession() async throws -> Bool
   /// The active revision ID, starting with the current one.
   func changes() -> AsyncThrowingStream<ChangeMessage, Error>
 }
@@ -889,6 +891,22 @@ class PatchPilotDataHostApiSetup {
       }
     } else {
       refreshChannel.setMessageHandler(nil)
+    }
+    /// Reports one app session (ADR-0039); true when delivery-api took it.
+    let reportSessionChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.reportSession\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      reportSessionChannel.setMessageHandler { _, reply in
+        Task { @MainActor in
+          do {
+            let result = try await api.reportSession()
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      reportSessionChannel.setMessageHandler(nil)
     }
     /// The active revision ID, starting with the current one.
     streamRegistry.setUpStreamChannel(

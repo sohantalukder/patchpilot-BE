@@ -8,6 +8,7 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import platform.CoreCrypto.CC_SHA256
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
@@ -21,6 +22,7 @@ import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSString
@@ -120,6 +122,10 @@ internal actual fun randomBytes(n: Int): ByteArray {
 }
 
 internal actual fun nowSeconds(): Long = NSDate().timeIntervalSince1970.toLong()
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun osVersion(): String? =
+    NSProcessInfo.processInfo.operatingSystemVersion.useContents { "$majorVersion.$minorVersion" }
 
 internal fun NSData.bytesCopy(): ByteArray {
     val n = length.toInt()

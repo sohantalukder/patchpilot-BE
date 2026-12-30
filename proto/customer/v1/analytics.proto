@@ -386,7 +386,7 @@ message DeviceEvent {
   string error = 4;
   // platform is android or ios.
   Platform platform = 5;
-  // runtime_id is the native build, described in runtimes.
+  // runtime_id is the native build, described in runtimes; empty for a data SDK session, which names none.
   string runtime_id = 6;
   // channel is the channel the device asked for.
   string channel = 7;

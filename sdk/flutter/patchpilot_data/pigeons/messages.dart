@@ -61,6 +61,10 @@ abstract class PatchPilotDataHostApi {
   @async
   RefreshMessage refresh();
 
+  /// Reports one app session (ADR-0039); true when delivery-api took it.
+  @async
+  bool reportSession();
+
   /// The active revision ID, starting with the current one.
   Stream<ChangeMessage> changes();
 }

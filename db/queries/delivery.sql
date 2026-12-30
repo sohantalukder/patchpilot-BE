@@ -33,6 +33,13 @@ SELECT EXISTS (
     WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform) AND id = sqlc.arg(runtime_id)
 );
 
+-- AppPlatformExists checks the target of a data SDK session batch, which names no runtime (ADR-0039).
+-- name: AppPlatformExists :one
+SELECT EXISTS (
+    SELECT 1 FROM app_platforms
+    WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform)
+);
+
 -- InsertEvents stores one batch (ADR-0017 §2–§3). Events naming anything but
 -- one of the app's signed updates are dropped; event IDs already stored are
 -- skipped. Every UTC day that gained an event is marked for the rollup worker
@@ -45,11 +52,11 @@ WITH batch AS (
            NULLIF(unnest(sqlc.arg(update_ids)::text[]), '')::uuid AS update_id, NULLIF(unnest(sqlc.arg(errors)::text[]), '') AS error,
            unnest(sqlc.arg(occurred)::timestamptz[]) AS occurred_at
 ), ins AS (
-    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version, country)
-    SELECT sqlc.arg(org_id), sqlc.arg(app_id), b.event_id, sqlc.arg(installation_id), sqlc.arg(platform), sqlc.arg(runtime_id),
+    INSERT INTO device_events (org_id, app_id, event_id, installation_id, platform, runtime_id, channel, type, update_id, error, occurred_at, os_version, sdk_version, country, app_version)
+    SELECT sqlc.arg(org_id), sqlc.arg(app_id), b.event_id, sqlc.arg(installation_id), sqlc.arg(platform), sqlc.narg(runtime_id),
            sqlc.arg(channel), b.type, b.update_id, b.error, b.occurred_at, sqlc.narg(os_version), sqlc.narg(sdk_version),
            CASE WHEN EXISTS (SELECT 1 FROM apps a WHERE a.org_id = sqlc.arg(org_id) AND a.id = sqlc.arg(app_id) AND a.record_country)
-                THEN sqlc.narg(country)::text END AS country
+                THEN sqlc.narg(country)::text END AS country, sqlc.narg(app_version)
     FROM batch b
     WHERE b.update_id IS NULL OR EXISTS (
         SELECT 1 FROM updates u

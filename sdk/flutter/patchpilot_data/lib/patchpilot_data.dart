@@ -130,6 +130,16 @@ class PatchPilotData {
     return RefreshResult(r.status, revisionId: r.revisionId, error: r.error);
   }
 
+  /// Reports one app session to delivery-api, for the dashboard's
+  /// installations, reach, OS, SDK, app version and country charts.
+  ///
+  /// Call it once per launch, and only if your privacy policy covers it. The
+  /// native SDK sends the embedded IDs, the installation ID, the OS and SDK
+  /// versions and the store build's version; the server keeps the country of
+  /// the address, never the address. True when delivery-api took the report;
+  /// a failed one is dropped.
+  Future<bool> reportSession() => _api.reportSession();
+
   /// The active revision ID, or null while the embedded defaults are in use.
   Future<String?> revisionId() => _api.revisionId();
 

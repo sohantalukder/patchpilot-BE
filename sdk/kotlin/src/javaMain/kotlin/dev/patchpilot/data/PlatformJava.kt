@@ -37,6 +37,13 @@ internal actual fun randomBytes(n: Int): ByteArray = ByteArray(n).also { SecureR
 
 internal actual fun nowSeconds(): Long = System.currentTimeMillis() / 1000
 
+/** Android's release (read reflectively, since this source set also builds the plain JVM target); null on the JVM. */
+internal actual fun osVersion(): String? = try {
+    Session.majorMinor(Class.forName("android.os.Build\$VERSION").getField("RELEASE").get(null) as? String)
+} catch (e: Exception) {
+    null
+}
+
 internal actual object Fs {
     actual fun read(path: String): ByteArray? = File(path).takeIf { it.isFile }?.readBytes()
 

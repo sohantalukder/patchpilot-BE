@@ -52,7 +52,8 @@ GROUP BY last.platform, last.update_id;
 -- name: DeleteDayRuntimes :exec
 DELETE FROM telemetry_daily_runtimes WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
 
--- InsertDayRuntimes counts each installation once, under the runtime its last session of the day ran.
+-- InsertDayRuntimes counts each installation once, under the runtime its last session of the day ran. Data SDK
+-- sessions name no runtime and aren't counted here (ADR-0039).
 -- name: InsertDayRuntimes :exec
 INSERT INTO telemetry_daily_runtimes (org_id, app_id, day, platform, runtime_id, installs)
 SELECT sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), last.platform, last.runtime_id, count(*)
@@ -64,18 +65,19 @@ FROM (
       AND occurred_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'UTC'
     ORDER BY installation_id, occurred_at DESC, event_id DESC
 ) last
+WHERE last.runtime_id IS NOT NULL
 GROUP BY last.platform, last.runtime_id;
 
 -- name: DeleteDayDimensions :exec
 DELETE FROM telemetry_daily_dimensions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day);
 
 -- InsertDayDimensions counts each installation once per dimension, under its last session's OS version, SDK version,
--- channel and country that day ('' when the event did not say).
+-- channel, country and app version that day ('' when the event did not say).
 -- name: InsertDayDimensions :exec
 INSERT INTO telemetry_daily_dimensions (org_id, app_id, day, platform, dimension, value, installs)
 SELECT sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), last.platform, d.dimension, d.value, count(*)
 FROM (
-    SELECT DISTINCT ON (installation_id) installation_id, platform, os_version, sdk_version, channel, country
+    SELECT DISTINCT ON (installation_id) installation_id, platform, os_version, sdk_version, channel, country, app_version
     FROM device_events
     WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND type = 'session_start'
       AND occurred_at >= sqlc.arg(day)::date::timestamp AT TIME ZONE 'UTC'
@@ -83,7 +85,7 @@ FROM (
     ORDER BY installation_id, occurred_at DESC, event_id DESC
 ) last
 CROSS JOIN LATERAL (VALUES ('os', coalesce(last.os_version, '')), ('sdk', coalesce(last.sdk_version, '')), ('channel', last.channel),
-                         ('country', coalesce(last.country, ''))) AS d (dimension, value)
+                         ('country', coalesce(last.country, '')), ('app_version', coalesce(last.app_version, ''))) AS d (dimension, value)
 GROUP BY last.platform, d.dimension, d.value;
 
 -- name: DeleteDayErrors :exec
@@ -349,3 +351,20 @@ SELECT id FROM ticket_attachments WHERE org_id = sqlc.arg(org_id);
 
 -- name: PurgeOrganization :exec
 SELECT purge_organization(sqlc.arg(org_id)::uuid);
+
+-- App purge (ADR-0040). DueAppDeletions uses the worker's apps_purge_due
+-- policy; the key list runs in the tenant context.
+
+-- name: DueAppDeletions :many
+SELECT org_id, id FROM apps WHERE delete_after IS NOT NULL AND delete_after <= now()
+ORDER BY delete_after LIMIT 10;
+
+-- name: AppArtifactKeys :many
+-- shared is true when an artifact of another app in the organization has the
+-- same bytes: verified objects are stored per organization by hash.
+SELECT a.id, a.sha256,
+       EXISTS (SELECT 1 FROM artifacts o WHERE o.org_id = a.org_id AND o.app_id <> a.app_id AND o.sha256 = a.sha256)::boolean AS shared
+FROM artifacts a WHERE a.org_id = sqlc.arg(org_id) AND a.app_id = sqlc.arg(app_id);
+
+-- name: PurgeApp :exec
+SELECT purge_app(sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid);

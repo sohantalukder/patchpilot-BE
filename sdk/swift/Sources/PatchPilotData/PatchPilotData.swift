@@ -98,6 +98,11 @@ public final class PatchPilotData: @unchecked Sendable {
         locked { embedded.flatMap { e in http.map { (e, $0) } } }
     }
 
+    /// The embedded file, HTTP client and installation ID, once configured (for the session report).
+    func configuredSession() -> (Embedded, DataHTTP, String)? {
+        locked { embedded.flatMap { e in http.map { (e, $0, installationId) } } }
+    }
+
     private func locked<T>(_ body: () -> T) -> T {
         lock.lock()
         defer { lock.unlock() }

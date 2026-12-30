@@ -99,6 +99,14 @@ struct Home: View {
 }
 ```
 
+## Sessions
+
+```swift
+Task { await PatchPilotData.shared.reportSession() }   // appVersion defaults to CFBundleShortVersionString
+```
+
+Call `reportSession()` once per launch to show the app in the dashboard's Insights: installations, weekly and monthly active, best time to release, OS version, SDK version, channel, country and app version (ADR-0039). It sends one `session_start` event with the embedded IDs, the installation ID, the OS's major.minor version, this SDK's version and the app's version, and returns whether delivery-api took it. One attempt; a failed report is dropped. Nothing is sent unless you call it, so cover it in your privacy policy and store privacy labels first (the server keeps the report's country unless the app's Country setting is off, never the address). Update funnels and Native build are for React Native code updates and stay empty.
+
 ## What a refresh does
 
 1. Posts the app, platform, channel, schema, installation ID, stored generation and root version to `POST /v1/data/check`. No flag attributes are sent.

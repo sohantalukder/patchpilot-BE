@@ -90,6 +90,14 @@ Create one instance per app and keep it. `refresh()` is a suspend function that 
 
 Where values come from: the active signed revision first, then the embedded defaults, then the default you pass in. A signed value of a different type than the getter asks for is skipped, never cast. Flags exist only in signed revisions; with none active, `flag()` returns null and your code picks its own default. Flag attributes stay on the device; the check request never carries them.
 
+## Sessions
+
+```kotlin
+lifecycleScope.launch { data.reportSession() }
+```
+
+Call `reportSession()` once per launch to show the app in the dashboard's Insights: installations, weekly and monthly active, best time to release, OS version, SDK version, channel, country and app version (ADR-0039). It sends one `session_start` event with the embedded IDs, the installation ID, the OS's major.minor version, this SDK's version and the app's version, and returns whether delivery-api took it. One attempt; a failed report is dropped. Nothing is sent unless you call it, so cover it in your privacy policy and store privacy labels first (the server keeps the report's country unless the app's Country setting is off, never the address). Update funnels and Native build are for React Native code updates and stay empty.
+
 ## What a refresh does
 
 1. POST `/v1/data/check` with the organization, app, platform, channel, schema, installation ID, the data target's generation and the trusted root version.

@@ -659,6 +659,8 @@ interface PatchPilotDataHostApi {
   fun resource(path: String): String?
   fun revisionId(): String?
   suspend fun refresh(): RefreshMessage
+  /** Reports one app session (ADR-0039); true when delivery-api took it. */
+  suspend fun reportSession(): Boolean
   /** The active revision ID, starting with the current one. */
   fun changes(): Flow<ChangeMessage>
 
@@ -816,6 +818,23 @@ interface PatchPilotDataHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.refresh())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.reportSession$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.reportSession())
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

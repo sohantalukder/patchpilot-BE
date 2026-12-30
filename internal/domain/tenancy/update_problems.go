@@ -171,8 +171,10 @@ func (s *Service) GetInstallationTimeline(ctx context.Context, a Actor, orgID, a
 		ids := map[uuid.UUID]bool{}
 		for _, r := range rows {
 			events = append(events, DeviceEvent{Type: r.Type, UpdateID: r.UpdateID.UUID, UpdateNumber: int(r.UpdateNumber.Int32), Error: r.Error.String,
-				Platform: r.Platform, Channel: r.Channel, RuntimeID: r.RuntimeID, Time: r.OccurredAt.Time, OSVersion: r.OsVersion.String, SDKVersion: r.SdkVersion.String})
-			ids[r.RuntimeID] = true
+				Platform: r.Platform, Channel: r.Channel, RuntimeID: r.RuntimeID.UUID, Time: r.OccurredAt.Time, OSVersion: r.OsVersion.String, SDKVersion: r.SdkVersion.String})
+			if r.RuntimeID.Valid {
+				ids[r.RuntimeID.UUID] = true
+			}
 		}
 		runtimes, err = runtimeLabels(ctx, q, orgID, appID, ids)
 		return err

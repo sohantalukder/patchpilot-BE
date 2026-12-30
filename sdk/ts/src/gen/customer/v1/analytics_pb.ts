@@ -1218,7 +1218,7 @@ export type DeviceEvent = Message<"customer.v1.DeviceEvent"> & {
   platform: Platform;
 
   /**
-   * runtime_id is the native build, described in runtimes.
+   * runtime_id is the native build, described in runtimes; empty for a data SDK session, which names none.
    *
    * @generated from field: string runtime_id = 6;
    */

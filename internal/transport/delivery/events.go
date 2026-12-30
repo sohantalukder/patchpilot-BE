@@ -76,12 +76,22 @@ func toBatch(b EventBatch) (delivery.Batch, bool) {
 	if len(b.Events) == 0 || len(b.Events) > delivery.MaxBatchEvents {
 		return delivery.Batch{}, false
 	}
-	if (b.OsVersion != nil && !osVersionPattern.MatchString(*b.OsVersion)) || (b.SdkVersion != nil && !sdkVersionPattern.MatchString(*b.SdkVersion)) {
+	if (b.OsVersion != nil && !osVersionPattern.MatchString(*b.OsVersion)) || (b.SdkVersion != nil && !sdkVersionPattern.MatchString(*b.SdkVersion)) ||
+		(b.AppVersion != nil && !versionPattern.MatchString(*b.AppVersion)) {
 		return delivery.Batch{}, false
 	}
 	out := delivery.Batch{
-		OrgID: b.OrganizationId, AppID: b.AppId, RuntimeID: b.RuntimeId, Platform: string(b.Platform), Channel: b.Channel,
+		OrgID: b.OrganizationId, AppID: b.AppId, Platform: string(b.Platform), Channel: b.Channel,
 		InstallationID: b.InstallationId, Events: make([]delivery.Event, 0, len(b.Events)),
+	}
+	if b.RuntimeId != nil {
+		if *b.RuntimeId == uuid.Nil {
+			return delivery.Batch{}, false
+		}
+		out.RuntimeID = *b.RuntimeId
+	}
+	if b.AppVersion != nil {
+		out.AppVersion = *b.AppVersion
 	}
 	if b.OsVersion != nil {
 		out.OSVersion = *b.OsVersion
@@ -100,7 +110,7 @@ func toBatch(b EventBatch) (delivery.Batch, bool) {
 		if e.Error != nil {
 			ev.Error = string(*e.Error)
 		}
-		if !delivery.ValidEvent(ev) {
+		if !delivery.ValidEvent(ev) || (out.RuntimeID == uuid.Nil && (ev.Type != "session_start" || ev.UpdateID != uuid.Nil)) {
 			return delivery.Batch{}, false
 		}
 		out.Events = append(out.Events, ev)

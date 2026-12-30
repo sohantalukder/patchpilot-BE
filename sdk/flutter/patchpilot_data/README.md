@@ -92,6 +92,14 @@ if (update != null) {
 
 `check()` asks delivery-api's `/v1/store/check`. On Android it returns an update only when Play also offers one to this device; priority and staleness come from Play. The plugin doesn't report Play's download progress, so call `completeUpdate()` at a moment that suits the app, for example on the next resume. Nothing here blocks the app or forces an update: the app decides whether and when to ask.
 
+## Sessions
+
+```dart
+PatchPilotData.instance.reportSession();
+```
+
+Call `reportSession()` once per launch to show the app in the dashboard's Insights: installations, weekly and monthly active, best time to release, OS version, SDK version, channel, country and app version (ADR-0039). It sends one `session_start` event with the embedded IDs, the installation ID, the OS's major.minor version, this SDK's version and the app's version, and returns whether delivery-api took it. One attempt; a failed report is dropped. Nothing is sent unless you call it, so cover it in your privacy policy and store privacy labels first (the server keeps the report's country unless the app's Country setting is off, never the address). Update funnels and Native build are for React Native code updates and stay empty.
+
 ## Limits
 
 - Every getter is an async platform call. Read the values you need once per screen or after a `changes` event, not in every `build`.

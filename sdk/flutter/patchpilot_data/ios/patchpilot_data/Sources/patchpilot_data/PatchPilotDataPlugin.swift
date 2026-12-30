@@ -60,6 +60,8 @@ public final class PatchPilotDataPlugin: NSObject, FlutterPlugin, PatchPilotData
         return RefreshMessage(status: r.status, revisionId: r.revisionId, error: r.error)
     }
 
+    func reportSession() async throws -> Bool { await (try ready()).reportSession() }
+
     func changes() -> AsyncThrowingStream<ChangeMessage, Error> {
         AsyncThrowingStream { c in
             let task = Task {
