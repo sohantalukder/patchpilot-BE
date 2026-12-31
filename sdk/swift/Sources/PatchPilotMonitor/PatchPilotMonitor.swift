@@ -44,6 +44,11 @@ public enum PatchPilotMonitor {
         current?.log(severity, body, attributes.map { ($0.key, $0.value) })
     }
 
+    /// For wrappers: attributes built at run time, which `KeyValuePairs` can't hold.
+    public static func log(_ severity: Severity, _ body: String, attributes: [(String, Any)]) {
+        current?.log(severity, body, attributes)
+    }
+
     public static func addStep(_ body: String) { current?.addStep(body) }
 
     public static func addScreen(_ name: String) { current?.addScreen(name) }

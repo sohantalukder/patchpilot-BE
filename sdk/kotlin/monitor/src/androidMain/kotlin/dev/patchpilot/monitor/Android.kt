@@ -43,7 +43,9 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
             if (started++ == 0) onForeground()
         }
         override fun onActivityStopped(activity: Activity) {
-            if (--started == 0 && !activity.isChangingConfigurations) onBackground()
+            // A late start (a React Native module) missed the first activity's start, so the count can't go below zero.
+            started = maxOf(0, started - 1)
+            if (started == 0 && !activity.isChangingConfigurations) onBackground()
         }
         override fun onActivityCreated(activity: Activity, state: Bundle?) {}
         override fun onActivityResumed(activity: Activity) {}
