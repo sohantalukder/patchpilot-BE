@@ -243,6 +243,33 @@ message Issue {
   bool ignore_until_escalating = 29;
   // bookmarked says the caller bookmarked the issue.
   bool bookmarked = 30;
+  // hourly is the last 24 UTC hours' events, oldest first; GetIssue only.
+  repeated int64 hourly = 31;
+  // seen_by is who opened the issue, most recent first; GetIssue only.
+  repeated IssueViewer seen_by = 32;
+}
+
+// IssueViewer is a member who opened an issue.
+message IssueViewer {
+  string identity_id = 1;
+  // name is their display name or email.
+  string name = 2;
+  google.protobuf.Timestamp seen_time = 3;
+}
+
+// EventGrouping is how an event joined its issue.
+message EventGrouping {
+  // used is the hash that matched: "app", "system" or "value" (app for a new issue).
+  string used = 1;
+  repeated GroupingHash hashes = 2;
+}
+
+// GroupingHash is one grouping hash and the lines it was computed from. Device input; render as text.
+message GroupingHash {
+  // kind is "app", "system" or "value".
+  string kind = 1;
+  string hash = 2;
+  repeated string lines = 3;
 }
 
 // ListIssuesData is ListIssues's result.
@@ -281,6 +308,8 @@ message VersionCount {
   string app_version = 1;
   // events counts the kept events.
   int64 events = 2;
+  // first_seen_time is the version's first kept event, for release markers.
+  google.protobuf.Timestamp first_seen_time = 3;
 }
 
 // GetIssueData is GetIssue's result.
@@ -314,6 +343,8 @@ message ListIssueEventsRequest {
   // include_sensitive adds each event's user ID hash and the source lines
   // around its frames; it needs monitoring.sensitive and is audited.
   bool include_sensitive = 6;
+  // order is "latest" (the default, newest first), "oldest" (oldest first) or "recommended" (one event: the one of the last 7 days that shows the most).
+  string order = 7;
 }
 
 // StackFrame is one stack frame. Every text member is device input; render as text.
@@ -409,6 +440,8 @@ message IssueEvent {
   Frames frames = 26;
   // threads are the app's threads when it failed, from an OS report: an ANR's or a native crash's.
   repeated ErrorThread threads = 27;
+  // grouping is how this event joined its issue; absent for events kept before it was recorded.
+  EventGrouping grouping = 28;
 }
 
 // ErrorThread is one thread of an error, with its frames, the innermost first.

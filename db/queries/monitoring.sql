@@ -80,9 +80,9 @@ FROM app_issue_hours h
 WHERE h.org_id = sqlc.arg(org_id) AND h.app_id = sqlc.arg(app_id) AND h.issue_id = ANY (sqlc.arg(issue_ids)::uuid[]) AND h.hour >= sqlc.arg(since)::timestamptz
 GROUP BY 1, 2;
 
--- IssueVersions counts an issue's kept events by app version since since.
+-- IssueVersions counts an issue's kept events by app version since since, with the first time each version was seen.
 -- name: IssueVersions :many
-SELECT app_version, count(*)::bigint AS events FROM app_error_events
+SELECT app_version, count(*)::bigint AS events, min(occurred_at)::timestamptz AS first_seen FROM app_error_events
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id) AND occurred_at >= sqlc.arg(since)::timestamptz
 GROUP BY app_version ORDER BY events DESC, app_version LIMIT 20;
 
@@ -317,3 +317,45 @@ FROM app_issues i JOIN app_issues o ON o.org_id = i.org_id AND o.app_id = i.app_
 WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number) AND NOT o.overflow
 ORDER BY o.last_seen DESC
 LIMIT 10;
+
+-- IssueEventsOldest is an issue's kept events, oldest first, after a position.
+-- name: IssueEventsOldest :many
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+FROM app_error_events
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id)
+  AND (sqlc.narg(after_time)::timestamptz IS NULL OR (occurred_at, id) > (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY occurred_at, id
+LIMIT sqlc.arg(max_rows)::int;
+
+-- IssueEventRecommended is the kept event of the last 7 days (else of all) that
+-- shows the most: a screenshot, threads, then the most steps, then the newest.
+-- name: IssueEventRecommended :many
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+FROM app_error_events
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id)
+ORDER BY (occurred_at > now() - interval '7 days') DESC, (record ? 'screenshot') DESC, (record ? 'threads') DESC,
+         jsonb_array_length(CASE WHEN jsonb_typeof(record->'steps') = 'array' THEN record->'steps' ELSE '[]' END) DESC, occurred_at DESC
+LIMIT 1;
+
+-- IssueHourly is an issue's events per UTC hour since since.
+-- name: IssueHourly :many
+SELECT h.hour, sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END)::bigint AS events
+FROM app_issue_hours h JOIN app_issues i ON i.org_id = h.org_id AND i.app_id = h.app_id AND i.id = h.issue_id
+WHERE h.org_id = sqlc.arg(org_id) AND h.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number) AND h.hour >= sqlc.arg(since)::timestamptz
+GROUP BY h.hour ORDER BY h.hour;
+
+-- MarkIssueSeen records that a member opened an issue.
+-- name: MarkIssueSeen :exec
+INSERT INTO app_issue_views (org_id, app_id, issue_id, identity_id)
+SELECT i.org_id, i.app_id, i.id, sqlc.arg(identity_id) FROM app_issues i
+WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
+  AND EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = i.org_id AND m.identity_id = sqlc.arg(identity_id))
+ON CONFLICT (org_id, app_id, issue_id, identity_id) DO UPDATE SET seen_at = now();
+
+-- IssueSeenBy is the members who opened an issue, most recent first, with their names.
+-- name: IssueSeenBy :many
+SELECT v.identity_id, coalesce(nullif(who.display_name, ''), who.email, '')::text AS name, v.seen_at
+FROM app_issue_views v JOIN app_issues i ON i.org_id = v.org_id AND i.app_id = v.app_id AND i.id = v.issue_id
+LEFT JOIN auth.identities who ON who.id = v.identity_id
+WHERE v.org_id = sqlc.arg(org_id) AND v.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
+ORDER BY v.seen_at DESC LIMIT 20;

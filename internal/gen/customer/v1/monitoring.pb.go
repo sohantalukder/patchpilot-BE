@@ -663,7 +663,11 @@ type Issue struct {
 	// ignore_until_escalating brings an ignored issue back when it escalates.
 	IgnoreUntilEscalating bool `protobuf:"varint,29,opt,name=ignore_until_escalating,json=ignoreUntilEscalating,proto3" json:"ignore_until_escalating,omitempty"`
 	// bookmarked says the caller bookmarked the issue.
-	Bookmarked    bool `protobuf:"varint,30,opt,name=bookmarked,proto3" json:"bookmarked,omitempty"`
+	Bookmarked bool `protobuf:"varint,30,opt,name=bookmarked,proto3" json:"bookmarked,omitempty"`
+	// hourly is the last 24 UTC hours' events, oldest first; GetIssue only.
+	Hourly []int64 `protobuf:"varint,31,rep,packed,name=hourly,proto3" json:"hourly,omitempty"`
+	// seen_by is who opened the issue, most recent first; GetIssue only.
+	SeenBy        []*IssueViewer `protobuf:"bytes,32,rep,name=seen_by,json=seenBy,proto3" json:"seen_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -908,6 +912,198 @@ func (x *Issue) GetBookmarked() bool {
 	return false
 }
 
+func (x *Issue) GetHourly() []int64 {
+	if x != nil {
+		return x.Hourly
+	}
+	return nil
+}
+
+func (x *Issue) GetSeenBy() []*IssueViewer {
+	if x != nil {
+		return x.SeenBy
+	}
+	return nil
+}
+
+// IssueViewer is a member who opened an issue.
+type IssueViewer struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	IdentityId string                 `protobuf:"bytes,1,opt,name=identity_id,json=identityId,proto3" json:"identity_id,omitempty"`
+	// name is their display name or email.
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	SeenTime      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=seen_time,json=seenTime,proto3" json:"seen_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IssueViewer) Reset() {
+	*x = IssueViewer{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssueViewer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssueViewer) ProtoMessage() {}
+
+func (x *IssueViewer) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssueViewer.ProtoReflect.Descriptor instead.
+func (*IssueViewer) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *IssueViewer) GetIdentityId() string {
+	if x != nil {
+		return x.IdentityId
+	}
+	return ""
+}
+
+func (x *IssueViewer) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *IssueViewer) GetSeenTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SeenTime
+	}
+	return nil
+}
+
+// EventGrouping is how an event joined its issue.
+type EventGrouping struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// used is the hash that matched: "app", "system" or "value" (app for a new issue).
+	Used          string          `protobuf:"bytes,1,opt,name=used,proto3" json:"used,omitempty"`
+	Hashes        []*GroupingHash `protobuf:"bytes,2,rep,name=hashes,proto3" json:"hashes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EventGrouping) Reset() {
+	*x = EventGrouping{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EventGrouping) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EventGrouping) ProtoMessage() {}
+
+func (x *EventGrouping) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EventGrouping.ProtoReflect.Descriptor instead.
+func (*EventGrouping) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *EventGrouping) GetUsed() string {
+	if x != nil {
+		return x.Used
+	}
+	return ""
+}
+
+func (x *EventGrouping) GetHashes() []*GroupingHash {
+	if x != nil {
+		return x.Hashes
+	}
+	return nil
+}
+
+// GroupingHash is one grouping hash and the lines it was computed from. Device input; render as text.
+type GroupingHash struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// kind is "app", "system" or "value".
+	Kind          string   `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Hash          string   `protobuf:"bytes,2,opt,name=hash,proto3" json:"hash,omitempty"`
+	Lines         []string `protobuf:"bytes,3,rep,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroupingHash) Reset() {
+	*x = GroupingHash{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupingHash) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupingHash) ProtoMessage() {}
+
+func (x *GroupingHash) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupingHash.ProtoReflect.Descriptor instead.
+func (*GroupingHash) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GroupingHash) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *GroupingHash) GetHash() string {
+	if x != nil {
+		return x.Hash
+	}
+	return ""
+}
+
+func (x *GroupingHash) GetLines() []string {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
 // ListIssuesData is ListIssues's result.
 type ListIssuesData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -921,7 +1117,7 @@ type ListIssuesData struct {
 
 func (x *ListIssuesData) Reset() {
 	*x = ListIssuesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[8]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -933,7 +1129,7 @@ func (x *ListIssuesData) String() string {
 func (*ListIssuesData) ProtoMessage() {}
 
 func (x *ListIssuesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[8]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -946,7 +1142,7 @@ func (x *ListIssuesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssuesData.ProtoReflect.Descriptor instead.
 func (*ListIssuesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{8}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListIssuesData) GetIssues() []*Issue {
@@ -976,7 +1172,7 @@ type ListIssuesResponse struct {
 
 func (x *ListIssuesResponse) Reset() {
 	*x = ListIssuesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[9]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -988,7 +1184,7 @@ func (x *ListIssuesResponse) String() string {
 func (*ListIssuesResponse) ProtoMessage() {}
 
 func (x *ListIssuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[9]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1001,7 +1197,7 @@ func (x *ListIssuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssuesResponse.ProtoReflect.Descriptor instead.
 func (*ListIssuesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{9}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListIssuesResponse) GetData() *ListIssuesData {
@@ -1037,7 +1233,7 @@ type GetIssueRequest struct {
 
 func (x *GetIssueRequest) Reset() {
 	*x = GetIssueRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[10]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1049,7 +1245,7 @@ func (x *GetIssueRequest) String() string {
 func (*GetIssueRequest) ProtoMessage() {}
 
 func (x *GetIssueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[10]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1062,7 +1258,7 @@ func (x *GetIssueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIssueRequest.ProtoReflect.Descriptor instead.
 func (*GetIssueRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{10}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetIssueRequest) GetOrganizationId() string {
@@ -1106,14 +1302,16 @@ type VersionCount struct {
 	// app_version is the app version.
 	AppVersion string `protobuf:"bytes,1,opt,name=app_version,json=appVersion,proto3" json:"app_version,omitempty"`
 	// events counts the kept events.
-	Events        int64 `protobuf:"varint,2,opt,name=events,proto3" json:"events,omitempty"`
+	Events int64 `protobuf:"varint,2,opt,name=events,proto3" json:"events,omitempty"`
+	// first_seen_time is the version's first kept event, for release markers.
+	FirstSeenTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=first_seen_time,json=firstSeenTime,proto3" json:"first_seen_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *VersionCount) Reset() {
 	*x = VersionCount{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[11]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1125,7 +1323,7 @@ func (x *VersionCount) String() string {
 func (*VersionCount) ProtoMessage() {}
 
 func (x *VersionCount) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[11]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1138,7 +1336,7 @@ func (x *VersionCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionCount.ProtoReflect.Descriptor instead.
 func (*VersionCount) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{11}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *VersionCount) GetAppVersion() string {
@@ -1155,6 +1353,13 @@ func (x *VersionCount) GetEvents() int64 {
 	return 0
 }
 
+func (x *VersionCount) GetFirstSeenTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstSeenTime
+	}
+	return nil
+}
+
 // GetIssueData is GetIssue's result.
 type GetIssueData struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1168,7 +1373,7 @@ type GetIssueData struct {
 
 func (x *GetIssueData) Reset() {
 	*x = GetIssueData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[12]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1180,7 +1385,7 @@ func (x *GetIssueData) String() string {
 func (*GetIssueData) ProtoMessage() {}
 
 func (x *GetIssueData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[12]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1193,7 +1398,7 @@ func (x *GetIssueData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIssueData.ProtoReflect.Descriptor instead.
 func (*GetIssueData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{12}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetIssueData) GetIssue() *Issue {
@@ -1223,7 +1428,7 @@ type GetIssueResponse struct {
 
 func (x *GetIssueResponse) Reset() {
 	*x = GetIssueResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[13]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1235,7 +1440,7 @@ func (x *GetIssueResponse) String() string {
 func (*GetIssueResponse) ProtoMessage() {}
 
 func (x *GetIssueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[13]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1248,7 +1453,7 @@ func (x *GetIssueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIssueResponse.ProtoReflect.Descriptor instead.
 func (*GetIssueResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{13}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetIssueResponse) GetData() *GetIssueData {
@@ -1281,13 +1486,15 @@ type ListIssueEventsRequest struct {
 	// include_sensitive adds each event's user ID hash and the source lines
 	// around its frames; it needs monitoring.sensitive and is audited.
 	IncludeSensitive bool `protobuf:"varint,6,opt,name=include_sensitive,json=includeSensitive,proto3" json:"include_sensitive,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// order is "latest" (the default, newest first), "oldest" (oldest first) or "recommended" (one event: the one of the last 7 days that shows the most).
+	Order         string `protobuf:"bytes,7,opt,name=order,proto3" json:"order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListIssueEventsRequest) Reset() {
 	*x = ListIssueEventsRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[14]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1299,7 +1506,7 @@ func (x *ListIssueEventsRequest) String() string {
 func (*ListIssueEventsRequest) ProtoMessage() {}
 
 func (x *ListIssueEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[14]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1312,7 +1519,7 @@ func (x *ListIssueEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListIssueEventsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{14}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListIssueEventsRequest) GetOrganizationId() string {
@@ -1357,6 +1564,13 @@ func (x *ListIssueEventsRequest) GetIncludeSensitive() bool {
 	return false
 }
 
+func (x *ListIssueEventsRequest) GetOrder() string {
+	if x != nil {
+		return x.Order
+	}
+	return ""
+}
+
 // StackFrame is one stack frame. Every text member is device input; render as text.
 type StackFrame struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -1375,7 +1589,7 @@ type StackFrame struct {
 
 func (x *StackFrame) Reset() {
 	*x = StackFrame{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[15]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1387,7 +1601,7 @@ func (x *StackFrame) String() string {
 func (*StackFrame) ProtoMessage() {}
 
 func (x *StackFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[15]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1400,7 +1614,7 @@ func (x *StackFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StackFrame.ProtoReflect.Descriptor instead.
 func (*StackFrame) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{15}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *StackFrame) GetFunction() string {
@@ -1471,7 +1685,7 @@ type SourceContext struct {
 
 func (x *SourceContext) Reset() {
 	*x = SourceContext{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[16]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1483,7 +1697,7 @@ func (x *SourceContext) String() string {
 func (*SourceContext) ProtoMessage() {}
 
 func (x *SourceContext) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[16]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1496,7 +1710,7 @@ func (x *SourceContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceContext.ProtoReflect.Descriptor instead.
 func (*SourceContext) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{16}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SourceContext) GetPre() []string {
@@ -1533,7 +1747,7 @@ type ErrorException struct {
 
 func (x *ErrorException) Reset() {
 	*x = ErrorException{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[17]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1545,7 +1759,7 @@ func (x *ErrorException) String() string {
 func (*ErrorException) ProtoMessage() {}
 
 func (x *ErrorException) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[17]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1558,7 +1772,7 @@ func (x *ErrorException) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorException.ProtoReflect.Descriptor instead.
 func (*ErrorException) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{17}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ErrorException) GetType() string {
@@ -1604,7 +1818,7 @@ type ErrorStep struct {
 
 func (x *ErrorStep) Reset() {
 	*x = ErrorStep{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[18]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1616,7 +1830,7 @@ func (x *ErrorStep) String() string {
 func (*ErrorStep) ProtoMessage() {}
 
 func (x *ErrorStep) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[18]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1629,7 +1843,7 @@ func (x *ErrorStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorStep.ProtoReflect.Descriptor instead.
 func (*ErrorStep) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{18}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ErrorStep) GetTime() *timestamppb.Timestamp {
@@ -1708,14 +1922,16 @@ type IssueEvent struct {
 	// frames are the masked frames of the 30 seconds before the error; set only with include_sensitive.
 	Frames *Frames `protobuf:"bytes,26,opt,name=frames,proto3" json:"frames,omitempty"`
 	// threads are the app's threads when it failed, from an OS report: an ANR's or a native crash's.
-	Threads       []*ErrorThread `protobuf:"bytes,27,rep,name=threads,proto3" json:"threads,omitempty"`
+	Threads []*ErrorThread `protobuf:"bytes,27,rep,name=threads,proto3" json:"threads,omitempty"`
+	// grouping is how this event joined its issue; absent for events kept before it was recorded.
+	Grouping      *EventGrouping `protobuf:"bytes,28,opt,name=grouping,proto3" json:"grouping,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *IssueEvent) Reset() {
 	*x = IssueEvent{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[19]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1727,7 +1943,7 @@ func (x *IssueEvent) String() string {
 func (*IssueEvent) ProtoMessage() {}
 
 func (x *IssueEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[19]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1740,7 +1956,7 @@ func (x *IssueEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueEvent.ProtoReflect.Descriptor instead.
 func (*IssueEvent) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{19}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *IssueEvent) GetId() string {
@@ -1932,6 +2148,13 @@ func (x *IssueEvent) GetThreads() []*ErrorThread {
 	return nil
 }
 
+func (x *IssueEvent) GetGrouping() *EventGrouping {
+	if x != nil {
+		return x.Grouping
+	}
+	return nil
+}
+
 // ErrorThread is one thread of an error, with its frames, the innermost first.
 type ErrorThread struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1947,7 +2170,7 @@ type ErrorThread struct {
 
 func (x *ErrorThread) Reset() {
 	*x = ErrorThread{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[20]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1959,7 +2182,7 @@ func (x *ErrorThread) String() string {
 func (*ErrorThread) ProtoMessage() {}
 
 func (x *ErrorThread) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[20]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1972,7 +2195,7 @@ func (x *ErrorThread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorThread.ProtoReflect.Descriptor instead.
 func (*ErrorThread) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{20}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ErrorThread) GetName() string {
@@ -2018,7 +2241,7 @@ type Frames struct {
 
 func (x *Frames) Reset() {
 	*x = Frames{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[21]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2030,7 +2253,7 @@ func (x *Frames) String() string {
 func (*Frames) ProtoMessage() {}
 
 func (x *Frames) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[21]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2043,7 +2266,7 @@ func (x *Frames) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Frames.ProtoReflect.Descriptor instead.
 func (*Frames) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{21}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Frames) GetId() string {
@@ -2081,7 +2304,7 @@ type FrameInfo struct {
 
 func (x *FrameInfo) Reset() {
 	*x = FrameInfo{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[22]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2093,7 +2316,7 @@ func (x *FrameInfo) String() string {
 func (*FrameInfo) ProtoMessage() {}
 
 func (x *FrameInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[22]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2106,7 +2329,7 @@ func (x *FrameInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FrameInfo.ProtoReflect.Descriptor instead.
 func (*FrameInfo) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{22}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *FrameInfo) GetMsBefore() int32 {
@@ -2150,7 +2373,7 @@ type Screenshot struct {
 
 func (x *Screenshot) Reset() {
 	*x = Screenshot{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[23]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2162,7 +2385,7 @@ func (x *Screenshot) String() string {
 func (*Screenshot) ProtoMessage() {}
 
 func (x *Screenshot) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[23]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2175,7 +2398,7 @@ func (x *Screenshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Screenshot.ProtoReflect.Descriptor instead.
 func (*Screenshot) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{23}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Screenshot) GetId() string {
@@ -2228,7 +2451,7 @@ type ScreenshotMask struct {
 
 func (x *ScreenshotMask) Reset() {
 	*x = ScreenshotMask{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[24]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2240,7 +2463,7 @@ func (x *ScreenshotMask) String() string {
 func (*ScreenshotMask) ProtoMessage() {}
 
 func (x *ScreenshotMask) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[24]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2253,7 +2476,7 @@ func (x *ScreenshotMask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenshotMask.ProtoReflect.Descriptor instead.
 func (*ScreenshotMask) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{24}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ScreenshotMask) GetX() int32 {
@@ -2304,7 +2527,7 @@ type ListIssueEventsData struct {
 
 func (x *ListIssueEventsData) Reset() {
 	*x = ListIssueEventsData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[25]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2316,7 +2539,7 @@ func (x *ListIssueEventsData) String() string {
 func (*ListIssueEventsData) ProtoMessage() {}
 
 func (x *ListIssueEventsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[25]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2329,7 +2552,7 @@ func (x *ListIssueEventsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueEventsData.ProtoReflect.Descriptor instead.
 func (*ListIssueEventsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{25}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListIssueEventsData) GetEvents() []*IssueEvent {
@@ -2359,7 +2582,7 @@ type ListIssueEventsResponse struct {
 
 func (x *ListIssueEventsResponse) Reset() {
 	*x = ListIssueEventsResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[26]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2371,7 +2594,7 @@ func (x *ListIssueEventsResponse) String() string {
 func (*ListIssueEventsResponse) ProtoMessage() {}
 
 func (x *ListIssueEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[26]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2384,7 +2607,7 @@ func (x *ListIssueEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListIssueEventsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{26}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListIssueEventsResponse) GetData() *ListIssueEventsData {
@@ -2426,7 +2649,7 @@ type SetIssueStateRequest struct {
 
 func (x *SetIssueStateRequest) Reset() {
 	*x = SetIssueStateRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[27]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2438,7 +2661,7 @@ func (x *SetIssueStateRequest) String() string {
 func (*SetIssueStateRequest) ProtoMessage() {}
 
 func (x *SetIssueStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[27]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2451,7 +2674,7 @@ func (x *SetIssueStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueStateRequest.ProtoReflect.Descriptor instead.
 func (*SetIssueStateRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{27}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SetIssueStateRequest) GetOrganizationId() string {
@@ -2521,7 +2744,7 @@ type SetIssueStateData struct {
 
 func (x *SetIssueStateData) Reset() {
 	*x = SetIssueStateData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[28]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2533,7 +2756,7 @@ func (x *SetIssueStateData) String() string {
 func (*SetIssueStateData) ProtoMessage() {}
 
 func (x *SetIssueStateData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[28]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2546,7 +2769,7 @@ func (x *SetIssueStateData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueStateData.ProtoReflect.Descriptor instead.
 func (*SetIssueStateData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{28}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SetIssueStateData) GetChanged() int32 {
@@ -2575,7 +2798,7 @@ type SetIssueAssigneeRequest struct {
 
 func (x *SetIssueAssigneeRequest) Reset() {
 	*x = SetIssueAssigneeRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[29]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2587,7 +2810,7 @@ func (x *SetIssueAssigneeRequest) String() string {
 func (*SetIssueAssigneeRequest) ProtoMessage() {}
 
 func (x *SetIssueAssigneeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[29]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2600,7 +2823,7 @@ func (x *SetIssueAssigneeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueAssigneeRequest.ProtoReflect.Descriptor instead.
 func (*SetIssueAssigneeRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{29}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SetIssueAssigneeRequest) GetOrganizationId() string {
@@ -2650,7 +2873,7 @@ type SetIssueAssigneeData struct {
 
 func (x *SetIssueAssigneeData) Reset() {
 	*x = SetIssueAssigneeData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[30]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2662,7 +2885,7 @@ func (x *SetIssueAssigneeData) String() string {
 func (*SetIssueAssigneeData) ProtoMessage() {}
 
 func (x *SetIssueAssigneeData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[30]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2675,7 +2898,7 @@ func (x *SetIssueAssigneeData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueAssigneeData.ProtoReflect.Descriptor instead.
 func (*SetIssueAssigneeData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{30}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetIssueAssigneeData) GetAssigneeId() string {
@@ -2704,7 +2927,7 @@ type SetIssueAssigneeResponse struct {
 
 func (x *SetIssueAssigneeResponse) Reset() {
 	*x = SetIssueAssigneeResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[31]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2716,7 +2939,7 @@ func (x *SetIssueAssigneeResponse) String() string {
 func (*SetIssueAssigneeResponse) ProtoMessage() {}
 
 func (x *SetIssueAssigneeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[31]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2729,7 +2952,7 @@ func (x *SetIssueAssigneeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueAssigneeResponse.ProtoReflect.Descriptor instead.
 func (*SetIssueAssigneeResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{31}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SetIssueAssigneeResponse) GetData() *SetIssueAssigneeData {
@@ -2760,7 +2983,7 @@ type ListIssueActivityRequest struct {
 
 func (x *ListIssueActivityRequest) Reset() {
 	*x = ListIssueActivityRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[32]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2772,7 +2995,7 @@ func (x *ListIssueActivityRequest) String() string {
 func (*ListIssueActivityRequest) ProtoMessage() {}
 
 func (x *ListIssueActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[32]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2785,7 +3008,7 @@ func (x *ListIssueActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueActivityRequest.ProtoReflect.Descriptor instead.
 func (*ListIssueActivityRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{32}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListIssueActivityRequest) GetOrganizationId() string {
@@ -2833,7 +3056,7 @@ type IssueActivityEntry struct {
 
 func (x *IssueActivityEntry) Reset() {
 	*x = IssueActivityEntry{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[33]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2845,7 +3068,7 @@ func (x *IssueActivityEntry) String() string {
 func (*IssueActivityEntry) ProtoMessage() {}
 
 func (x *IssueActivityEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[33]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2858,7 +3081,7 @@ func (x *IssueActivityEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueActivityEntry.ProtoReflect.Descriptor instead.
 func (*IssueActivityEntry) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{33}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *IssueActivityEntry) GetId() string {
@@ -2927,7 +3150,7 @@ type ListIssueActivityData struct {
 
 func (x *ListIssueActivityData) Reset() {
 	*x = ListIssueActivityData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[34]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2939,7 +3162,7 @@ func (x *ListIssueActivityData) String() string {
 func (*ListIssueActivityData) ProtoMessage() {}
 
 func (x *ListIssueActivityData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[34]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2952,7 +3175,7 @@ func (x *ListIssueActivityData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueActivityData.ProtoReflect.Descriptor instead.
 func (*ListIssueActivityData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{34}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListIssueActivityData) GetEntries() []*IssueActivityEntry {
@@ -2974,7 +3197,7 @@ type ListIssueActivityResponse struct {
 
 func (x *ListIssueActivityResponse) Reset() {
 	*x = ListIssueActivityResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[35]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2986,7 +3209,7 @@ func (x *ListIssueActivityResponse) String() string {
 func (*ListIssueActivityResponse) ProtoMessage() {}
 
 func (x *ListIssueActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[35]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2999,7 +3222,7 @@ func (x *ListIssueActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueActivityResponse.ProtoReflect.Descriptor instead.
 func (*ListIssueActivityResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{35}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListIssueActivityResponse) GetData() *ListIssueActivityData {
@@ -3032,7 +3255,7 @@ type AddIssueCommentRequest struct {
 
 func (x *AddIssueCommentRequest) Reset() {
 	*x = AddIssueCommentRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[36]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3044,7 +3267,7 @@ func (x *AddIssueCommentRequest) String() string {
 func (*AddIssueCommentRequest) ProtoMessage() {}
 
 func (x *AddIssueCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[36]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3057,7 +3280,7 @@ func (x *AddIssueCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddIssueCommentRequest.ProtoReflect.Descriptor instead.
 func (*AddIssueCommentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{36}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AddIssueCommentRequest) GetOrganizationId() string {
@@ -3098,7 +3321,7 @@ type AddIssueCommentData struct {
 
 func (x *AddIssueCommentData) Reset() {
 	*x = AddIssueCommentData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[37]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3110,7 +3333,7 @@ func (x *AddIssueCommentData) String() string {
 func (*AddIssueCommentData) ProtoMessage() {}
 
 func (x *AddIssueCommentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[37]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3123,7 +3346,7 @@ func (x *AddIssueCommentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddIssueCommentData.ProtoReflect.Descriptor instead.
 func (*AddIssueCommentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{37}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AddIssueCommentData) GetEntry() *IssueActivityEntry {
@@ -3145,7 +3368,7 @@ type AddIssueCommentResponse struct {
 
 func (x *AddIssueCommentResponse) Reset() {
 	*x = AddIssueCommentResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[38]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3157,7 +3380,7 @@ func (x *AddIssueCommentResponse) String() string {
 func (*AddIssueCommentResponse) ProtoMessage() {}
 
 func (x *AddIssueCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[38]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3170,7 +3393,7 @@ func (x *AddIssueCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddIssueCommentResponse.ProtoReflect.Descriptor instead.
 func (*AddIssueCommentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{38}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *AddIssueCommentResponse) GetData() *AddIssueCommentData {
@@ -3201,7 +3424,7 @@ type DeleteIssueCommentRequest struct {
 
 func (x *DeleteIssueCommentRequest) Reset() {
 	*x = DeleteIssueCommentRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[39]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3213,7 +3436,7 @@ func (x *DeleteIssueCommentRequest) String() string {
 func (*DeleteIssueCommentRequest) ProtoMessage() {}
 
 func (x *DeleteIssueCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[39]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3226,7 +3449,7 @@ func (x *DeleteIssueCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIssueCommentRequest.ProtoReflect.Descriptor instead.
 func (*DeleteIssueCommentRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{39}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DeleteIssueCommentRequest) GetOrganizationId() string {
@@ -3260,7 +3483,7 @@ type DeleteIssueCommentData struct {
 
 func (x *DeleteIssueCommentData) Reset() {
 	*x = DeleteIssueCommentData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[40]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3272,7 +3495,7 @@ func (x *DeleteIssueCommentData) String() string {
 func (*DeleteIssueCommentData) ProtoMessage() {}
 
 func (x *DeleteIssueCommentData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[40]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3285,7 +3508,7 @@ func (x *DeleteIssueCommentData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIssueCommentData.ProtoReflect.Descriptor instead.
 func (*DeleteIssueCommentData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{40}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *DeleteIssueCommentData) GetDeleted() bool {
@@ -3307,7 +3530,7 @@ type DeleteIssueCommentResponse struct {
 
 func (x *DeleteIssueCommentResponse) Reset() {
 	*x = DeleteIssueCommentResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[41]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3319,7 +3542,7 @@ func (x *DeleteIssueCommentResponse) String() string {
 func (*DeleteIssueCommentResponse) ProtoMessage() {}
 
 func (x *DeleteIssueCommentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[41]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3332,7 +3555,7 @@ func (x *DeleteIssueCommentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIssueCommentResponse.ProtoReflect.Descriptor instead.
 func (*DeleteIssueCommentResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{41}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *DeleteIssueCommentResponse) GetData() *DeleteIssueCommentData {
@@ -3365,7 +3588,7 @@ type ListIssueTagsRequest struct {
 
 func (x *ListIssueTagsRequest) Reset() {
 	*x = ListIssueTagsRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[42]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3377,7 +3600,7 @@ func (x *ListIssueTagsRequest) String() string {
 func (*ListIssueTagsRequest) ProtoMessage() {}
 
 func (x *ListIssueTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[42]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3390,7 +3613,7 @@ func (x *ListIssueTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueTagsRequest.ProtoReflect.Descriptor instead.
 func (*ListIssueTagsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{42}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListIssueTagsRequest) GetOrganizationId() string {
@@ -3438,7 +3661,7 @@ type IssueTagValue struct {
 
 func (x *IssueTagValue) Reset() {
 	*x = IssueTagValue{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[43]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3450,7 +3673,7 @@ func (x *IssueTagValue) String() string {
 func (*IssueTagValue) ProtoMessage() {}
 
 func (x *IssueTagValue) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[43]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3463,7 +3686,7 @@ func (x *IssueTagValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueTagValue.ProtoReflect.Descriptor instead.
 func (*IssueTagValue) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{43}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *IssueTagValue) GetKey() string {
@@ -3504,7 +3727,7 @@ type ListIssueTagsData struct {
 
 func (x *ListIssueTagsData) Reset() {
 	*x = ListIssueTagsData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[44]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3516,7 +3739,7 @@ func (x *ListIssueTagsData) String() string {
 func (*ListIssueTagsData) ProtoMessage() {}
 
 func (x *ListIssueTagsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[44]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3529,7 +3752,7 @@ func (x *ListIssueTagsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueTagsData.ProtoReflect.Descriptor instead.
 func (*ListIssueTagsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{44}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ListIssueTagsData) GetValues() []*IssueTagValue {
@@ -3551,7 +3774,7 @@ type ListIssueTagsResponse struct {
 
 func (x *ListIssueTagsResponse) Reset() {
 	*x = ListIssueTagsResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[45]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3563,7 +3786,7 @@ func (x *ListIssueTagsResponse) String() string {
 func (*ListIssueTagsResponse) ProtoMessage() {}
 
 func (x *ListIssueTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[45]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3576,7 +3799,7 @@ func (x *ListIssueTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIssueTagsResponse.ProtoReflect.Descriptor instead.
 func (*ListIssueTagsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{45}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ListIssueTagsResponse) GetData() *ListIssueTagsData {
@@ -3609,7 +3832,7 @@ type MergeIssuesRequest struct {
 
 func (x *MergeIssuesRequest) Reset() {
 	*x = MergeIssuesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[46]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3621,7 +3844,7 @@ func (x *MergeIssuesRequest) String() string {
 func (*MergeIssuesRequest) ProtoMessage() {}
 
 func (x *MergeIssuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[46]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3634,7 +3857,7 @@ func (x *MergeIssuesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeIssuesRequest.ProtoReflect.Descriptor instead.
 func (*MergeIssuesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{46}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *MergeIssuesRequest) GetOrganizationId() string {
@@ -3675,7 +3898,7 @@ type MergeIssuesData struct {
 
 func (x *MergeIssuesData) Reset() {
 	*x = MergeIssuesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[47]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3687,7 +3910,7 @@ func (x *MergeIssuesData) String() string {
 func (*MergeIssuesData) ProtoMessage() {}
 
 func (x *MergeIssuesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[47]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3700,7 +3923,7 @@ func (x *MergeIssuesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeIssuesData.ProtoReflect.Descriptor instead.
 func (*MergeIssuesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{47}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *MergeIssuesData) GetMerged() int32 {
@@ -3722,7 +3945,7 @@ type MergeIssuesResponse struct {
 
 func (x *MergeIssuesResponse) Reset() {
 	*x = MergeIssuesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[48]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3734,7 +3957,7 @@ func (x *MergeIssuesResponse) String() string {
 func (*MergeIssuesResponse) ProtoMessage() {}
 
 func (x *MergeIssuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[48]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3747,7 +3970,7 @@ func (x *MergeIssuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeIssuesResponse.ProtoReflect.Descriptor instead.
 func (*MergeIssuesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{48}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *MergeIssuesResponse) GetData() *MergeIssuesData {
@@ -3780,7 +4003,7 @@ type SetIssueBookmarkRequest struct {
 
 func (x *SetIssueBookmarkRequest) Reset() {
 	*x = SetIssueBookmarkRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[49]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3792,7 +4015,7 @@ func (x *SetIssueBookmarkRequest) String() string {
 func (*SetIssueBookmarkRequest) ProtoMessage() {}
 
 func (x *SetIssueBookmarkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[49]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3805,7 +4028,7 @@ func (x *SetIssueBookmarkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueBookmarkRequest.ProtoReflect.Descriptor instead.
 func (*SetIssueBookmarkRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{49}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SetIssueBookmarkRequest) GetOrganizationId() string {
@@ -3846,7 +4069,7 @@ type SetIssueBookmarkData struct {
 
 func (x *SetIssueBookmarkData) Reset() {
 	*x = SetIssueBookmarkData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[50]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3858,7 +4081,7 @@ func (x *SetIssueBookmarkData) String() string {
 func (*SetIssueBookmarkData) ProtoMessage() {}
 
 func (x *SetIssueBookmarkData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[50]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3871,7 +4094,7 @@ func (x *SetIssueBookmarkData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueBookmarkData.ProtoReflect.Descriptor instead.
 func (*SetIssueBookmarkData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{50}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *SetIssueBookmarkData) GetBookmarked() bool {
@@ -3893,7 +4116,7 @@ type SetIssueBookmarkResponse struct {
 
 func (x *SetIssueBookmarkResponse) Reset() {
 	*x = SetIssueBookmarkResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[51]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3905,7 +4128,7 @@ func (x *SetIssueBookmarkResponse) String() string {
 func (*SetIssueBookmarkResponse) ProtoMessage() {}
 
 func (x *SetIssueBookmarkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[51]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3918,7 +4141,7 @@ func (x *SetIssueBookmarkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueBookmarkResponse.ProtoReflect.Descriptor instead.
 func (*SetIssueBookmarkResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{51}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *SetIssueBookmarkResponse) GetData() *SetIssueBookmarkData {
@@ -3954,7 +4177,7 @@ type SavedSearch struct {
 
 func (x *SavedSearch) Reset() {
 	*x = SavedSearch{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[52]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3966,7 +4189,7 @@ func (x *SavedSearch) String() string {
 func (*SavedSearch) ProtoMessage() {}
 
 func (x *SavedSearch) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[52]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3979,7 +4202,7 @@ func (x *SavedSearch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SavedSearch.ProtoReflect.Descriptor instead.
 func (*SavedSearch) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{52}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SavedSearch) GetId() string {
@@ -4029,7 +4252,7 @@ type ListSavedSearchesRequest struct {
 
 func (x *ListSavedSearchesRequest) Reset() {
 	*x = ListSavedSearchesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[53]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4041,7 +4264,7 @@ func (x *ListSavedSearchesRequest) String() string {
 func (*ListSavedSearchesRequest) ProtoMessage() {}
 
 func (x *ListSavedSearchesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[53]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4054,7 +4277,7 @@ func (x *ListSavedSearchesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSavedSearchesRequest.ProtoReflect.Descriptor instead.
 func (*ListSavedSearchesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{53}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ListSavedSearchesRequest) GetOrganizationId() string {
@@ -4081,7 +4304,7 @@ type ListSavedSearchesData struct {
 
 func (x *ListSavedSearchesData) Reset() {
 	*x = ListSavedSearchesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[54]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4093,7 +4316,7 @@ func (x *ListSavedSearchesData) String() string {
 func (*ListSavedSearchesData) ProtoMessage() {}
 
 func (x *ListSavedSearchesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[54]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4106,7 +4329,7 @@ func (x *ListSavedSearchesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSavedSearchesData.ProtoReflect.Descriptor instead.
 func (*ListSavedSearchesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{54}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ListSavedSearchesData) GetSearches() []*SavedSearch {
@@ -4128,7 +4351,7 @@ type ListSavedSearchesResponse struct {
 
 func (x *ListSavedSearchesResponse) Reset() {
 	*x = ListSavedSearchesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[55]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4140,7 +4363,7 @@ func (x *ListSavedSearchesResponse) String() string {
 func (*ListSavedSearchesResponse) ProtoMessage() {}
 
 func (x *ListSavedSearchesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[55]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4153,7 +4376,7 @@ func (x *ListSavedSearchesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSavedSearchesResponse.ProtoReflect.Descriptor instead.
 func (*ListSavedSearchesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{55}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ListSavedSearchesResponse) GetData() *ListSavedSearchesData {
@@ -4188,7 +4411,7 @@ type SaveSearchRequest struct {
 
 func (x *SaveSearchRequest) Reset() {
 	*x = SaveSearchRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[56]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4200,7 +4423,7 @@ func (x *SaveSearchRequest) String() string {
 func (*SaveSearchRequest) ProtoMessage() {}
 
 func (x *SaveSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[56]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4213,7 +4436,7 @@ func (x *SaveSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSearchRequest.ProtoReflect.Descriptor instead.
 func (*SaveSearchRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{56}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *SaveSearchRequest) GetOrganizationId() string {
@@ -4261,7 +4484,7 @@ type SaveSearchData struct {
 
 func (x *SaveSearchData) Reset() {
 	*x = SaveSearchData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[57]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4273,7 +4496,7 @@ func (x *SaveSearchData) String() string {
 func (*SaveSearchData) ProtoMessage() {}
 
 func (x *SaveSearchData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[57]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4286,7 +4509,7 @@ func (x *SaveSearchData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSearchData.ProtoReflect.Descriptor instead.
 func (*SaveSearchData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{57}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *SaveSearchData) GetSearch() *SavedSearch {
@@ -4308,7 +4531,7 @@ type SaveSearchResponse struct {
 
 func (x *SaveSearchResponse) Reset() {
 	*x = SaveSearchResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[58]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4320,7 +4543,7 @@ func (x *SaveSearchResponse) String() string {
 func (*SaveSearchResponse) ProtoMessage() {}
 
 func (x *SaveSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[58]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4333,7 +4556,7 @@ func (x *SaveSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSearchResponse.ProtoReflect.Descriptor instead.
 func (*SaveSearchResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{58}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *SaveSearchResponse) GetData() *SaveSearchData {
@@ -4364,7 +4587,7 @@ type DeleteSavedSearchRequest struct {
 
 func (x *DeleteSavedSearchRequest) Reset() {
 	*x = DeleteSavedSearchRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[59]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4376,7 +4599,7 @@ func (x *DeleteSavedSearchRequest) String() string {
 func (*DeleteSavedSearchRequest) ProtoMessage() {}
 
 func (x *DeleteSavedSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[59]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4389,7 +4612,7 @@ func (x *DeleteSavedSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSavedSearchRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSavedSearchRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{59}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *DeleteSavedSearchRequest) GetOrganizationId() string {
@@ -4423,7 +4646,7 @@ type DeleteSavedSearchData struct {
 
 func (x *DeleteSavedSearchData) Reset() {
 	*x = DeleteSavedSearchData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[60]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4435,7 +4658,7 @@ func (x *DeleteSavedSearchData) String() string {
 func (*DeleteSavedSearchData) ProtoMessage() {}
 
 func (x *DeleteSavedSearchData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[60]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4448,7 +4671,7 @@ func (x *DeleteSavedSearchData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSavedSearchData.ProtoReflect.Descriptor instead.
 func (*DeleteSavedSearchData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{60}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *DeleteSavedSearchData) GetDeleted() bool {
@@ -4470,7 +4693,7 @@ type DeleteSavedSearchResponse struct {
 
 func (x *DeleteSavedSearchResponse) Reset() {
 	*x = DeleteSavedSearchResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[61]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4482,7 +4705,7 @@ func (x *DeleteSavedSearchResponse) String() string {
 func (*DeleteSavedSearchResponse) ProtoMessage() {}
 
 func (x *DeleteSavedSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[61]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4495,7 +4718,7 @@ func (x *DeleteSavedSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSavedSearchResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSavedSearchResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{61}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *DeleteSavedSearchResponse) GetData() *DeleteSavedSearchData {
@@ -4524,7 +4747,7 @@ type GetGroupingRulesRequest struct {
 
 func (x *GetGroupingRulesRequest) Reset() {
 	*x = GetGroupingRulesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[62]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4536,7 +4759,7 @@ func (x *GetGroupingRulesRequest) String() string {
 func (*GetGroupingRulesRequest) ProtoMessage() {}
 
 func (x *GetGroupingRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[62]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4549,7 +4772,7 @@ func (x *GetGroupingRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGroupingRulesRequest.ProtoReflect.Descriptor instead.
 func (*GetGroupingRulesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{62}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetGroupingRulesRequest) GetOrganizationId() string {
@@ -4576,7 +4799,7 @@ type GroupingRulesData struct {
 
 func (x *GroupingRulesData) Reset() {
 	*x = GroupingRulesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[63]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4588,7 +4811,7 @@ func (x *GroupingRulesData) String() string {
 func (*GroupingRulesData) ProtoMessage() {}
 
 func (x *GroupingRulesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[63]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4601,7 +4824,7 @@ func (x *GroupingRulesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupingRulesData.ProtoReflect.Descriptor instead.
 func (*GroupingRulesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{63}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GroupingRulesData) GetRules() string {
@@ -4623,7 +4846,7 @@ type GetGroupingRulesResponse struct {
 
 func (x *GetGroupingRulesResponse) Reset() {
 	*x = GetGroupingRulesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[64]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4635,7 +4858,7 @@ func (x *GetGroupingRulesResponse) String() string {
 func (*GetGroupingRulesResponse) ProtoMessage() {}
 
 func (x *GetGroupingRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[64]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4648,7 +4871,7 @@ func (x *GetGroupingRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGroupingRulesResponse.ProtoReflect.Descriptor instead.
 func (*GetGroupingRulesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{64}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetGroupingRulesResponse) GetData() *GroupingRulesData {
@@ -4679,7 +4902,7 @@ type SetGroupingRulesRequest struct {
 
 func (x *SetGroupingRulesRequest) Reset() {
 	*x = SetGroupingRulesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[65]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4691,7 +4914,7 @@ func (x *SetGroupingRulesRequest) String() string {
 func (*SetGroupingRulesRequest) ProtoMessage() {}
 
 func (x *SetGroupingRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[65]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4704,7 +4927,7 @@ func (x *SetGroupingRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGroupingRulesRequest.ProtoReflect.Descriptor instead.
 func (*SetGroupingRulesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{65}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *SetGroupingRulesRequest) GetOrganizationId() string {
@@ -4740,7 +4963,7 @@ type SetGroupingRulesResponse struct {
 
 func (x *SetGroupingRulesResponse) Reset() {
 	*x = SetGroupingRulesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[66]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4752,7 +4975,7 @@ func (x *SetGroupingRulesResponse) String() string {
 func (*SetGroupingRulesResponse) ProtoMessage() {}
 
 func (x *SetGroupingRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[66]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4765,7 +4988,7 @@ func (x *SetGroupingRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGroupingRulesResponse.ProtoReflect.Descriptor instead.
 func (*SetGroupingRulesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{66}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *SetGroupingRulesResponse) GetData() *GroupingRulesData {
@@ -4796,7 +5019,7 @@ type ListSimilarIssuesRequest struct {
 
 func (x *ListSimilarIssuesRequest) Reset() {
 	*x = ListSimilarIssuesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[67]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4808,7 +5031,7 @@ func (x *ListSimilarIssuesRequest) String() string {
 func (*ListSimilarIssuesRequest) ProtoMessage() {}
 
 func (x *ListSimilarIssuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[67]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4821,7 +5044,7 @@ func (x *ListSimilarIssuesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSimilarIssuesRequest.ProtoReflect.Descriptor instead.
 func (*ListSimilarIssuesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{67}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *ListSimilarIssuesRequest) GetOrganizationId() string {
@@ -4865,7 +5088,7 @@ type SimilarIssue struct {
 
 func (x *SimilarIssue) Reset() {
 	*x = SimilarIssue{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[68]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4877,7 +5100,7 @@ func (x *SimilarIssue) String() string {
 func (*SimilarIssue) ProtoMessage() {}
 
 func (x *SimilarIssue) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[68]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4890,7 +5113,7 @@ func (x *SimilarIssue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SimilarIssue.ProtoReflect.Descriptor instead.
 func (*SimilarIssue) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{68}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *SimilarIssue) GetNumber() int32 {
@@ -4966,7 +5189,7 @@ type ListSimilarIssuesData struct {
 
 func (x *ListSimilarIssuesData) Reset() {
 	*x = ListSimilarIssuesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[69]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4978,7 +5201,7 @@ func (x *ListSimilarIssuesData) String() string {
 func (*ListSimilarIssuesData) ProtoMessage() {}
 
 func (x *ListSimilarIssuesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[69]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4991,7 +5214,7 @@ func (x *ListSimilarIssuesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSimilarIssuesData.ProtoReflect.Descriptor instead.
 func (*ListSimilarIssuesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{69}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ListSimilarIssuesData) GetIssues() []*SimilarIssue {
@@ -5013,7 +5236,7 @@ type ListSimilarIssuesResponse struct {
 
 func (x *ListSimilarIssuesResponse) Reset() {
 	*x = ListSimilarIssuesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[70]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5025,7 +5248,7 @@ func (x *ListSimilarIssuesResponse) String() string {
 func (*ListSimilarIssuesResponse) ProtoMessage() {}
 
 func (x *ListSimilarIssuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[70]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5038,7 +5261,7 @@ func (x *ListSimilarIssuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSimilarIssuesResponse.ProtoReflect.Descriptor instead.
 func (*ListSimilarIssuesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{70}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ListSimilarIssuesResponse) GetData() *ListSimilarIssuesData {
@@ -5071,7 +5294,7 @@ type SetIssuePriorityRequest struct {
 
 func (x *SetIssuePriorityRequest) Reset() {
 	*x = SetIssuePriorityRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[71]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5083,7 +5306,7 @@ func (x *SetIssuePriorityRequest) String() string {
 func (*SetIssuePriorityRequest) ProtoMessage() {}
 
 func (x *SetIssuePriorityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[71]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5096,7 +5319,7 @@ func (x *SetIssuePriorityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssuePriorityRequest.ProtoReflect.Descriptor instead.
 func (*SetIssuePriorityRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{71}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *SetIssuePriorityRequest) GetOrganizationId() string {
@@ -5137,7 +5360,7 @@ type SetIssuePriorityData struct {
 
 func (x *SetIssuePriorityData) Reset() {
 	*x = SetIssuePriorityData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[72]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5149,7 +5372,7 @@ func (x *SetIssuePriorityData) String() string {
 func (*SetIssuePriorityData) ProtoMessage() {}
 
 func (x *SetIssuePriorityData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[72]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5162,7 +5385,7 @@ func (x *SetIssuePriorityData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssuePriorityData.ProtoReflect.Descriptor instead.
 func (*SetIssuePriorityData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{72}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *SetIssuePriorityData) GetPriority() string {
@@ -5184,7 +5407,7 @@ type SetIssuePriorityResponse struct {
 
 func (x *SetIssuePriorityResponse) Reset() {
 	*x = SetIssuePriorityResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[73]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5196,7 +5419,7 @@ func (x *SetIssuePriorityResponse) String() string {
 func (*SetIssuePriorityResponse) ProtoMessage() {}
 
 func (x *SetIssuePriorityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[73]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5209,7 +5432,7 @@ func (x *SetIssuePriorityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssuePriorityResponse.ProtoReflect.Descriptor instead.
 func (*SetIssuePriorityResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{73}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *SetIssuePriorityResponse) GetData() *SetIssuePriorityData {
@@ -5238,7 +5461,7 @@ type SetIssueStateResponse struct {
 
 func (x *SetIssueStateResponse) Reset() {
 	*x = SetIssueStateResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[74]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5250,7 +5473,7 @@ func (x *SetIssueStateResponse) String() string {
 func (*SetIssueStateResponse) ProtoMessage() {}
 
 func (x *SetIssueStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[74]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5263,7 +5486,7 @@ func (x *SetIssueStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIssueStateResponse.ProtoReflect.Descriptor instead.
 func (*SetIssueStateResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{74}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *SetIssueStateResponse) GetData() *SetIssueStateData {
@@ -5296,7 +5519,7 @@ type FindInstallationsRequest struct {
 
 func (x *FindInstallationsRequest) Reset() {
 	*x = FindInstallationsRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[75]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5308,7 +5531,7 @@ func (x *FindInstallationsRequest) String() string {
 func (*FindInstallationsRequest) ProtoMessage() {}
 
 func (x *FindInstallationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[75]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5321,7 +5544,7 @@ func (x *FindInstallationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindInstallationsRequest.ProtoReflect.Descriptor instead.
 func (*FindInstallationsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{75}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *FindInstallationsRequest) GetOrganizationId() string {
@@ -5362,7 +5585,7 @@ type MonitoredInstallation struct {
 
 func (x *MonitoredInstallation) Reset() {
 	*x = MonitoredInstallation{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[76]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5374,7 +5597,7 @@ func (x *MonitoredInstallation) String() string {
 func (*MonitoredInstallation) ProtoMessage() {}
 
 func (x *MonitoredInstallation) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[76]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5387,7 +5610,7 @@ func (x *MonitoredInstallation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MonitoredInstallation.ProtoReflect.Descriptor instead.
 func (*MonitoredInstallation) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{76}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *MonitoredInstallation) GetId() string {
@@ -5429,7 +5652,7 @@ type FindInstallationsData struct {
 
 func (x *FindInstallationsData) Reset() {
 	*x = FindInstallationsData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[77]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5441,7 +5664,7 @@ func (x *FindInstallationsData) String() string {
 func (*FindInstallationsData) ProtoMessage() {}
 
 func (x *FindInstallationsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[77]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5454,7 +5677,7 @@ func (x *FindInstallationsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindInstallationsData.ProtoReflect.Descriptor instead.
 func (*FindInstallationsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{77}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *FindInstallationsData) GetInstallations() []*MonitoredInstallation {
@@ -5477,7 +5700,7 @@ type FindInstallationsResponse struct {
 
 func (x *FindInstallationsResponse) Reset() {
 	*x = FindInstallationsResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[78]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5489,7 +5712,7 @@ func (x *FindInstallationsResponse) String() string {
 func (*FindInstallationsResponse) ProtoMessage() {}
 
 func (x *FindInstallationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[78]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5502,7 +5725,7 @@ func (x *FindInstallationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindInstallationsResponse.ProtoReflect.Descriptor instead.
 func (*FindInstallationsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{78}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *FindInstallationsResponse) GetData() *FindInstallationsData {
@@ -5534,7 +5757,7 @@ type GetInstallationRecordsRequest struct {
 
 func (x *GetInstallationRecordsRequest) Reset() {
 	*x = GetInstallationRecordsRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[79]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5546,7 +5769,7 @@ func (x *GetInstallationRecordsRequest) String() string {
 func (*GetInstallationRecordsRequest) ProtoMessage() {}
 
 func (x *GetInstallationRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[79]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5559,7 +5782,7 @@ func (x *GetInstallationRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInstallationRecordsRequest.ProtoReflect.Descriptor instead.
 func (*GetInstallationRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{79}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetInstallationRecordsRequest) GetOrganizationId() string {
@@ -5606,7 +5829,7 @@ type TimelineEntry struct {
 
 func (x *TimelineEntry) Reset() {
 	*x = TimelineEntry{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[80]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5618,7 +5841,7 @@ func (x *TimelineEntry) String() string {
 func (*TimelineEntry) ProtoMessage() {}
 
 func (x *TimelineEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[80]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5631,7 +5854,7 @@ func (x *TimelineEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimelineEntry.ProtoReflect.Descriptor instead.
 func (*TimelineEntry) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{80}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *TimelineEntry) GetTime() *timestamppb.Timestamp {
@@ -5694,7 +5917,7 @@ type GetInstallationRecordsData struct {
 
 func (x *GetInstallationRecordsData) Reset() {
 	*x = GetInstallationRecordsData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[81]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5706,7 +5929,7 @@ func (x *GetInstallationRecordsData) String() string {
 func (*GetInstallationRecordsData) ProtoMessage() {}
 
 func (x *GetInstallationRecordsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[81]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5719,7 +5942,7 @@ func (x *GetInstallationRecordsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInstallationRecordsData.ProtoReflect.Descriptor instead.
 func (*GetInstallationRecordsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{81}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetInstallationRecordsData) GetEntries() []*TimelineEntry {
@@ -5742,7 +5965,7 @@ type GetInstallationRecordsResponse struct {
 
 func (x *GetInstallationRecordsResponse) Reset() {
 	*x = GetInstallationRecordsResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[82]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5754,7 +5977,7 @@ func (x *GetInstallationRecordsResponse) String() string {
 func (*GetInstallationRecordsResponse) ProtoMessage() {}
 
 func (x *GetInstallationRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[82]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5767,7 +5990,7 @@ func (x *GetInstallationRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInstallationRecordsResponse.ProtoReflect.Descriptor instead.
 func (*GetInstallationRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{82}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *GetInstallationRecordsResponse) GetData() *GetInstallationRecordsData {
@@ -5799,7 +6022,7 @@ type DeleteInstallationRecordsRequest struct {
 
 func (x *DeleteInstallationRecordsRequest) Reset() {
 	*x = DeleteInstallationRecordsRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[83]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5811,7 +6034,7 @@ func (x *DeleteInstallationRecordsRequest) String() string {
 func (*DeleteInstallationRecordsRequest) ProtoMessage() {}
 
 func (x *DeleteInstallationRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[83]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5824,7 +6047,7 @@ func (x *DeleteInstallationRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstallationRecordsRequest.ProtoReflect.Descriptor instead.
 func (*DeleteInstallationRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{83}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *DeleteInstallationRecordsRequest) GetOrganizationId() string {
@@ -5859,7 +6082,7 @@ type DeleteInstallationRecordsData struct {
 
 func (x *DeleteInstallationRecordsData) Reset() {
 	*x = DeleteInstallationRecordsData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[84]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5871,7 +6094,7 @@ func (x *DeleteInstallationRecordsData) String() string {
 func (*DeleteInstallationRecordsData) ProtoMessage() {}
 
 func (x *DeleteInstallationRecordsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[84]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5884,7 +6107,7 @@ func (x *DeleteInstallationRecordsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstallationRecordsData.ProtoReflect.Descriptor instead.
 func (*DeleteInstallationRecordsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{84}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *DeleteInstallationRecordsData) GetInstallation() string {
@@ -5907,7 +6130,7 @@ type DeleteInstallationRecordsResponse struct {
 
 func (x *DeleteInstallationRecordsResponse) Reset() {
 	*x = DeleteInstallationRecordsResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[85]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5919,7 +6142,7 @@ func (x *DeleteInstallationRecordsResponse) String() string {
 func (*DeleteInstallationRecordsResponse) ProtoMessage() {}
 
 func (x *DeleteInstallationRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[85]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5932,7 +6155,7 @@ func (x *DeleteInstallationRecordsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use DeleteInstallationRecordsResponse.ProtoReflect.Descriptor instead.
 func (*DeleteInstallationRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{85}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *DeleteInstallationRecordsResponse) GetData() *DeleteInstallationRecordsData {
@@ -5962,7 +6185,7 @@ type ListSymbolFilesRequest struct {
 
 func (x *ListSymbolFilesRequest) Reset() {
 	*x = ListSymbolFilesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[86]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5974,7 +6197,7 @@ func (x *ListSymbolFilesRequest) String() string {
 func (*ListSymbolFilesRequest) ProtoMessage() {}
 
 func (x *ListSymbolFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[86]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5987,7 +6210,7 @@ func (x *ListSymbolFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSymbolFilesRequest.ProtoReflect.Descriptor instead.
 func (*ListSymbolFilesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{86}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *ListSymbolFilesRequest) GetOrganizationId() string {
@@ -6033,7 +6256,7 @@ type SymbolFileInfo struct {
 
 func (x *SymbolFileInfo) Reset() {
 	*x = SymbolFileInfo{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[87]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6045,7 +6268,7 @@ func (x *SymbolFileInfo) String() string {
 func (*SymbolFileInfo) ProtoMessage() {}
 
 func (x *SymbolFileInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[87]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6058,7 +6281,7 @@ func (x *SymbolFileInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SymbolFileInfo.ProtoReflect.Descriptor instead.
 func (*SymbolFileInfo) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{87}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *SymbolFileInfo) GetBundleSha256() string {
@@ -6142,7 +6365,7 @@ type ListSymbolFilesData struct {
 
 func (x *ListSymbolFilesData) Reset() {
 	*x = ListSymbolFilesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[88]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6154,7 +6377,7 @@ func (x *ListSymbolFilesData) String() string {
 func (*ListSymbolFilesData) ProtoMessage() {}
 
 func (x *ListSymbolFilesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[88]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6167,7 +6390,7 @@ func (x *ListSymbolFilesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSymbolFilesData.ProtoReflect.Descriptor instead.
 func (*ListSymbolFilesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{88}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *ListSymbolFilesData) GetFiles() []*SymbolFileInfo {
@@ -6190,7 +6413,7 @@ type ListSymbolFilesResponse struct {
 
 func (x *ListSymbolFilesResponse) Reset() {
 	*x = ListSymbolFilesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[89]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6202,7 +6425,7 @@ func (x *ListSymbolFilesResponse) String() string {
 func (*ListSymbolFilesResponse) ProtoMessage() {}
 
 func (x *ListSymbolFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[89]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6215,7 +6438,7 @@ func (x *ListSymbolFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSymbolFilesResponse.ProtoReflect.Descriptor instead.
 func (*ListSymbolFilesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{89}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *ListSymbolFilesResponse) GetData() *ListSymbolFilesData {
@@ -6247,7 +6470,7 @@ type SetScreenshotCaptureRequest struct {
 
 func (x *SetScreenshotCaptureRequest) Reset() {
 	*x = SetScreenshotCaptureRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[90]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6259,7 +6482,7 @@ func (x *SetScreenshotCaptureRequest) String() string {
 func (*SetScreenshotCaptureRequest) ProtoMessage() {}
 
 func (x *SetScreenshotCaptureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[90]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6272,7 +6495,7 @@ func (x *SetScreenshotCaptureRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetScreenshotCaptureRequest.ProtoReflect.Descriptor instead.
 func (*SetScreenshotCaptureRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{90}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *SetScreenshotCaptureRequest) GetOrganizationId() string {
@@ -6309,7 +6532,7 @@ type SetScreenshotCaptureResponse struct {
 
 func (x *SetScreenshotCaptureResponse) Reset() {
 	*x = SetScreenshotCaptureResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[91]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6321,7 +6544,7 @@ func (x *SetScreenshotCaptureResponse) String() string {
 func (*SetScreenshotCaptureResponse) ProtoMessage() {}
 
 func (x *SetScreenshotCaptureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[91]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6334,7 +6557,7 @@ func (x *SetScreenshotCaptureResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetScreenshotCaptureResponse.ProtoReflect.Descriptor instead.
 func (*SetScreenshotCaptureResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{91}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *SetScreenshotCaptureResponse) GetData() *MonitoringSetup {
@@ -6366,7 +6589,7 @@ type GetScreenshotRequest struct {
 
 func (x *GetScreenshotRequest) Reset() {
 	*x = GetScreenshotRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[92]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6378,7 +6601,7 @@ func (x *GetScreenshotRequest) String() string {
 func (*GetScreenshotRequest) ProtoMessage() {}
 
 func (x *GetScreenshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[92]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6391,7 +6614,7 @@ func (x *GetScreenshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScreenshotRequest.ProtoReflect.Descriptor instead.
 func (*GetScreenshotRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{92}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *GetScreenshotRequest) GetOrganizationId() string {
@@ -6426,7 +6649,7 @@ type GetScreenshotData struct {
 
 func (x *GetScreenshotData) Reset() {
 	*x = GetScreenshotData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[93]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6438,7 +6661,7 @@ func (x *GetScreenshotData) String() string {
 func (*GetScreenshotData) ProtoMessage() {}
 
 func (x *GetScreenshotData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[93]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6451,7 +6674,7 @@ func (x *GetScreenshotData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScreenshotData.ProtoReflect.Descriptor instead.
 func (*GetScreenshotData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{93}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *GetScreenshotData) GetJpeg() []byte {
@@ -6474,7 +6697,7 @@ type GetScreenshotResponse struct {
 
 func (x *GetScreenshotResponse) Reset() {
 	*x = GetScreenshotResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[94]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6486,7 +6709,7 @@ func (x *GetScreenshotResponse) String() string {
 func (*GetScreenshotResponse) ProtoMessage() {}
 
 func (x *GetScreenshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[94]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6499,7 +6722,7 @@ func (x *GetScreenshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScreenshotResponse.ProtoReflect.Descriptor instead.
 func (*GetScreenshotResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{94}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *GetScreenshotResponse) GetData() *GetScreenshotData {
@@ -6529,7 +6752,7 @@ type PurgeScreenshotsRequest struct {
 
 func (x *PurgeScreenshotsRequest) Reset() {
 	*x = PurgeScreenshotsRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[95]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6541,7 +6764,7 @@ func (x *PurgeScreenshotsRequest) String() string {
 func (*PurgeScreenshotsRequest) ProtoMessage() {}
 
 func (x *PurgeScreenshotsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[95]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6554,7 +6777,7 @@ func (x *PurgeScreenshotsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeScreenshotsRequest.ProtoReflect.Descriptor instead.
 func (*PurgeScreenshotsRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{95}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *PurgeScreenshotsRequest) GetOrganizationId() string {
@@ -6582,7 +6805,7 @@ type PurgeScreenshotsData struct {
 
 func (x *PurgeScreenshotsData) Reset() {
 	*x = PurgeScreenshotsData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[96]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6594,7 +6817,7 @@ func (x *PurgeScreenshotsData) String() string {
 func (*PurgeScreenshotsData) ProtoMessage() {}
 
 func (x *PurgeScreenshotsData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[96]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6607,7 +6830,7 @@ func (x *PurgeScreenshotsData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeScreenshotsData.ProtoReflect.Descriptor instead.
 func (*PurgeScreenshotsData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{96}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *PurgeScreenshotsData) GetPurged() int64 {
@@ -6630,7 +6853,7 @@ type PurgeScreenshotsResponse struct {
 
 func (x *PurgeScreenshotsResponse) Reset() {
 	*x = PurgeScreenshotsResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[97]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6642,7 +6865,7 @@ func (x *PurgeScreenshotsResponse) String() string {
 func (*PurgeScreenshotsResponse) ProtoMessage() {}
 
 func (x *PurgeScreenshotsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[97]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6655,7 +6878,7 @@ func (x *PurgeScreenshotsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeScreenshotsResponse.ProtoReflect.Descriptor instead.
 func (*PurgeScreenshotsResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{97}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *PurgeScreenshotsResponse) GetData() *PurgeScreenshotsData {
@@ -6687,7 +6910,7 @@ type SetVideoCaptureRequest struct {
 
 func (x *SetVideoCaptureRequest) Reset() {
 	*x = SetVideoCaptureRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[98]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6699,7 +6922,7 @@ func (x *SetVideoCaptureRequest) String() string {
 func (*SetVideoCaptureRequest) ProtoMessage() {}
 
 func (x *SetVideoCaptureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[98]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6712,7 +6935,7 @@ func (x *SetVideoCaptureRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetVideoCaptureRequest.ProtoReflect.Descriptor instead.
 func (*SetVideoCaptureRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{98}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *SetVideoCaptureRequest) GetOrganizationId() string {
@@ -6749,7 +6972,7 @@ type SetVideoCaptureResponse struct {
 
 func (x *SetVideoCaptureResponse) Reset() {
 	*x = SetVideoCaptureResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[99]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6761,7 +6984,7 @@ func (x *SetVideoCaptureResponse) String() string {
 func (*SetVideoCaptureResponse) ProtoMessage() {}
 
 func (x *SetVideoCaptureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[99]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6774,7 +6997,7 @@ func (x *SetVideoCaptureResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetVideoCaptureResponse.ProtoReflect.Descriptor instead.
 func (*SetVideoCaptureResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{99}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *SetVideoCaptureResponse) GetData() *MonitoringSetup {
@@ -6806,7 +7029,7 @@ type GetFramesRequest struct {
 
 func (x *GetFramesRequest) Reset() {
 	*x = GetFramesRequest{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[100]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6818,7 +7041,7 @@ func (x *GetFramesRequest) String() string {
 func (*GetFramesRequest) ProtoMessage() {}
 
 func (x *GetFramesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[100]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6831,7 +7054,7 @@ func (x *GetFramesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFramesRequest.ProtoReflect.Descriptor instead.
 func (*GetFramesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{100}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *GetFramesRequest) GetOrganizationId() string {
@@ -6866,7 +7089,7 @@ type GetFramesData struct {
 
 func (x *GetFramesData) Reset() {
 	*x = GetFramesData{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[101]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6878,7 +7101,7 @@ func (x *GetFramesData) String() string {
 func (*GetFramesData) ProtoMessage() {}
 
 func (x *GetFramesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[101]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6891,7 +7114,7 @@ func (x *GetFramesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFramesData.ProtoReflect.Descriptor instead.
 func (*GetFramesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{101}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *GetFramesData) GetJpegs() [][]byte {
@@ -6914,7 +7137,7 @@ type GetFramesResponse struct {
 
 func (x *GetFramesResponse) Reset() {
 	*x = GetFramesResponse{}
-	mi := &file_customer_v1_monitoring_proto_msgTypes[102]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6926,7 +7149,7 @@ func (x *GetFramesResponse) String() string {
 func (*GetFramesResponse) ProtoMessage() {}
 
 func (x *GetFramesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_monitoring_proto_msgTypes[102]
+	mi := &file_customer_v1_monitoring_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6939,7 +7162,7 @@ func (x *GetFramesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFramesResponse.ProtoReflect.Descriptor instead.
 func (*GetFramesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{102}
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetFramesResponse) GetData() *GetFramesData {
@@ -7011,7 +7234,7 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\x06filter\x18\x04 \x01(\v2\x18.customer.v1.IssueFilterR\x06filter\x12\x1b\n" +
 	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\x06 \x01(\tR\tpageToken\"\x83\t\n" +
+	"page_token\x18\x06 \x01(\tR\tpageToken\"\xce\t\n" +
 	"\x05Issue\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x18\n" +
@@ -7046,7 +7269,21 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\x17ignore_until_escalating\x18\x1d \x01(\bR\x15ignoreUntilEscalating\x12\x1e\n" +
 	"\n" +
 	"bookmarked\x18\x1e \x01(\bR\n" +
-	"bookmarked\"d\n" +
+	"bookmarked\x12\x16\n" +
+	"\x06hourly\x18\x1f \x03(\x03R\x06hourly\x121\n" +
+	"\aseen_by\x18  \x03(\v2\x18.customer.v1.IssueViewerR\x06seenBy\"{\n" +
+	"\vIssueViewer\x12\x1f\n" +
+	"\videntity_id\x18\x01 \x01(\tR\n" +
+	"identityId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x127\n" +
+	"\tseen_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bseenTime\"V\n" +
+	"\rEventGrouping\x12\x12\n" +
+	"\x04used\x18\x01 \x01(\tR\x04used\x121\n" +
+	"\x06hashes\x18\x02 \x03(\v2\x19.customer.v1.GroupingHashR\x06hashes\"L\n" +
+	"\fGroupingHash\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04hash\x18\x02 \x01(\tR\x04hash\x12\x14\n" +
+	"\x05lines\x18\x03 \x03(\tR\x05lines\"d\n" +
 	"\x0eListIssuesData\x12*\n" +
 	"\x06issues\x18\x01 \x03(\v2\x12.customer.v1.IssueR\x06issues\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"j\n" +
@@ -7058,17 +7295,18 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x16\n" +
 	"\x06number\x18\x03 \x01(\x05R\x06number\x12\x12\n" +
 	"\x04days\x18\x04 \x01(\x05R\x04days\x12#\n" +
-	"\rverified_only\x18\x05 \x01(\bR\fverifiedOnly\"G\n" +
+	"\rverified_only\x18\x05 \x01(\bR\fverifiedOnly\"\x8b\x01\n" +
 	"\fVersionCount\x12\x1f\n" +
 	"\vapp_version\x18\x01 \x01(\tR\n" +
 	"appVersion\x12\x16\n" +
-	"\x06events\x18\x02 \x01(\x03R\x06events\"o\n" +
+	"\x06events\x18\x02 \x01(\x03R\x06events\x12B\n" +
+	"\x0ffirst_seen_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rfirstSeenTime\"o\n" +
 	"\fGetIssueData\x12(\n" +
 	"\x05issue\x18\x01 \x01(\v2\x12.customer.v1.IssueR\x05issue\x125\n" +
 	"\bversions\x18\x02 \x03(\v2\x19.customer.v1.VersionCountR\bversions\"f\n" +
 	"\x10GetIssueResponse\x12-\n" +
 	"\x04data\x18\x01 \x01(\v2\x19.customer.v1.GetIssueDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xd9\x01\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xef\x01\n" +
 	"\x16ListIssueEventsRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x16\n" +
@@ -7076,7 +7314,8 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x05 \x01(\tR\tpageToken\x12+\n" +
-	"\x11include_sensitive\x18\x06 \x01(\bR\x10includeSensitive\"\xe7\x01\n" +
+	"\x11include_sensitive\x18\x06 \x01(\bR\x10includeSensitive\x12\x14\n" +
+	"\x05order\x18\a \x01(\tR\x05order\"\xe7\x01\n" +
 	"\n" +
 	"StackFrame\x12\x1a\n" +
 	"\bfunction\x18\x01 \x01(\tR\bfunction\x12\x12\n" +
@@ -7099,7 +7338,7 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\tErrorStep\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\"\x8e\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"\xc6\n" +
 	"\n" +
 	"\n" +
 	"IssueEvent\x12\x0e\n" +
@@ -7136,7 +7375,8 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"screenshot\x18\x19 \x01(\v2\x17.customer.v1.ScreenshotR\n" +
 	"screenshot\x12+\n" +
 	"\x06frames\x18\x1a \x01(\v2\x13.customer.v1.FramesR\x06frames\x122\n" +
-	"\athreads\x18\x1b \x03(\v2\x18.customer.v1.ErrorThreadR\athreads\x1a9\n" +
+	"\athreads\x18\x1b \x03(\v2\x18.customer.v1.ErrorThreadR\athreads\x126\n" +
+	"\bgrouping\x18\x1c \x01(\v2\x1a.customer.v1.EventGroupingR\bgrouping\x1a9\n" +
 	"\vDeviceEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a8\n" +
@@ -7523,7 +7763,7 @@ func file_customer_v1_monitoring_proto_rawDescGZIP() []byte {
 	return file_customer_v1_monitoring_proto_rawDescData
 }
 
-var file_customer_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 107)
+var file_customer_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 110)
 var file_customer_v1_monitoring_proto_goTypes = []any{
 	(*GetMonitoringSetupRequest)(nil),         // 0: customer.v1.GetMonitoringSetupRequest
 	(*MonitoringSetup)(nil),                   // 1: customer.v1.MonitoringSetup
@@ -7533,277 +7773,285 @@ var file_customer_v1_monitoring_proto_goTypes = []any{
 	(*IssueFilter)(nil),                       // 5: customer.v1.IssueFilter
 	(*ListIssuesRequest)(nil),                 // 6: customer.v1.ListIssuesRequest
 	(*Issue)(nil),                             // 7: customer.v1.Issue
-	(*ListIssuesData)(nil),                    // 8: customer.v1.ListIssuesData
-	(*ListIssuesResponse)(nil),                // 9: customer.v1.ListIssuesResponse
-	(*GetIssueRequest)(nil),                   // 10: customer.v1.GetIssueRequest
-	(*VersionCount)(nil),                      // 11: customer.v1.VersionCount
-	(*GetIssueData)(nil),                      // 12: customer.v1.GetIssueData
-	(*GetIssueResponse)(nil),                  // 13: customer.v1.GetIssueResponse
-	(*ListIssueEventsRequest)(nil),            // 14: customer.v1.ListIssueEventsRequest
-	(*StackFrame)(nil),                        // 15: customer.v1.StackFrame
-	(*SourceContext)(nil),                     // 16: customer.v1.SourceContext
-	(*ErrorException)(nil),                    // 17: customer.v1.ErrorException
-	(*ErrorStep)(nil),                         // 18: customer.v1.ErrorStep
-	(*IssueEvent)(nil),                        // 19: customer.v1.IssueEvent
-	(*ErrorThread)(nil),                       // 20: customer.v1.ErrorThread
-	(*Frames)(nil),                            // 21: customer.v1.Frames
-	(*FrameInfo)(nil),                         // 22: customer.v1.FrameInfo
-	(*Screenshot)(nil),                        // 23: customer.v1.Screenshot
-	(*ScreenshotMask)(nil),                    // 24: customer.v1.ScreenshotMask
-	(*ListIssueEventsData)(nil),               // 25: customer.v1.ListIssueEventsData
-	(*ListIssueEventsResponse)(nil),           // 26: customer.v1.ListIssueEventsResponse
-	(*SetIssueStateRequest)(nil),              // 27: customer.v1.SetIssueStateRequest
-	(*SetIssueStateData)(nil),                 // 28: customer.v1.SetIssueStateData
-	(*SetIssueAssigneeRequest)(nil),           // 29: customer.v1.SetIssueAssigneeRequest
-	(*SetIssueAssigneeData)(nil),              // 30: customer.v1.SetIssueAssigneeData
-	(*SetIssueAssigneeResponse)(nil),          // 31: customer.v1.SetIssueAssigneeResponse
-	(*ListIssueActivityRequest)(nil),          // 32: customer.v1.ListIssueActivityRequest
-	(*IssueActivityEntry)(nil),                // 33: customer.v1.IssueActivityEntry
-	(*ListIssueActivityData)(nil),             // 34: customer.v1.ListIssueActivityData
-	(*ListIssueActivityResponse)(nil),         // 35: customer.v1.ListIssueActivityResponse
-	(*AddIssueCommentRequest)(nil),            // 36: customer.v1.AddIssueCommentRequest
-	(*AddIssueCommentData)(nil),               // 37: customer.v1.AddIssueCommentData
-	(*AddIssueCommentResponse)(nil),           // 38: customer.v1.AddIssueCommentResponse
-	(*DeleteIssueCommentRequest)(nil),         // 39: customer.v1.DeleteIssueCommentRequest
-	(*DeleteIssueCommentData)(nil),            // 40: customer.v1.DeleteIssueCommentData
-	(*DeleteIssueCommentResponse)(nil),        // 41: customer.v1.DeleteIssueCommentResponse
-	(*ListIssueTagsRequest)(nil),              // 42: customer.v1.ListIssueTagsRequest
-	(*IssueTagValue)(nil),                     // 43: customer.v1.IssueTagValue
-	(*ListIssueTagsData)(nil),                 // 44: customer.v1.ListIssueTagsData
-	(*ListIssueTagsResponse)(nil),             // 45: customer.v1.ListIssueTagsResponse
-	(*MergeIssuesRequest)(nil),                // 46: customer.v1.MergeIssuesRequest
-	(*MergeIssuesData)(nil),                   // 47: customer.v1.MergeIssuesData
-	(*MergeIssuesResponse)(nil),               // 48: customer.v1.MergeIssuesResponse
-	(*SetIssueBookmarkRequest)(nil),           // 49: customer.v1.SetIssueBookmarkRequest
-	(*SetIssueBookmarkData)(nil),              // 50: customer.v1.SetIssueBookmarkData
-	(*SetIssueBookmarkResponse)(nil),          // 51: customer.v1.SetIssueBookmarkResponse
-	(*SavedSearch)(nil),                       // 52: customer.v1.SavedSearch
-	(*ListSavedSearchesRequest)(nil),          // 53: customer.v1.ListSavedSearchesRequest
-	(*ListSavedSearchesData)(nil),             // 54: customer.v1.ListSavedSearchesData
-	(*ListSavedSearchesResponse)(nil),         // 55: customer.v1.ListSavedSearchesResponse
-	(*SaveSearchRequest)(nil),                 // 56: customer.v1.SaveSearchRequest
-	(*SaveSearchData)(nil),                    // 57: customer.v1.SaveSearchData
-	(*SaveSearchResponse)(nil),                // 58: customer.v1.SaveSearchResponse
-	(*DeleteSavedSearchRequest)(nil),          // 59: customer.v1.DeleteSavedSearchRequest
-	(*DeleteSavedSearchData)(nil),             // 60: customer.v1.DeleteSavedSearchData
-	(*DeleteSavedSearchResponse)(nil),         // 61: customer.v1.DeleteSavedSearchResponse
-	(*GetGroupingRulesRequest)(nil),           // 62: customer.v1.GetGroupingRulesRequest
-	(*GroupingRulesData)(nil),                 // 63: customer.v1.GroupingRulesData
-	(*GetGroupingRulesResponse)(nil),          // 64: customer.v1.GetGroupingRulesResponse
-	(*SetGroupingRulesRequest)(nil),           // 65: customer.v1.SetGroupingRulesRequest
-	(*SetGroupingRulesResponse)(nil),          // 66: customer.v1.SetGroupingRulesResponse
-	(*ListSimilarIssuesRequest)(nil),          // 67: customer.v1.ListSimilarIssuesRequest
-	(*SimilarIssue)(nil),                      // 68: customer.v1.SimilarIssue
-	(*ListSimilarIssuesData)(nil),             // 69: customer.v1.ListSimilarIssuesData
-	(*ListSimilarIssuesResponse)(nil),         // 70: customer.v1.ListSimilarIssuesResponse
-	(*SetIssuePriorityRequest)(nil),           // 71: customer.v1.SetIssuePriorityRequest
-	(*SetIssuePriorityData)(nil),              // 72: customer.v1.SetIssuePriorityData
-	(*SetIssuePriorityResponse)(nil),          // 73: customer.v1.SetIssuePriorityResponse
-	(*SetIssueStateResponse)(nil),             // 74: customer.v1.SetIssueStateResponse
-	(*FindInstallationsRequest)(nil),          // 75: customer.v1.FindInstallationsRequest
-	(*MonitoredInstallation)(nil),             // 76: customer.v1.MonitoredInstallation
-	(*FindInstallationsData)(nil),             // 77: customer.v1.FindInstallationsData
-	(*FindInstallationsResponse)(nil),         // 78: customer.v1.FindInstallationsResponse
-	(*GetInstallationRecordsRequest)(nil),     // 79: customer.v1.GetInstallationRecordsRequest
-	(*TimelineEntry)(nil),                     // 80: customer.v1.TimelineEntry
-	(*GetInstallationRecordsData)(nil),        // 81: customer.v1.GetInstallationRecordsData
-	(*GetInstallationRecordsResponse)(nil),    // 82: customer.v1.GetInstallationRecordsResponse
-	(*DeleteInstallationRecordsRequest)(nil),  // 83: customer.v1.DeleteInstallationRecordsRequest
-	(*DeleteInstallationRecordsData)(nil),     // 84: customer.v1.DeleteInstallationRecordsData
-	(*DeleteInstallationRecordsResponse)(nil), // 85: customer.v1.DeleteInstallationRecordsResponse
-	(*ListSymbolFilesRequest)(nil),            // 86: customer.v1.ListSymbolFilesRequest
-	(*SymbolFileInfo)(nil),                    // 87: customer.v1.SymbolFileInfo
-	(*ListSymbolFilesData)(nil),               // 88: customer.v1.ListSymbolFilesData
-	(*ListSymbolFilesResponse)(nil),           // 89: customer.v1.ListSymbolFilesResponse
-	(*SetScreenshotCaptureRequest)(nil),       // 90: customer.v1.SetScreenshotCaptureRequest
-	(*SetScreenshotCaptureResponse)(nil),      // 91: customer.v1.SetScreenshotCaptureResponse
-	(*GetScreenshotRequest)(nil),              // 92: customer.v1.GetScreenshotRequest
-	(*GetScreenshotData)(nil),                 // 93: customer.v1.GetScreenshotData
-	(*GetScreenshotResponse)(nil),             // 94: customer.v1.GetScreenshotResponse
-	(*PurgeScreenshotsRequest)(nil),           // 95: customer.v1.PurgeScreenshotsRequest
-	(*PurgeScreenshotsData)(nil),              // 96: customer.v1.PurgeScreenshotsData
-	(*PurgeScreenshotsResponse)(nil),          // 97: customer.v1.PurgeScreenshotsResponse
-	(*SetVideoCaptureRequest)(nil),            // 98: customer.v1.SetVideoCaptureRequest
-	(*SetVideoCaptureResponse)(nil),           // 99: customer.v1.SetVideoCaptureResponse
-	(*GetFramesRequest)(nil),                  // 100: customer.v1.GetFramesRequest
-	(*GetFramesData)(nil),                     // 101: customer.v1.GetFramesData
-	(*GetFramesResponse)(nil),                 // 102: customer.v1.GetFramesResponse
-	nil,                                       // 103: customer.v1.IssueEvent.DeviceEntry
-	nil,                                       // 104: customer.v1.IssueEvent.StateEntry
-	nil,                                       // 105: customer.v1.IssueEvent.TagsEntry
-	nil,                                       // 106: customer.v1.IssueEvent.FlagsEntry
-	(*timestamppb.Timestamp)(nil),             // 107: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                           // 108: common.v1.Meta
+	(*IssueViewer)(nil),                       // 8: customer.v1.IssueViewer
+	(*EventGrouping)(nil),                     // 9: customer.v1.EventGrouping
+	(*GroupingHash)(nil),                      // 10: customer.v1.GroupingHash
+	(*ListIssuesData)(nil),                    // 11: customer.v1.ListIssuesData
+	(*ListIssuesResponse)(nil),                // 12: customer.v1.ListIssuesResponse
+	(*GetIssueRequest)(nil),                   // 13: customer.v1.GetIssueRequest
+	(*VersionCount)(nil),                      // 14: customer.v1.VersionCount
+	(*GetIssueData)(nil),                      // 15: customer.v1.GetIssueData
+	(*GetIssueResponse)(nil),                  // 16: customer.v1.GetIssueResponse
+	(*ListIssueEventsRequest)(nil),            // 17: customer.v1.ListIssueEventsRequest
+	(*StackFrame)(nil),                        // 18: customer.v1.StackFrame
+	(*SourceContext)(nil),                     // 19: customer.v1.SourceContext
+	(*ErrorException)(nil),                    // 20: customer.v1.ErrorException
+	(*ErrorStep)(nil),                         // 21: customer.v1.ErrorStep
+	(*IssueEvent)(nil),                        // 22: customer.v1.IssueEvent
+	(*ErrorThread)(nil),                       // 23: customer.v1.ErrorThread
+	(*Frames)(nil),                            // 24: customer.v1.Frames
+	(*FrameInfo)(nil),                         // 25: customer.v1.FrameInfo
+	(*Screenshot)(nil),                        // 26: customer.v1.Screenshot
+	(*ScreenshotMask)(nil),                    // 27: customer.v1.ScreenshotMask
+	(*ListIssueEventsData)(nil),               // 28: customer.v1.ListIssueEventsData
+	(*ListIssueEventsResponse)(nil),           // 29: customer.v1.ListIssueEventsResponse
+	(*SetIssueStateRequest)(nil),              // 30: customer.v1.SetIssueStateRequest
+	(*SetIssueStateData)(nil),                 // 31: customer.v1.SetIssueStateData
+	(*SetIssueAssigneeRequest)(nil),           // 32: customer.v1.SetIssueAssigneeRequest
+	(*SetIssueAssigneeData)(nil),              // 33: customer.v1.SetIssueAssigneeData
+	(*SetIssueAssigneeResponse)(nil),          // 34: customer.v1.SetIssueAssigneeResponse
+	(*ListIssueActivityRequest)(nil),          // 35: customer.v1.ListIssueActivityRequest
+	(*IssueActivityEntry)(nil),                // 36: customer.v1.IssueActivityEntry
+	(*ListIssueActivityData)(nil),             // 37: customer.v1.ListIssueActivityData
+	(*ListIssueActivityResponse)(nil),         // 38: customer.v1.ListIssueActivityResponse
+	(*AddIssueCommentRequest)(nil),            // 39: customer.v1.AddIssueCommentRequest
+	(*AddIssueCommentData)(nil),               // 40: customer.v1.AddIssueCommentData
+	(*AddIssueCommentResponse)(nil),           // 41: customer.v1.AddIssueCommentResponse
+	(*DeleteIssueCommentRequest)(nil),         // 42: customer.v1.DeleteIssueCommentRequest
+	(*DeleteIssueCommentData)(nil),            // 43: customer.v1.DeleteIssueCommentData
+	(*DeleteIssueCommentResponse)(nil),        // 44: customer.v1.DeleteIssueCommentResponse
+	(*ListIssueTagsRequest)(nil),              // 45: customer.v1.ListIssueTagsRequest
+	(*IssueTagValue)(nil),                     // 46: customer.v1.IssueTagValue
+	(*ListIssueTagsData)(nil),                 // 47: customer.v1.ListIssueTagsData
+	(*ListIssueTagsResponse)(nil),             // 48: customer.v1.ListIssueTagsResponse
+	(*MergeIssuesRequest)(nil),                // 49: customer.v1.MergeIssuesRequest
+	(*MergeIssuesData)(nil),                   // 50: customer.v1.MergeIssuesData
+	(*MergeIssuesResponse)(nil),               // 51: customer.v1.MergeIssuesResponse
+	(*SetIssueBookmarkRequest)(nil),           // 52: customer.v1.SetIssueBookmarkRequest
+	(*SetIssueBookmarkData)(nil),              // 53: customer.v1.SetIssueBookmarkData
+	(*SetIssueBookmarkResponse)(nil),          // 54: customer.v1.SetIssueBookmarkResponse
+	(*SavedSearch)(nil),                       // 55: customer.v1.SavedSearch
+	(*ListSavedSearchesRequest)(nil),          // 56: customer.v1.ListSavedSearchesRequest
+	(*ListSavedSearchesData)(nil),             // 57: customer.v1.ListSavedSearchesData
+	(*ListSavedSearchesResponse)(nil),         // 58: customer.v1.ListSavedSearchesResponse
+	(*SaveSearchRequest)(nil),                 // 59: customer.v1.SaveSearchRequest
+	(*SaveSearchData)(nil),                    // 60: customer.v1.SaveSearchData
+	(*SaveSearchResponse)(nil),                // 61: customer.v1.SaveSearchResponse
+	(*DeleteSavedSearchRequest)(nil),          // 62: customer.v1.DeleteSavedSearchRequest
+	(*DeleteSavedSearchData)(nil),             // 63: customer.v1.DeleteSavedSearchData
+	(*DeleteSavedSearchResponse)(nil),         // 64: customer.v1.DeleteSavedSearchResponse
+	(*GetGroupingRulesRequest)(nil),           // 65: customer.v1.GetGroupingRulesRequest
+	(*GroupingRulesData)(nil),                 // 66: customer.v1.GroupingRulesData
+	(*GetGroupingRulesResponse)(nil),          // 67: customer.v1.GetGroupingRulesResponse
+	(*SetGroupingRulesRequest)(nil),           // 68: customer.v1.SetGroupingRulesRequest
+	(*SetGroupingRulesResponse)(nil),          // 69: customer.v1.SetGroupingRulesResponse
+	(*ListSimilarIssuesRequest)(nil),          // 70: customer.v1.ListSimilarIssuesRequest
+	(*SimilarIssue)(nil),                      // 71: customer.v1.SimilarIssue
+	(*ListSimilarIssuesData)(nil),             // 72: customer.v1.ListSimilarIssuesData
+	(*ListSimilarIssuesResponse)(nil),         // 73: customer.v1.ListSimilarIssuesResponse
+	(*SetIssuePriorityRequest)(nil),           // 74: customer.v1.SetIssuePriorityRequest
+	(*SetIssuePriorityData)(nil),              // 75: customer.v1.SetIssuePriorityData
+	(*SetIssuePriorityResponse)(nil),          // 76: customer.v1.SetIssuePriorityResponse
+	(*SetIssueStateResponse)(nil),             // 77: customer.v1.SetIssueStateResponse
+	(*FindInstallationsRequest)(nil),          // 78: customer.v1.FindInstallationsRequest
+	(*MonitoredInstallation)(nil),             // 79: customer.v1.MonitoredInstallation
+	(*FindInstallationsData)(nil),             // 80: customer.v1.FindInstallationsData
+	(*FindInstallationsResponse)(nil),         // 81: customer.v1.FindInstallationsResponse
+	(*GetInstallationRecordsRequest)(nil),     // 82: customer.v1.GetInstallationRecordsRequest
+	(*TimelineEntry)(nil),                     // 83: customer.v1.TimelineEntry
+	(*GetInstallationRecordsData)(nil),        // 84: customer.v1.GetInstallationRecordsData
+	(*GetInstallationRecordsResponse)(nil),    // 85: customer.v1.GetInstallationRecordsResponse
+	(*DeleteInstallationRecordsRequest)(nil),  // 86: customer.v1.DeleteInstallationRecordsRequest
+	(*DeleteInstallationRecordsData)(nil),     // 87: customer.v1.DeleteInstallationRecordsData
+	(*DeleteInstallationRecordsResponse)(nil), // 88: customer.v1.DeleteInstallationRecordsResponse
+	(*ListSymbolFilesRequest)(nil),            // 89: customer.v1.ListSymbolFilesRequest
+	(*SymbolFileInfo)(nil),                    // 90: customer.v1.SymbolFileInfo
+	(*ListSymbolFilesData)(nil),               // 91: customer.v1.ListSymbolFilesData
+	(*ListSymbolFilesResponse)(nil),           // 92: customer.v1.ListSymbolFilesResponse
+	(*SetScreenshotCaptureRequest)(nil),       // 93: customer.v1.SetScreenshotCaptureRequest
+	(*SetScreenshotCaptureResponse)(nil),      // 94: customer.v1.SetScreenshotCaptureResponse
+	(*GetScreenshotRequest)(nil),              // 95: customer.v1.GetScreenshotRequest
+	(*GetScreenshotData)(nil),                 // 96: customer.v1.GetScreenshotData
+	(*GetScreenshotResponse)(nil),             // 97: customer.v1.GetScreenshotResponse
+	(*PurgeScreenshotsRequest)(nil),           // 98: customer.v1.PurgeScreenshotsRequest
+	(*PurgeScreenshotsData)(nil),              // 99: customer.v1.PurgeScreenshotsData
+	(*PurgeScreenshotsResponse)(nil),          // 100: customer.v1.PurgeScreenshotsResponse
+	(*SetVideoCaptureRequest)(nil),            // 101: customer.v1.SetVideoCaptureRequest
+	(*SetVideoCaptureResponse)(nil),           // 102: customer.v1.SetVideoCaptureResponse
+	(*GetFramesRequest)(nil),                  // 103: customer.v1.GetFramesRequest
+	(*GetFramesData)(nil),                     // 104: customer.v1.GetFramesData
+	(*GetFramesResponse)(nil),                 // 105: customer.v1.GetFramesResponse
+	nil,                                       // 106: customer.v1.IssueEvent.DeviceEntry
+	nil,                                       // 107: customer.v1.IssueEvent.StateEntry
+	nil,                                       // 108: customer.v1.IssueEvent.TagsEntry
+	nil,                                       // 109: customer.v1.IssueEvent.FlagsEntry
+	(*timestamppb.Timestamp)(nil),             // 110: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                           // 111: common.v1.Meta
 }
 var file_customer_v1_monitoring_proto_depIdxs = []int32{
-	107, // 0: customer.v1.MonitoringSetup.update_time:type_name -> google.protobuf.Timestamp
-	107, // 1: customer.v1.MonitoringSetup.sdk_seen_time:type_name -> google.protobuf.Timestamp
-	107, // 2: customer.v1.MonitoringSetup.test_error_time:type_name -> google.protobuf.Timestamp
+	110, // 0: customer.v1.MonitoringSetup.update_time:type_name -> google.protobuf.Timestamp
+	110, // 1: customer.v1.MonitoringSetup.sdk_seen_time:type_name -> google.protobuf.Timestamp
+	110, // 2: customer.v1.MonitoringSetup.test_error_time:type_name -> google.protobuf.Timestamp
 	1,   // 3: customer.v1.GetMonitoringSetupResponse.data:type_name -> customer.v1.MonitoringSetup
-	108, // 4: customer.v1.GetMonitoringSetupResponse.meta:type_name -> common.v1.Meta
+	111, // 4: customer.v1.GetMonitoringSetupResponse.meta:type_name -> common.v1.Meta
 	1,   // 5: customer.v1.SetMonitoringResponse.data:type_name -> customer.v1.MonitoringSetup
-	108, // 6: customer.v1.SetMonitoringResponse.meta:type_name -> common.v1.Meta
+	111, // 6: customer.v1.SetMonitoringResponse.meta:type_name -> common.v1.Meta
 	5,   // 7: customer.v1.ListIssuesRequest.filter:type_name -> customer.v1.IssueFilter
-	107, // 8: customer.v1.Issue.first_seen_time:type_name -> google.protobuf.Timestamp
-	107, // 9: customer.v1.Issue.last_seen_time:type_name -> google.protobuf.Timestamp
-	107, // 10: customer.v1.Issue.regressed_time:type_name -> google.protobuf.Timestamp
-	107, // 11: customer.v1.Issue.resolved_time:type_name -> google.protobuf.Timestamp
-	107, // 12: customer.v1.Issue.ignore_until_time:type_name -> google.protobuf.Timestamp
-	7,   // 13: customer.v1.ListIssuesData.issues:type_name -> customer.v1.Issue
-	8,   // 14: customer.v1.ListIssuesResponse.data:type_name -> customer.v1.ListIssuesData
-	108, // 15: customer.v1.ListIssuesResponse.meta:type_name -> common.v1.Meta
-	7,   // 16: customer.v1.GetIssueData.issue:type_name -> customer.v1.Issue
-	11,  // 17: customer.v1.GetIssueData.versions:type_name -> customer.v1.VersionCount
-	12,  // 18: customer.v1.GetIssueResponse.data:type_name -> customer.v1.GetIssueData
-	108, // 19: customer.v1.GetIssueResponse.meta:type_name -> common.v1.Meta
-	16,  // 20: customer.v1.StackFrame.context:type_name -> customer.v1.SourceContext
-	15,  // 21: customer.v1.ErrorException.frames:type_name -> customer.v1.StackFrame
-	107, // 22: customer.v1.ErrorStep.time:type_name -> google.protobuf.Timestamp
-	107, // 23: customer.v1.IssueEvent.time:type_name -> google.protobuf.Timestamp
-	17,  // 24: customer.v1.IssueEvent.exceptions:type_name -> customer.v1.ErrorException
-	18,  // 25: customer.v1.IssueEvent.steps:type_name -> customer.v1.ErrorStep
-	103, // 26: customer.v1.IssueEvent.device:type_name -> customer.v1.IssueEvent.DeviceEntry
-	104, // 27: customer.v1.IssueEvent.state:type_name -> customer.v1.IssueEvent.StateEntry
-	105, // 28: customer.v1.IssueEvent.tags:type_name -> customer.v1.IssueEvent.TagsEntry
-	106, // 29: customer.v1.IssueEvent.flags:type_name -> customer.v1.IssueEvent.FlagsEntry
-	23,  // 30: customer.v1.IssueEvent.screenshot:type_name -> customer.v1.Screenshot
-	21,  // 31: customer.v1.IssueEvent.frames:type_name -> customer.v1.Frames
-	20,  // 32: customer.v1.IssueEvent.threads:type_name -> customer.v1.ErrorThread
-	15,  // 33: customer.v1.ErrorThread.frames:type_name -> customer.v1.StackFrame
-	22,  // 34: customer.v1.Frames.items:type_name -> customer.v1.FrameInfo
-	24,  // 35: customer.v1.Screenshot.masks:type_name -> customer.v1.ScreenshotMask
-	19,  // 36: customer.v1.ListIssueEventsData.events:type_name -> customer.v1.IssueEvent
-	25,  // 37: customer.v1.ListIssueEventsResponse.data:type_name -> customer.v1.ListIssueEventsData
-	108, // 38: customer.v1.ListIssueEventsResponse.meta:type_name -> common.v1.Meta
-	30,  // 39: customer.v1.SetIssueAssigneeResponse.data:type_name -> customer.v1.SetIssueAssigneeData
-	108, // 40: customer.v1.SetIssueAssigneeResponse.meta:type_name -> common.v1.Meta
-	107, // 41: customer.v1.IssueActivityEntry.create_time:type_name -> google.protobuf.Timestamp
-	33,  // 42: customer.v1.ListIssueActivityData.entries:type_name -> customer.v1.IssueActivityEntry
-	34,  // 43: customer.v1.ListIssueActivityResponse.data:type_name -> customer.v1.ListIssueActivityData
-	108, // 44: customer.v1.ListIssueActivityResponse.meta:type_name -> common.v1.Meta
-	33,  // 45: customer.v1.AddIssueCommentData.entry:type_name -> customer.v1.IssueActivityEntry
-	37,  // 46: customer.v1.AddIssueCommentResponse.data:type_name -> customer.v1.AddIssueCommentData
-	108, // 47: customer.v1.AddIssueCommentResponse.meta:type_name -> common.v1.Meta
-	40,  // 48: customer.v1.DeleteIssueCommentResponse.data:type_name -> customer.v1.DeleteIssueCommentData
-	108, // 49: customer.v1.DeleteIssueCommentResponse.meta:type_name -> common.v1.Meta
-	43,  // 50: customer.v1.ListIssueTagsData.values:type_name -> customer.v1.IssueTagValue
-	44,  // 51: customer.v1.ListIssueTagsResponse.data:type_name -> customer.v1.ListIssueTagsData
-	108, // 52: customer.v1.ListIssueTagsResponse.meta:type_name -> common.v1.Meta
-	47,  // 53: customer.v1.MergeIssuesResponse.data:type_name -> customer.v1.MergeIssuesData
-	108, // 54: customer.v1.MergeIssuesResponse.meta:type_name -> common.v1.Meta
-	50,  // 55: customer.v1.SetIssueBookmarkResponse.data:type_name -> customer.v1.SetIssueBookmarkData
-	108, // 56: customer.v1.SetIssueBookmarkResponse.meta:type_name -> common.v1.Meta
-	5,   // 57: customer.v1.SavedSearch.filter:type_name -> customer.v1.IssueFilter
-	107, // 58: customer.v1.SavedSearch.create_time:type_name -> google.protobuf.Timestamp
-	52,  // 59: customer.v1.ListSavedSearchesData.searches:type_name -> customer.v1.SavedSearch
-	54,  // 60: customer.v1.ListSavedSearchesResponse.data:type_name -> customer.v1.ListSavedSearchesData
-	108, // 61: customer.v1.ListSavedSearchesResponse.meta:type_name -> common.v1.Meta
-	5,   // 62: customer.v1.SaveSearchRequest.filter:type_name -> customer.v1.IssueFilter
-	52,  // 63: customer.v1.SaveSearchData.search:type_name -> customer.v1.SavedSearch
-	57,  // 64: customer.v1.SaveSearchResponse.data:type_name -> customer.v1.SaveSearchData
-	108, // 65: customer.v1.SaveSearchResponse.meta:type_name -> common.v1.Meta
-	60,  // 66: customer.v1.DeleteSavedSearchResponse.data:type_name -> customer.v1.DeleteSavedSearchData
-	108, // 67: customer.v1.DeleteSavedSearchResponse.meta:type_name -> common.v1.Meta
-	63,  // 68: customer.v1.GetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
-	108, // 69: customer.v1.GetGroupingRulesResponse.meta:type_name -> common.v1.Meta
-	63,  // 70: customer.v1.SetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
-	108, // 71: customer.v1.SetGroupingRulesResponse.meta:type_name -> common.v1.Meta
-	107, // 72: customer.v1.SimilarIssue.last_seen_time:type_name -> google.protobuf.Timestamp
-	68,  // 73: customer.v1.ListSimilarIssuesData.issues:type_name -> customer.v1.SimilarIssue
-	69,  // 74: customer.v1.ListSimilarIssuesResponse.data:type_name -> customer.v1.ListSimilarIssuesData
-	108, // 75: customer.v1.ListSimilarIssuesResponse.meta:type_name -> common.v1.Meta
-	72,  // 76: customer.v1.SetIssuePriorityResponse.data:type_name -> customer.v1.SetIssuePriorityData
-	108, // 77: customer.v1.SetIssuePriorityResponse.meta:type_name -> common.v1.Meta
-	28,  // 78: customer.v1.SetIssueStateResponse.data:type_name -> customer.v1.SetIssueStateData
-	108, // 79: customer.v1.SetIssueStateResponse.meta:type_name -> common.v1.Meta
-	107, // 80: customer.v1.MonitoredInstallation.last_seen_time:type_name -> google.protobuf.Timestamp
-	76,  // 81: customer.v1.FindInstallationsData.installations:type_name -> customer.v1.MonitoredInstallation
-	77,  // 82: customer.v1.FindInstallationsResponse.data:type_name -> customer.v1.FindInstallationsData
-	108, // 83: customer.v1.FindInstallationsResponse.meta:type_name -> common.v1.Meta
-	107, // 84: customer.v1.TimelineEntry.time:type_name -> google.protobuf.Timestamp
-	80,  // 85: customer.v1.GetInstallationRecordsData.entries:type_name -> customer.v1.TimelineEntry
-	81,  // 86: customer.v1.GetInstallationRecordsResponse.data:type_name -> customer.v1.GetInstallationRecordsData
-	108, // 87: customer.v1.GetInstallationRecordsResponse.meta:type_name -> common.v1.Meta
-	84,  // 88: customer.v1.DeleteInstallationRecordsResponse.data:type_name -> customer.v1.DeleteInstallationRecordsData
-	108, // 89: customer.v1.DeleteInstallationRecordsResponse.meta:type_name -> common.v1.Meta
-	107, // 90: customer.v1.SymbolFileInfo.create_time:type_name -> google.protobuf.Timestamp
-	107, // 91: customer.v1.SymbolFileInfo.ready_time:type_name -> google.protobuf.Timestamp
-	87,  // 92: customer.v1.ListSymbolFilesData.files:type_name -> customer.v1.SymbolFileInfo
-	88,  // 93: customer.v1.ListSymbolFilesResponse.data:type_name -> customer.v1.ListSymbolFilesData
-	108, // 94: customer.v1.ListSymbolFilesResponse.meta:type_name -> common.v1.Meta
-	1,   // 95: customer.v1.SetScreenshotCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
-	108, // 96: customer.v1.SetScreenshotCaptureResponse.meta:type_name -> common.v1.Meta
-	93,  // 97: customer.v1.GetScreenshotResponse.data:type_name -> customer.v1.GetScreenshotData
-	108, // 98: customer.v1.GetScreenshotResponse.meta:type_name -> common.v1.Meta
-	96,  // 99: customer.v1.PurgeScreenshotsResponse.data:type_name -> customer.v1.PurgeScreenshotsData
-	108, // 100: customer.v1.PurgeScreenshotsResponse.meta:type_name -> common.v1.Meta
-	1,   // 101: customer.v1.SetVideoCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
-	108, // 102: customer.v1.SetVideoCaptureResponse.meta:type_name -> common.v1.Meta
-	101, // 103: customer.v1.GetFramesResponse.data:type_name -> customer.v1.GetFramesData
-	108, // 104: customer.v1.GetFramesResponse.meta:type_name -> common.v1.Meta
-	0,   // 105: customer.v1.Monitoring.GetMonitoringSetup:input_type -> customer.v1.GetMonitoringSetupRequest
-	3,   // 106: customer.v1.Monitoring.SetMonitoring:input_type -> customer.v1.SetMonitoringRequest
-	6,   // 107: customer.v1.Monitoring.ListIssues:input_type -> customer.v1.ListIssuesRequest
-	10,  // 108: customer.v1.Monitoring.GetIssue:input_type -> customer.v1.GetIssueRequest
-	14,  // 109: customer.v1.Monitoring.ListIssueEvents:input_type -> customer.v1.ListIssueEventsRequest
-	27,  // 110: customer.v1.Monitoring.SetIssueState:input_type -> customer.v1.SetIssueStateRequest
-	71,  // 111: customer.v1.Monitoring.SetIssuePriority:input_type -> customer.v1.SetIssuePriorityRequest
-	29,  // 112: customer.v1.Monitoring.SetIssueAssignee:input_type -> customer.v1.SetIssueAssigneeRequest
-	32,  // 113: customer.v1.Monitoring.ListIssueActivity:input_type -> customer.v1.ListIssueActivityRequest
-	36,  // 114: customer.v1.Monitoring.AddIssueComment:input_type -> customer.v1.AddIssueCommentRequest
-	39,  // 115: customer.v1.Monitoring.DeleteIssueComment:input_type -> customer.v1.DeleteIssueCommentRequest
-	42,  // 116: customer.v1.Monitoring.ListIssueTags:input_type -> customer.v1.ListIssueTagsRequest
-	46,  // 117: customer.v1.Monitoring.MergeIssues:input_type -> customer.v1.MergeIssuesRequest
-	49,  // 118: customer.v1.Monitoring.SetIssueBookmark:input_type -> customer.v1.SetIssueBookmarkRequest
-	53,  // 119: customer.v1.Monitoring.ListSavedSearches:input_type -> customer.v1.ListSavedSearchesRequest
-	56,  // 120: customer.v1.Monitoring.SaveSearch:input_type -> customer.v1.SaveSearchRequest
-	59,  // 121: customer.v1.Monitoring.DeleteSavedSearch:input_type -> customer.v1.DeleteSavedSearchRequest
-	62,  // 122: customer.v1.Monitoring.GetGroupingRules:input_type -> customer.v1.GetGroupingRulesRequest
-	67,  // 123: customer.v1.Monitoring.ListSimilarIssues:input_type -> customer.v1.ListSimilarIssuesRequest
-	65,  // 124: customer.v1.Monitoring.SetGroupingRules:input_type -> customer.v1.SetGroupingRulesRequest
-	75,  // 125: customer.v1.Monitoring.FindInstallations:input_type -> customer.v1.FindInstallationsRequest
-	79,  // 126: customer.v1.Monitoring.GetInstallationRecords:input_type -> customer.v1.GetInstallationRecordsRequest
-	86,  // 127: customer.v1.Monitoring.ListSymbolFiles:input_type -> customer.v1.ListSymbolFilesRequest
-	83,  // 128: customer.v1.Monitoring.DeleteInstallationRecords:input_type -> customer.v1.DeleteInstallationRecordsRequest
-	90,  // 129: customer.v1.Monitoring.SetScreenshotCapture:input_type -> customer.v1.SetScreenshotCaptureRequest
-	92,  // 130: customer.v1.Monitoring.GetScreenshot:input_type -> customer.v1.GetScreenshotRequest
-	95,  // 131: customer.v1.Monitoring.PurgeScreenshots:input_type -> customer.v1.PurgeScreenshotsRequest
-	98,  // 132: customer.v1.Monitoring.SetVideoCapture:input_type -> customer.v1.SetVideoCaptureRequest
-	100, // 133: customer.v1.Monitoring.GetFrames:input_type -> customer.v1.GetFramesRequest
-	2,   // 134: customer.v1.Monitoring.GetMonitoringSetup:output_type -> customer.v1.GetMonitoringSetupResponse
-	4,   // 135: customer.v1.Monitoring.SetMonitoring:output_type -> customer.v1.SetMonitoringResponse
-	9,   // 136: customer.v1.Monitoring.ListIssues:output_type -> customer.v1.ListIssuesResponse
-	13,  // 137: customer.v1.Monitoring.GetIssue:output_type -> customer.v1.GetIssueResponse
-	26,  // 138: customer.v1.Monitoring.ListIssueEvents:output_type -> customer.v1.ListIssueEventsResponse
-	74,  // 139: customer.v1.Monitoring.SetIssueState:output_type -> customer.v1.SetIssueStateResponse
-	73,  // 140: customer.v1.Monitoring.SetIssuePriority:output_type -> customer.v1.SetIssuePriorityResponse
-	31,  // 141: customer.v1.Monitoring.SetIssueAssignee:output_type -> customer.v1.SetIssueAssigneeResponse
-	35,  // 142: customer.v1.Monitoring.ListIssueActivity:output_type -> customer.v1.ListIssueActivityResponse
-	38,  // 143: customer.v1.Monitoring.AddIssueComment:output_type -> customer.v1.AddIssueCommentResponse
-	41,  // 144: customer.v1.Monitoring.DeleteIssueComment:output_type -> customer.v1.DeleteIssueCommentResponse
-	45,  // 145: customer.v1.Monitoring.ListIssueTags:output_type -> customer.v1.ListIssueTagsResponse
-	48,  // 146: customer.v1.Monitoring.MergeIssues:output_type -> customer.v1.MergeIssuesResponse
-	51,  // 147: customer.v1.Monitoring.SetIssueBookmark:output_type -> customer.v1.SetIssueBookmarkResponse
-	55,  // 148: customer.v1.Monitoring.ListSavedSearches:output_type -> customer.v1.ListSavedSearchesResponse
-	58,  // 149: customer.v1.Monitoring.SaveSearch:output_type -> customer.v1.SaveSearchResponse
-	61,  // 150: customer.v1.Monitoring.DeleteSavedSearch:output_type -> customer.v1.DeleteSavedSearchResponse
-	64,  // 151: customer.v1.Monitoring.GetGroupingRules:output_type -> customer.v1.GetGroupingRulesResponse
-	70,  // 152: customer.v1.Monitoring.ListSimilarIssues:output_type -> customer.v1.ListSimilarIssuesResponse
-	66,  // 153: customer.v1.Monitoring.SetGroupingRules:output_type -> customer.v1.SetGroupingRulesResponse
-	78,  // 154: customer.v1.Monitoring.FindInstallations:output_type -> customer.v1.FindInstallationsResponse
-	82,  // 155: customer.v1.Monitoring.GetInstallationRecords:output_type -> customer.v1.GetInstallationRecordsResponse
-	89,  // 156: customer.v1.Monitoring.ListSymbolFiles:output_type -> customer.v1.ListSymbolFilesResponse
-	85,  // 157: customer.v1.Monitoring.DeleteInstallationRecords:output_type -> customer.v1.DeleteInstallationRecordsResponse
-	91,  // 158: customer.v1.Monitoring.SetScreenshotCapture:output_type -> customer.v1.SetScreenshotCaptureResponse
-	94,  // 159: customer.v1.Monitoring.GetScreenshot:output_type -> customer.v1.GetScreenshotResponse
-	97,  // 160: customer.v1.Monitoring.PurgeScreenshots:output_type -> customer.v1.PurgeScreenshotsResponse
-	99,  // 161: customer.v1.Monitoring.SetVideoCapture:output_type -> customer.v1.SetVideoCaptureResponse
-	102, // 162: customer.v1.Monitoring.GetFrames:output_type -> customer.v1.GetFramesResponse
-	134, // [134:163] is the sub-list for method output_type
-	105, // [105:134] is the sub-list for method input_type
-	105, // [105:105] is the sub-list for extension type_name
-	105, // [105:105] is the sub-list for extension extendee
-	0,   // [0:105] is the sub-list for field type_name
+	110, // 8: customer.v1.Issue.first_seen_time:type_name -> google.protobuf.Timestamp
+	110, // 9: customer.v1.Issue.last_seen_time:type_name -> google.protobuf.Timestamp
+	110, // 10: customer.v1.Issue.regressed_time:type_name -> google.protobuf.Timestamp
+	110, // 11: customer.v1.Issue.resolved_time:type_name -> google.protobuf.Timestamp
+	110, // 12: customer.v1.Issue.ignore_until_time:type_name -> google.protobuf.Timestamp
+	8,   // 13: customer.v1.Issue.seen_by:type_name -> customer.v1.IssueViewer
+	110, // 14: customer.v1.IssueViewer.seen_time:type_name -> google.protobuf.Timestamp
+	10,  // 15: customer.v1.EventGrouping.hashes:type_name -> customer.v1.GroupingHash
+	7,   // 16: customer.v1.ListIssuesData.issues:type_name -> customer.v1.Issue
+	11,  // 17: customer.v1.ListIssuesResponse.data:type_name -> customer.v1.ListIssuesData
+	111, // 18: customer.v1.ListIssuesResponse.meta:type_name -> common.v1.Meta
+	110, // 19: customer.v1.VersionCount.first_seen_time:type_name -> google.protobuf.Timestamp
+	7,   // 20: customer.v1.GetIssueData.issue:type_name -> customer.v1.Issue
+	14,  // 21: customer.v1.GetIssueData.versions:type_name -> customer.v1.VersionCount
+	15,  // 22: customer.v1.GetIssueResponse.data:type_name -> customer.v1.GetIssueData
+	111, // 23: customer.v1.GetIssueResponse.meta:type_name -> common.v1.Meta
+	19,  // 24: customer.v1.StackFrame.context:type_name -> customer.v1.SourceContext
+	18,  // 25: customer.v1.ErrorException.frames:type_name -> customer.v1.StackFrame
+	110, // 26: customer.v1.ErrorStep.time:type_name -> google.protobuf.Timestamp
+	110, // 27: customer.v1.IssueEvent.time:type_name -> google.protobuf.Timestamp
+	20,  // 28: customer.v1.IssueEvent.exceptions:type_name -> customer.v1.ErrorException
+	21,  // 29: customer.v1.IssueEvent.steps:type_name -> customer.v1.ErrorStep
+	106, // 30: customer.v1.IssueEvent.device:type_name -> customer.v1.IssueEvent.DeviceEntry
+	107, // 31: customer.v1.IssueEvent.state:type_name -> customer.v1.IssueEvent.StateEntry
+	108, // 32: customer.v1.IssueEvent.tags:type_name -> customer.v1.IssueEvent.TagsEntry
+	109, // 33: customer.v1.IssueEvent.flags:type_name -> customer.v1.IssueEvent.FlagsEntry
+	26,  // 34: customer.v1.IssueEvent.screenshot:type_name -> customer.v1.Screenshot
+	24,  // 35: customer.v1.IssueEvent.frames:type_name -> customer.v1.Frames
+	23,  // 36: customer.v1.IssueEvent.threads:type_name -> customer.v1.ErrorThread
+	9,   // 37: customer.v1.IssueEvent.grouping:type_name -> customer.v1.EventGrouping
+	18,  // 38: customer.v1.ErrorThread.frames:type_name -> customer.v1.StackFrame
+	25,  // 39: customer.v1.Frames.items:type_name -> customer.v1.FrameInfo
+	27,  // 40: customer.v1.Screenshot.masks:type_name -> customer.v1.ScreenshotMask
+	22,  // 41: customer.v1.ListIssueEventsData.events:type_name -> customer.v1.IssueEvent
+	28,  // 42: customer.v1.ListIssueEventsResponse.data:type_name -> customer.v1.ListIssueEventsData
+	111, // 43: customer.v1.ListIssueEventsResponse.meta:type_name -> common.v1.Meta
+	33,  // 44: customer.v1.SetIssueAssigneeResponse.data:type_name -> customer.v1.SetIssueAssigneeData
+	111, // 45: customer.v1.SetIssueAssigneeResponse.meta:type_name -> common.v1.Meta
+	110, // 46: customer.v1.IssueActivityEntry.create_time:type_name -> google.protobuf.Timestamp
+	36,  // 47: customer.v1.ListIssueActivityData.entries:type_name -> customer.v1.IssueActivityEntry
+	37,  // 48: customer.v1.ListIssueActivityResponse.data:type_name -> customer.v1.ListIssueActivityData
+	111, // 49: customer.v1.ListIssueActivityResponse.meta:type_name -> common.v1.Meta
+	36,  // 50: customer.v1.AddIssueCommentData.entry:type_name -> customer.v1.IssueActivityEntry
+	40,  // 51: customer.v1.AddIssueCommentResponse.data:type_name -> customer.v1.AddIssueCommentData
+	111, // 52: customer.v1.AddIssueCommentResponse.meta:type_name -> common.v1.Meta
+	43,  // 53: customer.v1.DeleteIssueCommentResponse.data:type_name -> customer.v1.DeleteIssueCommentData
+	111, // 54: customer.v1.DeleteIssueCommentResponse.meta:type_name -> common.v1.Meta
+	46,  // 55: customer.v1.ListIssueTagsData.values:type_name -> customer.v1.IssueTagValue
+	47,  // 56: customer.v1.ListIssueTagsResponse.data:type_name -> customer.v1.ListIssueTagsData
+	111, // 57: customer.v1.ListIssueTagsResponse.meta:type_name -> common.v1.Meta
+	50,  // 58: customer.v1.MergeIssuesResponse.data:type_name -> customer.v1.MergeIssuesData
+	111, // 59: customer.v1.MergeIssuesResponse.meta:type_name -> common.v1.Meta
+	53,  // 60: customer.v1.SetIssueBookmarkResponse.data:type_name -> customer.v1.SetIssueBookmarkData
+	111, // 61: customer.v1.SetIssueBookmarkResponse.meta:type_name -> common.v1.Meta
+	5,   // 62: customer.v1.SavedSearch.filter:type_name -> customer.v1.IssueFilter
+	110, // 63: customer.v1.SavedSearch.create_time:type_name -> google.protobuf.Timestamp
+	55,  // 64: customer.v1.ListSavedSearchesData.searches:type_name -> customer.v1.SavedSearch
+	57,  // 65: customer.v1.ListSavedSearchesResponse.data:type_name -> customer.v1.ListSavedSearchesData
+	111, // 66: customer.v1.ListSavedSearchesResponse.meta:type_name -> common.v1.Meta
+	5,   // 67: customer.v1.SaveSearchRequest.filter:type_name -> customer.v1.IssueFilter
+	55,  // 68: customer.v1.SaveSearchData.search:type_name -> customer.v1.SavedSearch
+	60,  // 69: customer.v1.SaveSearchResponse.data:type_name -> customer.v1.SaveSearchData
+	111, // 70: customer.v1.SaveSearchResponse.meta:type_name -> common.v1.Meta
+	63,  // 71: customer.v1.DeleteSavedSearchResponse.data:type_name -> customer.v1.DeleteSavedSearchData
+	111, // 72: customer.v1.DeleteSavedSearchResponse.meta:type_name -> common.v1.Meta
+	66,  // 73: customer.v1.GetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
+	111, // 74: customer.v1.GetGroupingRulesResponse.meta:type_name -> common.v1.Meta
+	66,  // 75: customer.v1.SetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
+	111, // 76: customer.v1.SetGroupingRulesResponse.meta:type_name -> common.v1.Meta
+	110, // 77: customer.v1.SimilarIssue.last_seen_time:type_name -> google.protobuf.Timestamp
+	71,  // 78: customer.v1.ListSimilarIssuesData.issues:type_name -> customer.v1.SimilarIssue
+	72,  // 79: customer.v1.ListSimilarIssuesResponse.data:type_name -> customer.v1.ListSimilarIssuesData
+	111, // 80: customer.v1.ListSimilarIssuesResponse.meta:type_name -> common.v1.Meta
+	75,  // 81: customer.v1.SetIssuePriorityResponse.data:type_name -> customer.v1.SetIssuePriorityData
+	111, // 82: customer.v1.SetIssuePriorityResponse.meta:type_name -> common.v1.Meta
+	31,  // 83: customer.v1.SetIssueStateResponse.data:type_name -> customer.v1.SetIssueStateData
+	111, // 84: customer.v1.SetIssueStateResponse.meta:type_name -> common.v1.Meta
+	110, // 85: customer.v1.MonitoredInstallation.last_seen_time:type_name -> google.protobuf.Timestamp
+	79,  // 86: customer.v1.FindInstallationsData.installations:type_name -> customer.v1.MonitoredInstallation
+	80,  // 87: customer.v1.FindInstallationsResponse.data:type_name -> customer.v1.FindInstallationsData
+	111, // 88: customer.v1.FindInstallationsResponse.meta:type_name -> common.v1.Meta
+	110, // 89: customer.v1.TimelineEntry.time:type_name -> google.protobuf.Timestamp
+	83,  // 90: customer.v1.GetInstallationRecordsData.entries:type_name -> customer.v1.TimelineEntry
+	84,  // 91: customer.v1.GetInstallationRecordsResponse.data:type_name -> customer.v1.GetInstallationRecordsData
+	111, // 92: customer.v1.GetInstallationRecordsResponse.meta:type_name -> common.v1.Meta
+	87,  // 93: customer.v1.DeleteInstallationRecordsResponse.data:type_name -> customer.v1.DeleteInstallationRecordsData
+	111, // 94: customer.v1.DeleteInstallationRecordsResponse.meta:type_name -> common.v1.Meta
+	110, // 95: customer.v1.SymbolFileInfo.create_time:type_name -> google.protobuf.Timestamp
+	110, // 96: customer.v1.SymbolFileInfo.ready_time:type_name -> google.protobuf.Timestamp
+	90,  // 97: customer.v1.ListSymbolFilesData.files:type_name -> customer.v1.SymbolFileInfo
+	91,  // 98: customer.v1.ListSymbolFilesResponse.data:type_name -> customer.v1.ListSymbolFilesData
+	111, // 99: customer.v1.ListSymbolFilesResponse.meta:type_name -> common.v1.Meta
+	1,   // 100: customer.v1.SetScreenshotCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
+	111, // 101: customer.v1.SetScreenshotCaptureResponse.meta:type_name -> common.v1.Meta
+	96,  // 102: customer.v1.GetScreenshotResponse.data:type_name -> customer.v1.GetScreenshotData
+	111, // 103: customer.v1.GetScreenshotResponse.meta:type_name -> common.v1.Meta
+	99,  // 104: customer.v1.PurgeScreenshotsResponse.data:type_name -> customer.v1.PurgeScreenshotsData
+	111, // 105: customer.v1.PurgeScreenshotsResponse.meta:type_name -> common.v1.Meta
+	1,   // 106: customer.v1.SetVideoCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
+	111, // 107: customer.v1.SetVideoCaptureResponse.meta:type_name -> common.v1.Meta
+	104, // 108: customer.v1.GetFramesResponse.data:type_name -> customer.v1.GetFramesData
+	111, // 109: customer.v1.GetFramesResponse.meta:type_name -> common.v1.Meta
+	0,   // 110: customer.v1.Monitoring.GetMonitoringSetup:input_type -> customer.v1.GetMonitoringSetupRequest
+	3,   // 111: customer.v1.Monitoring.SetMonitoring:input_type -> customer.v1.SetMonitoringRequest
+	6,   // 112: customer.v1.Monitoring.ListIssues:input_type -> customer.v1.ListIssuesRequest
+	13,  // 113: customer.v1.Monitoring.GetIssue:input_type -> customer.v1.GetIssueRequest
+	17,  // 114: customer.v1.Monitoring.ListIssueEvents:input_type -> customer.v1.ListIssueEventsRequest
+	30,  // 115: customer.v1.Monitoring.SetIssueState:input_type -> customer.v1.SetIssueStateRequest
+	74,  // 116: customer.v1.Monitoring.SetIssuePriority:input_type -> customer.v1.SetIssuePriorityRequest
+	32,  // 117: customer.v1.Monitoring.SetIssueAssignee:input_type -> customer.v1.SetIssueAssigneeRequest
+	35,  // 118: customer.v1.Monitoring.ListIssueActivity:input_type -> customer.v1.ListIssueActivityRequest
+	39,  // 119: customer.v1.Monitoring.AddIssueComment:input_type -> customer.v1.AddIssueCommentRequest
+	42,  // 120: customer.v1.Monitoring.DeleteIssueComment:input_type -> customer.v1.DeleteIssueCommentRequest
+	45,  // 121: customer.v1.Monitoring.ListIssueTags:input_type -> customer.v1.ListIssueTagsRequest
+	49,  // 122: customer.v1.Monitoring.MergeIssues:input_type -> customer.v1.MergeIssuesRequest
+	52,  // 123: customer.v1.Monitoring.SetIssueBookmark:input_type -> customer.v1.SetIssueBookmarkRequest
+	56,  // 124: customer.v1.Monitoring.ListSavedSearches:input_type -> customer.v1.ListSavedSearchesRequest
+	59,  // 125: customer.v1.Monitoring.SaveSearch:input_type -> customer.v1.SaveSearchRequest
+	62,  // 126: customer.v1.Monitoring.DeleteSavedSearch:input_type -> customer.v1.DeleteSavedSearchRequest
+	65,  // 127: customer.v1.Monitoring.GetGroupingRules:input_type -> customer.v1.GetGroupingRulesRequest
+	70,  // 128: customer.v1.Monitoring.ListSimilarIssues:input_type -> customer.v1.ListSimilarIssuesRequest
+	68,  // 129: customer.v1.Monitoring.SetGroupingRules:input_type -> customer.v1.SetGroupingRulesRequest
+	78,  // 130: customer.v1.Monitoring.FindInstallations:input_type -> customer.v1.FindInstallationsRequest
+	82,  // 131: customer.v1.Monitoring.GetInstallationRecords:input_type -> customer.v1.GetInstallationRecordsRequest
+	89,  // 132: customer.v1.Monitoring.ListSymbolFiles:input_type -> customer.v1.ListSymbolFilesRequest
+	86,  // 133: customer.v1.Monitoring.DeleteInstallationRecords:input_type -> customer.v1.DeleteInstallationRecordsRequest
+	93,  // 134: customer.v1.Monitoring.SetScreenshotCapture:input_type -> customer.v1.SetScreenshotCaptureRequest
+	95,  // 135: customer.v1.Monitoring.GetScreenshot:input_type -> customer.v1.GetScreenshotRequest
+	98,  // 136: customer.v1.Monitoring.PurgeScreenshots:input_type -> customer.v1.PurgeScreenshotsRequest
+	101, // 137: customer.v1.Monitoring.SetVideoCapture:input_type -> customer.v1.SetVideoCaptureRequest
+	103, // 138: customer.v1.Monitoring.GetFrames:input_type -> customer.v1.GetFramesRequest
+	2,   // 139: customer.v1.Monitoring.GetMonitoringSetup:output_type -> customer.v1.GetMonitoringSetupResponse
+	4,   // 140: customer.v1.Monitoring.SetMonitoring:output_type -> customer.v1.SetMonitoringResponse
+	12,  // 141: customer.v1.Monitoring.ListIssues:output_type -> customer.v1.ListIssuesResponse
+	16,  // 142: customer.v1.Monitoring.GetIssue:output_type -> customer.v1.GetIssueResponse
+	29,  // 143: customer.v1.Monitoring.ListIssueEvents:output_type -> customer.v1.ListIssueEventsResponse
+	77,  // 144: customer.v1.Monitoring.SetIssueState:output_type -> customer.v1.SetIssueStateResponse
+	76,  // 145: customer.v1.Monitoring.SetIssuePriority:output_type -> customer.v1.SetIssuePriorityResponse
+	34,  // 146: customer.v1.Monitoring.SetIssueAssignee:output_type -> customer.v1.SetIssueAssigneeResponse
+	38,  // 147: customer.v1.Monitoring.ListIssueActivity:output_type -> customer.v1.ListIssueActivityResponse
+	41,  // 148: customer.v1.Monitoring.AddIssueComment:output_type -> customer.v1.AddIssueCommentResponse
+	44,  // 149: customer.v1.Monitoring.DeleteIssueComment:output_type -> customer.v1.DeleteIssueCommentResponse
+	48,  // 150: customer.v1.Monitoring.ListIssueTags:output_type -> customer.v1.ListIssueTagsResponse
+	51,  // 151: customer.v1.Monitoring.MergeIssues:output_type -> customer.v1.MergeIssuesResponse
+	54,  // 152: customer.v1.Monitoring.SetIssueBookmark:output_type -> customer.v1.SetIssueBookmarkResponse
+	58,  // 153: customer.v1.Monitoring.ListSavedSearches:output_type -> customer.v1.ListSavedSearchesResponse
+	61,  // 154: customer.v1.Monitoring.SaveSearch:output_type -> customer.v1.SaveSearchResponse
+	64,  // 155: customer.v1.Monitoring.DeleteSavedSearch:output_type -> customer.v1.DeleteSavedSearchResponse
+	67,  // 156: customer.v1.Monitoring.GetGroupingRules:output_type -> customer.v1.GetGroupingRulesResponse
+	73,  // 157: customer.v1.Monitoring.ListSimilarIssues:output_type -> customer.v1.ListSimilarIssuesResponse
+	69,  // 158: customer.v1.Monitoring.SetGroupingRules:output_type -> customer.v1.SetGroupingRulesResponse
+	81,  // 159: customer.v1.Monitoring.FindInstallations:output_type -> customer.v1.FindInstallationsResponse
+	85,  // 160: customer.v1.Monitoring.GetInstallationRecords:output_type -> customer.v1.GetInstallationRecordsResponse
+	92,  // 161: customer.v1.Monitoring.ListSymbolFiles:output_type -> customer.v1.ListSymbolFilesResponse
+	88,  // 162: customer.v1.Monitoring.DeleteInstallationRecords:output_type -> customer.v1.DeleteInstallationRecordsResponse
+	94,  // 163: customer.v1.Monitoring.SetScreenshotCapture:output_type -> customer.v1.SetScreenshotCaptureResponse
+	97,  // 164: customer.v1.Monitoring.GetScreenshot:output_type -> customer.v1.GetScreenshotResponse
+	100, // 165: customer.v1.Monitoring.PurgeScreenshots:output_type -> customer.v1.PurgeScreenshotsResponse
+	102, // 166: customer.v1.Monitoring.SetVideoCapture:output_type -> customer.v1.SetVideoCaptureResponse
+	105, // 167: customer.v1.Monitoring.GetFrames:output_type -> customer.v1.GetFramesResponse
+	139, // [139:168] is the sub-list for method output_type
+	110, // [110:139] is the sub-list for method input_type
+	110, // [110:110] is the sub-list for extension type_name
+	110, // [110:110] is the sub-list for extension extendee
+	0,   // [0:110] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_monitoring_proto_init() }
@@ -7817,7 +8065,7 @@ func file_customer_v1_monitoring_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_monitoring_proto_rawDesc), len(file_customer_v1_monitoring_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   107,
+			NumMessages:   110,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

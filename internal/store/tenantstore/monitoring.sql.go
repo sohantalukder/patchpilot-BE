@@ -671,6 +671,73 @@ func (q *Queries) IssueDaily(ctx context.Context, arg IssueDailyParams) ([]Issue
 	return items, nil
 }
 
+const issueEventRecommended = `-- name: IssueEventRecommended :many
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+FROM app_error_events
+WHERE org_id = $1 AND app_id = $2 AND issue_id = $3
+ORDER BY (occurred_at > now() - interval '7 days') DESC, (record ? 'screenshot') DESC, (record ? 'threads') DESC,
+         jsonb_array_length(CASE WHEN jsonb_typeof(record->'steps') = 'array' THEN record->'steps' ELSE '[]' END) DESC, occurred_at DESC
+LIMIT 1
+`
+
+type IssueEventRecommendedParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	IssueID uuid.UUID
+}
+
+type IssueEventRecommendedRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	Platform         string
+	InstallationHash []byte
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+// IssueEventRecommended is the kept event of the last 7 days (else of all) that
+// shows the most: a screenshot, threads, then the most steps, then the newest.
+func (q *Queries) IssueEventRecommended(ctx context.Context, arg IssueEventRecommendedParams) ([]IssueEventRecommendedRow, error) {
+	rows, err := q.db.Query(ctx, issueEventRecommended, arg.OrgID, arg.AppID, arg.IssueID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueEventRecommendedRow
+	for rows.Next() {
+		var i IssueEventRecommendedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.Platform,
+			&i.InstallationHash,
+			&i.Verified,
+			&i.SdkName,
+			&i.SdkVersion,
+			&i.AppVersion,
+			&i.UpdateID,
+			&i.Channel,
+			&i.Session,
+			&i.Device,
+			&i.Record,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const issueEvents = `-- name: IssueEvents :many
 SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
 FROM app_error_events
@@ -736,6 +803,170 @@ func (q *Queries) IssueEvents(ctx context.Context, arg IssueEventsParams) ([]Iss
 			&i.Device,
 			&i.Record,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const issueEventsOldest = `-- name: IssueEventsOldest :many
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+FROM app_error_events
+WHERE org_id = $1 AND app_id = $2 AND issue_id = $3
+  AND ($4::timestamptz IS NULL OR (occurred_at, id) > ($4::timestamptz, $5::uuid))
+ORDER BY occurred_at, id
+LIMIT $6::int
+`
+
+type IssueEventsOldestParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	IssueID   uuid.UUID
+	AfterTime pgtype.Timestamptz
+	AfterID   uuid.NullUUID
+	MaxRows   int32
+}
+
+type IssueEventsOldestRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	Platform         string
+	InstallationHash []byte
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+// IssueEventsOldest is an issue's kept events, oldest first, after a position.
+func (q *Queries) IssueEventsOldest(ctx context.Context, arg IssueEventsOldestParams) ([]IssueEventsOldestRow, error) {
+	rows, err := q.db.Query(ctx, issueEventsOldest,
+		arg.OrgID,
+		arg.AppID,
+		arg.IssueID,
+		arg.AfterTime,
+		arg.AfterID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueEventsOldestRow
+	for rows.Next() {
+		var i IssueEventsOldestRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.Platform,
+			&i.InstallationHash,
+			&i.Verified,
+			&i.SdkName,
+			&i.SdkVersion,
+			&i.AppVersion,
+			&i.UpdateID,
+			&i.Channel,
+			&i.Session,
+			&i.Device,
+			&i.Record,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const issueHourly = `-- name: IssueHourly :many
+SELECT h.hour, sum(CASE WHEN $1::boolean THEN h.verified ELSE h.events END)::bigint AS events
+FROM app_issue_hours h JOIN app_issues i ON i.org_id = h.org_id AND i.app_id = h.app_id AND i.id = h.issue_id
+WHERE h.org_id = $2 AND h.app_id = $3 AND i.number = $4 AND h.hour >= $5::timestamptz
+GROUP BY h.hour ORDER BY h.hour
+`
+
+type IssueHourlyParams struct {
+	VerifiedOnly bool
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	Number       int32
+	Since        pgtype.Timestamptz
+}
+
+type IssueHourlyRow struct {
+	Hour   pgtype.Timestamptz
+	Events int64
+}
+
+// IssueHourly is an issue's events per UTC hour since since.
+func (q *Queries) IssueHourly(ctx context.Context, arg IssueHourlyParams) ([]IssueHourlyRow, error) {
+	rows, err := q.db.Query(ctx, issueHourly,
+		arg.VerifiedOnly,
+		arg.OrgID,
+		arg.AppID,
+		arg.Number,
+		arg.Since,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueHourlyRow
+	for rows.Next() {
+		var i IssueHourlyRow
+		if err := rows.Scan(&i.Hour, &i.Events); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const issueSeenBy = `-- name: IssueSeenBy :many
+SELECT v.identity_id, coalesce(nullif(who.display_name, ''), who.email, '')::text AS name, v.seen_at
+FROM app_issue_views v JOIN app_issues i ON i.org_id = v.org_id AND i.app_id = v.app_id AND i.id = v.issue_id
+LEFT JOIN auth.identities who ON who.id = v.identity_id
+WHERE v.org_id = $1 AND v.app_id = $2 AND i.number = $3
+ORDER BY v.seen_at DESC LIMIT 20
+`
+
+type IssueSeenByParams struct {
+	OrgID  uuid.UUID
+	AppID  uuid.UUID
+	Number int32
+}
+
+type IssueSeenByRow struct {
+	IdentityID uuid.UUID
+	Name       string
+	SeenAt     pgtype.Timestamptz
+}
+
+// IssueSeenBy is the members who opened an issue, most recent first, with their names.
+func (q *Queries) IssueSeenBy(ctx context.Context, arg IssueSeenByParams) ([]IssueSeenByRow, error) {
+	rows, err := q.db.Query(ctx, issueSeenBy, arg.OrgID, arg.AppID, arg.Number)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueSeenByRow
+	for rows.Next() {
+		var i IssueSeenByRow
+		if err := rows.Scan(&i.IdentityID, &i.Name, &i.SeenAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -817,7 +1048,7 @@ func (q *Queries) IssueTagValues(ctx context.Context, arg IssueTagValuesParams) 
 }
 
 const issueVersions = `-- name: IssueVersions :many
-SELECT app_version, count(*)::bigint AS events FROM app_error_events
+SELECT app_version, count(*)::bigint AS events, min(occurred_at)::timestamptz AS first_seen FROM app_error_events
 WHERE org_id = $1 AND app_id = $2 AND issue_id = $3 AND occurred_at >= $4::timestamptz
 GROUP BY app_version ORDER BY events DESC, app_version LIMIT 20
 `
@@ -832,9 +1063,10 @@ type IssueVersionsParams struct {
 type IssueVersionsRow struct {
 	AppVersion string
 	Events     int64
+	FirstSeen  pgtype.Timestamptz
 }
 
-// IssueVersions counts an issue's kept events by app version since since.
+// IssueVersions counts an issue's kept events by app version since since, with the first time each version was seen.
 func (q *Queries) IssueVersions(ctx context.Context, arg IssueVersionsParams) ([]IssueVersionsRow, error) {
 	rows, err := q.db.Query(ctx, issueVersions,
 		arg.OrgID,
@@ -849,7 +1081,7 @@ func (q *Queries) IssueVersions(ctx context.Context, arg IssueVersionsParams) ([
 	var items []IssueVersionsRow
 	for rows.Next() {
 		var i IssueVersionsRow
-		if err := rows.Scan(&i.AppVersion, &i.Events); err != nil {
+		if err := rows.Scan(&i.AppVersion, &i.Events, &i.FirstSeen); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1128,6 +1360,32 @@ func (q *Queries) ListSymbolFiles(ctx context.Context, arg ListSymbolFilesParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const markIssueSeen = `-- name: MarkIssueSeen :exec
+INSERT INTO app_issue_views (org_id, app_id, issue_id, identity_id)
+SELECT i.org_id, i.app_id, i.id, $1 FROM app_issues i
+WHERE i.org_id = $2 AND i.app_id = $3 AND i.number = $4
+  AND EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = i.org_id AND m.identity_id = $1)
+ON CONFLICT (org_id, app_id, issue_id, identity_id) DO UPDATE SET seen_at = now()
+`
+
+type MarkIssueSeenParams struct {
+	IdentityID uuid.UUID
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Number     int32
+}
+
+// MarkIssueSeen records that a member opened an issue.
+func (q *Queries) MarkIssueSeen(ctx context.Context, arg MarkIssueSeenParams) error {
+	_, err := q.db.Exec(ctx, markIssueSeen,
+		arg.IdentityID,
+		arg.OrgID,
+		arg.AppID,
+		arg.Number,
+	)
+	return err
 }
 
 const mergeIssues = `-- name: MergeIssues :one

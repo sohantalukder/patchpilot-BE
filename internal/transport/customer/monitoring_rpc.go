@@ -104,7 +104,7 @@ func (h monitoringRPC) GetIssue(ctx context.Context, r *connect.Request[customer
 		}
 		out := &customerv1.GetIssueData{Issue: issueToProto(i)}
 		for _, v := range versions {
-			out.Versions = append(out.Versions, &customerv1.VersionCount{AppVersion: v.AppVersion, Events: v.Events})
+			out.Versions = append(out.Versions, &customerv1.VersionCount{AppVersion: v.AppVersion, Events: v.Events, FirstSeenTime: optTimestamp(v.FirstSeen)})
 		}
 		return &customerv1.GetIssueResponse{Data: out}, nil
 	})
@@ -116,7 +116,7 @@ func (h monitoringRPC) ListIssueEvents(ctx context.Context, r *connect.Request[c
 		if err != nil {
 			return nil, err
 		}
-		events, next, err := h.orgs.ListIssueEvents(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetNumber()),
+		events, next, err := h.orgs.ListIssueEvents(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetNumber()), m.GetOrder(),
 			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()}, m.GetIncludeSensitive())
 		if err != nil {
 			return nil, err
@@ -452,6 +452,10 @@ func issueToProto(i tenancy.Issue) *customerv1.Issue {
 		RegressedTime: optTimestamp(i.RegressedAt), ResolvedTime: optTimestamp(i.ResolvedAt), Events: i.Events, Installations: i.Installations,
 		Daily: i.Daily, TotalEvents: i.TotalEvents, ResolvedVersion: i.ResolvedVersion, IgnoreUntilTime: optTimestamp(i.IgnoreUntil),
 		IgnoreEventsLeft: int32(i.IgnoreEventsLeft), IgnoreUntilEscalating: i.IgnoreUntilEscalating, Bookmarked: i.Bookmarked}
+	out.Hourly = i.Hourly
+	for _, v := range i.SeenBy {
+		out.SeenBy = append(out.SeenBy, &customerv1.IssueViewer{IdentityId: v.IdentityID.String(), Name: v.Name, SeenTime: optTimestamp(v.At)})
+	}
 	if i.AssigneeID != uuid.Nil {
 		out.AssigneeId = i.AssigneeID.String()
 	}
@@ -478,6 +482,12 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 		Flags: map[string]string{}, LaunchCrash: x.LaunchCrash, UserIdHash: e.UserHash}
 	for _, ex := range x.Exceptions {
 		out.Exceptions = append(out.Exceptions, &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language, Frames: framesToProto(ex.Frames)})
+	}
+	if g := x.Grouping; g != nil {
+		out.Grouping = &customerv1.EventGrouping{Used: g.Used}
+		for _, k := range g.Hashes {
+			out.Grouping.Hashes = append(out.Grouping.Hashes, &customerv1.GroupingHash{Kind: k.Kind, Hash: k.Hash, Lines: k.Lines})
+		}
 	}
 	for _, t := range x.Threads {
 		out.Threads = append(out.Threads, &customerv1.ErrorThread{Name: t.Name, Failing: t.Failing, Language: t.Language, Frames: framesToProto(t.Frames)})

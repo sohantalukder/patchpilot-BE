@@ -43,7 +43,10 @@ type Issue struct {
 	IgnoreEventsLeft      int
 	IgnoreUntilEscalating bool
 	// Bookmarked says the caller bookmarked the issue.
-	Bookmarked                         bool
+	Bookmarked bool
+	// Hourly is the last 24 UTC hours' events, oldest first, and SeenBy who opened the issue; GetIssue fills both.
+	Hourly                             []int64
+	SeenBy                             []SeenBy
 	Unsymbolicated, Overflow           bool
 	FirstSeen, LastSeen                time.Time
 	FirstAppVersion, LastAppVersion    string
@@ -78,6 +81,15 @@ type IssuePage struct {
 type VersionCount struct {
 	AppVersion string
 	Events     int64
+	// FirstSeen is the first kept event of the version, for release markers.
+	FirstSeen time.Time
+}
+
+// SeenBy is a member who opened an issue page, and when last.
+type SeenBy struct {
+	IdentityID uuid.UUID
+	Name       string
+	At         time.Time
 }
 
 // IssueEvent is one kept error, decoded.
@@ -279,7 +291,31 @@ func (s *Service) GetIssue(ctx context.Context, a Actor, orgID, appID uuid.UUID,
 			return fmt.Errorf("issue versions: %w", err)
 		}
 		for _, v := range vs {
-			versions = append(versions, VersionCount{AppVersion: v.AppVersion, Events: v.Events})
+			versions = append(versions, VersionCount{AppVersion: v.AppVersion, Events: v.Events, FirstSeen: v.FirstSeen.Time})
+		}
+		hourStart := time.Now().UTC().Truncate(time.Hour).Add(-23 * time.Hour)
+		hours, err := q.IssueHourly(ctx, tenantstore.IssueHourlyParams{OrgID: orgID, AppID: appID, Number: int32(number),
+			Since: pgtype.Timestamptz{Time: hourStart, Valid: true}, VerifiedOnly: verified})
+		if err != nil {
+			return fmt.Errorf("issue hourly: %w", err)
+		}
+		out.Hourly = make([]int64, 24)
+		for _, h := range hours {
+			if i := int(h.Hour.Time.Sub(hourStart).Hours()); i >= 0 && i < 24 {
+				out.Hourly[i] = h.Events
+			}
+		}
+		if m.actorType == "" {
+			if err := q.MarkIssueSeen(ctx, tenantstore.MarkIssueSeenParams{OrgID: orgID, AppID: appID, Number: int32(number), IdentityID: m.identityID}); err != nil {
+				return fmt.Errorf("mark seen: %w", err)
+			}
+		}
+		seen, err := q.IssueSeenBy(ctx, tenantstore.IssueSeenByParams{OrgID: orgID, AppID: appID, Number: int32(number)})
+		if err != nil {
+			return fmt.Errorf("seen by: %w", err)
+		}
+		for _, v := range seen {
+			out.SeenBy = append(out.SeenBy, SeenBy{IdentityID: v.IdentityID, Name: v.Name, At: v.SeenAt.Time})
 		}
 		return nil
 	})
@@ -289,7 +325,10 @@ func (s *Service) GetIssue(ctx context.Context, a Actor, orgID, appID uuid.UUID,
 // ListIssueEvents returns a page of an issue's kept events, newest first.
 // includeUser adds user ID hashes and source lines: it needs
 // monitoring.sensitive and is audited.
-func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uuid.UUID, number int, p paging.Request, includeUser bool) ([]IssueEvent, string, error) {
+func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uuid.UUID, number int, order string, p paging.Request, includeUser bool) ([]IssueEvent, string, error) {
+	if order != "" && order != "latest" && order != "oldest" && order != "recommended" {
+		return nil, "", fmt.Errorf("%w: order is latest, oldest or recommended", ErrInvalidArgument)
+	}
 	afterTime, afterID, cursorErr := paging.TimeArgs(p.Token)
 	if cursorErr != nil {
 		return nil, "", fmt.Errorf("%w: %v", ErrInvalidArgument, paging.ErrInvalid)
@@ -306,9 +345,28 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 		if err != nil {
 			return notFound(err, "issue")
 		}
-		rows, err := q.IssueEvents(ctx, tenantstore.IssueEventsParams{OrgID: orgID, AppID: appID, IssueID: issue.ID, AfterTime: afterTime, AfterID: afterID, MaxRows: size + 1})
-		if err != nil {
-			return fmt.Errorf("issue events: %w", err)
+		var rows []tenantstore.IssueEventsRow
+		switch order {
+		case "oldest":
+			old, err := q.IssueEventsOldest(ctx, tenantstore.IssueEventsOldestParams{OrgID: orgID, AppID: appID, IssueID: issue.ID, AfterTime: afterTime, AfterID: afterID, MaxRows: size + 1})
+			for _, r := range old {
+				rows = append(rows, tenantstore.IssueEventsRow(r))
+			}
+			if err != nil {
+				return fmt.Errorf("issue events: %w", err)
+			}
+		case "recommended":
+			rec, err := q.IssueEventRecommended(ctx, tenantstore.IssueEventRecommendedParams{OrgID: orgID, AppID: appID, IssueID: issue.ID})
+			for _, r := range rec {
+				rows = append(rows, tenantstore.IssueEventsRow(r))
+			}
+			if err != nil {
+				return fmt.Errorf("issue events: %w", err)
+			}
+		default:
+			if rows, err = q.IssueEvents(ctx, tenantstore.IssueEventsParams{OrgID: orgID, AppID: appID, IssueID: issue.ID, AfterTime: afterTime, AfterID: afterID, MaxRows: size + 1}); err != nil {
+				return fmt.Errorf("issue events: %w", err)
+			}
 		}
 		rows, next = paging.Trim(rows, size, func(r tenantstore.IssueEventsRow) string { return paging.TimeToken(r.OccurredAt.Time, r.ID) })
 		for _, r := range rows {

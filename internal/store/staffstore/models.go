@@ -310,6 +310,14 @@ type AppIssueMerge struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type AppIssueView struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	IssueID    uuid.UUID
+	IdentityID uuid.UUID
+	SeenAt     pgtype.Timestamptz
+}
+
 type AppLogRecord struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID
