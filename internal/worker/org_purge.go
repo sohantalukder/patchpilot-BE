@@ -25,13 +25,14 @@ func (OrgPurgeArgs) Kind() string { return "organization_purge" }
 
 type orgPurgeWorker struct {
 	river.WorkerDefaults[OrgPurgeArgs]
-	pool  *pgxpool.Pool
-	store *objstore.Store
-	log   *slog.Logger
+	pool    *pgxpool.Pool
+	store   *objstore.Store
+	monitor *objstore.Store
+	log     *slog.Logger
 }
 
 func (w *orgPurgeWorker) Work(ctx context.Context, _ *river.Job[OrgPurgeArgs]) error {
-	_, err := PurgeOrganizations(ctx, w.pool, w.store, w.log)
+	_, err := PurgeOrganizations(ctx, w.pool, w.store, w.monitor, w.log)
 	return err
 }
 
@@ -39,13 +40,16 @@ func (w *orgPurgeWorker) Work(ctx context.Context, _ *river.Job[OrgPurgeArgs]) e
 // returns how many. For each, it deletes the stored files the database lists,
 // then every row in one transaction (purge_organization); a failure leaves the
 // organization for the next run. pool must connect as pp_worker.
-func PurgeOrganizations(ctx context.Context, pool *pgxpool.Pool, store *objstore.Store, log *slog.Logger) (int, error) {
+func PurgeOrganizations(ctx context.Context, pool *pgxpool.Pool, store, monitorStore *objstore.Store, log *slog.Logger) (int, error) {
 	due, err := workerstore.New(pool).DueOrganizationDeletions(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("due organization deletions: %w", err)
 	}
 	for i, org := range due {
 		if err := purgeFiles(ctx, pool, store, org); err != nil {
+			return i, err
+		}
+		if err := purgeSymbolFiles(ctx, pool, store, monitorStore, org, uuid.NullUUID{}); err != nil {
 			return i, err
 		}
 		if err := db.InTenantTx(ctx, pool, org, func(tx pgx.Tx) error {

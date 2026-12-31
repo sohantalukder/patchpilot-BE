@@ -121,8 +121,20 @@ func TestDeleteOrganizationLocksRestoresAndPurges(t *testing.T) {
 	if _, err := del(owner, "Doomed Co"); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := worker.PurgeOrganizations(ctx, pool(t, workerURL), testStore(t, "pp-worker"), slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil || n != 0 {
+	if n, err := worker.PurgeOrganizations(ctx, pool(t, workerURL), testStore(t, "pp-worker"), testMonitorStore(t), slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil || n != 0 {
 		t.Fatalf("purge before the grace period = %d %v, want 0", n, err)
+	}
+	// The request log is written in batches each second; let the last requests'
+	// rows land before the organization becomes due, so the purge, not a
+	// late batch, decides what remains.
+	logged := func() (n int) {
+		asPurger(t, org, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT count(*) FROM ops.request_logs WHERE org_id = $1", org).Scan(&n)
+		})
+		return n
+	}
+	for prev := -1; prev != logged(); time.Sleep(1200 * time.Millisecond) {
+		prev = logged()
 	}
 	asPurger(t, org, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "UPDATE organizations SET delete_after = now() - interval '1 minute' WHERE id = $1", org)
@@ -140,7 +152,7 @@ func TestDeleteOrganizationLocksRestoresAndPurges(t *testing.T) {
 		tables, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		return err
 	})
-	if n, err := worker.PurgeOrganizations(ctx, pool(t, workerURL), testStore(t, "pp-worker"), slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil || n != 1 {
+	if n, err := worker.PurgeOrganizations(ctx, pool(t, workerURL), testStore(t, "pp-worker"), testMonitorStore(t), slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil || n != 1 {
 		t.Fatalf("purge = %d %v, want 1", n, err)
 	}
 	asPurger(t, org, func(tx pgx.Tx) error {

@@ -51,7 +51,11 @@ func main() {
 			if err != nil {
 				return err
 			}
-			client, err := worker.New(rt.Pool, objstore.Open(storage), pay, hooks, alerts, mail, stores, rt.Log, rt.Ops)
+			monitorStorage, err := config.LoadMonitorStorage(rt.Getenv, rt.Config.Env)
+			if err != nil {
+				return err
+			}
+			client, err := worker.New(rt.Pool, objstore.Open(storage), objstore.Open(monitorStorage), pay, hooks, alerts, mail, stores, rt.Log, rt.Ops)
 			if err != nil {
 				return err
 			}

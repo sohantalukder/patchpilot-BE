@@ -48,6 +48,13 @@ func testStore(t *testing.T, identity string) *objstore.Store {
 	return objstore.Open(storageFor(t, identity))
 }
 
+// testMonitorStore is the monitoring bucket with its own identity (ADR-0036 §20).
+func testMonitorStore(t *testing.T) *objstore.Store {
+	c := storageFor(t, "pp-monitor")
+	c.StagingBucket, c.VerifiedBucket, c.MonitorBucket = "", "", "pp-monitor"
+	return objstore.Open(c)
+}
+
 // rawS3 is a plain S3 client with one identity, for checks objstore doesn't offer.
 func rawS3(t *testing.T, identity string) *s3.Client {
 	c := storageFor(t, identity)
@@ -68,7 +75,7 @@ func inserter(t *testing.T, p *pgxpool.Pool) *river.Client[pgx.Tx] {
 // until the test ends.
 func startWorker(t *testing.T) *river.Client[pgx.Tx] {
 	t.Helper()
-	c, err := worker.New(pool(t, workerURL), testStore(t, "pp-worker"), nil, worker.Webhooks{}, worker.EmailAlerts{}, worker.ContactMail{}, worker.Store{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
+	c, err := worker.New(pool(t, workerURL), testStore(t, "pp-worker"), testMonitorStore(t), nil, worker.Webhooks{}, worker.EmailAlerts{}, worker.ContactMail{}, worker.Store{}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@
 package objstore
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -35,6 +36,7 @@ type Store struct {
 	presign  *s3.PresignClient
 	staging  string
 	verified string
+	monitor  string
 }
 
 // Open returns a Store for cfg. It does not contact the store.
@@ -43,7 +45,7 @@ func Open(cfg config.Storage) *Store {
 		Region: cfg.Region, BaseEndpoint: aws.String(cfg.Endpoint), UsePathStyle: true,
 		Credentials: credentials.NewStaticCredentialsProvider(cfg.AccessKeyID, cfg.SecretAccessKey, ""),
 	})
-	return &Store{client: c, presign: s3.NewPresignClient(c), staging: cfg.StagingBucket, verified: cfg.VerifiedBucket}
+	return &Store{client: c, presign: s3.NewPresignClient(c), staging: cfg.StagingBucket, verified: cfg.VerifiedBucket, monitor: cfg.MonitorBucket}
 }
 
 // Upload is a presigned PUT. Headers must be sent exactly as given.
@@ -161,4 +163,50 @@ func isCode(err error, codes ...string) bool {
 func isStatus(err error, status int) bool {
 	var re interface{ HTTPStatusCode() int }
 	return errors.As(err, &re) && re.HTTPStatusCode() == status
+}
+
+// PutMonitor writes data to key in the monitoring bucket, replacing what is there.
+func (s *Store) PutMonitor(ctx context.Context, key string, data []byte) error {
+	if s.monitor == "" {
+		return ErrNoBucket
+	}
+	size := int64(len(data))
+	if _, err := s.client.PutObject(ctx, &s3.PutObjectInput{Bucket: &s.monitor, Key: &key, Body: bytes.NewReader(data), ContentLength: &size}); err != nil {
+		return fmt.Errorf("put monitoring object: %w", err)
+	}
+	return nil
+}
+
+// ReadMonitor returns the object at key in the monitoring bucket, at most limit bytes.
+func (s *Store) ReadMonitor(ctx context.Context, key string, limit int64) ([]byte, error) {
+	if s.monitor == "" {
+		return nil, ErrNoBucket
+	}
+	out, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: &s.monitor, Key: &key})
+	if isCode(err, "NoSuchKey", "NotFound") {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get monitoring object: %w", err)
+	}
+	defer out.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(out.Body, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("read monitoring object: %w", err)
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("monitoring object %s is over %d bytes", key, limit)
+	}
+	return data, nil
+}
+
+// DeleteMonitor removes the object at key in the monitoring bucket. A missing object is not an error.
+func (s *Store) DeleteMonitor(ctx context.Context, key string) error {
+	if s.monitor == "" {
+		return ErrNoBucket
+	}
+	if _, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.monitor, Key: &key}); err != nil && !isCode(err, "NoSuchKey", "NotFound") {
+		return fmt.Errorf("delete monitoring object: %w", err)
+	}
+	return nil
 }

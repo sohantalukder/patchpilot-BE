@@ -169,6 +169,21 @@ func (e ContactFormTopic) Valid() bool {
 	}
 }
 
+// Defines values for CreateSymbolUploadRequestKind.
+const (
+	CreateSymbolUploadRequestKindJsSourceMap CreateSymbolUploadRequestKind = "js_source_map"
+)
+
+// Valid indicates whether the value is a known member of the CreateSymbolUploadRequestKind enum.
+func (e CreateSymbolUploadRequestKind) Valid() bool {
+	switch e {
+	case CreateSymbolUploadRequestKindJsSourceMap:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DataKeyType.
 const (
 	Bool   DataKeyType = "bool"
@@ -790,6 +805,48 @@ func (e StoreReleaseStatus) Valid() bool {
 	}
 }
 
+// Defines values for SymbolFileKind.
+const (
+	SymbolFileKindJsSourceMap SymbolFileKind = "js_source_map"
+)
+
+// Valid indicates whether the value is a known member of the SymbolFileKind enum.
+func (e SymbolFileKind) Valid() bool {
+	switch e {
+	case SymbolFileKindJsSourceMap:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SymbolFileStatus.
+const (
+	SymbolFileStatusAwaitingUpload SymbolFileStatus = "awaiting_upload"
+	SymbolFileStatusExpired        SymbolFileStatus = "expired"
+	SymbolFileStatusProcessing     SymbolFileStatus = "processing"
+	SymbolFileStatusReady          SymbolFileStatus = "ready"
+	SymbolFileStatusRejected       SymbolFileStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the SymbolFileStatus enum.
+func (e SymbolFileStatus) Valid() bool {
+	switch e {
+	case SymbolFileStatusAwaitingUpload:
+		return true
+	case SymbolFileStatusExpired:
+		return true
+	case SymbolFileStatusProcessing:
+		return true
+	case SymbolFileStatusReady:
+		return true
+	case SymbolFileStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TokenInfoScopes.
 const (
 	AppsRead         TokenInfoScopes = "apps:read"
@@ -1126,6 +1183,24 @@ type CreateDeploymentRequest struct {
 	RevisionNumber *int                `json:"revisionNumber,omitempty"`
 	UpdateId       *openapi_types.UUID `json:"updateId,omitempty"`
 }
+
+// CreateSymbolUploadRequest defines model for CreateSymbolUploadRequest.
+type CreateSymbolUploadRequest struct {
+	// AppVersion The store version the bundle shipped in, shown in the console; any text, at most 64 characters.
+	AppVersion *string `json:"appVersion,omitempty"`
+
+	// BundleSha256 The SHA-256 of the bundle the map describes, as the device reports it.
+	BundleSha256 string `json:"bundleSha256"`
+
+	// Kind A JavaScript source map; for Hermes, the map composed from Metro's and hermesc's.
+	Kind      CreateSymbolUploadRequestKind `json:"kind"`
+	MapSha256 string                        `json:"mapSha256"`
+	Platform  Platform                      `json:"platform"`
+	SizeBytes int64                         `json:"sizeBytes"`
+}
+
+// CreateSymbolUploadRequestKind A JavaScript source map; for Hermes, the map composed from Metro's and hermesc's.
+type CreateSymbolUploadRequestKind string
 
 // DataKey One config key of a schema. min and max are for int and double keys, enum for int and string keys, maxLength (UTF-8 bytes) for string keys.
 type DataKey struct {
@@ -1800,6 +1875,50 @@ type StoreReleaseListEnvelope struct {
 // StoreReleaseStatus defines model for StoreReleaseStatus.
 type StoreReleaseStatus string
 
+// SymbolFile defines model for SymbolFile.
+type SymbolFile struct {
+	AppVersion   *string          `json:"appVersion,omitempty"`
+	BundleSha256 string           `json:"bundleSha256"`
+	CreateTime   time.Time        `json:"createTime"`
+	Kind         SymbolFileKind   `json:"kind"`
+	MapSha256    string           `json:"mapSha256"`
+	Platform     Platform         `json:"platform"`
+	ReadyTime    *time.Time       `json:"readyTime,omitempty"`
+	RejectReason *string          `json:"rejectReason,omitempty"`
+	SizeBytes    int64            `json:"sizeBytes"`
+	Status       SymbolFileStatus `json:"status"`
+}
+
+// SymbolFileKind defines model for SymbolFile.Kind.
+type SymbolFileKind string
+
+// SymbolFileStatus defines model for SymbolFile.Status.
+type SymbolFileStatus string
+
+// SymbolFileEnvelope SymbolFile in the response model: data and meta (ADR-0018).
+type SymbolFileEnvelope struct {
+	Data SymbolFile `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
+// SymbolFileUpload defines model for SymbolFileUpload.
+type SymbolFileUpload struct {
+	SymbolFile SymbolFile `json:"symbolFile"`
+
+	// Upload A one-file PUT to staging storage. Send exactly these headers; any other length is refused.
+	Upload PresignedUpload `json:"upload"`
+}
+
+// SymbolFileUploadEnvelope SymbolFileUpload in the response model: data and meta (ADR-0018).
+type SymbolFileUploadEnvelope struct {
+	Data SymbolFileUpload `json:"data"`
+
+	// Meta Describes a response (ADR-0018).
+	Meta Meta `json:"meta"`
+}
+
 // TokenInfo defines model for TokenInfo.
 type TokenInfo struct {
 	OrganizationId openapi_types.UUID `json:"organizationId"`
@@ -2121,6 +2240,9 @@ type FinishStoreActionJSONRequestBody = FinishStoreActionRequest
 
 // ReportStoreReleaseJSONRequestBody defines body for ReportStoreRelease for application/json ContentType.
 type ReportStoreReleaseJSONRequestBody = ReportStoreReleaseRequest
+
+// CreateSymbolUploadJSONRequestBody defines body for CreateSymbolUpload for application/json ContentType.
+type CreateSymbolUploadJSONRequestBody = CreateSymbolUploadRequest
 
 // DraftUpdateJSONRequestBody defines body for DraftUpdate for application/json ContentType.
 type DraftUpdateJSONRequestBody = DraftUpdateRequest
@@ -2720,6 +2842,46 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
 	ReportStoreRelease(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSymbolUploadWithBody Start uploading a JavaScript source map
+	//
+	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+	// already ready or processing for that bundle. Audited.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+	CreateSymbolUploadWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSymbolUpload Start uploading a JavaScript source map
+	//
+	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+	// already ready or processing for that bundle. Audited.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+	CreateSymbolUpload(ctx context.Context, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSymbolFile Get the source map status for one bundle
+	//
+	// Needs apps:read. 404 when no map was uploaded for this bundle.
+	//
+	// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
+	GetSymbolFile(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteSymbolUpload Hand an uploaded source map to the worker
+	//
+	// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+	// compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
+	// upload expired or was rejected; start a new one.
+	//
+	// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
+	CompleteSymbolUpload(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUpdates List an app's updates
 	//
@@ -4004,6 +4166,86 @@ func (c *Client) ReportStoreReleaseWithBody(ctx context.Context, appId openapi_t
 // Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
 func (c *Client) ReportStoreRelease(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReportStoreReleaseRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSymbolUploadWithBody Start uploading a JavaScript source map
+//
+// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+// already ready or processing for that bundle. Audited.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+func (c *Client) CreateSymbolUploadWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSymbolUploadRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSymbolUpload Start uploading a JavaScript source map
+//
+// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+// already ready or processing for that bundle. Audited.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+func (c *Client) CreateSymbolUpload(ctx context.Context, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSymbolUploadRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSymbolFile Get the source map status for one bundle
+//
+// Needs apps:read. 404 when no map was uploaded for this bundle.
+//
+// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
+func (c *Client) GetSymbolFile(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSymbolFileRequest(c.Server, appId, bundleSha256)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteSymbolUpload Hand an uploaded source map to the worker
+//
+// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+// compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
+// upload expired or was rejected; start a new one.
+//
+// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
+func (c *Client) CompleteSymbolUpload(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteSymbolUploadRequest(c.Server, appId, bundleSha256)
 	if err != nil {
 		return nil, err
 	}
@@ -6109,6 +6351,135 @@ func NewReportStoreReleaseRequestWithBody(server string, appId openapi_types.UUI
 	return req, nil
 }
 
+// NewCreateSymbolUploadRequest calls the generic CreateSymbolUpload builder with application/json body
+func NewCreateSymbolUploadRequest(server string, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateSymbolUploadRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewCreateSymbolUploadRequestWithBody constructs an http.Request for the CreateSymbolUpload method, with any body, and a specified content type
+func NewCreateSymbolUploadRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/symbols"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSymbolFileRequest constructs an http.Request for the GetSymbolFile method
+func NewGetSymbolFileRequest(server string, appId openapi_types.UUID, bundleSha256 string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "bundleSha256", bundleSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/symbols/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCompleteSymbolUploadRequest constructs an http.Request for the CompleteSymbolUpload method
+func NewCompleteSymbolUploadRequest(server string, appId openapi_types.UUID, bundleSha256 string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "bundleSha256", bundleSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/symbols/" + pathParam1 + "/complete"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListUpdatesRequest constructs an http.Request for the ListUpdates method
 func NewListUpdatesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -7607,6 +7978,50 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
 	ReportStoreReleaseWithResponse(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportStoreReleaseResponse, error)
+
+	// CreateSymbolUploadWithBodyWithResponse Start uploading a JavaScript source map
+	//
+	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+	// already ready or processing for that bundle. Audited.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+	CreateSymbolUploadWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSymbolUploadResponse, error)
+
+	// CreateSymbolUploadWithResponse Start uploading a JavaScript source map
+	//
+	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+	// already ready or processing for that bundle. Audited.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+	CreateSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSymbolUploadResponse, error)
+
+	// GetSymbolFileWithResponse Get the source map status for one bundle
+	//
+	// Needs apps:read. 404 when no map was uploaded for this bundle.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
+	GetSymbolFileWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*GetSymbolFileResponse, error)
+
+	// CompleteSymbolUploadWithResponse Hand an uploaded source map to the worker
+	//
+	// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+	// compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
+	// upload expired or was rejected; start a new one.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
+	CompleteSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*CompleteSymbolUploadResponse, error)
 
 	// ListUpdatesWithResponse List an app's updates
 	//
@@ -11466,6 +11881,311 @@ func (r ReportStoreReleaseResponse) ContentType() string {
 	return ""
 }
 
+// CreateSymbolUploadResponse401Headers the declared response headers of an HTTP 401 response for CreateSymbolUpload
+type CreateSymbolUploadResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// CreateSymbolUploadResponse429Headers the declared response headers of an HTTP 429 response for CreateSymbolUpload
+type CreateSymbolUploadResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CreateSymbolUploadResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SymbolFileUploadEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CreateSymbolUploadResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CreateSymbolUploadResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateSymbolUploadResponse) GetJSON200() *SymbolFileUploadEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CreateSymbolUploadResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateSymbolUploadResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateSymbolUploadResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateSymbolUploadResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateSymbolUploadResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetSymbolFileResponse401Headers the declared response headers of an HTTP 401 response for GetSymbolFile
+type GetSymbolFileResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// GetSymbolFileResponse429Headers the declared response headers of an HTTP 429 response for GetSymbolFile
+type GetSymbolFileResponse429Headers struct {
+	RetryAfter *int
+}
+
+type GetSymbolFileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SymbolFileEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *GetSymbolFileResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetSymbolFileResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSymbolFileResponse) GetJSON200() *SymbolFileEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetSymbolFileResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetSymbolFileResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetSymbolFileResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetSymbolFileResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetSymbolFileResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetSymbolFileResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSymbolFileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSymbolFileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSymbolFileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSymbolFileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CompleteSymbolUploadResponse401Headers the declared response headers of an HTTP 401 response for CompleteSymbolUpload
+type CompleteSymbolUploadResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// CompleteSymbolUploadResponse429Headers the declared response headers of an HTTP 429 response for CompleteSymbolUpload
+type CompleteSymbolUploadResponse429Headers struct {
+	RetryAfter *int
+}
+
+type CompleteSymbolUploadResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SymbolFileEnvelope
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Conflict
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *CompleteSymbolUploadResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *CompleteSymbolUploadResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CompleteSymbolUploadResponse) GetJSON200() *SymbolFileEnvelope {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON400() *InvalidRequest {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON409() *Conflict {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CompleteSymbolUploadResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CompleteSymbolUploadResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteSymbolUploadResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteSymbolUploadResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteSymbolUploadResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListUpdatesResponse401Headers the declared response headers of an HTTP 401 response for ListUpdates
 type ListUpdatesResponse401Headers struct {
 	WWWAuthenticate *string
@@ -13871,6 +14591,74 @@ func (c *ClientWithResponses) ReportStoreReleaseWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseReportStoreReleaseResponse(rsp)
+}
+
+// CreateSymbolUploadWithBodyWithResponse Start uploading a JavaScript source map
+//
+// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+// already ready or processing for that bundle. Audited.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+func (c *ClientWithResponses) CreateSymbolUploadWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSymbolUploadResponse, error) {
+	rsp, err := c.CreateSymbolUploadWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSymbolUploadResponse(rsp)
+}
+
+// CreateSymbolUploadWithResponse Start uploading a JavaScript source map
+//
+// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+// already ready or processing for that bundle. Audited.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
+func (c *ClientWithResponses) CreateSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSymbolUploadResponse, error) {
+	rsp, err := c.CreateSymbolUpload(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSymbolUploadResponse(rsp)
+}
+
+// GetSymbolFileWithResponse Get the source map status for one bundle
+//
+// Needs apps:read. 404 when no map was uploaded for this bundle.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
+func (c *ClientWithResponses) GetSymbolFileWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*GetSymbolFileResponse, error) {
+	rsp, err := c.GetSymbolFile(ctx, appId, bundleSha256, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSymbolFileResponse(rsp)
+}
+
+// CompleteSymbolUploadWithResponse Hand an uploaded source map to the worker
+//
+// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+// compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
+// upload expired or was rejected; start a new one.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
+func (c *ClientWithResponses) CompleteSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*CompleteSymbolUploadResponse, error) {
+	rsp, err := c.CompleteSymbolUpload(ctx, appId, bundleSha256, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteSymbolUploadResponse(rsp)
 }
 
 // ListUpdatesWithResponse List an app's updates
@@ -17612,6 +18400,293 @@ func ParseReportStoreReleaseResponse(rsp *http.Response) (*ReportStoreReleaseRes
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers ReportStoreReleaseResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateSymbolUploadResponse parses an HTTP response from a CreateSymbolUploadWithResponse call
+func ParseCreateSymbolUploadResponse(rsp *http.Response) (*CreateSymbolUploadResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateSymbolUploadResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SymbolFileUploadEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers CreateSymbolUploadResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers CreateSymbolUploadResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetSymbolFileResponse parses an HTTP response from a GetSymbolFileWithResponse call
+func ParseGetSymbolFileResponse(rsp *http.Response) (*GetSymbolFileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSymbolFileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SymbolFileEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers GetSymbolFileResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers GetSymbolFileResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCompleteSymbolUploadResponse parses an HTTP response from a CompleteSymbolUploadWithResponse call
+func ParseCompleteSymbolUploadResponse(rsp *http.Response) (*CompleteSymbolUploadResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteSymbolUploadResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SymbolFileEnvelope
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers CompleteSymbolUploadResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers CompleteSymbolUploadResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

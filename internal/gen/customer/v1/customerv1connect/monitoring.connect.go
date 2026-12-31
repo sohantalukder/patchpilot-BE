@@ -55,6 +55,9 @@ const (
 	// MonitoringGetInstallationRecordsProcedure is the fully-qualified name of the Monitoring's
 	// GetInstallationRecords RPC.
 	MonitoringGetInstallationRecordsProcedure = "/customer.v1.Monitoring/GetInstallationRecords"
+	// MonitoringListSymbolFilesProcedure is the fully-qualified name of the Monitoring's
+	// ListSymbolFiles RPC.
+	MonitoringListSymbolFilesProcedure = "/customer.v1.Monitoring/ListSymbolFiles"
 	// MonitoringDeleteInstallationRecordsProcedure is the fully-qualified name of the Monitoring's
 	// DeleteInstallationRecords RPC.
 	MonitoringDeleteInstallationRecordsProcedure = "/customer.v1.Monitoring/DeleteInstallationRecords"
@@ -78,6 +81,8 @@ type MonitoringClient interface {
 	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
 	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
 	GetInstallationRecords(context.Context, *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error)
+	// ListSymbolFiles lists the app's newest source maps and their status.
+	ListSymbolFiles(context.Context, *connect.Request[v1.ListSymbolFilesRequest]) (*connect.Response[v1.ListSymbolFilesResponse], error)
 	// DeleteInstallationRecords deletes one installation's stored records within a
 	// day; counts already added to issues stay. Audited as monitoring.installation_deleted.
 	DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error)
@@ -142,6 +147,12 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("GetInstallationRecords")),
 			connect.WithClientOptions(opts...),
 		),
+		listSymbolFiles: connect.NewClient[v1.ListSymbolFilesRequest, v1.ListSymbolFilesResponse](
+			httpClient,
+			baseURL+MonitoringListSymbolFilesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListSymbolFiles")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteInstallationRecords: connect.NewClient[v1.DeleteInstallationRecordsRequest, v1.DeleteInstallationRecordsResponse](
 			httpClient,
 			baseURL+MonitoringDeleteInstallationRecordsProcedure,
@@ -161,6 +172,7 @@ type monitoringClient struct {
 	setIssueState             *connect.Client[v1.SetIssueStateRequest, v1.SetIssueStateResponse]
 	findInstallations         *connect.Client[v1.FindInstallationsRequest, v1.FindInstallationsResponse]
 	getInstallationRecords    *connect.Client[v1.GetInstallationRecordsRequest, v1.GetInstallationRecordsResponse]
+	listSymbolFiles           *connect.Client[v1.ListSymbolFilesRequest, v1.ListSymbolFilesResponse]
 	deleteInstallationRecords *connect.Client[v1.DeleteInstallationRecordsRequest, v1.DeleteInstallationRecordsResponse]
 }
 
@@ -204,6 +216,11 @@ func (c *monitoringClient) GetInstallationRecords(ctx context.Context, req *conn
 	return c.getInstallationRecords.CallUnary(ctx, req)
 }
 
+// ListSymbolFiles calls customer.v1.Monitoring.ListSymbolFiles.
+func (c *monitoringClient) ListSymbolFiles(ctx context.Context, req *connect.Request[v1.ListSymbolFilesRequest]) (*connect.Response[v1.ListSymbolFilesResponse], error) {
+	return c.listSymbolFiles.CallUnary(ctx, req)
+}
+
 // DeleteInstallationRecords calls customer.v1.Monitoring.DeleteInstallationRecords.
 func (c *monitoringClient) DeleteInstallationRecords(ctx context.Context, req *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error) {
 	return c.deleteInstallationRecords.CallUnary(ctx, req)
@@ -227,6 +244,8 @@ type MonitoringHandler interface {
 	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
 	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
 	GetInstallationRecords(context.Context, *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error)
+	// ListSymbolFiles lists the app's newest source maps and their status.
+	ListSymbolFiles(context.Context, *connect.Request[v1.ListSymbolFilesRequest]) (*connect.Response[v1.ListSymbolFilesResponse], error)
 	// DeleteInstallationRecords deletes one installation's stored records within a
 	// day; counts already added to issues stay. Audited as monitoring.installation_deleted.
 	DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error)
@@ -287,6 +306,12 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("GetInstallationRecords")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringListSymbolFilesHandler := connect.NewUnaryHandler(
+		MonitoringListSymbolFilesProcedure,
+		svc.ListSymbolFiles,
+		connect.WithSchema(monitoringMethods.ByName("ListSymbolFiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	monitoringDeleteInstallationRecordsHandler := connect.NewUnaryHandler(
 		MonitoringDeleteInstallationRecordsProcedure,
 		svc.DeleteInstallationRecords,
@@ -311,6 +336,8 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringFindInstallationsHandler.ServeHTTP(w, r)
 		case MonitoringGetInstallationRecordsProcedure:
 			monitoringGetInstallationRecordsHandler.ServeHTTP(w, r)
+		case MonitoringListSymbolFilesProcedure:
+			monitoringListSymbolFilesHandler.ServeHTTP(w, r)
 		case MonitoringDeleteInstallationRecordsProcedure:
 			monitoringDeleteInstallationRecordsHandler.ServeHTTP(w, r)
 		default:
@@ -352,6 +379,10 @@ func (UnimplementedMonitoringHandler) FindInstallations(context.Context, *connec
 
 func (UnimplementedMonitoringHandler) GetInstallationRecords(context.Context, *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetInstallationRecords is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListSymbolFiles(context.Context, *connect.Request[v1.ListSymbolFilesRequest]) (*connect.Response[v1.ListSymbolFilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListSymbolFiles is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error) {

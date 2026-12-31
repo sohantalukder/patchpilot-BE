@@ -188,15 +188,17 @@ type Exception struct {
 
 // Frame is one stack frame.
 type Frame struct {
-	Function string         `json:"function,omitzero"`
-	File     string         `json:"file,omitzero"`
-	Module   string         `json:"module,omitzero"`
-	Line     int64          `json:"line,omitzero"`
-	Column   int64          `json:"column,omitzero"`
-	InApp    bool           `json:"inApp,omitzero"`
-	Address  string         `json:"address,omitzero"`
-	Image    *int           `json:"image,omitzero"`
-	Extra    jsontext.Value `json:",embed"`
+	Function string `json:"function,omitzero"`
+	File     string `json:"file,omitzero"`
+	Module   string `json:"module,omitzero"`
+	Line     int64  `json:"line,omitzero"`
+	Column   int64  `json:"column,omitzero"`
+	InApp    bool   `json:"inApp,omitzero"`
+	Address  string `json:"address,omitzero"`
+	Image    *int   `json:"image,omitzero"`
+	// Context is the source around a frame the worker read from a source map; a device can't send it.
+	Context *SourceContext `json:"context,omitzero"`
+	Extra   jsontext.Value `json:",embed"`
 }
 
 // Thread is one thread of an error.
@@ -241,6 +243,16 @@ type Error struct {
 		Lon float64 `json:"lon"`
 	} `json:"location,omitzero"`
 	LaunchCrash bool `json:"launchCrash,omitzero"`
+	// Symbolication is what the worker found for the error's frames; a device can't send it.
+	Symbolication *Symbolication `json:"symbolication,omitzero"`
+}
+
+// Symbolication says whether an error's JavaScript frames were read with a
+// source map: "ok", "missing" (none for BundleSHA256 yet) or "no_digest"
+// (the app didn't report which bundle ran).
+type Symbolication struct {
+	Status       string `json:"status"`
+	BundleSHA256 string `json:"bundleSha256,omitzero"`
 }
 
 // DecodeBatch parses a records call received at now. A batch-level problem
@@ -402,7 +414,7 @@ func textValue(key, v string, max int) string {
 }
 
 func (e *Error) check(platform string, at func(int64) time.Time) bool {
-	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] ||
+	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
 		len(e.Tags) > 16 || len(e.Flags) > 32 {
 		return false
@@ -470,7 +482,7 @@ func frames(fs []Frame, images int) bool {
 	}
 	for i := range fs {
 		f := &fs[i]
-		if f.Extra != nil || f.Line < 0 || f.Line > math.MaxInt32 || f.Column < 0 || f.Column > math.MaxInt32 ||
+		if f.Extra != nil || f.Context != nil || f.Line < 0 || f.Line > math.MaxInt32 || f.Column < 0 || f.Column > math.MaxInt32 ||
 			(f.Address != "" && !addressPattern.MatchString(f.Address)) || (f.Image != nil && (*f.Image < 0 || *f.Image >= images)) {
 			return false
 		}

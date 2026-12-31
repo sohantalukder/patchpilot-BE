@@ -59,7 +59,8 @@ func (h monitoringRPC) SetMonitoring(ctx context.Context, r *connect.Request[cus
 
 func monitoringSetupToProto(s tenancy.MonitoringSetup) *customerv1.MonitoringSetup {
 	out := &customerv1.MonitoringSetup{Monitoring: s.Monitoring, UpdateTime: optTimestamp(s.UpdatedAt),
-		SdkSeenTime: optTimestamp(s.SDKSeenAt), TestErrorTime: optTimestamp(s.TestErrorAt)}
+		SdkSeenTime: optTimestamp(s.SDKSeenAt), TestErrorTime: optTimestamp(s.TestErrorAt),
+		NewestBundleSha256: s.NewestBundle, NewestBundleAppVersion: s.NewestBundleVersion, NewestBundleMap: s.NewestBundleMap}
 	if !s.FirstRecordDay.IsZero() {
 		out.FirstRecordDay = day(s.FirstRecordDay)
 	}
@@ -112,7 +113,7 @@ func (h monitoringRPC) ListIssueEvents(ctx context.Context, r *connect.Request[c
 			return nil, err
 		}
 		events, next, err := h.orgs.ListIssueEvents(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetNumber()),
-			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()}, m.GetIncludeUser())
+			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()}, m.GetIncludeSensitive())
 		if err != nil {
 			return nil, err
 		}
@@ -206,8 +207,11 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 	for _, ex := range x.Exceptions {
 		pe := &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language}
 		for _, f := range ex.Frames {
-			pe.Frames = append(pe.Frames, &customerv1.StackFrame{Function: f.Function, File: f.File, Module: f.Module, Line: f.Line, Column: f.Column,
-				InApp: f.InApp, Address: f.Address})
+			sf := &customerv1.StackFrame{Function: f.Function, File: f.File, Module: f.Module, Line: f.Line, Column: f.Column, InApp: f.InApp, Address: f.Address}
+			if c := f.Context; c != nil {
+				sf.Context = &customerv1.SourceContext{Pre: c.Pre, Line: c.Line, Post: c.Post}
+			}
+			pe.Frames = append(pe.Frames, sf)
 		}
 		out.Exceptions = append(out.Exceptions, pe)
 	}
@@ -227,6 +231,9 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 	}
 	if x.DataRevision != nil {
 		out.DataRevision = x.DataRevision.String()
+	}
+	if s := x.Symbolication; s != nil {
+		out.Symbolication, out.BundleSha256 = s.Status, s.BundleSHA256
 	}
 	return out
 }
@@ -257,4 +264,23 @@ func stepToProto(raw []byte) *customerv1.ErrorStep {
 		"http": fmt.Sprintf("%s %s%s → %d in %d ms", s.Method, s.Host, s.Path, s.Status, s.DurationMs),
 	}[s.Type]
 	return &customerv1.ErrorStep{Time: optTimestamp(time.UnixMilli(s.Time)), Type: s.Type, Text: text}
+}
+
+func (h monitoringRPC) ListSymbolFiles(ctx context.Context, r *connect.Request[customerv1.ListSymbolFilesRequest]) (*connect.Response[customerv1.ListSymbolFilesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListSymbolFilesRequest) (*customerv1.ListSymbolFilesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		files, err := h.orgs.ListSymbolFiles(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListSymbolFilesData{}
+		for _, f := range files {
+			out.Files = append(out.Files, &customerv1.SymbolFileInfo{BundleSha256: f.BundleSHA256, Platform: f.Platform, AppVersion: f.AppVersion, Status: f.Status,
+				RejectReason: f.RejectReason, SizeBytes: f.SizeBytes, CreateTime: optTimestamp(f.CreatedAt), ReadyTime: optTimestamp(f.ReadyAt)})
+		}
+		return &customerv1.ListSymbolFilesResponse{Data: out}, nil
+	})
 }

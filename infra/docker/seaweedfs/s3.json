@@ -66,6 +66,19 @@
         "Write:pp-backups",
         "List:pp-backups"
       ]
+    },
+    {
+      "name": "monitor",
+      "credentials": [
+        {
+          "accessKey": "pp-monitor",
+          "secretKey": "pp-monitor-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Read:pp-monitor",
+        "Write:pp-monitor"
+      ]
     }
   ]
 }

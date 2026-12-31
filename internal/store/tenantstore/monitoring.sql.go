@@ -12,6 +12,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createSymbolFile = `-- name: CreateSymbolFile :exec
+INSERT INTO symbol_files (org_id, app_id, id, bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10)
+`
+
+type CreateSymbolFileParams struct {
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	ID           uuid.UUID
+	BundleSha256 string
+	Kind         string
+	Platform     string
+	AppVersion   pgtype.Text
+	MapSha256    string
+	SizeBytes    int64
+	CreatedBy    uuid.UUID
+}
+
+func (q *Queries) CreateSymbolFile(ctx context.Context, arg CreateSymbolFileParams) error {
+	_, err := q.db.Exec(ctx, createSymbolFile,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
+		arg.BundleSha256,
+		arg.Kind,
+		arg.Platform,
+		arg.AppVersion,
+		arg.MapSha256,
+		arg.SizeBytes,
+		arg.CreatedBy,
+	)
+	return err
+}
+
 const installationRecords = `-- name: InstallationRecords :many
 (SELECT s.started_at AS t, 'session'::text AS kind, s.id AS session_id, s.status AS title, ''::text AS body, 0::int AS issue_number, s.app_version
  FROM app_sessions s WHERE s.org_id = $1 AND s.app_id = $2 AND s.installation_hash = $3
@@ -534,6 +569,62 @@ func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListI
 	return items, nil
 }
 
+const listSymbolFiles = `-- name: ListSymbolFiles :many
+SELECT bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
+FROM symbol_files WHERE org_id = $1 AND app_id = $2 AND status <> 'awaiting_upload'
+ORDER BY created_at DESC LIMIT 50
+`
+
+type ListSymbolFilesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type ListSymbolFilesRow struct {
+	BundleSha256 string
+	Kind         string
+	Platform     string
+	AppVersion   pgtype.Text
+	MapSha256    string
+	SizeBytes    int64
+	Status       string
+	RejectReason pgtype.Text
+	CreatedAt    pgtype.Timestamptz
+	ReadyAt      pgtype.Timestamptz
+}
+
+// ListSymbolFiles is the app's newest map uploads for the console.
+func (q *Queries) ListSymbolFiles(ctx context.Context, arg ListSymbolFilesParams) ([]ListSymbolFilesRow, error) {
+	rows, err := q.db.Query(ctx, listSymbolFiles, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSymbolFilesRow
+	for rows.Next() {
+		var i ListSymbolFilesRow
+		if err := rows.Scan(
+			&i.BundleSha256,
+			&i.Kind,
+			&i.Platform,
+			&i.AppVersion,
+			&i.MapSha256,
+			&i.SizeBytes,
+			&i.Status,
+			&i.RejectReason,
+			&i.CreatedAt,
+			&i.ReadyAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const monitoringSetup = `-- name: MonitoringSetup :one
 
 SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at,
@@ -568,6 +659,31 @@ func (q *Queries) MonitoringSetup(ctx context.Context, arg MonitoringSetupParams
 		&i.UpdatedAt,
 		&i.FirstRecordDay,
 	)
+	return i, err
+}
+
+const newestBundle = `-- name: NewestBundle :one
+SELECT bundle_digest, app_version, started_at FROM app_sessions
+WHERE org_id = $1 AND app_id = $2 AND bundle_digest IS NOT NULL
+ORDER BY started_at DESC LIMIT 1
+`
+
+type NewestBundleParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type NewestBundleRow struct {
+	BundleDigest pgtype.Text
+	AppVersion   string
+	StartedAt    pgtype.Timestamptz
+}
+
+// NewestBundle is the bundle digest of the app's most recent session that reported one, for the Setup checklist.
+func (q *Queries) NewestBundle(ctx context.Context, arg NewestBundleParams) (NewestBundleRow, error) {
+	row := q.db.QueryRow(ctx, newestBundle, arg.OrgID, arg.AppID)
+	var i NewestBundleRow
+	err := row.Scan(&i.BundleDigest, &i.AppVersion, &i.StartedAt)
 	return i, err
 }
 
@@ -629,4 +745,70 @@ type SetMonitoringParams struct {
 func (q *Queries) SetMonitoring(ctx context.Context, arg SetMonitoringParams) error {
 	_, err := q.db.Exec(ctx, setMonitoring, arg.OrgID, arg.AppID, arg.Monitoring)
 	return err
+}
+
+const startSymbolProcessing = `-- name: StartSymbolProcessing :execrows
+UPDATE symbol_files SET status = 'processing'
+WHERE org_id = $1 AND app_id = $2 AND id = $3 AND status = 'awaiting_upload'
+`
+
+type StartSymbolProcessingParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+// StartSymbolProcessing moves an upload to processing; false when another upload holds the bundle (unique index).
+func (q *Queries) StartSymbolProcessing(ctx context.Context, arg StartSymbolProcessingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, startSymbolProcessing, arg.OrgID, arg.AppID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const symbolFileByBundle = `-- name: SymbolFileByBundle :one
+SELECT id, bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
+FROM symbol_files WHERE org_id = $1 AND app_id = $2 AND bundle_sha256 = $3
+ORDER BY created_at DESC LIMIT 1
+`
+
+type SymbolFileByBundleParams struct {
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	BundleSha256 string
+}
+
+type SymbolFileByBundleRow struct {
+	ID           uuid.UUID
+	BundleSha256 string
+	Kind         string
+	Platform     string
+	AppVersion   pgtype.Text
+	MapSha256    string
+	SizeBytes    int64
+	Status       string
+	RejectReason pgtype.Text
+	CreatedAt    pgtype.Timestamptz
+	ReadyAt      pgtype.Timestamptz
+}
+
+// SymbolFileByBundle is the bundle's newest map upload.
+func (q *Queries) SymbolFileByBundle(ctx context.Context, arg SymbolFileByBundleParams) (SymbolFileByBundleRow, error) {
+	row := q.db.QueryRow(ctx, symbolFileByBundle, arg.OrgID, arg.AppID, arg.BundleSha256)
+	var i SymbolFileByBundleRow
+	err := row.Scan(
+		&i.ID,
+		&i.BundleSha256,
+		&i.Kind,
+		&i.Platform,
+		&i.AppVersion,
+		&i.MapSha256,
+		&i.SizeBytes,
+		&i.Status,
+		&i.RejectReason,
+		&i.CreatedAt,
+		&i.ReadyAt,
+	)
+	return i, err
 }

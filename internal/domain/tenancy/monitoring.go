@@ -22,6 +22,9 @@ type MonitoringSetup struct {
 	SDKSeenAt      time.Time
 	FirstRecordDay time.Time
 	TestErrorAt    time.Time
+	// NewestBundle is the newest session's bundle digest and app version, and
+	// its source map's status ("" when none was uploaded).
+	NewestBundle, NewestBundleVersion, NewestBundleMap string
 }
 
 var needMonitoringRead = need{perm: authz.MonitoringRead}
@@ -42,6 +45,21 @@ func (s *Service) GetMonitoringSetup(ctx context.Context, a Actor, orgID, appID 
 		}
 		out = MonitoringSetup{Monitoring: row.Monitoring, UpdatedAt: row.UpdatedAt.Time, SDKSeenAt: row.SdkSeenAt.Time,
 			FirstRecordDay: row.FirstRecordDay.Time, TestErrorAt: row.TestErrorAt.Time}
+		b, err := q.NewestBundle(ctx, tenantstore.NewestBundleParams{OrgID: orgID, AppID: appID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("newest bundle: %w", err)
+		}
+		out.NewestBundle, out.NewestBundleVersion = b.BundleDigest.String, b.AppVersion
+		f, err := q.SymbolFileByBundle(ctx, tenantstore.SymbolFileByBundleParams{OrgID: orgID, AppID: appID, BundleSha256: b.BundleDigest.String})
+		switch {
+		case err == nil:
+			out.NewestBundleMap = symbolStatus(f.Status, f.CreatedAt.Time)
+		case !errors.Is(err, pgx.ErrNoRows):
+			return fmt.Errorf("newest bundle map: %w", err)
+		}
 		return nil
 	})
 	return out, err

@@ -110,3 +110,32 @@ ORDER BY t DESC;
 INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
 VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(installation_hash), 'console')
 ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET requested_at = now(), source = excluded.source;
+
+-- SymbolFileByBundle is the bundle's newest map upload.
+-- name: SymbolFileByBundle :one
+SELECT id, bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
+FROM symbol_files WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_sha256 = sqlc.arg(bundle_sha256)
+ORDER BY created_at DESC LIMIT 1;
+
+-- name: CreateSymbolFile :exec
+INSERT INTO symbol_files (org_id, app_id, id, bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, created_by)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(id), sqlc.arg(bundle_sha256), sqlc.arg(kind), sqlc.arg(platform), sqlc.narg(app_version),
+        sqlc.arg(map_sha256), sqlc.arg(size_bytes), sqlc.arg(created_by));
+
+-- StartSymbolProcessing moves an upload to processing; false when another upload holds the bundle (unique index).
+-- name: StartSymbolProcessing :execrows
+UPDATE symbol_files SET status = 'processing'
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND status = 'awaiting_upload';
+
+-- ListSymbolFiles is the app's newest map uploads for the console.
+-- name: ListSymbolFiles :many
+SELECT bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
+FROM symbol_files WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND status <> 'awaiting_upload'
+ORDER BY created_at DESC LIMIT 50;
+
+-- NewestBundle is the bundle digest of the app's most recent session that reported one, for the Setup checklist.
+-- name: NewestBundle :one
+SELECT bundle_digest, app_version, started_at FROM app_sessions
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_digest IS NOT NULL
+ORDER BY started_at DESC LIMIT 1;
+

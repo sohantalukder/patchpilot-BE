@@ -211,7 +211,8 @@ func (s *Service) GetIssue(ctx context.Context, a Actor, orgID, appID uuid.UUID,
 }
 
 // ListIssueEvents returns a page of an issue's kept events, newest first.
-// includeUser adds user ID hashes: it needs monitoring.sensitive and is audited.
+// includeUser adds user ID hashes and source lines: it needs
+// monitoring.sensitive and is audited.
 func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uuid.UUID, number int, p paging.Request, includeUser bool) ([]IssueEvent, string, error) {
 	afterTime, afterID, cursorErr := paging.TimeArgs(p.Token)
 	if cursorErr != nil {
@@ -251,6 +252,13 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 				ev.UserHash = ev.Error.User.IDHash
 			}
 			ev.Error.User = nil
+			if !includeUser {
+				for i := range ev.Error.Exceptions {
+					for j := range ev.Error.Exceptions[i].Frames {
+						ev.Error.Exceptions[i].Frames[j].Context = nil
+					}
+				}
+			}
 			out = append(out, ev)
 		}
 		if includeUser {

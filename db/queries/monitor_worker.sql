@@ -3,13 +3,13 @@
 -- organizations have work.
 
 -- name: InboxOrgs :many
-SELECT DISTINCT org_id FROM app_error_inbox LIMIT sqlc.arg(max_orgs)::int;
+SELECT DISTINCT org_id FROM app_error_inbox WHERE held_until IS NULL OR held_until <= now() LIMIT sqlc.arg(max_orgs)::int;
 
 -- ClaimInbox takes the organization's oldest waiting errors; a second worker skips them.
 -- name: ClaimInbox :many
 SELECT app_id, id, retention_days, received_at, occurred_at, installation_hash, session_id, platform, verified,
        sdk_name, sdk_version, session, device, record
-FROM app_error_inbox WHERE org_id = sqlc.arg(org_id)
+FROM app_error_inbox WHERE org_id = sqlc.arg(org_id) AND (held_until IS NULL OR held_until <= now())
 ORDER BY received_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
 
 -- name: DeleteInboxRow :exec
@@ -118,3 +118,33 @@ DELETE FROM app_issue_hours WHERE org_id = sqlc.arg(org_id) AND hour < sqlc.arg(
 
 -- name: IssueHourOrgs :many
 SELECT DISTINCT org_id FROM app_issues;
+
+-- HoldInboxRow keeps an error waiting for its source map until until.
+-- name: HoldInboxRow :exec
+UPDATE app_error_inbox SET held_until = sqlc.arg(until)
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);
+
+-- BundleFirstSeen is when a session first reported the bundle digest; null if none did.
+-- name: BundleFirstSeen :one
+SELECT min(started_at)::timestamptz FROM app_sessions
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_digest = sqlc.arg(bundle_digest);
+
+-- ReadySymbolFile is the bundle's ready map, if any.
+-- name: ReadySymbolFile :one
+SELECT id FROM symbol_files
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_sha256 = sqlc.arg(bundle_sha256) AND status = 'ready';
+
+-- name: SymbolFileToProcess :one
+SELECT app_id, bundle_sha256, map_sha256, size_bytes FROM symbol_files
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'processing';
+
+-- name: FinishSymbolFile :exec
+UPDATE symbol_files SET status = sqlc.arg(status), reject_reason = sqlc.narg(reject_reason),
+       ready_at = CASE WHEN sqlc.arg(status)::text = 'ready' THEN now() END
+WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'processing';
+
+-- SymbolKeys names an app's source map uploads (all apps when app_id is null), for purges.
+-- name: SymbolKeys :many
+SELECT app_id, id, bundle_sha256 FROM symbol_files
+WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id = sqlc.narg(app_id)::uuid);
+

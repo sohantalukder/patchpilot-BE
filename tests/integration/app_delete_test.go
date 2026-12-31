@@ -176,7 +176,7 @@ func TestDeleteAppLocksRestoresAndPurges(t *testing.T) {
 		t.Fatal(err)
 	}
 	purge := func() (int, error) {
-		return worker.PurgeApps(ctx, pool(t, workerURL), testStore(t, "pp-worker"), slog.New(slog.NewTextHandler(io.Discard, nil)))
+		return worker.PurgeApps(ctx, pool(t, workerURL), testStore(t, "pp-worker"), testMonitorStore(t), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	}
 	if n, err := purge(); err != nil || n != 0 {
 		t.Fatalf("purge before the grace period = %d %v, want 0", n, err)

@@ -240,6 +240,10 @@ services:
       S3_VERIFIED_BUCKET: ${S3_VERIFIED_BUCKET:?}
       S3_ACCESS_KEY_ID: ${WORKER_S3_ACCESS_KEY_ID:?}
       S3_SECRET_ACCESS_KEY: ${WORKER_S3_SECRET_ACCESS_KEY:?}
+      # App monitoring's bucket (ADR-0036 §20): its own key, never backed up.
+      S3_MONITOR_BUCKET: ${S3_MONITOR_BUCKET:?}
+      S3_MONITOR_ACCESS_KEY_ID: ${MONITOR_S3_ACCESS_KEY_ID:?}
+      S3_MONITOR_SECRET_ACCESS_KEY: ${MONITOR_S3_SECRET_ACCESS_KEY:?}
       # Billing (ADR-0019): both keys or neither; empty turns paid plans off.
       PADDLE_API_KEY: ${PADDLE_API_KEY:-}
       PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}

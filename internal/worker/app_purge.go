@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"fmt"
+	"github.com/google/uuid"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -23,13 +24,14 @@ func (AppPurgeArgs) Kind() string { return "app_purge" }
 
 type appPurgeWorker struct {
 	river.WorkerDefaults[AppPurgeArgs]
-	pool  *pgxpool.Pool
-	store *objstore.Store
-	log   *slog.Logger
+	pool    *pgxpool.Pool
+	store   *objstore.Store
+	monitor *objstore.Store
+	log     *slog.Logger
 }
 
 func (w *appPurgeWorker) Work(ctx context.Context, _ *river.Job[AppPurgeArgs]) error {
-	_, err := PurgeApps(ctx, w.pool, w.store, w.log)
+	_, err := PurgeApps(ctx, w.pool, w.store, w.monitor, w.log)
 	return err
 }
 
@@ -38,7 +40,7 @@ func (w *appPurgeWorker) Work(ctx context.Context, _ *river.Job[AppPurgeArgs]) e
 // app of the organization still uses, then every row of the app in one
 // transaction (purge_app). A failure leaves the app for the next run. pool must
 // connect as pp_worker.
-func PurgeApps(ctx context.Context, pool *pgxpool.Pool, store *objstore.Store, log *slog.Logger) (int, error) {
+func PurgeApps(ctx context.Context, pool *pgxpool.Pool, store, monitorStore *objstore.Store, log *slog.Logger) (int, error) {
 	due, err := workerstore.New(pool).DueAppDeletions(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("due app deletions: %w", err)
@@ -60,6 +62,9 @@ func PurgeApps(ctx context.Context, pool *pgxpool.Pool, store *objstore.Store, l
 					return i, err
 				}
 			}
+		}
+		if err := purgeSymbolFiles(ctx, pool, store, monitorStore, app.OrgID, uuid.NullUUID{UUID: app.ID, Valid: true}); err != nil {
+			return i, err
 		}
 		if err := db.InTenantTx(ctx, pool, app.OrgID, func(tx pgx.Tx) error {
 			return workerstore.New(tx).PurgeApp(ctx, workerstore.PurgeAppParams{OrgID: app.OrgID, AppID: app.ID})

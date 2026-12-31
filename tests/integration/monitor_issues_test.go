@@ -32,7 +32,7 @@ func jsFrame(fn, file string, line int) map[string]any {
 // drain runs the worker's inbox job as pp_worker and fails unless the inbox empties.
 func drain(t *testing.T) {
 	t.Helper()
-	if _, err := worker.DrainInbox(context.Background(), pool(t, workerURL), slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+	if _, err := worker.DrainInbox(context.Background(), pool(t, workerURL), slog.New(slog.NewTextHandler(io.Discard, nil)), worker.NewLookups(testMonitorStore(t))); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -171,7 +171,7 @@ func TestMonitorIssues(t *testing.T) {
 
 	// Events: user ID hashes only for monitoring.sensitive, and each such read is audited.
 	events := func(p person, user bool) (*customerv1.ListIssueEventsData, error) {
-		r, err := monitoringClient(srv, p).ListIssueEvents(ctx, req(&customerv1.ListIssueEventsRequest{OrganizationId: org, AppId: app, Number: cartIssue, IncludeUser: user}))
+		r, err := monitoringClient(srv, p).ListIssueEvents(ctx, req(&customerv1.ListIssueEventsRequest{OrganizationId: org, AppId: app, Number: cartIssue, IncludeSensitive: user}))
 		if err != nil {
 			return nil, err
 		}

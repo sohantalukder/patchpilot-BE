@@ -146,10 +146,29 @@ func (q *Queries) AddIssueInstallation(ctx context.Context, arg AddIssueInstalla
 	return err
 }
 
+const bundleFirstSeen = `-- name: BundleFirstSeen :one
+SELECT min(started_at)::timestamptz FROM app_sessions
+WHERE org_id = $1 AND app_id = $2 AND bundle_digest = $3
+`
+
+type BundleFirstSeenParams struct {
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	BundleDigest pgtype.Text
+}
+
+// BundleFirstSeen is when a session first reported the bundle digest; null if none did.
+func (q *Queries) BundleFirstSeen(ctx context.Context, arg BundleFirstSeenParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, bundleFirstSeen, arg.OrgID, arg.AppID, arg.BundleDigest)
+	var column_1 pgtype.Timestamptz
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const claimInbox = `-- name: ClaimInbox :many
 SELECT app_id, id, retention_days, received_at, occurred_at, installation_hash, session_id, platform, verified,
        sdk_name, sdk_version, session, device, record
-FROM app_error_inbox WHERE org_id = $1
+FROM app_error_inbox WHERE org_id = $1 AND (held_until IS NULL OR held_until <= now())
 ORDER BY received_at LIMIT $2::int FOR UPDATE SKIP LOCKED
 `
 
@@ -404,9 +423,55 @@ func (q *Queries) EmitIssueCreated(ctx context.Context, arg EmitIssueCreatedPara
 	return err
 }
 
+const finishSymbolFile = `-- name: FinishSymbolFile :exec
+UPDATE symbol_files SET status = $1, reject_reason = $2,
+       ready_at = CASE WHEN $1::text = 'ready' THEN now() END
+WHERE org_id = $3 AND id = $4 AND status = 'processing'
+`
+
+type FinishSymbolFileParams struct {
+	Status       string
+	RejectReason pgtype.Text
+	OrgID        uuid.UUID
+	ID           uuid.UUID
+}
+
+func (q *Queries) FinishSymbolFile(ctx context.Context, arg FinishSymbolFileParams) error {
+	_, err := q.db.Exec(ctx, finishSymbolFile,
+		arg.Status,
+		arg.RejectReason,
+		arg.OrgID,
+		arg.ID,
+	)
+	return err
+}
+
+const holdInboxRow = `-- name: HoldInboxRow :exec
+UPDATE app_error_inbox SET held_until = $1
+WHERE org_id = $2 AND app_id = $3 AND id = $4
+`
+
+type HoldInboxRowParams struct {
+	Until pgtype.Timestamptz
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+// HoldInboxRow keeps an error waiting for its source map until until.
+func (q *Queries) HoldInboxRow(ctx context.Context, arg HoldInboxRowParams) error {
+	_, err := q.db.Exec(ctx, holdInboxRow,
+		arg.Until,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
+	)
+	return err
+}
+
 const inboxOrgs = `-- name: InboxOrgs :many
 
-SELECT DISTINCT org_id FROM app_error_inbox LIMIT $1::int
+SELECT DISTINCT org_id FROM app_error_inbox WHERE held_until IS NULL OR held_until <= now() LIMIT $1::int
 `
 
 // The worker's app monitoring jobs (ADR-0036 §14, §17, §18, §27). Each runs
@@ -661,4 +726,89 @@ func (q *Queries) PruneIssueHours(ctx context.Context, arg PruneIssueHoursParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const readySymbolFile = `-- name: ReadySymbolFile :one
+SELECT id FROM symbol_files
+WHERE org_id = $1 AND app_id = $2 AND bundle_sha256 = $3 AND status = 'ready'
+`
+
+type ReadySymbolFileParams struct {
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	BundleSha256 string
+}
+
+// ReadySymbolFile is the bundle's ready map, if any.
+func (q *Queries) ReadySymbolFile(ctx context.Context, arg ReadySymbolFileParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, readySymbolFile, arg.OrgID, arg.AppID, arg.BundleSha256)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const symbolFileToProcess = `-- name: SymbolFileToProcess :one
+SELECT app_id, bundle_sha256, map_sha256, size_bytes FROM symbol_files
+WHERE org_id = $1 AND id = $2 AND status = 'processing'
+`
+
+type SymbolFileToProcessParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+type SymbolFileToProcessRow struct {
+	AppID        uuid.UUID
+	BundleSha256 string
+	MapSha256    string
+	SizeBytes    int64
+}
+
+func (q *Queries) SymbolFileToProcess(ctx context.Context, arg SymbolFileToProcessParams) (SymbolFileToProcessRow, error) {
+	row := q.db.QueryRow(ctx, symbolFileToProcess, arg.OrgID, arg.ID)
+	var i SymbolFileToProcessRow
+	err := row.Scan(
+		&i.AppID,
+		&i.BundleSha256,
+		&i.MapSha256,
+		&i.SizeBytes,
+	)
+	return i, err
+}
+
+const symbolKeys = `-- name: SymbolKeys :many
+SELECT app_id, id, bundle_sha256 FROM symbol_files
+WHERE org_id = $1 AND ($2::uuid IS NULL OR app_id = $2::uuid)
+`
+
+type SymbolKeysParams struct {
+	OrgID uuid.UUID
+	AppID uuid.NullUUID
+}
+
+type SymbolKeysRow struct {
+	AppID        uuid.UUID
+	ID           uuid.UUID
+	BundleSha256 string
+}
+
+// SymbolKeys names an app's source map uploads (all apps when app_id is null), for purges.
+func (q *Queries) SymbolKeys(ctx context.Context, arg SymbolKeysParams) ([]SymbolKeysRow, error) {
+	rows, err := q.db.Query(ctx, symbolKeys, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SymbolKeysRow
+	for rows.Next() {
+		var i SymbolKeysRow
+		if err := rows.Scan(&i.AppID, &i.ID, &i.BundleSha256); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

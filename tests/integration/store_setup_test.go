@@ -71,7 +71,7 @@ func (f fakeStores) appStoreKey() *customerv1.AppStoreKey {
 // startStoreWorker runs the real worker with store jobs against the fakes until the test ends.
 func startStoreWorker(t *testing.T, f fakeStores) {
 	t.Helper()
-	c, err := worker.New(pool(t, workerURL), testStore(t, "pp-worker"), nil, worker.Webhooks{}, worker.EmailAlerts{}, worker.ContactMail{},
+	c, err := worker.New(pool(t, workerURL), testStore(t, "pp-worker"), testMonitorStore(t), nil, worker.Webhooks{}, worker.EmailAlerts{}, worker.ContactMail{},
 		worker.Store{Keys: testStoreKeys(t), Clients: f.clients()}, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	if err != nil {
 		t.Fatal(err)

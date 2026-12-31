@@ -29,6 +29,8 @@ service Monitoring {
   rpc FindInstallations(FindInstallationsRequest) returns (FindInstallationsResponse);
   // GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
   rpc GetInstallationRecords(GetInstallationRecordsRequest) returns (GetInstallationRecordsResponse);
+  // ListSymbolFiles lists the app's newest source maps and their status.
+  rpc ListSymbolFiles(ListSymbolFilesRequest) returns (ListSymbolFilesResponse);
   // DeleteInstallationRecords deletes one installation's stored records within a
   // day; counts already added to issues stay. Audited as monitoring.installation_deleted.
   rpc DeleteInstallationRecords(DeleteInstallationRecordsRequest) returns (DeleteInstallationRecordsResponse);
@@ -58,6 +60,12 @@ message MonitoringSetup {
   string first_record_day = 4;
   // test_error_time is when a test error from sendTestError last arrived.
   google.protobuf.Timestamp test_error_time = 5;
+  // newest_bundle_sha256 is the bundle of the newest session that reported one; empty if none did.
+  string newest_bundle_sha256 = 6;
+  // newest_bundle_app_version is that session's app version.
+  string newest_bundle_app_version = 7;
+  // newest_bundle_map is its source map's status: "ready", "processing", "rejected", "expired", "awaiting_upload", or empty when none was uploaded.
+  string newest_bundle_map = 8;
 }
 
 // GetMonitoringSetupResponse is the setup and the response meta (ADR-0018).
@@ -226,8 +234,9 @@ message ListIssueEventsRequest {
   int32 page_size = 4;
   // page_token is the previous page's next_page_token.
   string page_token = 5;
-  // include_user adds each event's user ID hash; it needs monitoring.sensitive and is audited.
-  bool include_user = 6;
+  // include_sensitive adds each event's user ID hash and the source lines
+  // around its frames; it needs monitoring.sensitive and is audited.
+  bool include_sensitive = 6;
 }
 
 // StackFrame is one stack frame. Every text member is device input; render as text.
@@ -239,6 +248,15 @@ message StackFrame {
   int64 column = 5;
   bool in_app = 6;
   string address = 7;
+  // context is the source around the frame, read from a source map; only with include_sensitive.
+  SourceContext context = 8;
+}
+
+// SourceContext is up to three lines before and after a frame's line. Source text; render as text.
+message SourceContext {
+  repeated string pre = 1;
+  string line = 2;
+  repeated string post = 3;
 }
 
 // ErrorException is one error of a cause chain, the first thrown first.
@@ -299,8 +317,15 @@ message IssueEvent {
   string data_revision = 20;
   // launch_crash says it ended the session within 5 seconds of start.
   bool launch_crash = 21;
-  // user_id_hash is set only with include_user.
+  // user_id_hash is set only with include_sensitive.
   string user_id_hash = 22;
+  // symbolication says how JavaScript frames were read: "ok" with the
+  // bundle's source map, "missing" when no map was uploaded for
+  // bundle_sha256, "no_digest" when the app didn't report its bundle, empty
+  // when the frames needed no map.
+  string symbolication = 23;
+  // bundle_sha256 is the bundle the app ran, when it said.
+  string bundle_sha256 = 24;
 }
 
 // ListIssueEventsData is ListIssueEvents's result.
@@ -444,6 +469,48 @@ message DeleteInstallationRecordsData {
 message DeleteInstallationRecordsResponse {
   // data is the result.
   DeleteInstallationRecordsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListSymbolFilesRequest names the app.
+message ListSymbolFilesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+
+// SymbolFileInfo is one uploaded source map.
+message SymbolFileInfo {
+  // bundle_sha256 is the bundle it describes.
+  string bundle_sha256 = 1;
+  // platform is "android" or "ios".
+  string platform = 2;
+  // app_version is the store version the uploader named, if any.
+  string app_version = 3;
+  // status is "processing", "ready" or "rejected".
+  string status = 4;
+  // reject_reason says why a map was refused.
+  string reject_reason = 5;
+  // size_bytes is the map's size.
+  int64 size_bytes = 6;
+  // create_time is when the upload started.
+  google.protobuf.Timestamp create_time = 7;
+  // ready_time is when it became usable.
+  google.protobuf.Timestamp ready_time = 8;
+}
+
+// ListSymbolFilesData is ListSymbolFiles' result.
+message ListSymbolFilesData {
+  // files are the newest 50, newest first.
+  repeated SymbolFileInfo files = 1;
+}
+
+// ListSymbolFilesResponse is ListSymbolFiles' data and the response meta (ADR-0018).
+message ListSymbolFilesResponse {
+  // data is the result.
+  ListSymbolFilesData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

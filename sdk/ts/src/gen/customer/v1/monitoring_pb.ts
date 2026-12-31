@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/monitoring.proto.
  */
 export const file_customer_v1_monitoring: GenFile = /*@__PURE__*/
-  fileDesc("ChxjdXN0b21lci92MS9tb25pdG9yaW5nLnByb3RvEgtjdXN0b21lci52MSJEChlHZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAki2AEKD01vbml0b3JpbmdTZXR1cBISCgptb25pdG9yaW5nGAEgASgJEi8KC3VwZGF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIxCg1zZGtfc2Vlbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYChBmaXJzdF9yZWNvcmRfZGF5GAQgASgJEjMKD3Rlc3RfZXJyb3JfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZwoaR2V0TW9uaXRvcmluZ1NldHVwUmVzcG9uc2USKgoEZGF0YRgBIAEoCzIcLmN1c3RvbWVyLnYxLk1vbml0b3JpbmdTZXR1cBIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiUwoUU2V0TW9uaXRvcmluZ1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRISCgptb25pdG9yaW5nGAMgASgJImIKFVNldE1vbml0b3JpbmdSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuTW9uaXRvcmluZ1NldHVwEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJaCgtJc3N1ZUZpbHRlchINCgVzdGF0ZRgBIAEoCRIQCghwbGF0Zm9ybRgCIAEoCRITCgthcHBfdmVyc2lvbhgDIAEoCRIVCg12ZXJpZmllZF9vbmx5GAQgASgIIpsBChFMaXN0SXNzdWVzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEgwKBGRheXMYAyABKAUSKAoGZmlsdGVyGAQgASgLMhguY3VzdG9tZXIudjEuSXNzdWVGaWx0ZXISEQoJcGFnZV9zaXplGAUgASgFEhIKCnBhZ2VfdG9rZW4YBiABKAkimgQKBUlzc3VlEg4KBm51bWJlchgBIAEoBRIMCgR0eXBlGAIgASgJEg8KB21lc3NhZ2UYAyABKAkSDwoHY3VscHJpdBgEIAEoCRIQCghsYW5ndWFnZRgFIAEoCRIRCgltZWNoYW5pc20YBiABKAkSDwoHaGFuZGxlZBgHIAEoCBIRCglwbGF0Zm9ybXMYCCADKAkSDQoFc3RhdGUYCSABKAkSFgoOdW5zeW1ib2xpY2F0ZWQYCiABKAgSEAoIb3ZlcmZsb3cYCyABKAgSMwoPZmlyc3Rfc2Vlbl90aW1lGAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5sYXN0X3NlZW5fdGltZRgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRZmlyc3RfYXBwX3ZlcnNpb24YDiABKAkSGAoQbGFzdF9hcHBfdmVyc2lvbhgPIAEoCRIyCg5yZWdyZXNzZWRfdGltZRgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoNcmVzb2x2ZWRfdGltZRgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGZXZlbnRzGBIgASgDEhUKDWluc3RhbGxhdGlvbnMYEyABKAMSDQoFZGFpbHkYFCADKAMSFAoMdG90YWxfZXZlbnRzGBUgASgDIk0KDkxpc3RJc3N1ZXNEYXRhEiIKBmlzc3VlcxgBIAMoCzISLmN1c3RvbWVyLnYxLklzc3VlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJeChJMaXN0SXNzdWVzUmVzcG9uc2USKQoEZGF0YRgBIAEoCzIbLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZXNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJvCg9HZXRJc3N1ZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIOCgZudW1iZXIYAyABKAUSDAoEZGF5cxgEIAEoBRIVCg12ZXJpZmllZF9vbmx5GAUgASgIIjMKDFZlcnNpb25Db3VudBITCgthcHBfdmVyc2lvbhgBIAEoCRIOCgZldmVudHMYAiABKAMiXgoMR2V0SXNzdWVEYXRhEiEKBWlzc3VlGAEgASgLMhIuY3VzdG9tZXIudjEuSXNzdWUSKwoIdmVyc2lvbnMYAiADKAsyGS5jdXN0b21lci52MS5WZXJzaW9uQ291bnQiWgoQR2V0SXNzdWVSZXNwb25zZRInCgRkYXRhGAEgASgLMhkuY3VzdG9tZXIudjEuR2V0SXNzdWVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKOAQoWTGlzdElzc3VlRXZlbnRzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEg4KBm51bWJlchgDIAEoBRIRCglwYWdlX3NpemUYBCABKAUSEgoKcGFnZV90b2tlbhgFIAEoCRIUCgxpbmNsdWRlX3VzZXIYBiABKAgiewoKU3RhY2tGcmFtZRIQCghmdW5jdGlvbhgBIAEoCRIMCgRmaWxlGAIgASgJEg4KBm1vZHVsZRgDIAEoCRIMCgRsaW5lGAQgASgDEg4KBmNvbHVtbhgFIAEoAxIOCgZpbl9hcHAYBiABKAgSDwoHYWRkcmVzcxgHIAEoCSJqCg5FcnJvckV4Y2VwdGlvbhIMCgR0eXBlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkSEAoIbGFuZ3VhZ2UYAyABKAkSJwoGZnJhbWVzGAQgAygLMhcuY3VzdG9tZXIudjEuU3RhY2tGcmFtZSJRCglFcnJvclN0ZXASKAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEdHlwZRgCIAEoCRIMCgR0ZXh0GAMgASgJIqsGCgpJc3N1ZUV2ZW50EgoKAmlkGAEgASgJEigKBHRpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCHBsYXRmb3JtGAMgASgJEhQKDGluc3RhbGxhdGlvbhgEIAEoCRIQCgh2ZXJpZmllZBgFIAEoCBIPCgdoYW5kbGVkGAYgASgIEhEKCW1lY2hhbmlzbRgHIAEoCRITCgthcHBfdmVyc2lvbhgIIAEoCRIRCglhcHBfYnVpbGQYCSABKAkSEQoJdXBkYXRlX2lkGAogASgJEg8KB2NoYW5uZWwYCyABKAkSCwoDc2RrGAwgASgJEi8KCmV4Y2VwdGlvbnMYDSADKAsyGy5jdXN0b21lci52MS5FcnJvckV4Y2VwdGlvbhIRCglyYXdfdHJhY2UYDiABKAkSJQoFc3RlcHMYDyADKAsyFi5jdXN0b21lci52MS5FcnJvclN0ZXASMwoGZGV2aWNlGBAgAygLMiMuY3VzdG9tZXIudjEuSXNzdWVFdmVudC5EZXZpY2VFbnRyeRIxCgVzdGF0ZRgRIAMoCzIiLmN1c3RvbWVyLnYxLklzc3VlRXZlbnQuU3RhdGVFbnRyeRIvCgR0YWdzGBIgAygLMiEuY3VzdG9tZXIudjEuSXNzdWVFdmVudC5UYWdzRW50cnkSMQoFZmxhZ3MYEyADKAsyIi5jdXN0b21lci52MS5Jc3N1ZUV2ZW50LkZsYWdzRW50cnkSFQoNZGF0YV9yZXZpc2lvbhgUIAEoCRIUCgxsYXVuY2hfY3Jhc2gYFSABKAgSFAoMdXNlcl9pZF9oYXNoGBYgASgJGi0KC0RldmljZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaLAoKU3RhdGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCVRhZ3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZsYWdzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJXChNMaXN0SXNzdWVFdmVudHNEYXRhEicKBmV2ZW50cxgBIAMoCzIXLmN1c3RvbWVyLnYxLklzc3VlRXZlbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJImgKF0xpc3RJc3N1ZUV2ZW50c1Jlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5MaXN0SXNzdWVFdmVudHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJfChRTZXRJc3N1ZVN0YXRlUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEg8KB251bWJlcnMYAyADKAUSDQoFc3RhdGUYBCABKAkiJAoRU2V0SXNzdWVTdGF0ZURhdGESDwoHY2hhbmdlZBgBIAEoBSJkChVTZXRJc3N1ZVN0YXRlUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLlNldElzc3VlU3RhdGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJSChhGaW5kSW5zdGFsbGF0aW9uc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRINCgVxdWVyeRgDIAEoCSJ+ChVNb25pdG9yZWRJbnN0YWxsYXRpb24SCgoCaWQYASABKAkSEAoIcGxhdGZvcm0YAiABKAkSMgoObGFzdF9zZWVuX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC2FwcF92ZXJzaW9uGAQgASgJIlIKFUZpbmRJbnN0YWxsYXRpb25zRGF0YRI5Cg1pbnN0YWxsYXRpb25zGAEgAygLMiIuY3VzdG9tZXIudjEuTW9uaXRvcmVkSW5zdGFsbGF0aW9uImwKGUZpbmRJbnN0YWxsYXRpb25zUmVzcG9uc2USMAoEZGF0YRgBIAEoCzIiLmN1c3RvbWVyLnYxLkZpbmRJbnN0YWxsYXRpb25zRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiXgodR2V0SW5zdGFsbGF0aW9uUmVjb3Jkc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIUCgxpbnN0YWxsYXRpb24YAyABKAkiowEKDVRpbWVsaW5lRW50cnkSKAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEa2luZBgCIAEoCRISCgpzZXNzaW9uX2lkGAMgASgJEg0KBXRpdGxlGAQgASgJEgwKBHRleHQYBSABKAkSFAoMaXNzdWVfbnVtYmVyGAYgASgFEhMKC2FwcF92ZXJzaW9uGAcgASgJIkkKGkdldEluc3RhbGxhdGlvblJlY29yZHNEYXRhEisKB2VudHJpZXMYASADKAsyGi5jdXN0b21lci52MS5UaW1lbGluZUVudHJ5InYKHkdldEluc3RhbGxhdGlvblJlY29yZHNSZXNwb25zZRI1CgRkYXRhGAEgASgLMicuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uUmVjb3Jkc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhImEKIERlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFAoMaW5zdGFsbGF0aW9uGAMgASgJIjUKHURlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNEYXRhEhQKDGluc3RhbGxhdGlvbhgBIAEoCSJ8CiFEZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzUmVzcG9uc2USOAoEZGF0YRgBIAEoCzIqLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTLsBgoKTW9uaXRvcmluZxJlChJHZXRNb25pdG9yaW5nU2V0dXASJi5jdXN0b21lci52MS5HZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0GicuY3VzdG9tZXIudjEuR2V0TW9uaXRvcmluZ1NldHVwUmVzcG9uc2USVgoNU2V0TW9uaXRvcmluZxIhLmN1c3RvbWVyLnYxLlNldE1vbml0b3JpbmdSZXF1ZXN0GiIuY3VzdG9tZXIudjEuU2V0TW9uaXRvcmluZ1Jlc3BvbnNlEk0KCkxpc3RJc3N1ZXMSHi5jdXN0b21lci52MS5MaXN0SXNzdWVzUmVxdWVzdBofLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZXNSZXNwb25zZRJHCghHZXRJc3N1ZRIcLmN1c3RvbWVyLnYxLkdldElzc3VlUmVxdWVzdBodLmN1c3RvbWVyLnYxLkdldElzc3VlUmVzcG9uc2USXAoPTGlzdElzc3VlRXZlbnRzEiMuY3VzdG9tZXIudjEuTGlzdElzc3VlRXZlbnRzUmVxdWVzdBokLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZUV2ZW50c1Jlc3BvbnNlElYKDVNldElzc3VlU3RhdGUSIS5jdXN0b21lci52MS5TZXRJc3N1ZVN0YXRlUmVxdWVzdBoiLmN1c3RvbWVyLnYxLlNldElzc3VlU3RhdGVSZXNwb25zZRJiChFGaW5kSW5zdGFsbGF0aW9ucxIlLmN1c3RvbWVyLnYxLkZpbmRJbnN0YWxsYXRpb25zUmVxdWVzdBomLmN1c3RvbWVyLnYxLkZpbmRJbnN0YWxsYXRpb25zUmVzcG9uc2UScQoWR2V0SW5zdGFsbGF0aW9uUmVjb3JkcxIqLmN1c3RvbWVyLnYxLkdldEluc3RhbGxhdGlvblJlY29yZHNSZXF1ZXN0GisuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uUmVjb3Jkc1Jlc3BvbnNlEnoKGURlbGV0ZUluc3RhbGxhdGlvblJlY29yZHMSLS5jdXN0b21lci52MS5EZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzUmVxdWVzdBouLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNSZXNwb25zZUK4AQoPY29tLmN1c3RvbWVyLnYxQg9Nb25pdG9yaW5nUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChxjdXN0b21lci92MS9tb25pdG9yaW5nLnByb3RvEgtjdXN0b21lci52MSJEChlHZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkitAIKD01vbml0b3JpbmdTZXR1cBISCgptb25pdG9yaW5nGAEgASgJEi8KC3VwZGF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIxCg1zZGtfc2Vlbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYChBmaXJzdF9yZWNvcmRfZGF5GAQgASgJEjMKD3Rlc3RfZXJyb3JfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHAoUbmV3ZXN0X2J1bmRsZV9zaGEyNTYYBiABKAkSIQoZbmV3ZXN0X2J1bmRsZV9hcHBfdmVyc2lvbhgHIAEoCRIZChFuZXdlc3RfYnVuZGxlX21hcBgIIAEoCSJnChpHZXRNb25pdG9yaW5nU2V0dXBSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuTW9uaXRvcmluZ1NldHVwEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJTChRTZXRNb25pdG9yaW5nUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhIKCm1vbml0b3JpbmcYAyABKAkiYgoVU2V0TW9uaXRvcmluZ1Jlc3BvbnNlEioKBGRhdGEYASABKAsyHC5jdXN0b21lci52MS5Nb25pdG9yaW5nU2V0dXASHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIloKC0lzc3VlRmlsdGVyEg0KBXN0YXRlGAEgASgJEhAKCHBsYXRmb3JtGAIgASgJEhMKC2FwcF92ZXJzaW9uGAMgASgJEhUKDXZlcmlmaWVkX29ubHkYBCABKAgimwEKEUxpc3RJc3N1ZXNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSDAoEZGF5cxgDIAEoBRIoCgZmaWx0ZXIYBCABKAsyGC5jdXN0b21lci52MS5Jc3N1ZUZpbHRlchIRCglwYWdlX3NpemUYBSABKAUSEgoKcGFnZV90b2tlbhgGIAEoCSKaBAoFSXNzdWUSDgoGbnVtYmVyGAEgASgFEgwKBHR5cGUYAiABKAkSDwoHbWVzc2FnZRgDIAEoCRIPCgdjdWxwcml0GAQgASgJEhAKCGxhbmd1YWdlGAUgASgJEhEKCW1lY2hhbmlzbRgGIAEoCRIPCgdoYW5kbGVkGAcgASgIEhEKCXBsYXRmb3JtcxgIIAMoCRINCgVzdGF0ZRgJIAEoCRIWCg51bnN5bWJvbGljYXRlZBgKIAEoCBIQCghvdmVyZmxvdxgLIAEoCBIzCg9maXJzdF9zZWVuX3RpbWUYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjIKDmxhc3Rfc2Vlbl90aW1lGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIZChFmaXJzdF9hcHBfdmVyc2lvbhgOIAEoCRIYChBsYXN0X2FwcF92ZXJzaW9uGA8gASgJEjIKDnJlZ3Jlc3NlZF90aW1lGBAgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIxCg1yZXNvbHZlZF90aW1lGBEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZldmVudHMYEiABKAMSFQoNaW5zdGFsbGF0aW9ucxgTIAEoAxINCgVkYWlseRgUIAMoAxIUCgx0b3RhbF9ldmVudHMYFSABKAMiTQoOTGlzdElzc3Vlc0RhdGESIgoGaXNzdWVzGAEgAygLMhIuY3VzdG9tZXIudjEuSXNzdWUSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIl4KEkxpc3RJc3N1ZXNSZXNwb25zZRIpCgRkYXRhGAEgASgLMhsuY3VzdG9tZXIudjEuTGlzdElzc3Vlc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIm8KD0dldElzc3VlUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEg4KBm51bWJlchgDIAEoBRIMCgRkYXlzGAQgASgFEhUKDXZlcmlmaWVkX29ubHkYBSABKAgiMwoMVmVyc2lvbkNvdW50EhMKC2FwcF92ZXJzaW9uGAEgASgJEg4KBmV2ZW50cxgCIAEoAyJeCgxHZXRJc3N1ZURhdGESIQoFaXNzdWUYASABKAsyEi5jdXN0b21lci52MS5Jc3N1ZRIrCgh2ZXJzaW9ucxgCIAMoCzIZLmN1c3RvbWVyLnYxLlZlcnNpb25Db3VudCJaChBHZXRJc3N1ZVJlc3BvbnNlEicKBGRhdGEYASABKAsyGS5jdXN0b21lci52MS5HZXRJc3N1ZURhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIpMBChZMaXN0SXNzdWVFdmVudHNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSDgoGbnVtYmVyGAMgASgFEhEKCXBhZ2Vfc2l6ZRgEIAEoBRISCgpwYWdlX3Rva2VuGAUgASgJEhkKEWluY2x1ZGVfc2Vuc2l0aXZlGAYgASgIIqgBCgpTdGFja0ZyYW1lEhAKCGZ1bmN0aW9uGAEgASgJEgwKBGZpbGUYAiABKAkSDgoGbW9kdWxlGAMgASgJEgwKBGxpbmUYBCABKAMSDgoGY29sdW1uGAUgASgDEg4KBmluX2FwcBgGIAEoCBIPCgdhZGRyZXNzGAcgASgJEisKB2NvbnRleHQYCCABKAsyGi5jdXN0b21lci52MS5Tb3VyY2VDb250ZXh0IjgKDVNvdXJjZUNvbnRleHQSCwoDcHJlGAEgAygJEgwKBGxpbmUYAiABKAkSDAoEcG9zdBgDIAMoCSJqCg5FcnJvckV4Y2VwdGlvbhIMCgR0eXBlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkSEAoIbGFuZ3VhZ2UYAyABKAkSJwoGZnJhbWVzGAQgAygLMhcuY3VzdG9tZXIudjEuU3RhY2tGcmFtZSJRCglFcnJvclN0ZXASKAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEdHlwZRgCIAEoCRIMCgR0ZXh0GAMgASgJItkGCgpJc3N1ZUV2ZW50EgoKAmlkGAEgASgJEigKBHRpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCHBsYXRmb3JtGAMgASgJEhQKDGluc3RhbGxhdGlvbhgEIAEoCRIQCgh2ZXJpZmllZBgFIAEoCBIPCgdoYW5kbGVkGAYgASgIEhEKCW1lY2hhbmlzbRgHIAEoCRITCgthcHBfdmVyc2lvbhgIIAEoCRIRCglhcHBfYnVpbGQYCSABKAkSEQoJdXBkYXRlX2lkGAogASgJEg8KB2NoYW5uZWwYCyABKAkSCwoDc2RrGAwgASgJEi8KCmV4Y2VwdGlvbnMYDSADKAsyGy5jdXN0b21lci52MS5FcnJvckV4Y2VwdGlvbhIRCglyYXdfdHJhY2UYDiABKAkSJQoFc3RlcHMYDyADKAsyFi5jdXN0b21lci52MS5FcnJvclN0ZXASMwoGZGV2aWNlGBAgAygLMiMuY3VzdG9tZXIudjEuSXNzdWVFdmVudC5EZXZpY2VFbnRyeRIxCgVzdGF0ZRgRIAMoCzIiLmN1c3RvbWVyLnYxLklzc3VlRXZlbnQuU3RhdGVFbnRyeRIvCgR0YWdzGBIgAygLMiEuY3VzdG9tZXIudjEuSXNzdWVFdmVudC5UYWdzRW50cnkSMQoFZmxhZ3MYEyADKAsyIi5jdXN0b21lci52MS5Jc3N1ZUV2ZW50LkZsYWdzRW50cnkSFQoNZGF0YV9yZXZpc2lvbhgUIAEoCRIUCgxsYXVuY2hfY3Jhc2gYFSABKAgSFAoMdXNlcl9pZF9oYXNoGBYgASgJEhUKDXN5bWJvbGljYXRpb24YFyABKAkSFQoNYnVuZGxlX3NoYTI1NhgYIAEoCRotCgtEZXZpY2VFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKClN0YXRlRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARorCglUYWdzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARosCgpGbGFnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVwoTTGlzdElzc3VlRXZlbnRzRGF0YRInCgZldmVudHMYASADKAsyFy5jdXN0b21lci52MS5Jc3N1ZUV2ZW50EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJoChdMaXN0SXNzdWVFdmVudHNSZXNwb25zZRIuCgRkYXRhGAEgASgLMiAuY3VzdG9tZXIudjEuTGlzdElzc3VlRXZlbnRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiXwoUU2V0SXNzdWVTdGF0ZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIPCgdudW1iZXJzGAMgAygFEg0KBXN0YXRlGAQgASgJIiQKEVNldElzc3VlU3RhdGVEYXRhEg8KB2NoYW5nZWQYASABKAUiZAoVU2V0SXNzdWVTdGF0ZVJlc3BvbnNlEiwKBGRhdGEYASABKAsyHi5jdXN0b21lci52MS5TZXRJc3N1ZVN0YXRlRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiUgoYRmluZEluc3RhbGxhdGlvbnNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSDQoFcXVlcnkYAyABKAkifgoVTW9uaXRvcmVkSW5zdGFsbGF0aW9uEgoKAmlkGAEgASgJEhAKCHBsYXRmb3JtGAIgASgJEjIKDmxhc3Rfc2Vlbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBITCgthcHBfdmVyc2lvbhgEIAEoCSJSChVGaW5kSW5zdGFsbGF0aW9uc0RhdGESOQoNaW5zdGFsbGF0aW9ucxgBIAMoCzIiLmN1c3RvbWVyLnYxLk1vbml0b3JlZEluc3RhbGxhdGlvbiJsChlGaW5kSW5zdGFsbGF0aW9uc1Jlc3BvbnNlEjAKBGRhdGEYASABKAsyIi5jdXN0b21lci52MS5GaW5kSW5zdGFsbGF0aW9uc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhIl4KHUdldEluc3RhbGxhdGlvblJlY29yZHNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFAoMaW5zdGFsbGF0aW9uGAMgASgJIqMBCg1UaW1lbGluZUVudHJ5EigKBHRpbWUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBGtpbmQYAiABKAkSEgoKc2Vzc2lvbl9pZBgDIAEoCRINCgV0aXRsZRgEIAEoCRIMCgR0ZXh0GAUgASgJEhQKDGlzc3VlX251bWJlchgGIAEoBRITCgthcHBfdmVyc2lvbhgHIAEoCSJJChpHZXRJbnN0YWxsYXRpb25SZWNvcmRzRGF0YRIrCgdlbnRyaWVzGAEgAygLMhouY3VzdG9tZXIudjEuVGltZWxpbmVFbnRyeSJ2Ch5HZXRJbnN0YWxsYXRpb25SZWNvcmRzUmVzcG9uc2USNQoEZGF0YRgBIAEoCzInLmN1c3RvbWVyLnYxLkdldEluc3RhbGxhdGlvblJlY29yZHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJhCiBEZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEhQKDGluc3RhbGxhdGlvbhgDIAEoCSI1Ch1EZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzRGF0YRIUCgxpbnN0YWxsYXRpb24YASABKAkifAohRGVsZXRlSW5zdGFsbGF0aW9uUmVjb3Jkc1Jlc3BvbnNlEjgKBGRhdGEYASABKAsyKi5jdXN0b21lci52MS5EZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiQQoWTGlzdFN5bWJvbEZpbGVzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJIuoBCg5TeW1ib2xGaWxlSW5mbxIVCg1idW5kbGVfc2hhMjU2GAEgASgJEhAKCHBsYXRmb3JtGAIgASgJEhMKC2FwcF92ZXJzaW9uGAMgASgJEg4KBnN0YXR1cxgEIAEoCRIVCg1yZWplY3RfcmVhc29uGAUgASgJEhIKCnNpemVfYnl0ZXMYBiABKAMSLwoLY3JlYXRlX3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnJlYWR5X3RpbWUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkEKE0xpc3RTeW1ib2xGaWxlc0RhdGESKgoFZmlsZXMYASADKAsyGy5jdXN0b21lci52MS5TeW1ib2xGaWxlSW5mbyJoChdMaXN0U3ltYm9sRmlsZXNSZXNwb25zZRIuCgRkYXRhGAEgASgLMiAuY3VzdG9tZXIudjEuTGlzdFN5bWJvbEZpbGVzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEyygcKCk1vbml0b3JpbmcSZQoSR2V0TW9uaXRvcmluZ1NldHVwEiYuY3VzdG9tZXIudjEuR2V0TW9uaXRvcmluZ1NldHVwUmVxdWVzdBonLmN1c3RvbWVyLnYxLkdldE1vbml0b3JpbmdTZXR1cFJlc3BvbnNlElYKDVNldE1vbml0b3JpbmcSIS5jdXN0b21lci52MS5TZXRNb25pdG9yaW5nUmVxdWVzdBoiLmN1c3RvbWVyLnYxLlNldE1vbml0b3JpbmdSZXNwb25zZRJNCgpMaXN0SXNzdWVzEh4uY3VzdG9tZXIudjEuTGlzdElzc3Vlc1JlcXVlc3QaHy5jdXN0b21lci52MS5MaXN0SXNzdWVzUmVzcG9uc2USRwoIR2V0SXNzdWUSHC5jdXN0b21lci52MS5HZXRJc3N1ZVJlcXVlc3QaHS5jdXN0b21lci52MS5HZXRJc3N1ZVJlc3BvbnNlElwKD0xpc3RJc3N1ZUV2ZW50cxIjLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZUV2ZW50c1JlcXVlc3QaJC5jdXN0b21lci52MS5MaXN0SXNzdWVFdmVudHNSZXNwb25zZRJWCg1TZXRJc3N1ZVN0YXRlEiEuY3VzdG9tZXIudjEuU2V0SXNzdWVTdGF0ZVJlcXVlc3QaIi5jdXN0b21lci52MS5TZXRJc3N1ZVN0YXRlUmVzcG9uc2USYgoRRmluZEluc3RhbGxhdGlvbnMSJS5jdXN0b21lci52MS5GaW5kSW5zdGFsbGF0aW9uc1JlcXVlc3QaJi5jdXN0b21lci52MS5GaW5kSW5zdGFsbGF0aW9uc1Jlc3BvbnNlEnEKFkdldEluc3RhbGxhdGlvblJlY29yZHMSKi5jdXN0b21lci52MS5HZXRJbnN0YWxsYXRpb25SZWNvcmRzUmVxdWVzdBorLmN1c3RvbWVyLnYxLkdldEluc3RhbGxhdGlvblJlY29yZHNSZXNwb25zZRJcCg9MaXN0U3ltYm9sRmlsZXMSIy5jdXN0b21lci52MS5MaXN0U3ltYm9sRmlsZXNSZXF1ZXN0GiQuY3VzdG9tZXIudjEuTGlzdFN5bWJvbEZpbGVzUmVzcG9uc2USegoZRGVsZXRlSW5zdGFsbGF0aW9uUmVjb3JkcxItLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNSZXF1ZXN0Gi4uY3VzdG9tZXIudjEuRGVsZXRlSW5zdGFsbGF0aW9uUmVjb3Jkc1Jlc3BvbnNlQrgBCg9jb20uY3VzdG9tZXIudjFCD01vbml0b3JpbmdQcm90b1ABWkdnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vY3VzdG9tZXIvdjE7Y3VzdG9tZXJ2MaICA0NYWKoCC0N1c3RvbWVyLlYxygILQ3VzdG9tZXJcVjHiAhdDdXN0b21lclxWMVxHUEJNZXRhZGF0YeoCDEN1c3RvbWVyOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * GetMonitoringSetupRequest names the app.
@@ -88,6 +88,27 @@ export type MonitoringSetup = Message<"customer.v1.MonitoringSetup"> & {
    * @generated from field: google.protobuf.Timestamp test_error_time = 5;
    */
   testErrorTime?: Timestamp | undefined;
+
+  /**
+   * newest_bundle_sha256 is the bundle of the newest session that reported one; empty if none did.
+   *
+   * @generated from field: string newest_bundle_sha256 = 6;
+   */
+  newestBundleSha256: string;
+
+  /**
+   * newest_bundle_app_version is that session's app version.
+   *
+   * @generated from field: string newest_bundle_app_version = 7;
+   */
+  newestBundleAppVersion: string;
+
+  /**
+   * newest_bundle_map is its source map's status: "ready", "processing", "rejected", "expired", "awaiting_upload", or empty when none was uploaded.
+   *
+   * @generated from field: string newest_bundle_map = 8;
+   */
+  newestBundleMap: string;
 };
 
 /**
@@ -676,11 +697,12 @@ export type ListIssueEventsRequest = Message<"customer.v1.ListIssueEventsRequest
   pageToken: string;
 
   /**
-   * include_user adds each event's user ID hash; it needs monitoring.sensitive and is audited.
+   * include_sensitive adds each event's user ID hash and the source lines
+   * around its frames; it needs monitoring.sensitive and is audited.
    *
-   * @generated from field: bool include_user = 6;
+   * @generated from field: bool include_sensitive = 6;
    */
-  includeUser: boolean;
+  includeSensitive: boolean;
 };
 
 /**
@@ -730,6 +752,13 @@ export type StackFrame = Message<"customer.v1.StackFrame"> & {
    * @generated from field: string address = 7;
    */
   address: string;
+
+  /**
+   * context is the source around the frame, read from a source map; only with include_sensitive.
+   *
+   * @generated from field: customer.v1.SourceContext context = 8;
+   */
+  context?: SourceContext | undefined;
 };
 
 /**
@@ -738,6 +767,35 @@ export type StackFrame = Message<"customer.v1.StackFrame"> & {
  */
 export const StackFrameSchema: GenMessage<StackFrame> = /*@__PURE__*/
   messageDesc(file_customer_v1_monitoring, 15);
+
+/**
+ * SourceContext is up to three lines before and after a frame's line. Source text; render as text.
+ *
+ * @generated from message customer.v1.SourceContext
+ */
+export type SourceContext = Message<"customer.v1.SourceContext"> & {
+  /**
+   * @generated from field: repeated string pre = 1;
+   */
+  pre: string[];
+
+  /**
+   * @generated from field: string line = 2;
+   */
+  line: string;
+
+  /**
+   * @generated from field: repeated string post = 3;
+   */
+  post: string[];
+};
+
+/**
+ * Describes the message customer.v1.SourceContext.
+ * Use `create(SourceContextSchema)` to create a new message.
+ */
+export const SourceContextSchema: GenMessage<SourceContext> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 16);
 
 /**
  * ErrorException is one error of a cause chain, the first thrown first.
@@ -771,7 +829,7 @@ export type ErrorException = Message<"customer.v1.ErrorException"> & {
  * Use `create(ErrorExceptionSchema)` to create a new message.
  */
 export const ErrorExceptionSchema: GenMessage<ErrorException> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 16);
+  messageDesc(file_customer_v1_monitoring, 17);
 
 /**
  * ErrorStep is one entry of the timeline before an error.
@@ -806,7 +864,7 @@ export type ErrorStep = Message<"customer.v1.ErrorStep"> & {
  * Use `create(ErrorStepSchema)` to create a new message.
  */
 export const ErrorStepSchema: GenMessage<ErrorStep> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 17);
+  messageDesc(file_customer_v1_monitoring, 18);
 
 /**
  * IssueEvent is one kept error.
@@ -954,11 +1012,28 @@ export type IssueEvent = Message<"customer.v1.IssueEvent"> & {
   launchCrash: boolean;
 
   /**
-   * user_id_hash is set only with include_user.
+   * user_id_hash is set only with include_sensitive.
    *
    * @generated from field: string user_id_hash = 22;
    */
   userIdHash: string;
+
+  /**
+   * symbolication says how JavaScript frames were read: "ok" with the
+   * bundle's source map, "missing" when no map was uploaded for
+   * bundle_sha256, "no_digest" when the app didn't report its bundle, empty
+   * when the frames needed no map.
+   *
+   * @generated from field: string symbolication = 23;
+   */
+  symbolication: string;
+
+  /**
+   * bundle_sha256 is the bundle the app ran, when it said.
+   *
+   * @generated from field: string bundle_sha256 = 24;
+   */
+  bundleSha256: string;
 };
 
 /**
@@ -966,7 +1041,7 @@ export type IssueEvent = Message<"customer.v1.IssueEvent"> & {
  * Use `create(IssueEventSchema)` to create a new message.
  */
 export const IssueEventSchema: GenMessage<IssueEvent> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 18);
+  messageDesc(file_customer_v1_monitoring, 19);
 
 /**
  * ListIssueEventsData is ListIssueEvents's result.
@@ -994,7 +1069,7 @@ export type ListIssueEventsData = Message<"customer.v1.ListIssueEventsData"> & {
  * Use `create(ListIssueEventsDataSchema)` to create a new message.
  */
 export const ListIssueEventsDataSchema: GenMessage<ListIssueEventsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 19);
+  messageDesc(file_customer_v1_monitoring, 20);
 
 /**
  * ListIssueEventsResponse is ListIssueEvents's data and the response meta (ADR-0018).
@@ -1022,7 +1097,7 @@ export type ListIssueEventsResponse = Message<"customer.v1.ListIssueEventsRespon
  * Use `create(ListIssueEventsResponseSchema)` to create a new message.
  */
 export const ListIssueEventsResponseSchema: GenMessage<ListIssueEventsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 20);
+  messageDesc(file_customer_v1_monitoring, 21);
 
 /**
  * SetIssueStateRequest names the issues and their new state.
@@ -1064,7 +1139,7 @@ export type SetIssueStateRequest = Message<"customer.v1.SetIssueStateRequest"> &
  * Use `create(SetIssueStateRequestSchema)` to create a new message.
  */
 export const SetIssueStateRequestSchema: GenMessage<SetIssueStateRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 21);
+  messageDesc(file_customer_v1_monitoring, 22);
 
 /**
  * SetIssueStateData is SetIssueState's result.
@@ -1085,7 +1160,7 @@ export type SetIssueStateData = Message<"customer.v1.SetIssueStateData"> & {
  * Use `create(SetIssueStateDataSchema)` to create a new message.
  */
 export const SetIssueStateDataSchema: GenMessage<SetIssueStateData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 22);
+  messageDesc(file_customer_v1_monitoring, 23);
 
 /**
  * SetIssueStateResponse is SetIssueState's data and the response meta (ADR-0018).
@@ -1113,7 +1188,7 @@ export type SetIssueStateResponse = Message<"customer.v1.SetIssueStateResponse">
  * Use `create(SetIssueStateResponseSchema)` to create a new message.
  */
 export const SetIssueStateResponseSchema: GenMessage<SetIssueStateResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 23);
+  messageDesc(file_customer_v1_monitoring, 24);
 
 /**
  * FindInstallationsRequest is a short ID prefix (8 to 32 hexadecimal
@@ -1149,7 +1224,7 @@ export type FindInstallationsRequest = Message<"customer.v1.FindInstallationsReq
  * Use `create(FindInstallationsRequestSchema)` to create a new message.
  */
 export const FindInstallationsRequestSchema: GenMessage<FindInstallationsRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 24);
+  messageDesc(file_customer_v1_monitoring, 25);
 
 /**
  * MonitoredInstallation is one installation the app's records came from.
@@ -1191,7 +1266,7 @@ export type MonitoredInstallation = Message<"customer.v1.MonitoredInstallation">
  * Use `create(MonitoredInstallationSchema)` to create a new message.
  */
 export const MonitoredInstallationSchema: GenMessage<MonitoredInstallation> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 25);
+  messageDesc(file_customer_v1_monitoring, 26);
 
 /**
  * FindInstallationsData is FindInstallations's result.
@@ -1212,7 +1287,7 @@ export type FindInstallationsData = Message<"customer.v1.FindInstallationsData">
  * Use `create(FindInstallationsDataSchema)` to create a new message.
  */
 export const FindInstallationsDataSchema: GenMessage<FindInstallationsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 26);
+  messageDesc(file_customer_v1_monitoring, 27);
 
 /**
  * FindInstallationsResponse is FindInstallations's data and the response meta (ADR-0018).
@@ -1240,7 +1315,7 @@ export type FindInstallationsResponse = Message<"customer.v1.FindInstallationsRe
  * Use `create(FindInstallationsResponseSchema)` to create a new message.
  */
 export const FindInstallationsResponseSchema: GenMessage<FindInstallationsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 27);
+  messageDesc(file_customer_v1_monitoring, 28);
 
 /**
  * GetInstallationRecordsRequest names the installation.
@@ -1275,7 +1350,7 @@ export type GetInstallationRecordsRequest = Message<"customer.v1.GetInstallation
  * Use `create(GetInstallationRecordsRequestSchema)` to create a new message.
  */
 export const GetInstallationRecordsRequestSchema: GenMessage<GetInstallationRecordsRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 28);
+  messageDesc(file_customer_v1_monitoring, 29);
 
 /**
  * TimelineEntry is one session change, error or log line.
@@ -1338,7 +1413,7 @@ export type TimelineEntry = Message<"customer.v1.TimelineEntry"> & {
  * Use `create(TimelineEntrySchema)` to create a new message.
  */
 export const TimelineEntrySchema: GenMessage<TimelineEntry> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 29);
+  messageDesc(file_customer_v1_monitoring, 30);
 
 /**
  * GetInstallationRecordsData is GetInstallationRecords's result.
@@ -1359,7 +1434,7 @@ export type GetInstallationRecordsData = Message<"customer.v1.GetInstallationRec
  * Use `create(GetInstallationRecordsDataSchema)` to create a new message.
  */
 export const GetInstallationRecordsDataSchema: GenMessage<GetInstallationRecordsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 30);
+  messageDesc(file_customer_v1_monitoring, 31);
 
 /**
  * GetInstallationRecordsResponse is GetInstallationRecords's data and the response meta (ADR-0018).
@@ -1387,7 +1462,7 @@ export type GetInstallationRecordsResponse = Message<"customer.v1.GetInstallatio
  * Use `create(GetInstallationRecordsResponseSchema)` to create a new message.
  */
 export const GetInstallationRecordsResponseSchema: GenMessage<GetInstallationRecordsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 31);
+  messageDesc(file_customer_v1_monitoring, 32);
 
 /**
  * DeleteInstallationRecordsRequest names the installation.
@@ -1422,7 +1497,7 @@ export type DeleteInstallationRecordsRequest = Message<"customer.v1.DeleteInstal
  * Use `create(DeleteInstallationRecordsRequestSchema)` to create a new message.
  */
 export const DeleteInstallationRecordsRequestSchema: GenMessage<DeleteInstallationRecordsRequest> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 32);
+  messageDesc(file_customer_v1_monitoring, 33);
 
 /**
  * DeleteInstallationRecordsData is DeleteInstallationRecords's result.
@@ -1443,7 +1518,7 @@ export type DeleteInstallationRecordsData = Message<"customer.v1.DeleteInstallat
  * Use `create(DeleteInstallationRecordsDataSchema)` to create a new message.
  */
 export const DeleteInstallationRecordsDataSchema: GenMessage<DeleteInstallationRecordsData> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 33);
+  messageDesc(file_customer_v1_monitoring, 34);
 
 /**
  * DeleteInstallationRecordsResponse is DeleteInstallationRecords's data and the response meta (ADR-0018).
@@ -1471,7 +1546,154 @@ export type DeleteInstallationRecordsResponse = Message<"customer.v1.DeleteInsta
  * Use `create(DeleteInstallationRecordsResponseSchema)` to create a new message.
  */
 export const DeleteInstallationRecordsResponseSchema: GenMessage<DeleteInstallationRecordsResponse> = /*@__PURE__*/
-  messageDesc(file_customer_v1_monitoring, 34);
+  messageDesc(file_customer_v1_monitoring, 35);
+
+/**
+ * ListSymbolFilesRequest names the app.
+ *
+ * @generated from message customer.v1.ListSymbolFilesRequest
+ */
+export type ListSymbolFilesRequest = Message<"customer.v1.ListSymbolFilesRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+};
+
+/**
+ * Describes the message customer.v1.ListSymbolFilesRequest.
+ * Use `create(ListSymbolFilesRequestSchema)` to create a new message.
+ */
+export const ListSymbolFilesRequestSchema: GenMessage<ListSymbolFilesRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 36);
+
+/**
+ * SymbolFileInfo is one uploaded source map.
+ *
+ * @generated from message customer.v1.SymbolFileInfo
+ */
+export type SymbolFileInfo = Message<"customer.v1.SymbolFileInfo"> & {
+  /**
+   * bundle_sha256 is the bundle it describes.
+   *
+   * @generated from field: string bundle_sha256 = 1;
+   */
+  bundleSha256: string;
+
+  /**
+   * platform is "android" or "ios".
+   *
+   * @generated from field: string platform = 2;
+   */
+  platform: string;
+
+  /**
+   * app_version is the store version the uploader named, if any.
+   *
+   * @generated from field: string app_version = 3;
+   */
+  appVersion: string;
+
+  /**
+   * status is "processing", "ready" or "rejected".
+   *
+   * @generated from field: string status = 4;
+   */
+  status: string;
+
+  /**
+   * reject_reason says why a map was refused.
+   *
+   * @generated from field: string reject_reason = 5;
+   */
+  rejectReason: string;
+
+  /**
+   * size_bytes is the map's size.
+   *
+   * @generated from field: int64 size_bytes = 6;
+   */
+  sizeBytes: bigint;
+
+  /**
+   * create_time is when the upload started.
+   *
+   * @generated from field: google.protobuf.Timestamp create_time = 7;
+   */
+  createTime?: Timestamp | undefined;
+
+  /**
+   * ready_time is when it became usable.
+   *
+   * @generated from field: google.protobuf.Timestamp ready_time = 8;
+   */
+  readyTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message customer.v1.SymbolFileInfo.
+ * Use `create(SymbolFileInfoSchema)` to create a new message.
+ */
+export const SymbolFileInfoSchema: GenMessage<SymbolFileInfo> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 37);
+
+/**
+ * ListSymbolFilesData is ListSymbolFiles' result.
+ *
+ * @generated from message customer.v1.ListSymbolFilesData
+ */
+export type ListSymbolFilesData = Message<"customer.v1.ListSymbolFilesData"> & {
+  /**
+   * files are the newest 50, newest first.
+   *
+   * @generated from field: repeated customer.v1.SymbolFileInfo files = 1;
+   */
+  files: SymbolFileInfo[];
+};
+
+/**
+ * Describes the message customer.v1.ListSymbolFilesData.
+ * Use `create(ListSymbolFilesDataSchema)` to create a new message.
+ */
+export const ListSymbolFilesDataSchema: GenMessage<ListSymbolFilesData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 38);
+
+/**
+ * ListSymbolFilesResponse is ListSymbolFiles' data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.ListSymbolFilesResponse
+ */
+export type ListSymbolFilesResponse = Message<"customer.v1.ListSymbolFilesResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.ListSymbolFilesData data = 1;
+   */
+  data?: ListSymbolFilesData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ListSymbolFilesResponse.
+ * Use `create(ListSymbolFilesResponseSchema)` to create a new message.
+ */
+export const ListSymbolFilesResponseSchema: GenMessage<ListSymbolFilesResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 39);
 
 /**
  * Monitoring is an app's monitoring (ADR-0036, P14): its setup, its issues
@@ -1564,6 +1786,16 @@ export const Monitoring: GenService<{
     methodKind: "unary";
     input: typeof GetInstallationRecordsRequestSchema;
     output: typeof GetInstallationRecordsResponseSchema;
+  },
+  /**
+   * ListSymbolFiles lists the app's newest source maps and their status.
+   *
+   * @generated from rpc customer.v1.Monitoring.ListSymbolFiles
+   */
+  listSymbolFiles: {
+    methodKind: "unary";
+    input: typeof ListSymbolFilesRequestSchema;
+    output: typeof ListSymbolFilesResponseSchema;
   },
   /**
    * DeleteInstallationRecords deletes one installation's stored records within a

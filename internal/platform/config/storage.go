@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 )
@@ -16,6 +17,9 @@ type Storage struct {
 	// StagingBucket and VerifiedBucket are empty for services that don't use them.
 	StagingBucket  string
 	VerifiedBucket string
+	// MonitorBucket holds app monitoring's symbol lookups and, later,
+	// attachments: its own credential, never backed up (ADR-0036 §20).
+	MonitorBucket string
 }
 
 // LoadStorage reads S3_ENDPOINT, S3_REGION (default "auto", as R2 expects),
@@ -55,4 +59,24 @@ func LoadStorage(getenv func(string) string, env Env, staging, verified bool) (S
 		errs = append(errs, errors.New("S3_SECRET_ACCESS_KEY is a local development secret"))
 	}
 	return s, errors.Join(errs...)
+}
+
+// LoadMonitorStorage reads the monitoring bucket's settings: S3_ENDPOINT and
+// S3_REGION as LoadStorage does, and its own S3_MONITOR_ACCESS_KEY_ID,
+// S3_MONITOR_SECRET_ACCESS_KEY and S3_MONITOR_BUCKET.
+func LoadMonitorStorage(getenv func(string) string, env Env) (Storage, error) {
+	names := map[string]string{"S3_ACCESS_KEY_ID": "S3_MONITOR_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY": "S3_MONITOR_SECRET_ACCESS_KEY"}
+	s, err := LoadStorage(func(k string) string {
+		if n, ok := names[k]; ok {
+			return getenv(n)
+		}
+		return getenv(k)
+	}, env, false, false)
+	if err != nil {
+		return Storage{}, fmt.Errorf("monitoring bucket (S3_MONITOR_ACCESS_KEY_ID and S3_MONITOR_SECRET_ACCESS_KEY stand for the names below): %w", err)
+	}
+	if s.MonitorBucket = getenv("S3_MONITOR_BUCKET"); s.MonitorBucket == "" {
+		return Storage{}, errors.New("S3_MONITOR_BUCKET is required")
+	}
+	return s, nil
 }

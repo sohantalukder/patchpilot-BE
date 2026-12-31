@@ -27,8 +27,8 @@ help: ## List targets
 
 dev: ## Start local Postgres, Valkey, Keycloak and SeaweedFS, wait until healthy, create the buckets
 	$(COMPOSE) up -d --wait
-	$(COMPOSE) exec -T seaweedfs sh -c 'printf "s3.bucket.create -name pp-staging\ns3.bucket.create -name pp-verified\ns3.bucket.create -name pp-backups\n" | weed shell >/dev/null 2>&1; echo s3.bucket.list | weed shell 2>/dev/null' \
-	  | grep -c 'pp-staging\|pp-verified\|pp-backups' | grep -qx 3 || { echo "SeaweedFS buckets missing"; exit 1; }
+	$(COMPOSE) exec -T seaweedfs sh -c 'printf "s3.bucket.create -name pp-staging\ns3.bucket.create -name pp-verified\ns3.bucket.create -name pp-backups\ns3.bucket.create -name pp-monitor\n" | weed shell >/dev/null 2>&1; echo s3.bucket.list | weed shell 2>/dev/null' \
+	  | grep -c 'pp-staging\|pp-verified\|pp-backups\|pp-monitor' | grep -qx 4 || { echo "SeaweedFS buckets missing"; exit 1; }
 
 down: ## Stop local services (keeps data volume)
 	$(COMPOSE) down
@@ -80,7 +80,8 @@ run-ingest: ## Run ingest-api on :8084 against the local stack (needs make dev m
 run-worker: ## Run the worker on :8083 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_worker,patchpilot)' WEBHOOK_SECRET_KEY=$(LOCAL_WEBHOOK_KEY) STORE_CREDENTIAL_KEY=$(LOCAL_STORE_KEY) \
 	CONTACT_CONFIRM_URL=http://127.0.0.1:8080/v1/contact/confirm CONTACT_REPLY_TO='PatchPilot support <support@patchpilot.localhost>' \
-	SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' CUSTOMER_CONSOLE_URL=http://127.0.0.1:3000 $(call local_s3,pp-worker) go run ./cmd/worker
+	SMTP_URL=smtp://127.0.0.1:51025 MAIL_FROM='PatchPilot <no-reply@patchpilot.localhost>' CUSTOMER_CONSOLE_URL=http://127.0.0.1:3000 $(call local_s3,pp-worker) \
+	S3_MONITOR_ACCESS_KEY_ID=pp-monitor S3_MONITOR_SECRET_ACCESS_KEY=pp-monitor-local-dev-only S3_MONITOR_BUCKET=pp-monitor go run ./cmd/worker
 
 run-admin: ## Run admin-api on :8081 against the local stack (needs make dev migrate)
 	APP_ENV=development DATABASE_URL='$(call role_url,pp_admin_api,patchpilot)' \

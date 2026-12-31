@@ -37,7 +37,7 @@ import (
 // them to members who chose so (no Mail: not scheduled); mail sends contact-form
 // confirmations and replies (ADR-0033; off without Mail or ConfirmURL); stores runs the
 // store jobs (no Keys: not registered); ops keeps job panics (nil: not kept).
-func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks Webhooks, alerts EmailAlerts, mail ContactMail, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
+func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.Paddle, hooks Webhooks, alerts EmailAlerts, mail ContactMail, stores Store, log *slog.Logger, ops *opslog.Sink) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	aj := artifactJobs{pool: pool, store: store, log: log}
 	river.AddWorker(workers, &verifyWorker{artifactJobs: aj})
@@ -52,9 +52,10 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	river.AddWorker(workers, &reconcileWorker{billingJobs: bj})
 	river.AddWorker(workers, &opsRetentionWorker{pool: pool, log: log})
 	river.AddWorker(workers, &contactRetentionWorker{pool: pool, log: log})
-	river.AddWorker(workers, &orgPurgeWorker{pool: pool, store: store, log: log})
-	river.AddWorker(workers, &appPurgeWorker{pool: pool, store: store, log: log})
-	mj := monitorJobs{pool: pool, log: log}
+	river.AddWorker(workers, &orgPurgeWorker{pool: pool, store: store, monitor: monitorStore, log: log})
+	river.AddWorker(workers, &appPurgeWorker{pool: pool, store: store, monitor: monitorStore, log: log})
+	mj := monitorJobs{pool: pool, log: log, lookups: NewLookups(monitorStore)}
+	river.AddWorker(workers, &symbolWorker{pool: pool, staging: store, monitor: monitorStore})
 	river.AddWorker(workers, &monitorInboxWorker{monitorJobs: mj})
 	river.AddWorker(workers, &monitorDeletionsWorker{monitorJobs: mj})
 	river.AddWorker(workers, &monitorRetentionWorker{monitorJobs: mj})

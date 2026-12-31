@@ -25,6 +25,8 @@ tags:
     description: Organization data for the CLI and CI, authenticated with a scoped API token (Authorization Bearer ppat_...). Tokens are created in the dashboard and act for one organization only.
   - name: apps
     description: Apps, runtimes and store releases for the CLI and CI (ADR-0012), authenticated with a scoped API token. Reads need apps:read; registering a release needs releases:write.
+  - name: symbols
+    description: JavaScript source maps for readable stacks (ADR-0036 §19), uploaded straight to staging storage with a presigned URL and parsed by the worker. Uploading needs symbols:write; reading status needs apps:read.
   - name: artifacts
     description: Update files for the CLI and CI (ADR-0013), uploaded straight to storage with a presigned URL and verified by the worker. Uploading needs artifacts:write; reading status needs apps:read.
   - name: signing
@@ -893,6 +895,137 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ArtifactEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/symbols:
+    post:
+      operationId: createSymbolUpload
+      summary: Start uploading a JavaScript source map
+      description: |
+        Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
+        built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
+        upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
+        already ready or processing for that bundle. Audited.
+      tags: [symbols]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSymbolUploadRequest"
+      responses:
+        "200":
+          description: The symbol file and its upload.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymbolFileUploadEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/symbols/{bundleSha256}:
+    get:
+      operationId: getSymbolFile
+      summary: Get the source map status for one bundle
+      description: Needs apps:read. 404 when no map was uploaded for this bundle.
+      tags: [symbols]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: bundleSha256
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymbolFileEnvelope"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/symbols/{bundleSha256}/complete:
+    post:
+      operationId: completeSymbolUpload
+      summary: Hand an uploaded source map to the worker
+      description: |
+        Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+        compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
+        upload expired or was rejected; start a new one.
+      tags: [symbols]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: bundleSha256
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      responses:
+        "200":
+          description: The symbol file, now processing (or already ready).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymbolFileEnvelope"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "409":
@@ -2466,6 +2599,26 @@ components:
           $ref: "#/components/schemas/ArtifactUpload"
         meta:
           $ref: "#/components/schemas/Meta"
+    SymbolFileEnvelope:
+      description: "SymbolFile in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/SymbolFile"
+        meta:
+          $ref: "#/components/schemas/Meta"
+    SymbolFileUploadEnvelope:
+      description: "SymbolFileUpload in the response model: data and meta (ADR-0018)."
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: "#/components/schemas/SymbolFileUpload"
+        meta:
+          $ref: "#/components/schemas/Meta"
     DeploymentEnvelope:
       description: "Deployment in the response model: data and meta (ADR-0018)."
       type: object
@@ -3500,6 +3653,76 @@ components:
         newRuntime:
           description: True when this call registered the runtime as well.
           type: boolean
+    CreateSymbolUploadRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, platform, bundleSha256, mapSha256, sizeBytes]
+      properties:
+        kind:
+          description: A JavaScript source map; for Hermes, the map composed from Metro's and hermesc's.
+          type: string
+          enum: [js_source_map]
+        platform:
+          $ref: "#/components/schemas/Platform"
+        bundleSha256:
+          description: The SHA-256 of the bundle the map describes, as the device reports it.
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        mapSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 67108864
+        appVersion:
+          description: The store version the bundle shipped in, shown in the console; any text, at most 64 characters.
+          type: string
+          maxLength: 64
+    SymbolFile:
+      type: object
+      additionalProperties: false
+      required: [bundleSha256, kind, platform, mapSha256, sizeBytes, status, createTime]
+      properties:
+        bundleSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        kind:
+          type: string
+          enum: [js_source_map]
+        platform:
+          $ref: "#/components/schemas/Platform"
+        appVersion:
+          type: string
+          maxLength: 64
+        mapSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        sizeBytes:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [awaiting_upload, processing, ready, rejected, expired]
+        rejectReason:
+          type: string
+          maxLength: 200
+        createTime:
+          type: string
+          format: date-time
+        readyTime:
+          type: string
+          format: date-time
+    SymbolFileUpload:
+      type: object
+      additionalProperties: false
+      required: [symbolFile, upload]
+      properties:
+        symbolFile:
+          $ref: "#/components/schemas/SymbolFile"
+        upload:
+          $ref: "#/components/schemas/PresignedUpload"
     CreateArtifactUploadRequest:
       type: object
       additionalProperties: false

@@ -198,6 +198,7 @@ type AppErrorInbox struct {
 	Session          []byte
 	Device           []byte
 	Record           []byte
+	HeldUntil        pgtype.Timestamptz
 }
 
 type AppIssue struct {
@@ -1105,6 +1106,23 @@ type SupportGrant struct {
 	RevokedBy   uuid.NullUUID
 	RevokedAt   pgtype.Timestamptz
 	TicketID    uuid.NullUUID
+}
+
+type SymbolFile struct {
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	ID           uuid.UUID
+	BundleSha256 string
+	Kind         string
+	Platform     string
+	AppVersion   pgtype.Text
+	MapSha256    string
+	SizeBytes    int64
+	Status       string
+	RejectReason pgtype.Text
+	CreatedBy    uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+	ReadyAt      pgtype.Timestamptz
 }
 
 type TelemetryAppStatus struct {

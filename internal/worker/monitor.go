@@ -63,8 +63,9 @@ func (MonitorRetentionArgs) InsertOpts() river.InsertOpts {
 }
 
 type monitorJobs struct {
-	pool *pgxpool.Pool
-	log  *slog.Logger
+	pool    *pgxpool.Pool
+	log     *slog.Logger
+	lookups *Lookups
 }
 
 type monitorInboxWorker struct {
@@ -73,7 +74,7 @@ type monitorInboxWorker struct {
 }
 
 func (w *monitorInboxWorker) Work(ctx context.Context, _ *river.Job[MonitorInboxArgs]) error {
-	_, err := DrainInbox(ctx, w.pool, w.log)
+	_, err := DrainInbox(ctx, w.pool, w.log, w.lookups)
 	return err
 }
 
@@ -111,8 +112,9 @@ func (w *monitorRetentionWorker) Work(ctx context.Context, _ *river.Job[MonitorR
 
 // DrainInbox groups up to 200 waiting errors per organization (100
 // organizations a run) and returns how many it handled. pool connects as
-// pp_worker; the periodic job and tests call it.
-func DrainInbox(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) (int, error) {
+// pp_worker; lookups reads source maps, and nil leaves frames as sent. The
+// periodic job and tests call it.
+func DrainInbox(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, lookups *Lookups) (int, error) {
 	orgs, err := workerstore.New(pool).InboxOrgs(ctx, 100)
 	if err != nil {
 		return 0, fmt.Errorf("inbox orgs: %w", err)
@@ -125,7 +127,7 @@ func DrainInbox(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) (int,
 				return err
 			}
 			for _, r := range rows {
-				if err := groupError(ctx, q, log, org, r); err != nil {
+				if err := groupError(ctx, q, log, lookups, org, r); err != nil {
 					return fmt.Errorf("error %s: %w", r.ID, err)
 				}
 				n++
@@ -141,15 +143,16 @@ func DrainInbox(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) (int,
 
 // inboxSession is the part of an inbox row's session the issue and event need.
 type inboxSession struct {
-	AppVersion string     `json:"app_version"`
-	UpdateID   *uuid.UUID `json:"update_id"`
-	Channel    string     `json:"channel"`
+	AppVersion   string     `json:"app_version"`
+	UpdateID     *uuid.UUID `json:"update_id"`
+	BundleDigest string     `json:"bundle_digest"`
+	Channel      string     `json:"channel"`
 }
 
 // groupError does one inbox row's work in the caller's transaction (ADR-0036
 // §14): group, open or join an issue, count, sample, record the installation,
 // and delete the row. A new issue opened by a verified error emits issue.created.
-func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, org uuid.UUID, r workerstore.ClaimInboxRow) error {
+func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, lookups *Lookups, org uuid.UUID, r workerstore.ClaimInboxRow) error {
 	del := workerstore.DeleteInboxRowParams{OrgID: org, AppID: r.AppID, ID: r.ID}
 	var e monitor.Error
 	var sess inboxSession
@@ -159,6 +162,18 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, o
 	if err := errors.Join(json.Unmarshal(r.Record, &e), json.Unmarshal(r.Session, &sess), json.Unmarshal(r.Device, &dev)); err != nil {
 		log.Error("monitor inbox row is not readable; dropped", "app_id", r.AppID, "id", r.ID, "error", err)
 		return q.DeleteInboxRow(ctx, del)
+	}
+	hold, err := symbolicate(ctx, q, lookups, org, r, &e, sess.BundleDigest)
+	if err != nil {
+		return err
+	}
+	if !hold.IsZero() {
+		return q.HoldInboxRow(ctx, workerstore.HoldInboxRowParams{OrgID: org, AppID: r.AppID, ID: r.ID, Until: pgtype.Timestamptz{Time: hold, Valid: true}})
+	}
+	if e.Symbolication != nil {
+		if r.Record, err = json.Marshal(e, json.Deterministic(true)); err != nil {
+			return err
+		}
 	}
 	h := monitor.Group(&e)
 	hashes := []string{h.App, h.Value}
