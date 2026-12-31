@@ -11,7 +11,9 @@ Third version, phase A0 (2026-12-29), from plan version 3 and ADR-0036. Nothing 
 | Valkey | Rate-limit counters under a keyed hash of the address or installation | The limit window | `ingest-api` |
 | Monitoring tables | Logs, errors, sessions, issues, hashed installation and user IDs, and with the options on the address and place | The plan's days, 90 at most | Members with `monitoring.read`; sensitive columns need `monitoring.sensitive` |
 | Error inbox | Redacted errors waiting for the worker | Minutes | The worker |
-| Monitoring bucket | Attachments, symbol files, uploaded OS reports | Attachments 14 days; symbol files with their build | The worker; customer-api streams attachments to members with `monitoring.sensitive` |
+| Device: `attachments/` | Masked screenshots waiting to be sent, at most 5 | Until sent, 7 days at most | The app's own process. No-backup locations |
+| `app_attachments` | Upload slots, and a raw upload (at most 1 MiB) until the worker draws it again | Raw bytes minutes; rows 14 days | ingest-api writes; the worker reads raw; customer-api never reads raw |
+| Monitoring bucket | Screenshots drawn again by the worker, symbol lookups, later OS reports | Screenshots 14 days (worker), 15 (bucket rule); lookups with their build | The worker; customer-api reads `attachments/` only, for members with `monitoring.sensitive` |
 | `ops.request_logs` | Method, path, status and timing of ingest calls. Never a body | 14 days | Staff |
 | `ops.app_logs`, `ops.crashes` | Service log lines and panics. Code must never put record content in a log line or an error | 14 and 90 days | Staff |
 | River job arguments | IDs only | River's own retention | The worker |
@@ -40,7 +42,7 @@ Third version, phase A0 (2026-12-29), from plan version 3 and ADR-0036. Nothing 
 | Symbol files leak or are poisoned | `symbols:write`; first upload wins; the file's own ID is checked; no download route; an audit event per upload; a separate bucket | A3: a second map for an existing digest is refused; a map whose ID doesn't match is refused; another organization gets NotFound |
 | A malicious symbol file harms the worker | Size and count limits before decoding; parsing at upload with a memory limit; native files converted on the customer's machine | A3: fuzzing of the map and function-map parsers under a memory ceiling. B1: fuzzing of the R8 and line-table parsers |
 | The CLI's helper is a supply-chain risk | Built from pinned source in PatchPilot's release pipeline, inside the CLI archive under the same checksums, never fetched at run time | B1: the release check verifies its checksum; it runs with no network |
-| Attachment upload abused for hosting | A verified token and a one-time ID from an accepted error; byte and pixel caps; the worker re-encodes; streamed with safe headers; a purge action | A4: upload without a token, without a matching error, over size, and of a non-image are refused; a stored image has no metadata; the response headers are checked |
+| Attachment upload abused for hosting | A verified token and a one-time ID from an accepted error; byte and pixel caps; the worker re-encodes; streamed with safe headers; a purge action | A4: upload without a token, without a matching error, over size, and of a non-image are refused; a stored image has no metadata; the console gets the image only inside an RPC answer |
 | A sensitive screen leaves the phone | Capture needs four switches; masking before writing; drop on failure; always-masked view kinds | A4 and A5, on devices: no unmasked frame on disk at any point; a forced masking failure produces no frame; a secure window, a web view and a hidden view show nothing readable |
 | Collecting before the end user agreed | Pending holds for 7 days at most and captures no screen; refused deletes | A1: nothing is sent while pending; held records expire; refusing empties the queue |
 | Erasure by someone else | Deletion from the SDK needs the installation token | A2: a deletion call without a token is refused |
@@ -129,3 +131,14 @@ Built: source map upload and parsing, symbolication by bundle digest, the hold a
 
 Gaps: the server can't verify a map against its bundle (no ID inside a source map). The monitoring bucket has no lifecycle rule yet (needed for attachments in A4). No iOS simulator or phone run.
 
+
+## A4: what has run (2026-12-31)
+
+Built: masked screenshots with errors. Capture and masking in the Kotlin and Swift cores and in Dart, the attachments call, slots, the worker's re-encoding, the read-only bucket identity, `GetScreenshot`, `PurgeScreenshots`, `SetScreenshotCapture`, and the console's screenshot panel, view outline and Screenshots section.
+
+- `TestMonitorScreenshots` (integration): a viewer can't turn screenshots on or purge; an error sent without a token gets no slot, and neither does one sent while screenshots are off. The upload is refused with no token or a forged one (401), with another installation's token or for an ID no accepted error named (404), when it isn't a JPEG (400) or is over 1 MiB (413), the second time for the same slot (404), and once the app turns screenshots off (409). The stored image is a new JPEG without the upload's comment segment; an image of a size the record didn't declare is rejected and never stored. A read without `include_sensitive` carries no screenshot; a viewer's `GetScreenshot` is refused; each owner read is audited; another organization can't read it. A purge deletes the rows and the objects.
+- `TestReencodeScreenshot`: metadata and trailing bytes (an HTML tail) are gone after re-encoding; PNG, a wrong size, over 1,280 pixels, a cut-off file and a fake JPEG header are refused. The decoder vectors cover malformed `screenshot` members.
+- SDK tests (Kotlin and Swift, the same six scenarios): nothing is captured without `startCapture`, consent or the console setting; the image is uploaded with the installation token only after its record was accepted; 404 deletes and 429 keeps it; at most 5 wait; refused consent deletes them; masks are clipped to the image. Flutter: masks for text, input, secure, image, `MonitorUnmask` and `MonitorMask`.
+- Gate on an Android emulator (API 36) against the local stack (2026-12-31), screenshots turned on for both demo apps in the database: the Flutter debug build and the React Native release build each sent a captured error whose screenshot the worker stored. In both stored images every text was covered, the PIN field was masked as `secure`, and the Flutter demo's custom-painted card number as `custom`; layout and colors stayed visible.
+
+Gaps: no physical phone, no iPhone or simulator run (plan §9's device script is in `docs/plans/a4-device-test.md`), no capture-cost measurement on a low-end phone, no store submission with capture on. Masking is best effort; a view drawn by hand without `mask` shows. The console's screenshot read was checked by the integration test and component tests, not in a signed-in browser.

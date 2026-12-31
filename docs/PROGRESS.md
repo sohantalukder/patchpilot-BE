@@ -21,7 +21,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
 | P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED; A1 and A2 DONE 2026-12-31 (pushed); A3 DONE 2026-12-31, gate passed on an Android emulator, awaiting review | P7, P12 | Release 1 so far: ingest, the cores and wrappers, issues with alerts, and readable JavaScript (source maps by bundle digest) and Dart. Next A4 (screenshot, device) after review. Caps vs disk open for the founder. Lawyer's reading before real users send data |
+| P14 App monitoring | A0 VERIFIED; A1 to A3 DONE 2026-12-31 (pushed; the founder moved on to A4, which approves A3); A4 DONE 2026-12-31 on an Android emulator, phone run pending, awaiting review | P7, P12 | Release 1 so far: ingest, the cores and wrappers, issues with alerts, readable JavaScript and Dart, and masked screenshots. Next A5 (video) after review and the phone script. Caps vs disk open for the founder. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1636,3 +1636,34 @@ Not done or open:
 - Still owed from A1 and A2: as listed in those entries.
 
 Next: review of A3, then A4 (screenshot; needs the founder's phones, plan §9).
+
+### P14 app monitoring, phase A4: screenshots (2026-12-31)
+
+The founder asked to start phase 4 on 2026-12-31, after A3.
+
+Built:
+- Contract: `screenshot` on error records (ID, size, masks) and `POST /v1/monitor/attachments/{id}` in `monitor-v1` and `api/ingest.v1.yaml`, with decoder vectors; `startCapture`, `stopCapture`, `mask`, `unmask` and `nativeScreenshots` in the SDK API.
+- Migration 00050: `app_attachments` (slots, the raw upload until the worker takes it, state), its RLS and grants; customer-api may set `capture_screenshot`. Left out of backups (`dump-db.sh`, `counts.sql`).
+- ingest-api opens a slot for each kept screenshot of a verified error while the app's option is on; the upload is checked against the installation token, the JPEG signature, the app's state and a 1 GiB per 14 days cap, and fills its slot once. `Keys.Parse` reads a token's organization, app and installation from its MAC.
+- Worker, on the monitor queue every 10 seconds: draws each upload again as a new JPEG (header first, at most 1,280 by 1,280, the declared size) into `pp-monitor/attachments/`, or rejects it; deletes purged screenshots, those of errors it didn't keep, those of deleted installations, and expired ones (14 days; slots 7) from the bucket and the table; app and organization purges delete them too.
+- A read-only SeaweedFS identity `pp-monitor-read` (`attachments/` only) for customer-api, `MONITOR_READ_S3_*` in the unit; a 15-day TTL on `attachments/` in `make dev`, and the R2 rule named in `production.env.example`.
+- `customer.v1.Monitoring`: events carry `screenshot` (state and masks) on sensitive reads; `GetScreenshot` (`monitoring.sensitive`, audited) returns the JPEG inside the answer; `SetScreenshotCapture` and `PurgeScreenshots` (`apps.manage`, audited). RPC package 0.21.0.
+- Kotlin core: screenshots with errors, `attachments/` (at most 5), upload after the record is accepted; Android capture with `PixelCopy` and masking from the view tree (text including React Native's `PreparedLayoutTextView`, inputs, images; always secure fields, web views, video; `FLAG_SECURE` windows; `mask`/`unmask`). Swift core: the same, drawing the key window. React Native: `Monitor.startCapture()`/`stopCapture()`. Flutter: `MonitorScreen`, `MonitorMask`, `MonitorUnmask`, capture and masking in Dart, handed to the core as PNG.
+- patchpilot-FE: the screenshot under the stack on the issue page with "Show view outline", its waiting, rejected and deleted states, and a Screenshots section on the Stability page (on or off, purge with a second press).
+- Demos: a "Screenshots with errors" switch with a visible notice, a PIN field, and (Flutter) a custom-painted card number inside `MonitorMask`.
+- Fixed on the way: `TestBinariesDoNotLinkOtherSurfaces` had failed since A2, because customer-api linked `ingeststore` through `domain/monitor`. ingest-api's database service moved to `internal/domain/monitor/intake`; `domain/monitor` keeps the protocol, tokens, grouping and symbols.
+- ADR-0036 and the P14 security note gain A4 sections; `docs/sdk/compatibility.md`, both wrapper READMEs, and the phone script `docs/plans/a4-device-test.md`.
+
+Gate (2026-12-31), Android emulator API 36 against the local stack, with screenshots turned on for both demo apps in the dev database: the Flutter debug build and the bare-rn release build each sent a captured error whose screenshot was stored (`ready`, 576 by 1280). In both stored images all text was covered, the PIN was masked as `secure`, and Flutter's painted card number as `custom`; layout and colors stayed visible. The React Native error waited in the inbox for its source map, as A3 does; its screenshot was stored meanwhile.
+
+Checks (2026-12-31), after the `intake` move: full integration suite ok (214.4 s; migrations up/down/up with 00050; new `TestMonitorScreenshots`); `go test ./...` ok, including `TestBinariesDoNotLinkOtherSurfaces` (failing on HEAD before this phase), `TestReencodeScreenshot`, the token `Parse` cases and 9 new decoder vectors; `make lint`, `make api-lint`, `make proto-lint`, `make security` (no vulnerabilities, no leaks) ok; `make sdk-monitor-test` ok (Kotlin 32, Swift 30 with 1 skipped and the iOS Simulator build, React Native 14, Flutter 20, `flutter analyze`); patchpilot-FE `pnpm run ci` ok (20 tasks; 479 customer tests). `make check-generated` fails only because the regenerated code isn't committed yet.
+
+Not done or open:
+- No physical phone and no iOS run (simulator or phone); plan §9 needs the founder's phones and the script in `docs/plans/a4-device-test.md`. No capture-cost measurement on a low-end phone and no store submission with capture on.
+- Android below 8 sends no screenshots. Per-app unmasking (plan §3.3) and React Native per-view mask and unmask are not built. Android switches are masked as text (over-masking).
+- The demos have no web view or video screen (they'd need new dependencies), so those mask kinds were checked by code review and the Flutter test, not on a screen.
+- Screenshots were turned on in the database for the gate; the console path is covered by `TestMonitorScreenshots` and component tests, not a signed-in browser. No layout preview was shown first (plan §7).
+- The children's-app switch (ADR-0036 point 28) doesn't exist yet, so nothing forces capture off for such apps.
+- Still owed from A1 to A3: as listed in those entries.
+
+Next: review of A4 and the phone script, then A5 (video).

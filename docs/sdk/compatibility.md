@@ -87,6 +87,8 @@ App monitoring (ADR-0036, `docs/spec/monitor-v1.md`). Separate from the data SDK
 
 Tested with `make sdk-monitor-test`: Kotlin 21 JVM tests and the Android library build; Swift 21 tests and an iOS Simulator build. Both cores were also run against a real ingest-api on a scratch database (all records accepted, none invalid). The same target runs the wrappers' tests: 14 JavaScript tests, 18 Flutter tests and `flutter analyze`, and Kotlin and Swift run 26 and 25 core tests. Readable stacks need a source map per bundle (`docs/sdk/symbols.md`); default Flutter release builds are readable without one. Both demo apps sent test, captured and uncaught errors from an Android emulator (API 36) on 2026-12-31; no iOS simulator or phone run yet.
 
+Screenshots (A4): Android capture needs Android 8 (API 26) or later and sends nothing below; iOS draws the key window; Flutter captures in Dart and needs `MonitorScreen` around the app. After A4, Kotlin runs 32 core tests, Swift 30 (1 skipped), React Native 14 and Flutter 20. Both demo apps sent masked screenshots from the Android emulator on 2026-12-31; the phone script is `docs/plans/a4-device-test.md`.
+
 ## What is tested where
 
 | SDK | Where | What runs | Command |
