@@ -22,6 +22,13 @@ public final class PatchPilot: NSObject {
         return url
     }
 
+    /// The update this process started, as `updateId` and `bundleSha256` (its entry file, verified at launch), or nil
+    /// for the embedded bundle. The monitor SDK reads it to name the code each session ran.
+    @objc public func launchedUpdate() -> [String: String]? {
+        guard let u = engine?.launched, let a = u.artifacts.first(where: { $0.path == u.entry }) else { return nil }
+        return ["updateId": u.updateId, "bundleSha256": a.sha256]
+    }
+
     private func makeEngine() -> Engine? {
         guard let url = Bundle.main.url(forResource: PatchPilot.embeddedResource, withExtension: "json") else {
             NSLog("PatchPilot: PatchPilot.embedded.json is not in the app bundle; updates are off. Run `patchpilot embed`.")

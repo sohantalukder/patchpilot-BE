@@ -13,6 +13,7 @@ android {
     defaultConfig {
         minSdkVersion ext("minSdkVersion", 24)
         targetSdkVersion ext("targetSdkVersion", 37)
+        consumerProguardFiles "src/main/consumer-rules.pro"
     }
 
     compileOptions {

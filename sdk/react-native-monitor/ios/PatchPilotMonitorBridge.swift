@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import PatchPilotMonitor
 
@@ -7,8 +8,10 @@ public final class PatchPilotMonitorBridge: NSObject {
     @MainActor private static var started: Bool?
 
     /// Once per process: a reloaded React instance must not add the lifecycle observers again.
-    @MainActor @objc public static func start(sendDebug: Bool, sdkVersion: String) -> Bool {
-        if let s = started { return s }
+    ///
+    /// A first start also names the session's code (`BundleCode`) off the main thread and calls `done` once it is saved.
+    @MainActor @objc public static func start(sendDebug: Bool, sdkVersion: String, done: @escaping (Bool) -> Void) {
+        if let s = started { return done(s) }
         #if DEBUG
         let debugBuild = true
         #else
@@ -16,7 +19,11 @@ public final class PatchPilotMonitorBridge: NSObject {
         #endif
         let s = PatchPilotMonitor.start(options: MonitorOptions(sendDebug: sendDebug, debugBuild: debugBuild, sdkName: "react-native", sdkVersion: sdkVersion))
         started = s
-        return s
+        guard s else { return done(false) }
+        DispatchQueue.global(qos: .utility).async {
+            if let c = BundleCode.current() { PatchPilotMonitor.setCode(updateId: c.updateId, bundleDigest: c.digest) }
+            done(true)
+        }
     }
 
     @objc public static func setConsent(_ consent: String) {
@@ -59,4 +66,47 @@ public final class PatchPilotMonitorBridge: NSObject {
     @objc public static func flush() { PatchPilotMonitor.flush() }
 
     @objc public static func deleteData() { PatchPilotMonitor.deleteData() }
+}
+
+/// The JavaScript code this process runs: the OTA update ID (or nil) and the bundle's lowercase hex SHA-256.
+enum BundleCode {
+    /// The update the PatchPilot OTA SDK started, else the embedded `main.jsbundle`, else nil.
+    ///
+    /// A debug build loads from Metro, so it names no embedded bundle. The embedded digest is cached per binary
+    /// (version, build and the bundle file's size and date), so only the first start of a binary reads the bundle.
+    static func current() -> (updateId: String?, digest: String)? {
+        if let u = otaUpdate(), let digest = u["bundleSha256"] { return (u["updateId"], digest) }
+        #if DEBUG
+        return nil
+        #else
+        guard let url = Bundle.main.url(forResource: "main", withExtension: "jsbundle") else { return nil }
+        let info = Bundle.main.infoDictionary ?? [:]
+        let a = (try? FileManager.default.attributesOfItem(atPath: url.path)) ?? [:]
+        let key = "\(info["CFBundleShortVersionString"] ?? "")(\(info["CFBundleVersion"] ?? ""))-\(a[.size] ?? "")-\((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: "dev.patchpilot.rn.monitor.binary") == key, let d = defaults.string(forKey: "dev.patchpilot.rn.monitor.bundleDigest") {
+            return (nil, d)
+        }
+        guard let d = sha256Hex(url) else { return nil }
+        defaults.set(key, forKey: "dev.patchpilot.rn.monitor.binary")
+        defaults.set(d, forKey: "dev.patchpilot.rn.monitor.bundleDigest")
+        return (nil, d)
+        #endif
+    }
+
+    /// Through the Objective-C runtime, so apps without `@sohantalukder/patchpilot-react-native` link nothing extra.
+    private static func otaUpdate() -> [String: String]? {
+        let shared = NSSelectorFromString("shared"), launched = NSSelectorFromString("launchedUpdate")
+        guard let cls = NSClassFromString("PatchPilot") as AnyObject?, cls.responds(to: shared),
+              let ota = cls.perform(shared)?.takeUnretainedValue() as? NSObject, ota.responds(to: launched) else { return nil }
+        return ota.perform(launched)?.takeUnretainedValue() as? [String: String]
+    }
+
+    static func sha256Hex(_ url: URL) -> String? {
+        guard let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        var hash = SHA256()
+        while let chunk = try? file.read(upToCount: 64 * 1024), !chunk.isEmpty { hash.update(data: chunk) }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
 }

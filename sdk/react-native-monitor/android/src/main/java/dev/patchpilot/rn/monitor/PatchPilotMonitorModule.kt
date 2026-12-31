@@ -24,15 +24,24 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
 
     override fun getName() = NAME
 
-    /** Once per process: a reloaded React instance must not register the activity callbacks again. */
+    /**
+     * Once per process: a reloaded React instance must not register the activity callbacks again.
+     *
+     * A first start also names the session's code ([BundleCode]) on a worker thread and resolves once that is saved.
+     */
     override fun start(sendDebug: Boolean, sdkVersion: String, promise: Promise) {
+        var first = false
         val active = synchronized(Companion) {
             started ?: PatchPilotMonitor.start(
                 context.applicationContext,
                 MonitorOptions(sendDebug, context.packageName, sdkName = "react-native", sdkVersion = sdkVersion),
-            ).also { started = it }
+            ).also { started = it; first = true }
         }
-        promise.resolve(active)
+        if (!(active && first)) return promise.resolve(active)
+        Thread({
+            runCatching { BundleCode.of(context.applicationContext) }.getOrNull()?.let { PatchPilotMonitor.setCode(it.first, it.second) }
+            promise.resolve(true)
+        }, "PatchPilotMonitorCode").start()
     }
 
     override fun setConsent(consent: String) {

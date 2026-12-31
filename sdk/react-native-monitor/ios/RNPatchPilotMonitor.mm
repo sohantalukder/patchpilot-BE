@@ -26,7 +26,7 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
        resolve:(RCTPromiseResolveBlock)resolve
         reject:(RCTPromiseRejectBlock)reject
 {
-  resolve(@([PatchPilotMonitorBridge startWithSendDebug:sendDebug sdkVersion:sdkVersion]));
+  [PatchPilotMonitorBridge startWithSendDebug:sendDebug sdkVersion:sdkVersion done:^(BOOL active) { resolve(@(active)); }];
 }
 
 - (void)setConsent:(NSString *)consent

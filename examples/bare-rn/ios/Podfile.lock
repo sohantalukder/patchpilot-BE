@@ -16,7 +16,7 @@ PODS:
   - hermes-engine/Pre-built (260318099.0.9)
   - PatchPilotData (0.1.0)
   - PatchPilotMonitor (0.1.0)
-  - PatchPilotReactNative (0.1.0):
+  - PatchPilotReactNative (0.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2440,7 +2440,7 @@ SPEC CHECKSUMS:
   hermes-engine: 319297c29f3f1ae72ab9c015de2a23b212be4cc2
   PatchPilotData: 7d378487e717f2fdce132d97b2b1ec4b66bf29e6
   PatchPilotMonitor: 35611c2ecd052776b52b57963eccfda1a7a7b0b4
-  PatchPilotReactNative: 301616a46771b90a1f3163965b1a23dd3b67a7f3
+  PatchPilotReactNative: 41b604943fdc2945bb3d7cf0acfc72abc04031b7
   PatchPilotReactNativeData: 2d61d33dd73fb000d098e95e5aef10bbfd2163f6
   PatchPilotReactNativeMonitor: 5dd92a9c4b6bab85a15f9ddd12e719221b1f7599
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4

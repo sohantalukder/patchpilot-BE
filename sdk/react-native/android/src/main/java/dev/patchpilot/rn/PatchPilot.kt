@@ -40,6 +40,15 @@ object PatchPilot {
         return path
     }
 
+    /**
+     * The update this process started, as `updateId` and `bundleSha256` (its entry file, verified at launch), or null
+     * for the embedded bundle. The monitor SDK reads it to name the code each session ran.
+     */
+    @JvmStatic
+    fun launchedUpdate(): Map<String, String>? = engine?.launched?.let { u ->
+        u.artifacts.firstOrNull { it.path == u.entry }?.let { mapOf("updateId" to u.updateId, "bundleSha256" to it.sha256) }
+    }
+
     internal fun engine(context: Context): Engine? {
         engine?.let { return it }
         synchronized(this) {

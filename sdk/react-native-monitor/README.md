@@ -79,7 +79,7 @@ Monitor.sendTestError();
 
 | Function | Does |
 |---|---|
-| `start({ sendDebug? })` | Starts the core once per process and resolves true when it runs. False when the embedded file is missing or invalid, in a debug build without `sendDebug: true`, or after three starts of this app version died during start-up. A reloaded JavaScript bundle gets the first answer again. |
+| `start({ sendDebug? })` | Starts the core once per process and resolves true when it runs, after naming the session's bundle (see "Which bundle ran"). False when the embedded file is missing or invalid, in a debug build without `sendDebug: true`, or after three starts of this app version died during start-up. A reloaded JavaScript bundle gets the first answer again. |
 | `setConsent(consent)` | `pending` keeps records on the device for at most 7 days, `granted` lets them leave, `refused` deletes them and stops collecting. Saved across starts. Any other value throws a `TypeError`. |
 | `log.debug`, `log.info`, `log.warning`, `log.error(body, attributes?)` | A log record and a step. Attribute values are strings, numbers or booleans; numbers arrive as doubles. |
 | `addStep(body)`, `addScreen(name)` | A step, or the current screen, in the timeline sent with the next error. |
@@ -99,10 +99,19 @@ Every exception carries frames parsed from its `stack` (Hermes, V8 and JavaScrip
 
 The core redacts emails, card numbers and secret-looking attribute keys before anything is written, and on Android it follows foreground and background through activity callbacks, even when JavaScript starts it after the first activity.
 
+## Which bundle ran
+
+Each session names the JavaScript it ran (`code.updateId` and `code.bundleDigest`), so the server can find the source map for its frames. A first successful `start` works this out off the main thread, saves it in the session header through the core's `setCode`, and only then resolves:
+
+- When `@sohantalukder/patchpilot-react-native` started an update in this process, the update's ID and the SHA-256 of its entry bundle, which that SDK verified before launch. The module reads it at run time (`PatchPilot.launchedUpdate()`), so an app without the OTA package links nothing extra.
+- Otherwise, the SHA-256 of the bundle built into the app: the `index.android.bundle` asset on Android, `main.jsbundle` on iOS. That's the same file and the same value `patchpilot` computes over the built bundle. The first start of a new binary reads the whole file; the result is saved (SharedPreferences, UserDefaults) under the app's version, build and install time on Android, or version, build and the bundle file's size and date on iOS, so later starts don't read it again.
+- A debug build loads its JavaScript from Metro, so its sessions carry no digest.
+
+A crash before the first `start` of a new binary has resolved can still lack the digest. Errors in that window aren't tied to a source map.
+
 ## Not yet
 
 - Symbolication: frames name the bundle, and a Hermes release frame carries line 1 and the bytecode offset; source maps come in phase A3.
-- The bundle digest and OTA update ID in each session's code (`setCode`), so errors aren't yet tied to the JavaScript that ran (phase A3).
 - Screenshots, video and tap steps.
 
 ## Tests
