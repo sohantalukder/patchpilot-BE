@@ -21,7 +21,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
 | P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED; A1 DONE 2026-12-31 (pushed); A2 DONE 2026-12-31, gate passed on an Android emulator, awaiting review | P7, P12 | `ingest-api`; Kotlin and Swift cores; React Native and Flutter wrappers with uncaught handlers and frames; issues (grouping v1 with vectors, counts, sampling, states, overflow), `issue.created`, deletion by installation; the console's Stability Setup, Issues, issue and Sessions and devices screens. Next A3 (readable code) after review. Caps vs disk open for the founder. Lawyer's reading before real users send data |
+| P14 App monitoring | A0 VERIFIED; A1 and A2 DONE 2026-12-31 (pushed); A3 DONE 2026-12-31, gate passed on an Android emulator, awaiting review | P7, P12 | Release 1 so far: ingest, the cores and wrappers, issues with alerts, and readable JavaScript (source maps by bundle digest) and Dart. Next A4 (screenshot, device) after review. Caps vs disk open for the founder. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1609,3 +1609,30 @@ Not done or open:
 
 Next: review of A2, then A3 (readable code: Hermes maps by bundle digest, `symbols upload` and `symbols check`, the missing-file state).
 
+### P14 app monitoring, phase A3: readable code (2026-12-31)
+
+Built:
+- Source maps by bundle: `POST /v1/apps/{app}/symbols`, `GET …/symbols/{bundleSha256}` and `…/complete` (token scope `symbols:write`, first map per bundle wins, audited); migration 00049 (`symbol_files`, the scope, `held_until` on the inbox).
+- `internal/domain/monitor/sourcemap.go`: a VLQ parser with hard limits into a compact lookup, build paths made relative, app source text kept for excerpts; fuzzed.
+- A monitoring bucket, `pp-monitor`, with its own credential (`S3_MONITOR_*`), never backed up: SeaweedFS identity and bucket in `make dev`, the unit's worker settings, `production.env.example`. Org and app purges delete its objects.
+- Worker: parses uploads into lookups (rejecting with a reason), reads JavaScript bundle frames with the session's bundle's map, holds an error up to 10 minutes for a missing map, then marks it `missing` or `no_digest`.
+- `customer.v1.Monitoring`: frames carry source lines (only with `include_sensitive`, audited), events say how they were read, `ListSymbolFiles`, and the Setup checklist knows the newest bundle's map. RPC package 0.20.0.
+- CLI: `patchpilot symbols upload` and `symbols check`; `patchpilot bundle` composes the Hermes map and `update create` uploads it; presigned PUTs now send their signed headers; `bundle` accepts a relative `--dir`. `docs/sdk/symbols.md` covers OTA, Gradle and Xcode.
+- React Native wrapper: the bundle digest (the OTA engine's launched update through a new `launchedUpdate()` accessor, or the embedded bundle's SHA-256 cached per binary). Both cores keep the session's code in later sessions of the same process.
+- patchpilot-FE: source lines under frames, the missing-file notice with the upload command, a Source maps section, a fifth Setup step for React Native apps, and `symbols:write` in the token form.
+
+Gate (2026-12-31), Android emulator against the local stack: the release build's bundle digest matched the APK's; the CLI uploaded the Gradle-composed map and it became ready; a real crash came back as `App.tsx:243:27` with its source lines; a Flutter release build's error came back with named Dart frames and its build ID. The token used was revoked.
+
+Checks (2026-12-31): full integration suite ok (226.6 s; up/down/up with 00049; new `TestMonitorSymbols`); `go test ./...` ok; `FuzzParseSourceMap` 90 s, 6.7 million inputs under 512 MiB, no failure; `make lint`, `make proto-lint`, `make api-lint`, `make security` ok; `make sdk-monitor-test` ok (Kotlin 26, Swift 25 with 1 skipped, React Native 14, Flutter 18, `flutter analyze`); bare-rn Android release and iOS simulator builds; patchpilot-FE `pnpm run ci` ok (20 tasks; 473 customer tests).
+
+Found and fixed: the dev SeaweedFS had no volume slots for a fourth bucket (`-volume.max` 64 to 128); the purge test raced the one-second request log batches, and now waits for them before the organization falls due; React Native maps carried build-machine paths.
+
+Not done or open:
+- The server can't check a source map against its bundle; there is no ID inside a map.
+- A map uploaded after errors were grouped doesn't rewrite them.
+- Obfuscated Dart and native files wait for the symbol helper (B1); no iOS simulator or phone run; the iOS Xcode phase in `docs/sdk/symbols.md` is unbuilt.
+- The monitoring bucket needs a lifecycle rule before attachments (A4).
+- The console's new parts were checked by component tests and the build, not in a signed-in browser.
+- Still owed from A1 and A2: as listed in those entries.
+
+Next: review of A3, then A4 (screenshot; needs the founder's phones, plan §9).

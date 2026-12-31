@@ -319,6 +319,14 @@ Added in A2 (2026-12-31). The worker takes each waiting error, groups it, and in
 - A new issue opened by a verified error emits the alert event `issue.created` with the app, the issue's number, error type and platform. Never its message or frames.
 - Kept events show the user ID hash only to members with `monitoring.sensitive`, and each such read is audited. The installation is shown as the first 16 hexadecimal characters of its keyed hash.
 
+## Symbol files
+
+Added in A3 (2026-12-31). A JavaScript source map is uploaded per bundle, named by the SHA-256 of the bundle file the device runs (for Hermes, the bytecode file), with the token scope `symbols:write` (`docs/sdk/symbols.md`). The first map for a bundle wins. For Hermes the map is the one composed from Metro's and hermesc's maps, whose line 1 columns are bytecode offsets.
+
+The worker reads every JavaScript frame whose file ends in `.bundle`, `.jsbundle` or `.hbc` with the map of the bundle the error's session ran, from the frame's 1-based line and column: the frame takes the map's source, line, column and name, `inApp` becomes whether the source is outside `node_modules`, and it gains up to three source lines either side when the map shipped that source's text. The error gains `symbolication`: `ok`, `missing` (no map for `bundleSha256`) or `no_digest`. A device can't send `symbolication` or a frame's `context`; a record that does is invalid.
+
+An error whose map is missing waits up to 10 minutes after it arrived when its bundle was first reported in the last 24 hours, then is grouped as sent.
+
 ## Device SDK
 
 Added in A1 slice 3 (2026-12-30). The Kotlin core (`sdk/kotlin/monitor`, Android and the JVM) and the Swift core (`sdk/swift`, target `PatchPilotMonitor`) follow these rules; the React Native and Flutter wrappers call them.

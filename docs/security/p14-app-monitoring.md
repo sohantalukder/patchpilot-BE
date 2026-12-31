@@ -117,3 +117,15 @@ Built: issues (grouping, counts, sampling, the overflow issue, states), `issue.c
 - Gate on an Android emulator against the local stack (2026-12-31), with customer-api, ingest-api and the worker running: an uncaught Dart error (`dartFlutter`) and a captured one became issues with 17 frames, the in-app frame on top, 6 steps and device details; React Native's captured error grouped by its in-app cause; a fatal JavaScript error in a release build was on disk before the app ended and arrived on the next launch with a `crashed` session; after the core fix, React Native's native rethrow of it no longer opens a second issue; `issue.created` mail reached Mailpit with the number, type, platform and link and no message.
 
 Gaps: no iOS simulator or phone run of the A2 handlers. The console screens were checked by component tests and the build, not in a signed-in browser. The IP and location options still don't exist, so no column holds an address or place.
+
+## A3: what has run (2026-12-31)
+
+Built: source map upload and parsing, symbolication by bundle digest, the hold and the missing-file state, the monitoring bucket, `patchpilot symbols`, the bundle digest from React Native apps, and the console's source lines, missing-file notice and source map list.
+
+- `TestMonitorSymbols` (integration): an upload without `symbols:write` is a 403; a second map for a ready bundle is a 409 (first write wins); another organization gets 404; a broken map is rejected with its reason; uploads are audited. Errors from a store build and from an update are each read with their own bundle's map, so a crash after a rollback is attributed to the code that crashed. A missing map holds the error, then marks it `missing` with the bundle; no digest marks it `no_digest`; a viewer gets frames without source lines and is refused them; a device that sends `symbolication` or a frame `context` has that record refused.
+- `FuzzParseSourceMap`: 90 seconds, 6.7 million inputs, under a 512 MiB memory limit, no failure. `TestSourceMapRefusals` covers non-JSON, other versions, index maps, bad characters, short segments, out-of-range indexes and oversize maps.
+- Build paths: sources are made relative when parsed, so `/Users/<name>/…` never reaches the console (`TestSourcePathsDropTheBuildMachine`).
+- Gate on an Android emulator against the local stack (2026-12-31): the bare-rn release build reported its bundle digest (equal to `shasum` of the bundle in the APK); `patchpilot symbols upload` sent the Gradle-composed map, the worker made it ready, and a real crash came back as `App.tsx:243:27` with the throwing line and three lines either side. A Flutter release build's uncaught error came back with named Dart frames (`main.dart:344`) and its Dart build ID. The API token used for the upload was revoked afterwards.
+
+Gaps: the server can't verify a map against its bundle (no ID inside a source map). The monitoring bucket has no lifecycle rule yet (needed for attachments in A4). No iOS simulator or phone run.
+
