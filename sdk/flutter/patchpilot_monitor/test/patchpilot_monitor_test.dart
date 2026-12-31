@@ -1,11 +1,85 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 import 'package:patchpilot_monitor/src/messages.g.dart';
+import 'package:patchpilot_monitor/src/screen.dart';
+
+const captureScreenForTests = captureScreen;
+
+final _onePixelPng = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52, //
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1F,
+  0x15,
+  0xC4, //
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9C,
+  0x63,
+  0xF8,
+  0xCF,
+  0xC0,
+  0xF0, //
+  0x1F,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0xFF,
+  0x89,
+  0x99,
+  0x3D,
+  0x1D,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45, //
+  0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+]);
 
 class FakeHostApi extends PatchPilotMonitorHostApi {
   final calls = <List<Object?>>[];
+  final screenshots = <ScreenshotMessage?>[];
   bool started = true;
+  bool allowed = true;
 
   @override
   Future<bool> start(bool sendDebug, bool debugBuild, String sdkVersion) async {
@@ -39,16 +113,26 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
     String mechanism,
     String? rawTrace,
     bool fatal,
-  ) async => calls.add([
-    'captureError',
-    type,
-    message,
-    [for (final f in frames) f.file],
-    handled,
-    mechanism,
-    rawTrace,
-    fatal,
-  ]);
+    ScreenshotMessage? screenshot,
+  ) async {
+    screenshots.add(screenshot);
+    calls.add([
+      'captureError',
+      type,
+      message,
+      [for (final f in frames) f.file],
+      handled,
+      mechanism,
+      rawTrace,
+      fatal,
+    ]);
+  }
+
+  @override
+  Future<void> setCapture(bool on) async => calls.add(['setCapture', on]);
+
+  @override
+  Future<bool> captureAllowed() async => allowed;
 
   @override
   Future<void> setUser(String? id) async => calls.add(['setUser', id]);
@@ -212,6 +296,52 @@ void main() {
       ['deleteData'],
     ]);
   });
+
+  test('screenshots go with errors only after startCapture and while the core allows them', () async {
+    final shot = ScreenshotMessage(png: Uint8List(1), masks: []);
+    Monitor.captureScreenshot = () async => shot;
+    addTearDown(() => Monitor.captureScreenshot = captureScreenForTests);
+    await Monitor.captureError('before');
+    await Monitor.startCapture();
+    await Monitor.captureError('on');
+    api.allowed = false;
+    await Monitor.captureError('not allowed');
+    api.allowed = true;
+    await Monitor.stopCapture();
+    await Monitor.captureError('stopped');
+    expect(api.screenshots, [null, shot, null, null]);
+    expect(api.calls.where((c) => c.first == 'setCapture'), [
+      ['setCapture', true],
+      ['setCapture', false],
+    ]);
+  });
+
+  testWidgets(
+    'masks cover text, inputs and images, always secure fields, and follow MonitorMask and MonitorUnmask',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const Text('Balance 1,200'),
+                const TextField(),
+                const TextField(obscureText: true),
+                Image.memory(_onePixelPng, width: 10, height: 10),
+                const MonitorUnmask(child: Text('Welcome')),
+                const MonitorUnmask(child: TextField(obscureText: true)),
+                const MonitorMask(child: SizedBox(width: 30, height: 30)),
+              ],
+            ),
+          ),
+        ),
+      );
+      final kinds = masksOf(
+        tester.renderObject<RenderBox>(find.byType(Scaffold)),
+      ).map((m) => m.kind).toList();
+      expect(kinds, ['text', 'input', 'secure', 'image', 'secure', 'custom']);
+    },
+  );
 
   testWidgets('navigatorObserver adds named routes as screens', (tester) async {
     final key = GlobalKey<NavigatorState>();

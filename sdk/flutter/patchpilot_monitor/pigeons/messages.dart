@@ -27,6 +27,31 @@ class DartFrame {
   bool inApp;
 }
 
+/// A box painted over a screenshot, in image pixels.
+class MaskMessage {
+  MaskMessage({
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+    required this.kind,
+  });
+
+  int x;
+  int y;
+  int w;
+  int h;
+  String kind;
+}
+
+/// A screen captured and masked in Dart: a PNG and the boxes painted over it.
+class ScreenshotMessage {
+  ScreenshotMessage({required this.png, required this.masks});
+
+  Uint8List png;
+  List<MaskMessage> masks;
+}
+
 /// Calls into the native monitor core; every call before a successful start does nothing there.
 @HostApi()
 abstract class PatchPilotMonitorHostApi {
@@ -44,6 +69,7 @@ abstract class PatchPilotMonitorHostApi {
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
+  /// [screenshot] is attached only when the core allows screenshots now.
   void captureError(
     String type,
     String message,
@@ -52,7 +78,14 @@ abstract class PatchPilotMonitorHostApi {
     String mechanism,
     String? rawTrace,
     bool fatal,
+    ScreenshotMessage? screenshot,
   );
+
+  /// Allows or stops screenshots for this process.
+  void setCapture(bool on);
+
+  /// Whether the build, the console setting, consent and [setCapture] all allow a screenshot now.
+  bool captureAllowed();
   void setUser(String? id);
   void setCode(String dartBuildId);
   void sendTestError();

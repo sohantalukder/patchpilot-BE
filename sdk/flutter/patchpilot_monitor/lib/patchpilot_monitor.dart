@@ -14,6 +14,9 @@ import 'package:flutter/widgets.dart';
 import 'src/frames.dart';
 import 'src/handlers.dart';
 import 'src/messages.g.dart';
+import 'src/screen.dart';
+
+export 'src/screen.dart' show MonitorMask, MonitorScreen, MonitorUnmask;
 
 /// Whether records may leave the device. The core saves it across starts.
 enum Consent {
@@ -50,6 +53,12 @@ abstract final class Monitor {
 
   static String? _appPackage;
   static bool _handlersInstalled = false;
+  static bool _capturing = false;
+
+  /// Captures the masked screen for an error; tests replace it.
+  @visibleForTesting
+  static Future<ScreenshotMessage?> Function() captureScreenshot =
+      captureScreen;
 
   /// Starts the native core once, reports the Dart build ID and installs the
   /// uncaught error handlers.
@@ -107,11 +116,14 @@ abstract final class Monitor {
     String? trace,
     bool handled,
     String mechanism,
-  ) {
+  ) async {
     final frames = trace == null
         ? <DartFrame>[]
         : parseFrames(trace, _appPackage);
-    return api.captureError(
+    final shot = _capturing && await api.captureAllowed()
+        ? await captureScreenshot()
+        : null;
+    await api.captureError(
       type,
       message,
       frames,
@@ -119,7 +131,24 @@ abstract final class Monitor {
       mechanism,
       frames.isEmpty ? trace : null,
       false,
+      shot,
     );
+  }
+
+  /// Allows a masked screenshot with each error from now on, within what the
+  /// build, the console and consent allow.
+  ///
+  /// Off at start. Wrap the app in [MonitorScreen], and show the user that the
+  /// screen may be captured.
+  static Future<void> startCapture() {
+    _capturing = true;
+    return api.setCapture(true);
+  }
+
+  /// Stops screenshots.
+  static Future<void> stopCapture() {
+    _capturing = false;
+    return api.setCapture(false);
   }
 
   /// Errors carry this user ID until it is set to null.

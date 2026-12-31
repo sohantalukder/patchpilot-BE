@@ -11,6 +11,7 @@ import dev.patchpilot.monitor.MonitorFrame
 import dev.patchpilot.monitor.MonitorOptions
 import dev.patchpilot.monitor.PatchPilotMonitor
 import dev.patchpilot.monitor.Severity
+import dev.patchpilot.monitor.setActivity
 import dev.patchpilot.monitor.start
 
 /** Forwards the TurboModule to the PatchPilot Kotlin monitor core; redaction and limits happen there. */
@@ -87,4 +88,10 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
     override fun flush() = PatchPilotMonitor.flush()
 
     override fun deleteData() = PatchPilotMonitor.deleteData()
+
+    /** The module starts after the first activity resumed, so it hands the core the one on screen. */
+    override fun setCapture(on: Boolean) {
+        if (on) context.currentActivity?.let { PatchPilotMonitor.setActivity(it) }
+        if (on) PatchPilotMonitor.startCapture() else PatchPilotMonitor.stopCapture()
+    }
 }

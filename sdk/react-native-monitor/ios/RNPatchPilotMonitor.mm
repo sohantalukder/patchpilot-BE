@@ -80,6 +80,11 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
   [PatchPilotMonitorBridge deleteData];
 }
 
+- (void)setCapture:(BOOL)on
+{
+  [PatchPilotMonitorBridge setCapture:on];
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params
 {
   return std::make_shared<facebook::react::NativePatchPilotMonitorSpecJSI>(params);

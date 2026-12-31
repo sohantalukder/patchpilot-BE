@@ -241,11 +241,114 @@ struct DartFrame: Hashable, CustomStringConvertible {
   }
 }
 
+/// A box painted over a screenshot, in image pixels.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct MaskMessage: Hashable, CustomStringConvertible {
+  var x: Int64
+  var y: Int64
+  var w: Int64
+  var h: Int64
+  var kind: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> MaskMessage? {
+    let x = pigeonVar_list[0] as! Int64
+    let y = pigeonVar_list[1] as! Int64
+    let w = pigeonVar_list[2] as! Int64
+    let h = pigeonVar_list[3] as! Int64
+    let kind = pigeonVar_list[4] as! String
+
+    return MaskMessage(
+      x: x,
+      y: y,
+      w: w,
+      h: h,
+      kind: kind
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      x,
+      y,
+      w,
+      h,
+      kind,
+    ]
+  }
+  static func == (lhs: MaskMessage, rhs: MaskMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.x, rhs.x) && MessagesPigeonInternal.deepEquals(lhs.y, rhs.y) && MessagesPigeonInternal.deepEquals(lhs.w, rhs.w) && MessagesPigeonInternal.deepEquals(lhs.h, rhs.h) && MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("MaskMessage")
+    MessagesPigeonInternal.deepHash(value: x, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: y, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: w, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: h, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "MaskMessage(x: \(String(describing: x)), y: \(String(describing: y)), w: \(String(describing: w)), h: \(String(describing: h)), kind: \(String(describing: kind)))"
+  }
+}
+
+/// A screen captured and masked in Dart: a PNG and the boxes painted over it.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct ScreenshotMessage: Hashable, CustomStringConvertible {
+  var png: FlutterStandardTypedData
+  var masks: [MaskMessage]
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> ScreenshotMessage? {
+    let png = pigeonVar_list[0] as! FlutterStandardTypedData
+    let masks = pigeonVar_list[1] as! [MaskMessage]
+
+    return ScreenshotMessage(
+      png: png,
+      masks: masks
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      png,
+      masks,
+    ]
+  }
+  static func == (lhs: ScreenshotMessage, rhs: ScreenshotMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.png, rhs.png) && MessagesPigeonInternal.deepEquals(lhs.masks, rhs.masks)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("ScreenshotMessage")
+    MessagesPigeonInternal.deepHash(value: png, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: masks, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "ScreenshotMessage(png: \(String(describing: png)), masks: \(String(describing: masks)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       return DartFrame.fromList(self.readValue() as! [Any?])
+    case 130:
+      return MaskMessage.fromList(self.readValue() as! [Any?])
+    case 131:
+      return ScreenshotMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -256,6 +359,12 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
   override func writeValue(_ value: Any) {
     if let value = value as? DartFrame {
       super.writeByte(129)
+      super.writeValue(value.toList())
+    } else if let value = value as? MaskMessage {
+      super.writeByte(130)
+      super.writeValue(value.toList())
+    } else if let value = value as? ScreenshotMessage {
+      super.writeByte(131)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -292,7 +401,12 @@ protocol PatchPilotMonitorHostApi {
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
-  func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool) throws
+  /// [screenshot] is attached only when the core allows screenshots now.
+  func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool, screenshot: ScreenshotMessage?) throws
+  /// Allows or stops screenshots for this process.
+  func setCapture(on: Bool) throws
+  /// Whether the build, the console setting, consent and [setCapture] all allow a screenshot now.
+  func captureAllowed() throws -> Bool
   func setUser(id: String?) throws
   func setCode(dartBuildId: String) throws
   func sendTestError() throws
@@ -392,6 +506,7 @@ class PatchPilotMonitorHostApiSetup {
     /// One Dart exception of language `dart`, its frames failing frame first.
     ///
     /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
+    /// [screenshot] is attached only when the core allows screenshots now.
     let captureErrorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureError\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       captureErrorChannel.setMessageHandler { message, reply in
@@ -403,8 +518,9 @@ class PatchPilotMonitorHostApiSetup {
         let mechanismArg = args[4] as! String
         let rawTraceArg: String? = nilOrValue(args[5])
         let fatalArg = args[6] as! Bool
+        let screenshotArg: ScreenshotMessage? = nilOrValue(args[7])
         do {
-          try api.captureError(type: typeArg, message: messageArg, frames: framesArg, handled: handledArg, mechanism: mechanismArg, rawTrace: rawTraceArg, fatal: fatalArg)
+          try api.captureError(type: typeArg, message: messageArg, frames: framesArg, handled: handledArg, mechanism: mechanismArg, rawTrace: rawTraceArg, fatal: fatalArg, screenshot: screenshotArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))
@@ -412,6 +528,36 @@ class PatchPilotMonitorHostApiSetup {
       }
     } else {
       captureErrorChannel.setMessageHandler(nil)
+    }
+    /// Allows or stops screenshots for this process.
+    let setCaptureChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setCapture\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setCaptureChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let onArg = args[0] as! Bool
+        do {
+          try api.setCapture(on: onArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setCaptureChannel.setMessageHandler(nil)
+    }
+    /// Whether the build, the console setting, consent and [setCapture] all allow a screenshot now.
+    let captureAllowedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureAllowed\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      captureAllowedChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.captureAllowed()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      captureAllowedChannel.setMessageHandler(nil)
     }
     let setUserChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setUser\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

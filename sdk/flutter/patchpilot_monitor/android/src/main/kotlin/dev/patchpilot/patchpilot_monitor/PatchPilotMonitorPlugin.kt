@@ -4,9 +4,11 @@ import android.content.Context
 import dev.patchpilot.monitor.Consent
 import dev.patchpilot.monitor.MonitorException
 import dev.patchpilot.monitor.MonitorFrame
+import dev.patchpilot.monitor.MonitorMask
 import dev.patchpilot.monitor.MonitorOptions
 import dev.patchpilot.monitor.PatchPilotMonitor
 import dev.patchpilot.monitor.Severity
+import dev.patchpilot.monitor.screenshotOf
 import dev.patchpilot.monitor.start
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 
@@ -25,7 +27,7 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
 
     /** Runs on the main thread, where the core registers its activity callbacks. The core starts once per process. */
     override fun start(sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String): Boolean =
-        PatchPilotMonitor.start(context, MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion))
+        PatchPilotMonitor.start(context, MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion, nativeScreenshots = false))
 
     override fun setConsent(consent: String) = PatchPilotMonitor.setConsent(Consent.valueOf(consent.uppercase()))
 
@@ -38,11 +40,16 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
 
     override fun captureError(
         type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?,
-        fatal: Boolean,
+        fatal: Boolean, screenshot: ScreenshotMessage?,
     ) = PatchPilotMonitor.captureException(
         listOf(MonitorException(type, message, "dart", frames.map { MonitorFrame(it.function, it.file, null, it.line, it.column, it.inApp) })),
         handled, mechanism, rawTrace, fatal,
+        screenshot?.let { s -> PatchPilotMonitor.screenshotOf(s.png, s.masks.map { MonitorMask(it.x.toInt(), it.y.toInt(), it.w.toInt(), it.h.toInt(), it.kind) }) },
     )
+
+    override fun setCapture(on: Boolean) = if (on) PatchPilotMonitor.startCapture() else PatchPilotMonitor.stopCapture()
+
+    override fun captureAllowed(): Boolean = PatchPilotMonitor.captureAllowed()
 
     override fun setUser(id: String?) = PatchPilotMonitor.setUser(id)
 

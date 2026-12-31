@@ -34,6 +34,8 @@ export interface Spec extends TurboModule {
   flush(): void;
   /** Deletes this installation's records on the device now and on the server once it answers (monitor-v1 "delete"). */
   deleteData(): void;
+  /** Allows or stops masked screenshots with errors (monitor-v1 "Screenshots"); the core still needs the build, console and consent to allow them. */
+  setCapture(on: boolean): void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>("PatchPilotMonitor");

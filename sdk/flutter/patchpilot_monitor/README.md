@@ -109,3 +109,16 @@ flutter build ios --simulator --debug --no-codesign
 ```
 
 `examples/flutter` uses the plugin: it starts monitoring in `main()` and has a Monitoring section with consent, test error and captured error buttons.
+
+## Screenshots
+
+Wrap the app once, then call `Monitor.startCapture()`:
+
+```dart
+MaterialApp(
+  builder: (context, child) => MonitorScreen(child: child!),
+  // ...
+);
+```
+
+Screenshots also need `patchpilot monitor embed --allow-screenshot`, the console setting and granted consent. Text, inputs and images are masked in Dart before the image leaves the widget tree; obscured fields, platform views and video always. Wrap a custom-painted view in `MonitorMask`, and use `MonitorUnmask` for text you want to see. Show your users that the screen may be captured.

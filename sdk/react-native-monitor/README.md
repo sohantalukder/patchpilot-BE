@@ -121,3 +121,7 @@ npm test
 ```
 
 runs the JavaScript API against a fake native module with Node's test runner. The native sides are the Kotlin and Swift cores, tested in their own directories (`make sdk-monitor-test`).
+
+## Screenshots
+
+With screenshots allowed in the embedded file (`patchpilot monitor embed --allow-screenshot`) and turned on in the console, call `Monitor.startCapture()` to send the masked screen with each error, and `Monitor.stopCapture()` to stop. Nothing is captured before consent is granted. Text, inputs and images are masked on the device; secure fields, web views and video always. Show your users that the screen may be captured.

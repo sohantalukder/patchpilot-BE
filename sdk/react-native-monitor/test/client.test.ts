@@ -27,6 +27,7 @@ function fakeNative() {
     sendTestError: record("sendTestError"),
     flush: record("flush"),
     deleteData: record("deleteData"),
+    setCapture: record("setCapture"),
   } as unknown as Spec;
   return { native, calls };
 }
@@ -114,8 +115,10 @@ test("the other calls pass straight through", () => {
   m.sendTestError();
   m.flush();
   m.deleteData();
+  m.startCapture();
+  m.stopCapture();
   assert.deepEqual(f.calls, [
-    ["addStep", "Tapped Pay"], ["addScreen", "Checkout"], ["setUser", "u-4821"], ["setUser", null], ["sendTestError"], ["flush"], ["deleteData"],
+    ["addStep", "Tapped Pay"], ["addScreen", "Checkout"], ["setUser", "u-4821"], ["setUser", null], ["sendTestError"], ["flush"], ["deleteData"], ["setCapture", true], ["setCapture", false],
   ]);
 });
 

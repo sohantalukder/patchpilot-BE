@@ -66,6 +66,8 @@ public final class PatchPilotMonitorBridge: NSObject {
     @objc public static func flush() { PatchPilotMonitor.flush() }
 
     @objc public static func deleteData() { PatchPilotMonitor.deleteData() }
+
+    @objc public static func setCapture(_ on: Bool) { on ? PatchPilotMonitor.startCapture() : PatchPilotMonitor.stopCapture() }
 }
 
 /// The JavaScript code this process runs: the OTA update ID (or nil) and the bundle's lowercase hex SHA-256.

@@ -162,6 +162,117 @@ class DartFrame {
   }
 }
 
+/// A box painted over a screenshot, in image pixels.
+class MaskMessage {
+  MaskMessage({
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+    required this.kind,
+  });
+
+  int x;
+
+  int y;
+
+  int w;
+
+  int h;
+
+  String kind;
+
+  List<Object?> _toList() {
+    return <Object?>[x, y, w, h, kind];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static MaskMessage decode(Object result) {
+    result as List<Object?>;
+    return MaskMessage(
+      x: result[0]! as int,
+      y: result[1]! as int,
+      w: result[2]! as int,
+      h: result[3]! as int,
+      kind: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! MaskMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(x, other.x) &&
+        _deepEquals(y, other.y) &&
+        _deepEquals(w, other.w) &&
+        _deepEquals(h, other.h) &&
+        _deepEquals(kind, other.kind);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'MaskMessage(x: $x, y: $y, w: $w, h: $h, kind: $kind)';
+  }
+}
+
+/// A screen captured and masked in Dart: a PNG and the boxes painted over it.
+class ScreenshotMessage {
+  ScreenshotMessage({required this.png, required this.masks});
+
+  Uint8List png;
+
+  List<MaskMessage> masks;
+
+  List<Object?> _toList() {
+    return <Object?>[png, masks];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ScreenshotMessage decode(Object result) {
+    result as List<Object?>;
+    return ScreenshotMessage(
+      png: result[0]! as Uint8List,
+      masks: (result[1]! as List<Object?>).cast<MaskMessage>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ScreenshotMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(png, other.png) && _deepEquals(masks, other.masks);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ScreenshotMessage(png: $png, masks: $masks)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -171,6 +282,12 @@ class _PigeonCodec extends StandardMessageCodec {
       buffer.putInt64(value);
     } else if (value is DartFrame) {
       buffer.putUint8(129);
+      writeValue(buffer, value.encode());
+    } else if (value is MaskMessage) {
+      buffer.putUint8(130);
+      writeValue(buffer, value.encode());
+    } else if (value is ScreenshotMessage) {
+      buffer.putUint8(131);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -182,6 +299,10 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         return DartFrame.decode(readValue(buffer)!);
+      case 130:
+        return MaskMessage.decode(readValue(buffer)!);
+      case 131:
+        return ScreenshotMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -312,6 +433,7 @@ class PatchPilotMonitorHostApi {
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
+  /// [screenshot] is attached only when the core allows screenshots now.
   Future<void> captureError(
     String type,
     String message,
@@ -320,6 +442,7 @@ class PatchPilotMonitorHostApi {
     String mechanism,
     String? rawTrace,
     bool fatal,
+    ScreenshotMessage? screenshot,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureError$pigeonVar_messageChannelSuffix';
@@ -329,7 +452,16 @@ class PatchPilotMonitorHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[type, message, frames, handled, mechanism, rawTrace, fatal],
+      <Object?>[
+        type,
+        message,
+        frames,
+        handled,
+        mechanism,
+        rawTrace,
+        fatal,
+        screenshot,
+      ],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
@@ -337,6 +469,45 @@ class PatchPilotMonitorHostApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  /// Allows or stops screenshots for this process.
+  Future<void> setCapture(bool on) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setCapture$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[on],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Whether the build, the console setting, consent and [setCapture] all allow a screenshot now.
+  Future<bool> captureAllowed() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureAllowed$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
   }
 
   Future<void> setUser(String? id) async {

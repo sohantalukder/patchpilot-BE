@@ -166,5 +166,12 @@ export function createMonitor(native: Spec, runtime: Runtime = globalThis as Run
 
     flush: () => native.flush(),
     deleteData: () => native.deleteData(),
+
+    /**
+     * Allows a masked screenshot with each error from now on, within what the build, the console and consent allow.
+     * Off at start. Show the user that the screen may be captured.
+     */
+    startCapture: () => native.setCapture(true),
+    stopCapture: () => native.setCapture(false),
   };
 }
