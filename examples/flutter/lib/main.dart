@@ -8,7 +8,7 @@ import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Monitor.start(sendDebug: true);
+  await Monitor.start(sendDebug: true, appPackage: 'patchpilot_data_demo');
   runApp(
     MaterialApp(
       title: 'PatchPilot Data',
@@ -339,6 +339,13 @@ class MonitorSection extends StatelessWidget {
           },
           style: style,
           child: const Text('Capture an error'),
+        ),
+        FilledButton.tonal(
+          onPressed: () => throw StateError(
+            'Demo uncaught error from the Monitoring section',
+          ),
+          style: style,
+          child: const Text('Throw an uncaught error'),
         ),
       ],
     );

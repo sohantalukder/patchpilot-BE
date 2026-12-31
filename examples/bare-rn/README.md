@@ -55,7 +55,7 @@ The app checks at launch and when you tap "Check for update". Close and reopen i
 
 ## Monitoring
 
-The app also starts `@sohantalukder/patchpilot-react-native-monitor` at the top of `index.js` (with `sendDebug: true`, so debug builds send too). The "Monitoring" card has a consent switch, "Send test error" and "Capture an error", which sends a handled `Error` with a `TypeError` cause. Records wait on the device until consent is granted. Write the embedded file per platform with the ingest API's address (`make run-ingest`, port 8084); the Android build reads it from `patchpilot/android/` as an asset, and the iOS target bundles `patchpilot/ios/PatchPilotMonitor.embedded.json`, so write the iOS file before an iOS build:
+The app also starts `@sohantalukder/patchpilot-react-native-monitor` at the top of `index.js` (with `sendDebug: true`, so debug builds send too). The "Monitoring" card has a consent switch, "Send test error" and "Capture an error", which sends a handled `Error` with a `TypeError` cause, and "Throw an uncaught error": in a release build it ends the app, and the error, already on disk, goes out on the next launch. Records wait on the device until consent is granted. Write the embedded file per platform with the ingest API's address (`make run-ingest`, port 8084); the Android build reads it from `patchpilot/android/` as an asset, and the iOS target bundles `patchpilot/ios/PatchPilotMonitor.embedded.json`, so write the iOS file before an iOS build:
 
 ```sh
 $PP monitor embed --platform android --ingest-url http://127.0.0.1:8084 --channel staging

@@ -103,7 +103,7 @@ To see Play's real flow, upload the build to a Play internal testing track or in
 
 ## Monitoring in the Flutter demo
 
-`flutter/` also depends on `sdk/flutter/patchpilot_monitor`. `main()` calls `Monitor.start(sendDebug: true)` before `runApp`, so the debug build sends, and the app has a Monitoring section with Grant consent, Send test error and Capture an error. Nothing is sent until you tap Grant consent. The monitor's embedded file isn't written by `setup.sh`. After `DEMO_APP=flutter ./setup.sh`, write it with the demo's CLI, API token and project, from `examples/flutter`:
+`flutter/` also depends on `sdk/flutter/patchpilot_monitor`. `main()` calls `Monitor.start(sendDebug: true)` before `runApp`, so the debug build sends, and the app has a Monitoring section with Grant consent, Send test error, Capture an error and Throw an uncaught error (caught by `FlutterError.onError`; the app keeps running). Nothing is sent until you tap Grant consent. The monitor's embedded file isn't written by `setup.sh`. After `DEMO_APP=flutter ./setup.sh`, write it with the demo's CLI, API token and project, from `examples/flutter`:
 
 ```sh
 (cd ../.. && go build -o examples/data-demo/.local/patchpilot ./cmd/patchpilot)   # a CLI with `monitor embed`

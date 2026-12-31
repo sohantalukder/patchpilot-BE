@@ -236,6 +236,13 @@ function MonitorCard({ c }: { c: typeof light }) {
     Monitor.captureError(new Error('Checkout failed', { cause: new TypeError('Payment response had no total') }));
     setSent('Captured a handled error with its cause.');
   };
+  // An error nobody catches: in a release build it ends the app, after the monitor has written it to disk.
+  const crash = () => {
+    Monitor.addStep('Tapped Throw an uncaught error');
+    setTimeout(() => {
+      throw new RangeError('Demo uncaught error from the Monitoring card');
+    }, 0);
+  };
   const test = () => {
     Monitor.sendTestError();
     setSent('Sent PatchPilotTestError.');
@@ -249,6 +256,7 @@ function MonitorCard({ c }: { c: typeof light }) {
       </View>
       <SecondaryButton c={c} title="Send test error" onPress={test} />
       <SecondaryButton c={c} title="Capture an error" onPress={capture} />
+      <SecondaryButton c={c} title="Throw an uncaught error" onPress={crash} />
       {sent ? (
         <Text style={[styles.note, { color: c.muted }]} accessibilityLiveRegion="polite">
           {sent} {granted ? '' : 'It waits on the device until consent is granted.'}
