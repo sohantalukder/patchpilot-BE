@@ -120,10 +120,11 @@ SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, x.id, x.error_id, sqlc.ar
 FROM jsonb_to_recordset(sqlc.arg(slots)::jsonb) AS x(id uuid, error_id uuid, kind text, width integer, height integer, frame_sizes jsonb)
 ON CONFLICT DO NOTHING;
 
--- AttachmentBytesSince is what an app's screenshots take since a time, for its cap.
+-- AttachmentBytesSince is what an app's screenshots and frames take since a time, for its cap. OS reports don't count.
 -- name: AttachmentBytesSince :one
 SELECT COALESCE(sum(size_bytes), 0)::bigint FROM app_attachments
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND created_at >= sqlc.arg(since) AND state <> 'rejected';
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND created_at >= sqlc.arg(since) AND state <> 'rejected'
+  AND kind IN ('screenshot', 'frames');
 
 -- FillAttachment stores an upload in its slot when the slot is open for this
 -- installation; no row means there is none. Checking and filling in one

@@ -12,36 +12,64 @@ FROM app_monitoring_settings s WHERE s.org_id = sqlc.arg(org_id) AND s.app_id = 
 INSERT INTO app_monitoring_settings (org_id, app_id, monitoring) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(monitoring))
 ON CONFLICT (org_id, app_id) DO UPDATE SET monitoring = excluded.monitoring, updated_at = now();
 
--- ListIssues is a page of the app's issues seen since since, most recently
--- seen first, with their events and distinct installations in the period.
+-- ListIssues is a page of the app's issues seen since since, with their
+-- events and distinct installations in the period. sort is last_seen (most
+-- recent first, paged by after_seen and after_id), first_seen, events,
+-- installations or priority (paged by skip). search is an ILIKE pattern over
+-- type, message and culprit; number_search matches an issue number.
 -- name: ListIssues :many
-SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
-       i.first_seen, i.last_seen, i.first_app_version, i.last_app_version, i.regressed_at, i.resolved_at, i.events AS total_events,
-       coalesce((SELECT sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
-                 WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= sqlc.arg(since)::timestamptz), 0)::bigint AS events,
-       (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
-        WHERE n.org_id = i.org_id AND n.app_id = i.app_id AND n.issue_id = i.id AND n.day >= sqlc.arg(since)::date
-          AND (NOT sqlc.arg(verified_only)::boolean OR n.verified))::bigint AS installations
-FROM app_issues i
-WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.last_seen >= sqlc.arg(since)::timestamptz
-  AND (sqlc.arg(state)::text = '' OR i.state = sqlc.arg(state)::text)
-  AND (sqlc.arg(platform)::text = '' OR sqlc.arg(platform)::text = ANY (i.platforms))
-  AND (sqlc.arg(app_version)::text = '' OR EXISTS (SELECT 1 FROM app_error_events e
-       WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.app_version = sqlc.arg(app_version)::text))
-  AND (sqlc.narg(after_seen)::timestamptz IS NULL OR (i.last_seen, i.id) < (sqlc.narg(after_seen)::timestamptz, sqlc.narg(after_id)::uuid))
-ORDER BY i.last_seen DESC, i.id DESC
-LIMIT sqlc.arg(max_rows)::int;
+WITH page AS (
+    SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
+           i.first_seen, i.last_seen, i.first_app_version, i.last_app_version, i.regressed_at, i.resolved_at, i.events AS total_events,
+           i.priority, issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at)::text AS substatus,
+           i.assignee_id, coalesce(nullif(ai.display_name, ''), ai.email, '')::text AS assignee_name,
+           i.resolved_version, i.ignore_until, i.ignore_events_left, i.ignore_until_escalating,
+       EXISTS (SELECT 1 FROM app_issue_bookmarks b WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id
+               AND b.identity_id = sqlc.arg(me)::uuid) AS bookmarked,
+           coalesce((SELECT sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
+                     WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= sqlc.arg(since)::timestamptz), 0)::bigint AS events,
+           (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
+            WHERE n.org_id = i.org_id AND n.app_id = i.app_id AND n.issue_id = i.id AND n.day >= sqlc.arg(since)::date
+              AND (NOT sqlc.arg(verified_only)::boolean OR n.verified))::bigint AS installations
+    FROM app_issues i LEFT JOIN auth.identities ai ON ai.id = i.assignee_id
+    WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.last_seen >= sqlc.arg(since)::timestamptz
+      AND (sqlc.arg(state)::text = '' OR i.state = sqlc.arg(state)::text)
+      AND (sqlc.arg(platform)::text = '' OR sqlc.arg(platform)::text = ANY (i.platforms))
+      AND (sqlc.arg(priority)::text = '' OR i.priority = sqlc.arg(priority)::text)
+      AND (NOT sqlc.arg(bookmarked_only)::boolean OR EXISTS (SELECT 1 FROM app_issue_bookmarks b
+           WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id AND b.identity_id = sqlc.arg(me)::uuid))
+      AND (sqlc.arg(search)::text = '' OR i.type ILIKE sqlc.arg(search)::text OR i.message ILIKE sqlc.arg(search)::text
+           OR i.culprit ILIKE sqlc.arg(search)::text OR i.number::text = sqlc.arg(number_search)::text)
+      AND (sqlc.arg(assignee)::text = '' OR (sqlc.arg(assignee)::text = 'none' AND i.assignee_id IS NULL) OR i.assignee_id::text = sqlc.arg(assignee)::text)
+      AND (sqlc.arg(substatus)::text = '' OR issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) = sqlc.arg(substatus)::text)
+      AND (sqlc.arg(app_version)::text = '' OR EXISTS (SELECT 1 FROM app_error_events e
+           WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.app_version = sqlc.arg(app_version)::text))
+      AND (sqlc.narg(after_seen)::timestamptz IS NULL OR (i.last_seen, i.id) < (sqlc.narg(after_seen)::timestamptz, sqlc.narg(after_id)::uuid))
+)
+SELECT * FROM page
+ORDER BY
+    CASE WHEN sqlc.arg(sort)::text = 'first_seen' THEN page.first_seen END DESC NULLS LAST,
+    CASE WHEN sqlc.arg(sort)::text = 'events' THEN page.events END DESC NULLS LAST,
+    CASE WHEN sqlc.arg(sort)::text = 'installations' THEN page.installations END DESC NULLS LAST,
+    CASE WHEN sqlc.arg(sort)::text = 'priority' THEN array_position(ARRAY['high', 'medium', 'low'], page.priority) END ASC NULLS LAST,
+    page.last_seen DESC, page.id DESC
+LIMIT sqlc.arg(max_rows)::int OFFSET sqlc.arg(skip)::int;
 
 -- IssueByNumber is one issue with its period counts, as ListIssues gives them.
 -- name: IssueByNumber :one
 SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
        i.first_seen, i.last_seen, i.first_app_version, i.last_app_version, i.regressed_at, i.resolved_at, i.events AS total_events,
+       i.priority, issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at)::text AS substatus,
+       i.assignee_id, coalesce(nullif(ai.display_name, ''), ai.email, '')::text AS assignee_name,
+       i.resolved_version, i.ignore_until, i.ignore_events_left, i.ignore_until_escalating,
+       EXISTS (SELECT 1 FROM app_issue_bookmarks b WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id
+               AND b.identity_id = sqlc.arg(me)::uuid) AS bookmarked,
        coalesce((SELECT sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
                  WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= sqlc.arg(since)::timestamptz), 0)::bigint AS events,
        (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
         WHERE n.org_id = i.org_id AND n.app_id = i.app_id AND n.issue_id = i.id AND n.day >= sqlc.arg(since)::date
           AND (NOT sqlc.arg(verified_only)::boolean OR n.verified))::bigint AS installations
-FROM app_issues i
+FROM app_issues i LEFT JOIN auth.identities ai ON ai.id = i.assignee_id
 WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number);
 
 -- IssueDaily is each issue's events per UTC day since since.
@@ -66,11 +94,17 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sql
 ORDER BY occurred_at DESC, id DESC
 LIMIT sqlc.arg(max_rows)::int;
 
--- SetIssueState changes the state of the named issues that aren't in it yet and returns how many changed.
--- name: SetIssueState :execrows
+-- SetIssueState changes the state of the named issues that aren't in it yet and returns the numbers that changed.
+-- name: SetIssueState :many
 UPDATE app_issues SET state = sqlc.arg(state)::text, updated_at = now(),
-       resolved_at = CASE WHEN sqlc.arg(state)::text = 'resolved' THEN now() ELSE NULL END
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = ANY (sqlc.arg(numbers)::int[]) AND state <> sqlc.arg(state)::text;
+       resolved_at = CASE WHEN sqlc.arg(state)::text = 'resolved' THEN now() ELSE NULL END,
+       resolved_version = CASE WHEN sqlc.arg(state)::text = 'resolved' AND sqlc.arg(next_release)::boolean THEN last_app_version END,
+       ignore_until = CASE WHEN sqlc.arg(state)::text = 'ignored' AND sqlc.arg(ignore_hours)::int > 0
+                           THEN now() + make_interval(hours => sqlc.arg(ignore_hours)::int) END,
+       ignore_events_left = CASE WHEN sqlc.arg(state)::text = 'ignored' AND sqlc.arg(ignore_events)::int > 0 THEN sqlc.arg(ignore_events)::int END,
+       ignore_until_escalating = sqlc.arg(state)::text = 'ignored' AND sqlc.arg(ignore_until_escalating)::boolean
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = ANY (sqlc.arg(numbers)::int[]) AND state <> sqlc.arg(state)::text
+RETURNING number;
 
 -- InstallationsByPrefix finds installations whose hash starts with prefix, by their newest session or kept event.
 -- name: InstallationsByPrefix :many
@@ -111,25 +145,25 @@ INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
 VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(installation_hash), 'console')
 ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET requested_at = now(), source = excluded.source;
 
--- SymbolFileByBundle is the bundle's newest map upload.
--- name: SymbolFileByBundle :one
-SELECT id, bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
-FROM symbol_files WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_sha256 = sqlc.arg(bundle_sha256)
+-- SymbolFileByDebugID is the newest upload of a kind for a debug ID (a bundle digest, an app build or a build ID).
+-- name: SymbolFileByDebugID :one
+SELECT id, debug_id, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
+FROM symbol_files WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND kind = sqlc.arg(kind) AND debug_id = sqlc.arg(debug_id)
 ORDER BY created_at DESC LIMIT 1;
 
 -- name: CreateSymbolFile :exec
-INSERT INTO symbol_files (org_id, app_id, id, bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, created_by)
-VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(id), sqlc.arg(bundle_sha256), sqlc.arg(kind), sqlc.arg(platform), sqlc.narg(app_version),
+INSERT INTO symbol_files (org_id, app_id, id, debug_id, kind, platform, app_version, map_sha256, size_bytes, created_by)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(id), sqlc.arg(debug_id), sqlc.arg(kind), sqlc.arg(platform), sqlc.narg(app_version),
         sqlc.arg(map_sha256), sqlc.arg(size_bytes), sqlc.arg(created_by));
 
--- StartSymbolProcessing moves an upload to processing; false when another upload holds the bundle (unique index).
+-- StartSymbolProcessing moves an upload to processing; false when another upload holds the debug ID (unique index).
 -- name: StartSymbolProcessing :execrows
 UPDATE symbol_files SET status = 'processing'
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND status = 'awaiting_upload';
 
--- ListSymbolFiles is the app's newest map uploads for the console.
+-- ListSymbolFiles is the app's newest symbol file uploads for the console.
 -- name: ListSymbolFiles :many
-SELECT bundle_sha256, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
+SELECT debug_id, kind, platform, app_version, map_sha256, size_bytes, status, reject_reason, created_at, ready_at
 FROM symbol_files WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND status <> 'awaiting_upload'
 ORDER BY created_at DESC LIMIT 50;
 
@@ -151,12 +185,135 @@ ON CONFLICT (org_id, app_id) DO UPDATE SET capture_video = excluded.capture_vide
 -- EventScreenshots is the state of the screenshots of the given kept errors.
 -- name: EventScreenshots :many
 SELECT error_id, id, state FROM app_attachments
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND error_id = ANY (sqlc.arg(error_ids)::uuid[]);
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND error_id = ANY (sqlc.arg(error_ids)::uuid[]) AND kind IN ('screenshot', 'frames');
 
 -- name: ScreenshotByID :one
-SELECT error_id, kind, state FROM app_attachments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);
+SELECT error_id, kind, state FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind IN ('screenshot', 'frames');
 
 -- PurgeScreenshots marks all of an app's screenshots for the worker to delete, and returns how many.
 -- name: PurgeScreenshots :execrows
 UPDATE app_attachments SET state = 'purging', raw = NULL
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND state <> 'purging';
+
+-- name: SetIssuePriority :execrows
+UPDATE app_issues SET priority = sqlc.arg(priority), updated_at = now()
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = sqlc.arg(number);
+
+-- SetIssueAssignee assigns the numbered issues to a member, or to nobody with a null assignee, and returns the numbers that changed.
+-- name: SetIssueAssignee :many
+UPDATE app_issues SET assignee_id = sqlc.narg(assignee_id), updated_at = now()
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = ANY (sqlc.arg(numbers)::int[])
+  AND assignee_id IS DISTINCT FROM sqlc.narg(assignee_id)
+RETURNING number;
+
+-- AddIssueActivity records a change or a comment on the numbered issue; no row means no such issue.
+-- name: AddIssueActivity :one
+INSERT INTO app_issue_activity (org_id, app_id, issue_id, kind, actor_id, value, body)
+SELECT i.org_id, i.app_id, i.id, sqlc.arg(kind), sqlc.arg(actor_id), sqlc.narg(value), sqlc.narg(body)
+FROM app_issues i WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
+RETURNING id, created_at;
+
+-- AddIssuesActivity records the same change on several numbered issues.
+-- name: AddIssuesActivity :exec
+INSERT INTO app_issue_activity (org_id, app_id, issue_id, kind, actor_id, value)
+SELECT i.org_id, i.app_id, i.id, sqlc.arg(kind), sqlc.arg(actor_id), sqlc.narg(value)
+FROM app_issues i WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = ANY (sqlc.arg(numbers)::int[]);
+
+-- IssueActivity is the numbered issue's activity, oldest first, with the names of the actor and of an assigned member.
+-- name: IssueActivity :many
+SELECT a.id, a.kind, a.actor_id, a.value, a.body, a.created_at,
+       coalesce(nullif(who.display_name, ''), who.email, '')::text AS actor_name,
+       coalesce(nullif(v.display_name, ''), v.email, '')::text AS value_name
+FROM app_issue_activity a
+JOIN app_issues i ON i.org_id = a.org_id AND i.app_id = a.app_id AND i.id = a.issue_id
+LEFT JOIN auth.identities who ON who.id = a.actor_id
+LEFT JOIN auth.identities v ON a.kind = 'assignee' AND v.id::text = a.value
+WHERE a.org_id = sqlc.arg(org_id) AND a.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
+ORDER BY a.created_at, a.id
+LIMIT 500;
+
+-- DeleteIssueComment deletes a comment its author wrote.
+-- name: DeleteIssueComment :execrows
+DELETE FROM app_issue_activity
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind = 'comment' AND actor_id = sqlc.arg(actor_id);
+
+-- IssueTagValues is the top five values of each dimension over the numbered
+-- issue's kept events since since: app version and build, OS version, device
+-- model, channel, platform, and each custom tag as "tag:<key>", with how many
+-- events had each value and how many had the dimension at all.
+-- name: IssueTagValues :many
+WITH ev AS (
+    SELECT e.app_version, e.os_version, e.channel, e.platform, e.device, e.record, e.session
+    FROM app_error_events e JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
+    WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number) AND e.occurred_at >= sqlc.arg(since)::timestamptz
+), kv AS (
+    SELECT 'app_version' AS key, app_version AS value FROM ev
+    UNION ALL SELECT 'app_build', session->>'app_build' FROM ev
+    UNION ALL SELECT 'os_version', os_version FROM ev
+    UNION ALL SELECT 'device', device->>'model' FROM ev
+    UNION ALL SELECT 'channel', channel FROM ev
+    UNION ALL SELECT 'platform', platform FROM ev
+    UNION ALL SELECT 'tag:' || t.key, t.value FROM ev, jsonb_each_text(CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags' ELSE '{}' END) t
+), counted AS (
+    SELECT key, value, count(*)::bigint AS events, sum(count(*)) OVER (PARTITION BY key)::bigint AS total,
+           row_number() OVER (PARTITION BY key ORDER BY count(*) DESC, value) AS rank
+    FROM kv WHERE value IS NOT NULL AND value <> '' GROUP BY key, value
+)
+SELECT key::text, value::text, events, total FROM counted WHERE rank <= 5 AND key IN (SELECT key FROM counted GROUP BY key ORDER BY key LIMIT 30)
+ORDER BY key, events DESC, value;
+
+-- MergeIssues merges the source issues into the target (merge_issues) and returns how many were merged.
+-- name: MergeIssues :one
+SELECT merge_issues(sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(target)::int, sqlc.arg(sources)::int[], sqlc.arg(actor_id))::int AS merged;
+
+-- MergedInto is the number of the issue a merged issue's number now belongs to.
+-- name: MergedInto :one
+SELECT i.number FROM app_issue_merges m JOIN app_issues i ON i.org_id = m.org_id AND i.app_id = m.app_id AND i.id = m.issue_id
+WHERE m.org_id = sqlc.arg(org_id) AND m.app_id = sqlc.arg(app_id) AND m.number = sqlc.arg(number);
+
+-- name: AddIssueBookmark :execrows
+INSERT INTO app_issue_bookmarks (org_id, app_id, issue_id, identity_id)
+SELECT i.org_id, i.app_id, i.id, sqlc.arg(identity_id) FROM app_issues i
+WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
+ON CONFLICT DO NOTHING;
+
+-- name: RemoveIssueBookmark :exec
+DELETE FROM app_issue_bookmarks b USING app_issues i
+WHERE b.org_id = sqlc.arg(org_id) AND b.app_id = sqlc.arg(app_id) AND b.identity_id = sqlc.arg(identity_id)
+  AND i.org_id = b.org_id AND i.app_id = b.app_id AND i.id = b.issue_id AND i.number = sqlc.arg(number);
+
+-- name: ListSavedSearches :many
+SELECT id, name, filter, created_at FROM app_saved_searches
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND identity_id = sqlc.arg(identity_id)
+ORDER BY created_at LIMIT 20;
+
+-- name: CountSavedSearches :one
+SELECT count(*)::int FROM app_saved_searches WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND identity_id = sqlc.arg(identity_id);
+
+-- name: AddSavedSearch :one
+INSERT INTO app_saved_searches (org_id, app_id, identity_id, name, filter)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(identity_id), sqlc.arg(name), sqlc.arg(filter))
+RETURNING id, created_at;
+
+-- name: DeleteSavedSearch :execrows
+DELETE FROM app_saved_searches
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND identity_id = sqlc.arg(identity_id);
+
+-- name: GetGroupingRules :one
+SELECT coalesce((SELECT grouping_rules FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)), '')::text;
+
+-- name: SetGroupingRules :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, grouping_rules) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(grouping_rules))
+ON CONFLICT (org_id, app_id) DO UPDATE SET grouping_rules = excluded.grouping_rules, updated_at = now();
+
+-- SimilarIssues is up to ten other issues of the app with the numbered issue's
+-- type and either its culprit or its message, most recently seen first.
+-- name: SimilarIssues :many
+SELECT o.number, o.type, o.message, o.culprit, o.state, o.events, o.last_seen,
+       (o.culprit = i.culprit AND o.culprit <> '')::boolean AS same_culprit, (o.message = i.message AND o.message <> '')::boolean AS same_message
+FROM app_issues i JOIN app_issues o ON o.org_id = i.org_id AND o.app_id = i.app_id AND o.id <> i.id AND o.type = i.type
+     AND ((o.culprit = i.culprit AND o.culprit <> '') OR (o.message = i.message AND o.message <> ''))
+WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number) AND NOT o.overflow
+ORDER BY o.last_seen DESC
+LIMIT 10;

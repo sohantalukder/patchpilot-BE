@@ -8,9 +8,12 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
@@ -21,13 +24,26 @@ import (
 
 // Issue is one group of errors (ADR-0036 §18) with its counts over a period.
 type Issue struct {
-	ID                                 uuid.UUID
-	Number                             int
-	Type, Message, Culprit, Language   string
-	Mechanism                          string
-	Handled                            bool
-	Platforms                          []string
-	State                              string
+	ID                               uuid.UUID
+	Number                           int
+	Type, Message, Culprit, Language string
+	Mechanism                        string
+	Handled                          bool
+	Platforms                        []string
+	State                            string
+	// Priority is high, medium or low; Substatus is new, ongoing, escalating or regressed.
+	Priority, Substatus string
+	// AssigneeID is the assigned member's identity, uuid.Nil for nobody; AssigneeName their display name or email.
+	AssigneeID   uuid.UUID
+	AssigneeName string
+	// ResolvedVersion is set when the issue was resolved in the next release: it regresses only on a newer app version.
+	ResolvedVersion string
+	// IgnoreUntil, IgnoreEventsLeft and IgnoreUntilEscalating are an ignored issue's conditions for coming back.
+	IgnoreUntil           time.Time
+	IgnoreEventsLeft      int
+	IgnoreUntilEscalating bool
+	// Bookmarked says the caller bookmarked the issue.
+	Bookmarked                         bool
 	Unsymbolicated, Overflow           bool
 	FirstSeen, LastSeen                time.Time
 	FirstAppVersion, LastAppVersion    string
@@ -40,7 +56,16 @@ type Issue struct {
 // IssueFilter narrows ListIssues; zero members don't filter.
 type IssueFilter struct {
 	State, Platform, AppVersion string
-	VerifiedOnly                bool
+	Priority, Substatus         string
+	// Assignee is "", "none" or a member's identity ID.
+	Assignee string
+	// Search matches type, message and culprit, or "#12" an issue number.
+	Search string
+	// Sort is "" or last_seen, first_seen, events, installations or priority.
+	Sort string
+	// BookmarkedOnly keeps the issues the caller bookmarked.
+	BookmarkedOnly bool
+	VerifiedOnly   bool
 }
 
 // IssuePage is a page of issues.
@@ -91,6 +116,9 @@ type TimelineEntry struct {
 
 var (
 	issueStates          = []string{"unresolved", "resolved", "ignored"}
+	issuePriorities      = []string{"high", "medium", "low"}
+	issueSubstatuses     = []string{"new", "ongoing", "escalating", "regressed"}
+	issueSorts           = []string{"", "last_seen", "first_seen", "events", "installations", "priority"}
 	needMonitoringSecret = need{perm: authz.MonitoringSensitive}
 	needIssuesManage     = need{perm: authz.IssuesManage}
 	shortIDPattern       = regexp.MustCompile(`^[0-9a-f]{8,16}$`)
@@ -115,8 +143,11 @@ func issueSince(days int) (time.Time, error) {
 
 func issueFromRow(r tenantstore.ListIssuesRow) Issue {
 	return Issue{ID: r.ID, Number: int(r.Number), Type: r.Type, Message: r.Message, Culprit: r.Culprit, Language: r.Language, Mechanism: r.Mechanism,
-		Handled: r.Handled, Platforms: r.Platforms, State: r.State, Unsymbolicated: r.Unsymbolicated, Overflow: r.Overflow,
-		FirstSeen: r.FirstSeen.Time, LastSeen: r.LastSeen.Time, FirstAppVersion: r.FirstAppVersion, LastAppVersion: r.LastAppVersion,
+		Handled: r.Handled, Platforms: r.Platforms, State: r.State, Priority: r.Priority, Substatus: r.Substatus, AssigneeID: r.AssigneeID.UUID, AssigneeName: r.AssigneeName,
+		ResolvedVersion: r.ResolvedVersion.String, IgnoreUntil: r.IgnoreUntil.Time, IgnoreEventsLeft: int(r.IgnoreEventsLeft.Int32),
+		IgnoreUntilEscalating: r.IgnoreUntilEscalating, Bookmarked: r.Bookmarked,
+		Unsymbolicated: r.Unsymbolicated,
+		Overflow:       r.Overflow, FirstSeen: r.FirstSeen.Time, LastSeen: r.LastSeen.Time, FirstAppVersion: r.FirstAppVersion, LastAppVersion: r.LastAppVersion,
 		RegressedAt: r.RegressedAt.Time, ResolvedAt: r.ResolvedAt.Time, TotalEvents: r.TotalEvents, Events: r.Events, Installations: r.Installations}
 }
 
@@ -150,31 +181,64 @@ func addDaily(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUI
 	return nil
 }
 
+// checkIssueFilter refuses a filter ListIssues can't apply.
+func checkIssueFilter(f IssueFilter) error {
+	if (f.State != "" && !slices.Contains(issueStates, f.State)) || (f.Platform != "" && f.Platform != "android" && f.Platform != "ios") ||
+		(f.Priority != "" && !slices.Contains(issuePriorities, f.Priority)) || (f.Substatus != "" && !slices.Contains(issueSubstatuses, f.Substatus)) ||
+		(f.Assignee != "" && f.Assignee != "none" && f.Assignee != "me" && uuid.Validate(f.Assignee) != nil) || !slices.Contains(issueSorts, f.Sort) || len(f.AppVersion) > 64 {
+		return fmt.Errorf("%w: unknown state, platform, priority, substatus, assignee or sort", ErrInvalidArgument)
+	}
+	if _, err := paging.Pattern(f.Search); err != nil {
+		return fmt.Errorf("%w: search is at most %d characters", ErrInvalidArgument, paging.MaxSearch)
+	}
+	return nil
+}
+
 // ListIssues returns a page of an app's issues seen in the period, most recently seen first.
 func (s *Service) ListIssues(ctx context.Context, a Actor, orgID, appID uuid.UUID, days int, f IssueFilter, p paging.Request) (IssuePage, error) {
 	since, err := issueSince(days)
 	if err != nil {
 		return IssuePage{}, err
 	}
-	if (f.State != "" && !slices.Contains(issueStates, f.State)) || (f.Platform != "" && f.Platform != "android" && f.Platform != "ios") {
-		return IssuePage{}, fmt.Errorf("%w: unknown state or platform", ErrInvalidArgument)
+	if err := checkIssueFilter(f); err != nil {
+		return IssuePage{}, err
 	}
+	pattern, _ := paging.Pattern(f.Search)
+	numberSearch := strings.TrimPrefix(strings.TrimSpace(f.Search), "#")
+	keyset := f.Sort == "" || f.Sort == "last_seen"
 	afterSeen, afterID, cursorErr := paging.TimeArgs(p.Token)
+	skip := 0
+	if !keyset {
+		afterSeen, afterID = pgtype.Timestamptz{}, uuid.NullUUID{}
+		key, _, ok, err := paging.ParseTextToken(p.Token)
+		cursorErr = err
+		if ok && err == nil {
+			if skip, err = strconv.Atoi(key); err != nil || skip < 0 || skip > 100_000 {
+				cursorErr = paging.ErrInvalid
+			}
+		}
+	}
 	size, _, err := checkPage(p, 200, cursorErr)
 	if err != nil {
 		return IssuePage{}, err
 	}
 	var out IssuePage
-	err = s.as(ctx, a, orgID, needMonitoringRead, "issue.list", func(q *tenantstore.Queries, _ member) error {
+	err = s.as(ctx, a, orgID, needMonitoringRead, "issue.list", func(q *tenantstore.Queries, m member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
 		rows, err := q.ListIssues(ctx, tenantstore.ListIssuesParams{OrgID: orgID, AppID: appID, Since: pgtype.Timestamptz{Time: since, Valid: true},
-			VerifiedOnly: f.VerifiedOnly, State: f.State, Platform: f.Platform, AppVersion: f.AppVersion, AfterSeen: afterSeen, AfterID: afterID, MaxRows: size + 1})
+			VerifiedOnly: f.VerifiedOnly, State: f.State, Platform: f.Platform, AppVersion: f.AppVersion, Priority: f.Priority, Substatus: f.Substatus, Assignee: f.Assignee,
+			Search: pattern, NumberSearch: numberSearch, Sort: f.Sort, Me: m.identityID, BookmarkedOnly: f.BookmarkedOnly, Skip: int32(skip), AfterSeen: afterSeen, AfterID: afterID, MaxRows: size + 1})
 		if err != nil {
 			return fmt.Errorf("list issues: %w", err)
 		}
-		rows, out.Next = paging.Trim(rows, size, func(r tenantstore.ListIssuesRow) string { return paging.TimeToken(r.LastSeen.Time, r.ID) })
+		rows, out.Next = paging.Trim(rows, size, func(r tenantstore.ListIssuesRow) string {
+			if !keyset {
+				return paging.TextToken(strconv.Itoa(skip+int(size)), uuid.Nil)
+			}
+			return paging.TimeToken(r.LastSeen.Time, r.ID)
+		})
 		for _, r := range rows {
 			out.Issues = append(out.Issues, issueFromRow(r))
 		}
@@ -191,9 +255,16 @@ func (s *Service) GetIssue(ctx context.Context, a Actor, orgID, appID uuid.UUID,
 	}
 	var out Issue
 	var versions []VersionCount
-	err = s.as(ctx, a, orgID, needMonitoringRead, "issue.get", func(q *tenantstore.Queries, _ member) error {
+	err = s.as(ctx, a, orgID, needMonitoringRead, "issue.get", func(q *tenantstore.Queries, m member) error {
 		row, err := q.IssueByNumber(ctx, tenantstore.IssueByNumberParams{OrgID: orgID, AppID: appID, Number: int32(number),
-			Since: pgtype.Timestamptz{Time: since, Valid: true}, VerifiedOnly: verified})
+			Since: pgtype.Timestamptz{Time: since, Valid: true}, VerifiedOnly: verified, Me: m.identityID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			if into, merr := q.MergedInto(ctx, tenantstore.MergedIntoParams{OrgID: orgID, AppID: appID, Number: int32(number)}); merr == nil {
+				number = int(into)
+				row, err = q.IssueByNumber(ctx, tenantstore.IssueByNumberParams{OrgID: orgID, AppID: appID, Number: into,
+					Since: pgtype.Timestamptz{Time: since, Valid: true}, VerifiedOnly: verified, Me: m.identityID})
+			}
+		}
 		if err != nil {
 			return notFound(err, "issue")
 		}
@@ -287,25 +358,71 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 	return out, next, err
 }
 
+// StateOptions are the conditions of a state change: resolve in the next
+// release, or ignore for some hours, for some more events, or until the issue
+// escalates (whichever comes first).
+type StateOptions struct {
+	NextRelease           bool
+	IgnoreHours           int
+	IgnoreEvents          int
+	IgnoreUntilEscalating bool
+}
+
 // SetIssueState resolves, ignores or reopens up to 100 issues and returns how
-// many changed. Owners, admins, developers and release managers; audited.
-func (s *Service) SetIssueState(ctx context.Context, a Actor, orgID, appID uuid.UUID, numbers []int32, state string) (int, error) {
+// many changed. Members with issues.manage; recorded in the activity and audited.
+func (s *Service) SetIssueState(ctx context.Context, a Actor, orgID, appID uuid.UUID, numbers []int32, state string, o StateOptions) (int, error) {
 	if !slices.Contains(issueStates, state) || len(numbers) == 0 || len(numbers) > 100 {
 		return 0, fmt.Errorf("%w: state must be unresolved, resolved or ignored, for 1 to 100 issues", ErrInvalidArgument)
+	}
+	if (o.NextRelease && state != "resolved") || (state != "ignored" && (o.IgnoreHours != 0 || o.IgnoreEvents != 0 || o.IgnoreUntilEscalating)) ||
+		o.IgnoreHours < 0 || o.IgnoreHours > 24*90 || o.IgnoreEvents < 0 || o.IgnoreEvents > 1_000_000 {
+		return 0, fmt.Errorf("%w: next release only when resolving; ignore conditions only when ignoring, at most 90 days or a million events", ErrInvalidArgument)
 	}
 	changed := 0
 	err := s.as(ctx, a, orgID, needIssuesManage, "issue."+state, func(q *tenantstore.Queries, m member) error {
 		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
 			return err
 		}
-		n, err := q.SetIssueState(ctx, tenantstore.SetIssueStateParams{OrgID: orgID, AppID: appID, Numbers: numbers, State: state})
+		done, err := q.SetIssueState(ctx, tenantstore.SetIssueStateParams{OrgID: orgID, AppID: appID, Numbers: numbers, State: state,
+			NextRelease: o.NextRelease, IgnoreHours: int32(o.IgnoreHours), IgnoreEvents: int32(o.IgnoreEvents), IgnoreUntilEscalating: o.IgnoreUntilEscalating})
 		if err != nil {
 			return fmt.Errorf("set issue state: %w", err)
 		}
-		changed = int(n)
+		changed = len(done)
+		if changed > 0 {
+			if err := q.AddIssuesActivity(ctx, tenantstore.AddIssuesActivityParams{OrgID: orgID, AppID: appID, Numbers: done, Kind: "state",
+				ActorID: m.identityID, Value: pgtype.Text{String: state, Valid: true}}); err != nil {
+				return fmt.Errorf("issue activity: %w", err)
+			}
+		}
 		return audit(ctx, q, m, "issue."+state, "success", "app", appID)
 	})
 	return changed, err
+}
+
+// SetIssuePriority sets an issue's priority (high, medium or low). Members
+// with issues.manage; audited.
+func (s *Service) SetIssuePriority(ctx context.Context, a Actor, orgID, appID uuid.UUID, number int32, priority string) error {
+	if !slices.Contains(issuePriorities, priority) || number < 1 {
+		return fmt.Errorf("%w: priority must be high, medium or low", ErrInvalidArgument)
+	}
+	return s.as(ctx, a, orgID, needIssuesManage, "issue.priority", func(q *tenantstore.Queries, m member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		n, err := q.SetIssuePriority(ctx, tenantstore.SetIssuePriorityParams{OrgID: orgID, AppID: appID, Number: number, Priority: priority})
+		if err != nil {
+			return fmt.Errorf("set issue priority: %w", err)
+		}
+		if n == 0 {
+			return fmt.Errorf("%w: issue", ErrNotFound)
+		}
+		if _, err := q.AddIssueActivity(ctx, tenantstore.AddIssueActivityParams{OrgID: orgID, AppID: appID, Number: number, Kind: "priority",
+			ActorID: m.identityID, Value: pgtype.Text{String: priority, Valid: true}}); err != nil {
+			return fmt.Errorf("issue activity: %w", err)
+		}
+		return audit(ctx, q, m, "issue.priority_"+priority, "success", "app", appID)
+	})
 }
 
 // FindInstallations finds up to 20 installations by short ID prefix (8 to 16

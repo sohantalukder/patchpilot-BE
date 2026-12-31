@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/authz"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
 	"github.com/sohantalukder/patchpilot/internal/store/tenantstore"
 )
 
@@ -57,7 +58,7 @@ func (s *Service) GetMonitoringSetup(ctx context.Context, a Actor, orgID, appID 
 			return fmt.Errorf("newest bundle: %w", err)
 		}
 		out.NewestBundle, out.NewestBundleVersion = b.BundleDigest.String, b.AppVersion
-		f, err := q.SymbolFileByBundle(ctx, tenantstore.SymbolFileByBundleParams{OrgID: orgID, AppID: appID, BundleSha256: b.BundleDigest.String})
+		f, err := q.SymbolFileByDebugID(ctx, tenantstore.SymbolFileByDebugIDParams{OrgID: orgID, AppID: appID, Kind: monitor.SymbolJS, DebugID: b.BundleDigest.String})
 		switch {
 		case err == nil:
 			out.NewestBundleMap = symbolStatus(f.Status, f.CreatedAt.Time)

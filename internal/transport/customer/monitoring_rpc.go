@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
@@ -76,7 +77,9 @@ func (h monitoringRPC) ListIssues(ctx context.Context, r *connect.Request[custom
 		}
 		f := m.GetFilter()
 		p, err := h.orgs.ListIssues(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()),
-			tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(), AppVersion: f.GetAppVersion(), VerifiedOnly: f.GetVerifiedOnly()},
+			tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(), AppVersion: f.GetAppVersion(), Priority: f.GetPriority(),
+				Substatus: f.GetSubstatus(), Assignee: assigneeFilter(f.GetAssignee(), me), Search: f.GetSearch(), Sort: f.GetSort(), BookmarkedOnly: f.GetBookmarkedOnly(),
+				VerifiedOnly: f.GetVerifiedOnly()},
 			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()})
 		if err != nil {
 			return nil, err
@@ -132,11 +135,262 @@ func (h monitoringRPC) SetIssueState(ctx context.Context, r *connect.Request[cus
 		if err != nil {
 			return nil, err
 		}
-		n, err := h.orgs.SetIssueState(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumbers(), m.GetState())
+		n, err := h.orgs.SetIssueState(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumbers(), m.GetState(),
+			tenancy.StateOptions{NextRelease: m.GetNextRelease(), IgnoreHours: int(m.GetIgnoreHours()), IgnoreEvents: int(m.GetIgnoreEvents()),
+				IgnoreUntilEscalating: m.GetIgnoreUntilEscalating()})
 		if err != nil {
 			return nil, err
 		}
 		return &customerv1.SetIssueStateResponse{Data: &customerv1.SetIssueStateData{Changed: int32(n)}}, nil
+	})
+}
+
+func (h monitoringRPC) SetIssuePriority(ctx context.Context, r *connect.Request[customerv1.SetIssuePriorityRequest]) (*connect.Response[customerv1.SetIssuePriorityResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetIssuePriorityRequest) (*customerv1.SetIssuePriorityResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.SetIssuePriority(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumber(), m.GetPriority()); err != nil {
+			return nil, err
+		}
+		return &customerv1.SetIssuePriorityResponse{Data: &customerv1.SetIssuePriorityData{Priority: m.GetPriority()}}, nil
+	})
+}
+
+// assigneeFilter turns the filter's "me" into the caller's identity ID.
+func assigneeFilter(v string, me uuid.UUID) string {
+	if v == "me" {
+		return me.String()
+	}
+	return v
+}
+
+func activityToProto(a tenancy.IssueActivity) *customerv1.IssueActivityEntry {
+	return &customerv1.IssueActivityEntry{Id: a.ID.String(), Kind: a.Kind, ActorId: a.ActorID.String(), ActorName: a.ActorName, Value: a.Value,
+		ValueName: a.ValueName, Body: a.Body, CreateTime: optTimestamp(a.CreatedAt)}
+}
+
+func (h monitoringRPC) SetIssueAssignee(ctx context.Context, r *connect.Request[customerv1.SetIssueAssigneeRequest]) (*connect.Response[customerv1.SetIssueAssigneeResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetIssueAssigneeRequest) (*customerv1.SetIssueAssigneeResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		assignee := uuid.Nil
+		if m.GetAssigneeId() != "" {
+			if assignee, err = parseID(m.GetAssigneeId()); err != nil {
+				return nil, err
+			}
+		}
+		numbers := m.GetNumbers()
+		if m.GetNumber() != 0 {
+			numbers = append(numbers, m.GetNumber())
+		}
+		n, err := h.orgs.SetIssueAssignee(ctx, tenancy.IdentityActor(me), orgID, appID, numbers, assignee)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetIssueAssigneeResponse{Data: &customerv1.SetIssueAssigneeData{AssigneeId: m.GetAssigneeId(), Changed: int32(n)}}, nil
+	})
+}
+
+func (h monitoringRPC) ListIssueActivity(ctx context.Context, r *connect.Request[customerv1.ListIssueActivityRequest]) (*connect.Response[customerv1.ListIssueActivityResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListIssueActivityRequest) (*customerv1.ListIssueActivityResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		list, err := h.orgs.ListIssueActivity(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumber())
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListIssueActivityData{}
+		for _, a := range list {
+			out.Entries = append(out.Entries, activityToProto(a))
+		}
+		return &customerv1.ListIssueActivityResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) AddIssueComment(ctx context.Context, r *connect.Request[customerv1.AddIssueCommentRequest]) (*connect.Response[customerv1.AddIssueCommentResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.AddIssueCommentRequest) (*customerv1.AddIssueCommentResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		a, err := h.orgs.AddIssueComment(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumber(), m.GetBody())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.AddIssueCommentResponse{Data: &customerv1.AddIssueCommentData{Entry: activityToProto(a)}}, nil
+	})
+}
+
+func (h monitoringRPC) DeleteIssueComment(ctx context.Context, r *connect.Request[customerv1.DeleteIssueCommentRequest]) (*connect.Response[customerv1.DeleteIssueCommentResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.DeleteIssueCommentRequest) (*customerv1.DeleteIssueCommentResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.DeleteIssueComment(ctx, tenancy.IdentityActor(me), orgID, appID, id); err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteIssueCommentResponse{Data: &customerv1.DeleteIssueCommentData{Deleted: true}}, nil
+	})
+}
+
+func (h monitoringRPC) ListIssueTags(ctx context.Context, r *connect.Request[customerv1.ListIssueTagsRequest]) (*connect.Response[customerv1.ListIssueTagsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListIssueTagsRequest) (*customerv1.ListIssueTagsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		tags, err := h.orgs.ListIssueTags(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumber(), int(m.GetDays()))
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListIssueTagsData{}
+		for _, t := range tags {
+			out.Values = append(out.Values, &customerv1.IssueTagValue{Key: t.Key, Value: t.Value, Events: t.Events, Total: t.Total})
+		}
+		return &customerv1.ListIssueTagsResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) MergeIssues(ctx context.Context, r *connect.Request[customerv1.MergeIssuesRequest]) (*connect.Response[customerv1.MergeIssuesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.MergeIssuesRequest) (*customerv1.MergeIssuesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		n, err := h.orgs.MergeIssues(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetTarget(), m.GetNumbers())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.MergeIssuesResponse{Data: &customerv1.MergeIssuesData{Merged: int32(n)}}, nil
+	})
+}
+
+func (h monitoringRPC) SetIssueBookmark(ctx context.Context, r *connect.Request[customerv1.SetIssueBookmarkRequest]) (*connect.Response[customerv1.SetIssueBookmarkResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetIssueBookmarkRequest) (*customerv1.SetIssueBookmarkResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.SetIssueBookmark(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumber(), m.GetBookmarked()); err != nil {
+			return nil, err
+		}
+		return &customerv1.SetIssueBookmarkResponse{Data: &customerv1.SetIssueBookmarkData{Bookmarked: m.GetBookmarked()}}, nil
+	})
+}
+
+func savedSearchToProto(x tenancy.SavedSearch) *customerv1.SavedSearch {
+	f := x.Filter
+	return &customerv1.SavedSearch{Id: x.ID.String(), Name: x.Name, Days: int32(x.Days), CreateTime: optTimestamp(x.CreatedAt),
+		Filter: &customerv1.IssueFilter{State: f.State, Platform: f.Platform, AppVersion: f.AppVersion, Priority: f.Priority, Substatus: f.Substatus,
+			Assignee: f.Assignee, Search: f.Search, Sort: f.Sort, BookmarkedOnly: f.BookmarkedOnly, VerifiedOnly: f.VerifiedOnly}}
+}
+
+func (h monitoringRPC) ListSavedSearches(ctx context.Context, r *connect.Request[customerv1.ListSavedSearchesRequest]) (*connect.Response[customerv1.ListSavedSearchesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListSavedSearchesRequest) (*customerv1.ListSavedSearchesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		list, err := h.orgs.ListSavedSearches(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListSavedSearchesData{}
+		for _, x := range list {
+			out.Searches = append(out.Searches, savedSearchToProto(x))
+		}
+		return &customerv1.ListSavedSearchesResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) SaveSearch(ctx context.Context, r *connect.Request[customerv1.SaveSearchRequest]) (*connect.Response[customerv1.SaveSearchResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SaveSearchRequest) (*customerv1.SaveSearchResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		f := m.GetFilter()
+		x, err := h.orgs.SaveSearch(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetName(), tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(),
+			AppVersion: f.GetAppVersion(), Priority: f.GetPriority(), Substatus: f.GetSubstatus(), Assignee: f.GetAssignee(), Search: f.GetSearch(), Sort: f.GetSort(),
+			BookmarkedOnly: f.GetBookmarkedOnly(), VerifiedOnly: f.GetVerifiedOnly()}, int(m.GetDays()))
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SaveSearchResponse{Data: &customerv1.SaveSearchData{Search: savedSearchToProto(x)}}, nil
+	})
+}
+
+func (h monitoringRPC) DeleteSavedSearch(ctx context.Context, r *connect.Request[customerv1.DeleteSavedSearchRequest]) (*connect.Response[customerv1.DeleteSavedSearchResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.DeleteSavedSearchRequest) (*customerv1.DeleteSavedSearchResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.DeleteSavedSearch(ctx, tenancy.IdentityActor(me), orgID, appID, id); err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteSavedSearchResponse{Data: &customerv1.DeleteSavedSearchData{Deleted: true}}, nil
+	})
+}
+
+func (h monitoringRPC) GetGroupingRules(ctx context.Context, r *connect.Request[customerv1.GetGroupingRulesRequest]) (*connect.Response[customerv1.GetGroupingRulesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetGroupingRulesRequest) (*customerv1.GetGroupingRulesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		rules, err := h.orgs.GroupingRules(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.GetGroupingRulesResponse{Data: &customerv1.GroupingRulesData{Rules: rules}}, nil
+	})
+}
+
+func (h monitoringRPC) SetGroupingRules(ctx context.Context, r *connect.Request[customerv1.SetGroupingRulesRequest]) (*connect.Response[customerv1.SetGroupingRulesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetGroupingRulesRequest) (*customerv1.SetGroupingRulesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.SetGroupingRules(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetRules()); err != nil {
+			return nil, err
+		}
+		return &customerv1.SetGroupingRulesResponse{Data: &customerv1.GroupingRulesData{Rules: m.GetRules()}}, nil
+	})
+}
+
+func (h monitoringRPC) ListSimilarIssues(ctx context.Context, r *connect.Request[customerv1.ListSimilarIssuesRequest]) (*connect.Response[customerv1.ListSimilarIssuesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListSimilarIssuesRequest) (*customerv1.ListSimilarIssuesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		list, err := h.orgs.SimilarIssues(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumber())
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListSimilarIssuesData{}
+		for _, x := range list {
+			out.Issues = append(out.Issues, &customerv1.SimilarIssue{Number: x.Number, Type: x.Type, Message: x.Message, Culprit: x.Culprit, State: x.State,
+				Events: x.Events, LastSeenTime: optTimestamp(x.LastSeen), SameCulprit: x.SameCulprit, SameMessage: x.SameMessage})
+		}
+		return &customerv1.ListSimilarIssuesResponse{Data: out}, nil
 	})
 }
 
@@ -192,11 +446,28 @@ func (h monitoringRPC) DeleteInstallationRecords(ctx context.Context, r *connect
 }
 
 func issueToProto(i tenancy.Issue) *customerv1.Issue {
-	return &customerv1.Issue{Number: int32(i.Number), Type: i.Type, Message: i.Message, Culprit: i.Culprit, Language: i.Language, Mechanism: i.Mechanism,
-		Handled: i.Handled, Platforms: i.Platforms, State: i.State, Unsymbolicated: i.Unsymbolicated, Overflow: i.Overflow,
+	out := &customerv1.Issue{Number: int32(i.Number), Type: i.Type, Message: i.Message, Culprit: i.Culprit, Language: i.Language, Mechanism: i.Mechanism,
+		Handled: i.Handled, Platforms: i.Platforms, State: i.State, Priority: i.Priority, Substatus: i.Substatus, AssigneeName: i.AssigneeName, Unsymbolicated: i.Unsymbolicated, Overflow: i.Overflow,
 		FirstSeenTime: optTimestamp(i.FirstSeen), LastSeenTime: optTimestamp(i.LastSeen), FirstAppVersion: i.FirstAppVersion, LastAppVersion: i.LastAppVersion,
 		RegressedTime: optTimestamp(i.RegressedAt), ResolvedTime: optTimestamp(i.ResolvedAt), Events: i.Events, Installations: i.Installations,
-		Daily: i.Daily, TotalEvents: i.TotalEvents}
+		Daily: i.Daily, TotalEvents: i.TotalEvents, ResolvedVersion: i.ResolvedVersion, IgnoreUntilTime: optTimestamp(i.IgnoreUntil),
+		IgnoreEventsLeft: int32(i.IgnoreEventsLeft), IgnoreUntilEscalating: i.IgnoreUntilEscalating, Bookmarked: i.Bookmarked}
+	if i.AssigneeID != uuid.Nil {
+		out.AssigneeId = i.AssigneeID.String()
+	}
+	return out
+}
+
+func framesToProto(frames []monitor.Frame) []*customerv1.StackFrame {
+	var out []*customerv1.StackFrame
+	for _, f := range frames {
+		sf := &customerv1.StackFrame{Function: f.Function, File: f.File, Module: f.Module, Line: f.Line, Column: f.Column, InApp: f.InApp, Address: f.Address}
+		if c := f.Context; c != nil {
+			sf.Context = &customerv1.SourceContext{Pre: c.Pre, Line: c.Line, Post: c.Post}
+		}
+		out = append(out, sf)
+	}
+	return out
 }
 
 func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
@@ -206,15 +477,10 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 		Channel: e.Channel, Sdk: e.SDK, RawTrace: x.RawTrace, Device: map[string]string{}, State: map[string]string{}, Tags: x.Tags,
 		Flags: map[string]string{}, LaunchCrash: x.LaunchCrash, UserIdHash: e.UserHash}
 	for _, ex := range x.Exceptions {
-		pe := &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language}
-		for _, f := range ex.Frames {
-			sf := &customerv1.StackFrame{Function: f.Function, File: f.File, Module: f.Module, Line: f.Line, Column: f.Column, InApp: f.InApp, Address: f.Address}
-			if c := f.Context; c != nil {
-				sf.Context = &customerv1.SourceContext{Pre: c.Pre, Line: c.Line, Post: c.Post}
-			}
-			pe.Frames = append(pe.Frames, sf)
-		}
-		out.Exceptions = append(out.Exceptions, pe)
+		out.Exceptions = append(out.Exceptions, &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language, Frames: framesToProto(ex.Frames)})
+	}
+	for _, t := range x.Threads {
+		out.Threads = append(out.Threads, &customerv1.ErrorThread{Name: t.Name, Failing: t.Failing, Language: t.Language, Frames: framesToProto(t.Frames)})
 	}
 	for _, raw := range x.Steps {
 		if s := stepToProto(raw); s != nil {
@@ -377,8 +643,11 @@ func (h monitoringRPC) ListSymbolFiles(ctx context.Context, r *connect.Request[c
 		}
 		out := &customerv1.ListSymbolFilesData{}
 		for _, f := range files {
-			out.Files = append(out.Files, &customerv1.SymbolFileInfo{BundleSha256: f.BundleSHA256, Platform: f.Platform, AppVersion: f.AppVersion, Status: f.Status,
+			out.Files = append(out.Files, &customerv1.SymbolFileInfo{Kind: f.Kind, DebugId: f.DebugID, Platform: f.Platform, AppVersion: f.AppVersion, Status: f.Status,
 				RejectReason: f.RejectReason, SizeBytes: f.SizeBytes, CreateTime: optTimestamp(f.CreatedAt), ReadyTime: optTimestamp(f.ReadyAt)})
+			if f.Kind == monitor.SymbolJS {
+				out.Files[len(out.Files)-1].BundleSha256 = f.DebugID
+			}
 		}
 		return &customerv1.ListSymbolFilesResponse{Data: out}, nil
 	})

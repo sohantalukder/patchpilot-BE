@@ -103,6 +103,7 @@ func (q *Queries) AppNotDeleted(ctx context.Context, arg AppNotDeletedParams) (b
 const attachmentBytesSince = `-- name: AttachmentBytesSince :one
 SELECT COALESCE(sum(size_bytes), 0)::bigint FROM app_attachments
 WHERE org_id = $1 AND app_id = $2 AND created_at >= $3 AND state <> 'rejected'
+  AND kind IN ('screenshot', 'frames')
 `
 
 type AttachmentBytesSinceParams struct {
@@ -111,7 +112,7 @@ type AttachmentBytesSinceParams struct {
 	Since pgtype.Timestamptz
 }
 
-// AttachmentBytesSince is what an app's screenshots take since a time, for its cap.
+// AttachmentBytesSince is what an app's screenshots and frames take since a time, for its cap. OS reports don't count.
 func (q *Queries) AttachmentBytesSince(ctx context.Context, arg AttachmentBytesSinceParams) (int64, error) {
 	row := q.db.QueryRow(ctx, attachmentBytesSince, arg.OrgID, arg.AppID, arg.Since)
 	var column_1 int64

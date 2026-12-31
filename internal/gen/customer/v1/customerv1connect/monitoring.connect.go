@@ -49,6 +49,46 @@ const (
 	// MonitoringSetIssueStateProcedure is the fully-qualified name of the Monitoring's SetIssueState
 	// RPC.
 	MonitoringSetIssueStateProcedure = "/customer.v1.Monitoring/SetIssueState"
+	// MonitoringSetIssuePriorityProcedure is the fully-qualified name of the Monitoring's
+	// SetIssuePriority RPC.
+	MonitoringSetIssuePriorityProcedure = "/customer.v1.Monitoring/SetIssuePriority"
+	// MonitoringSetIssueAssigneeProcedure is the fully-qualified name of the Monitoring's
+	// SetIssueAssignee RPC.
+	MonitoringSetIssueAssigneeProcedure = "/customer.v1.Monitoring/SetIssueAssignee"
+	// MonitoringListIssueActivityProcedure is the fully-qualified name of the Monitoring's
+	// ListIssueActivity RPC.
+	MonitoringListIssueActivityProcedure = "/customer.v1.Monitoring/ListIssueActivity"
+	// MonitoringAddIssueCommentProcedure is the fully-qualified name of the Monitoring's
+	// AddIssueComment RPC.
+	MonitoringAddIssueCommentProcedure = "/customer.v1.Monitoring/AddIssueComment"
+	// MonitoringDeleteIssueCommentProcedure is the fully-qualified name of the Monitoring's
+	// DeleteIssueComment RPC.
+	MonitoringDeleteIssueCommentProcedure = "/customer.v1.Monitoring/DeleteIssueComment"
+	// MonitoringListIssueTagsProcedure is the fully-qualified name of the Monitoring's ListIssueTags
+	// RPC.
+	MonitoringListIssueTagsProcedure = "/customer.v1.Monitoring/ListIssueTags"
+	// MonitoringMergeIssuesProcedure is the fully-qualified name of the Monitoring's MergeIssues RPC.
+	MonitoringMergeIssuesProcedure = "/customer.v1.Monitoring/MergeIssues"
+	// MonitoringSetIssueBookmarkProcedure is the fully-qualified name of the Monitoring's
+	// SetIssueBookmark RPC.
+	MonitoringSetIssueBookmarkProcedure = "/customer.v1.Monitoring/SetIssueBookmark"
+	// MonitoringListSavedSearchesProcedure is the fully-qualified name of the Monitoring's
+	// ListSavedSearches RPC.
+	MonitoringListSavedSearchesProcedure = "/customer.v1.Monitoring/ListSavedSearches"
+	// MonitoringSaveSearchProcedure is the fully-qualified name of the Monitoring's SaveSearch RPC.
+	MonitoringSaveSearchProcedure = "/customer.v1.Monitoring/SaveSearch"
+	// MonitoringDeleteSavedSearchProcedure is the fully-qualified name of the Monitoring's
+	// DeleteSavedSearch RPC.
+	MonitoringDeleteSavedSearchProcedure = "/customer.v1.Monitoring/DeleteSavedSearch"
+	// MonitoringGetGroupingRulesProcedure is the fully-qualified name of the Monitoring's
+	// GetGroupingRules RPC.
+	MonitoringGetGroupingRulesProcedure = "/customer.v1.Monitoring/GetGroupingRules"
+	// MonitoringListSimilarIssuesProcedure is the fully-qualified name of the Monitoring's
+	// ListSimilarIssues RPC.
+	MonitoringListSimilarIssuesProcedure = "/customer.v1.Monitoring/ListSimilarIssues"
+	// MonitoringSetGroupingRulesProcedure is the fully-qualified name of the Monitoring's
+	// SetGroupingRules RPC.
+	MonitoringSetGroupingRulesProcedure = "/customer.v1.Monitoring/SetGroupingRules"
 	// MonitoringFindInstallationsProcedure is the fully-qualified name of the Monitoring's
 	// FindInstallations RPC.
 	MonitoringFindInstallationsProcedure = "/customer.v1.Monitoring/FindInstallations"
@@ -91,6 +131,34 @@ type MonitoringClient interface {
 	ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error)
 	// SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
 	SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error)
+	// SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
+	SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error)
+	// SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
+	SetIssueAssignee(context.Context, *connect.Request[v1.SetIssueAssigneeRequest]) (*connect.Response[v1.SetIssueAssigneeResponse], error)
+	// ListIssueActivity is an issue's comments and changes, oldest first.
+	ListIssueActivity(context.Context, *connect.Request[v1.ListIssueActivityRequest]) (*connect.Response[v1.ListIssueActivityResponse], error)
+	// AddIssueComment comments on an issue; any member who reads monitoring may.
+	AddIssueComment(context.Context, *connect.Request[v1.AddIssueCommentRequest]) (*connect.Response[v1.AddIssueCommentResponse], error)
+	// DeleteIssueComment deletes one of the caller's own comments.
+	DeleteIssueComment(context.Context, *connect.Request[v1.DeleteIssueCommentRequest]) (*connect.Response[v1.DeleteIssueCommentResponse], error)
+	// ListIssueTags is the top values of each dimension over an issue's kept events.
+	ListIssueTags(context.Context, *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error)
+	// MergeIssues merges issues into one; their numbers lead to it from then on. Audited as issue.merge.
+	MergeIssues(context.Context, *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error)
+	// SetIssueBookmark bookmarks an issue for the caller, or removes the bookmark.
+	SetIssueBookmark(context.Context, *connect.Request[v1.SetIssueBookmarkRequest]) (*connect.Response[v1.SetIssueBookmarkResponse], error)
+	// ListSavedSearches is the caller's saved Issues filters for an app.
+	ListSavedSearches(context.Context, *connect.Request[v1.ListSavedSearchesRequest]) (*connect.Response[v1.ListSavedSearchesResponse], error)
+	// SaveSearch keeps a named Issues filter for the caller, at most 20 per app.
+	SaveSearch(context.Context, *connect.Request[v1.SaveSearchRequest]) (*connect.Response[v1.SaveSearchResponse], error)
+	// DeleteSavedSearch deletes one of the caller's saved searches.
+	DeleteSavedSearch(context.Context, *connect.Request[v1.DeleteSavedSearchRequest]) (*connect.Response[v1.DeleteSavedSearchResponse], error)
+	// GetGroupingRules is the app's grouping rules text.
+	GetGroupingRules(context.Context, *connect.Request[v1.GetGroupingRulesRequest]) (*connect.Response[v1.GetGroupingRulesResponse], error)
+	// ListSimilarIssues is up to ten issues with the same type and the same culprit or message.
+	ListSimilarIssues(context.Context, *connect.Request[v1.ListSimilarIssuesRequest]) (*connect.Response[v1.ListSimilarIssuesResponse], error)
+	// SetGroupingRules replaces the app's grouping rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
+	SetGroupingRules(context.Context, *connect.Request[v1.SetGroupingRulesRequest]) (*connect.Response[v1.SetGroupingRulesResponse], error)
 	// FindInstallations finds installations by short ID or user ID hash.
 	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
 	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
@@ -164,6 +232,90 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("SetIssueState")),
 			connect.WithClientOptions(opts...),
 		),
+		setIssuePriority: connect.NewClient[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse](
+			httpClient,
+			baseURL+MonitoringSetIssuePriorityProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetIssuePriority")),
+			connect.WithClientOptions(opts...),
+		),
+		setIssueAssignee: connect.NewClient[v1.SetIssueAssigneeRequest, v1.SetIssueAssigneeResponse](
+			httpClient,
+			baseURL+MonitoringSetIssueAssigneeProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetIssueAssignee")),
+			connect.WithClientOptions(opts...),
+		),
+		listIssueActivity: connect.NewClient[v1.ListIssueActivityRequest, v1.ListIssueActivityResponse](
+			httpClient,
+			baseURL+MonitoringListIssueActivityProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListIssueActivity")),
+			connect.WithClientOptions(opts...),
+		),
+		addIssueComment: connect.NewClient[v1.AddIssueCommentRequest, v1.AddIssueCommentResponse](
+			httpClient,
+			baseURL+MonitoringAddIssueCommentProcedure,
+			connect.WithSchema(monitoringMethods.ByName("AddIssueComment")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteIssueComment: connect.NewClient[v1.DeleteIssueCommentRequest, v1.DeleteIssueCommentResponse](
+			httpClient,
+			baseURL+MonitoringDeleteIssueCommentProcedure,
+			connect.WithSchema(monitoringMethods.ByName("DeleteIssueComment")),
+			connect.WithClientOptions(opts...),
+		),
+		listIssueTags: connect.NewClient[v1.ListIssueTagsRequest, v1.ListIssueTagsResponse](
+			httpClient,
+			baseURL+MonitoringListIssueTagsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListIssueTags")),
+			connect.WithClientOptions(opts...),
+		),
+		mergeIssues: connect.NewClient[v1.MergeIssuesRequest, v1.MergeIssuesResponse](
+			httpClient,
+			baseURL+MonitoringMergeIssuesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("MergeIssues")),
+			connect.WithClientOptions(opts...),
+		),
+		setIssueBookmark: connect.NewClient[v1.SetIssueBookmarkRequest, v1.SetIssueBookmarkResponse](
+			httpClient,
+			baseURL+MonitoringSetIssueBookmarkProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetIssueBookmark")),
+			connect.WithClientOptions(opts...),
+		),
+		listSavedSearches: connect.NewClient[v1.ListSavedSearchesRequest, v1.ListSavedSearchesResponse](
+			httpClient,
+			baseURL+MonitoringListSavedSearchesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListSavedSearches")),
+			connect.WithClientOptions(opts...),
+		),
+		saveSearch: connect.NewClient[v1.SaveSearchRequest, v1.SaveSearchResponse](
+			httpClient,
+			baseURL+MonitoringSaveSearchProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SaveSearch")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteSavedSearch: connect.NewClient[v1.DeleteSavedSearchRequest, v1.DeleteSavedSearchResponse](
+			httpClient,
+			baseURL+MonitoringDeleteSavedSearchProcedure,
+			connect.WithSchema(monitoringMethods.ByName("DeleteSavedSearch")),
+			connect.WithClientOptions(opts...),
+		),
+		getGroupingRules: connect.NewClient[v1.GetGroupingRulesRequest, v1.GetGroupingRulesResponse](
+			httpClient,
+			baseURL+MonitoringGetGroupingRulesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetGroupingRules")),
+			connect.WithClientOptions(opts...),
+		),
+		listSimilarIssues: connect.NewClient[v1.ListSimilarIssuesRequest, v1.ListSimilarIssuesResponse](
+			httpClient,
+			baseURL+MonitoringListSimilarIssuesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListSimilarIssues")),
+			connect.WithClientOptions(opts...),
+		),
+		setGroupingRules: connect.NewClient[v1.SetGroupingRulesRequest, v1.SetGroupingRulesResponse](
+			httpClient,
+			baseURL+MonitoringSetGroupingRulesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetGroupingRules")),
+			connect.WithClientOptions(opts...),
+		),
 		findInstallations: connect.NewClient[v1.FindInstallationsRequest, v1.FindInstallationsResponse](
 			httpClient,
 			baseURL+MonitoringFindInstallationsProcedure,
@@ -229,6 +381,20 @@ type monitoringClient struct {
 	getIssue                  *connect.Client[v1.GetIssueRequest, v1.GetIssueResponse]
 	listIssueEvents           *connect.Client[v1.ListIssueEventsRequest, v1.ListIssueEventsResponse]
 	setIssueState             *connect.Client[v1.SetIssueStateRequest, v1.SetIssueStateResponse]
+	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
+	setIssueAssignee          *connect.Client[v1.SetIssueAssigneeRequest, v1.SetIssueAssigneeResponse]
+	listIssueActivity         *connect.Client[v1.ListIssueActivityRequest, v1.ListIssueActivityResponse]
+	addIssueComment           *connect.Client[v1.AddIssueCommentRequest, v1.AddIssueCommentResponse]
+	deleteIssueComment        *connect.Client[v1.DeleteIssueCommentRequest, v1.DeleteIssueCommentResponse]
+	listIssueTags             *connect.Client[v1.ListIssueTagsRequest, v1.ListIssueTagsResponse]
+	mergeIssues               *connect.Client[v1.MergeIssuesRequest, v1.MergeIssuesResponse]
+	setIssueBookmark          *connect.Client[v1.SetIssueBookmarkRequest, v1.SetIssueBookmarkResponse]
+	listSavedSearches         *connect.Client[v1.ListSavedSearchesRequest, v1.ListSavedSearchesResponse]
+	saveSearch                *connect.Client[v1.SaveSearchRequest, v1.SaveSearchResponse]
+	deleteSavedSearch         *connect.Client[v1.DeleteSavedSearchRequest, v1.DeleteSavedSearchResponse]
+	getGroupingRules          *connect.Client[v1.GetGroupingRulesRequest, v1.GetGroupingRulesResponse]
+	listSimilarIssues         *connect.Client[v1.ListSimilarIssuesRequest, v1.ListSimilarIssuesResponse]
+	setGroupingRules          *connect.Client[v1.SetGroupingRulesRequest, v1.SetGroupingRulesResponse]
 	findInstallations         *connect.Client[v1.FindInstallationsRequest, v1.FindInstallationsResponse]
 	getInstallationRecords    *connect.Client[v1.GetInstallationRecordsRequest, v1.GetInstallationRecordsResponse]
 	listSymbolFiles           *connect.Client[v1.ListSymbolFilesRequest, v1.ListSymbolFilesResponse]
@@ -268,6 +434,76 @@ func (c *monitoringClient) ListIssueEvents(ctx context.Context, req *connect.Req
 // SetIssueState calls customer.v1.Monitoring.SetIssueState.
 func (c *monitoringClient) SetIssueState(ctx context.Context, req *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error) {
 	return c.setIssueState.CallUnary(ctx, req)
+}
+
+// SetIssuePriority calls customer.v1.Monitoring.SetIssuePriority.
+func (c *monitoringClient) SetIssuePriority(ctx context.Context, req *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error) {
+	return c.setIssuePriority.CallUnary(ctx, req)
+}
+
+// SetIssueAssignee calls customer.v1.Monitoring.SetIssueAssignee.
+func (c *monitoringClient) SetIssueAssignee(ctx context.Context, req *connect.Request[v1.SetIssueAssigneeRequest]) (*connect.Response[v1.SetIssueAssigneeResponse], error) {
+	return c.setIssueAssignee.CallUnary(ctx, req)
+}
+
+// ListIssueActivity calls customer.v1.Monitoring.ListIssueActivity.
+func (c *monitoringClient) ListIssueActivity(ctx context.Context, req *connect.Request[v1.ListIssueActivityRequest]) (*connect.Response[v1.ListIssueActivityResponse], error) {
+	return c.listIssueActivity.CallUnary(ctx, req)
+}
+
+// AddIssueComment calls customer.v1.Monitoring.AddIssueComment.
+func (c *monitoringClient) AddIssueComment(ctx context.Context, req *connect.Request[v1.AddIssueCommentRequest]) (*connect.Response[v1.AddIssueCommentResponse], error) {
+	return c.addIssueComment.CallUnary(ctx, req)
+}
+
+// DeleteIssueComment calls customer.v1.Monitoring.DeleteIssueComment.
+func (c *monitoringClient) DeleteIssueComment(ctx context.Context, req *connect.Request[v1.DeleteIssueCommentRequest]) (*connect.Response[v1.DeleteIssueCommentResponse], error) {
+	return c.deleteIssueComment.CallUnary(ctx, req)
+}
+
+// ListIssueTags calls customer.v1.Monitoring.ListIssueTags.
+func (c *monitoringClient) ListIssueTags(ctx context.Context, req *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error) {
+	return c.listIssueTags.CallUnary(ctx, req)
+}
+
+// MergeIssues calls customer.v1.Monitoring.MergeIssues.
+func (c *monitoringClient) MergeIssues(ctx context.Context, req *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error) {
+	return c.mergeIssues.CallUnary(ctx, req)
+}
+
+// SetIssueBookmark calls customer.v1.Monitoring.SetIssueBookmark.
+func (c *monitoringClient) SetIssueBookmark(ctx context.Context, req *connect.Request[v1.SetIssueBookmarkRequest]) (*connect.Response[v1.SetIssueBookmarkResponse], error) {
+	return c.setIssueBookmark.CallUnary(ctx, req)
+}
+
+// ListSavedSearches calls customer.v1.Monitoring.ListSavedSearches.
+func (c *monitoringClient) ListSavedSearches(ctx context.Context, req *connect.Request[v1.ListSavedSearchesRequest]) (*connect.Response[v1.ListSavedSearchesResponse], error) {
+	return c.listSavedSearches.CallUnary(ctx, req)
+}
+
+// SaveSearch calls customer.v1.Monitoring.SaveSearch.
+func (c *monitoringClient) SaveSearch(ctx context.Context, req *connect.Request[v1.SaveSearchRequest]) (*connect.Response[v1.SaveSearchResponse], error) {
+	return c.saveSearch.CallUnary(ctx, req)
+}
+
+// DeleteSavedSearch calls customer.v1.Monitoring.DeleteSavedSearch.
+func (c *monitoringClient) DeleteSavedSearch(ctx context.Context, req *connect.Request[v1.DeleteSavedSearchRequest]) (*connect.Response[v1.DeleteSavedSearchResponse], error) {
+	return c.deleteSavedSearch.CallUnary(ctx, req)
+}
+
+// GetGroupingRules calls customer.v1.Monitoring.GetGroupingRules.
+func (c *monitoringClient) GetGroupingRules(ctx context.Context, req *connect.Request[v1.GetGroupingRulesRequest]) (*connect.Response[v1.GetGroupingRulesResponse], error) {
+	return c.getGroupingRules.CallUnary(ctx, req)
+}
+
+// ListSimilarIssues calls customer.v1.Monitoring.ListSimilarIssues.
+func (c *monitoringClient) ListSimilarIssues(ctx context.Context, req *connect.Request[v1.ListSimilarIssuesRequest]) (*connect.Response[v1.ListSimilarIssuesResponse], error) {
+	return c.listSimilarIssues.CallUnary(ctx, req)
+}
+
+// SetGroupingRules calls customer.v1.Monitoring.SetGroupingRules.
+func (c *monitoringClient) SetGroupingRules(ctx context.Context, req *connect.Request[v1.SetGroupingRulesRequest]) (*connect.Response[v1.SetGroupingRulesResponse], error) {
+	return c.setGroupingRules.CallUnary(ctx, req)
 }
 
 // FindInstallations calls customer.v1.Monitoring.FindInstallations.
@@ -329,6 +565,34 @@ type MonitoringHandler interface {
 	ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error)
 	// SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
 	SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error)
+	// SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
+	SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error)
+	// SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
+	SetIssueAssignee(context.Context, *connect.Request[v1.SetIssueAssigneeRequest]) (*connect.Response[v1.SetIssueAssigneeResponse], error)
+	// ListIssueActivity is an issue's comments and changes, oldest first.
+	ListIssueActivity(context.Context, *connect.Request[v1.ListIssueActivityRequest]) (*connect.Response[v1.ListIssueActivityResponse], error)
+	// AddIssueComment comments on an issue; any member who reads monitoring may.
+	AddIssueComment(context.Context, *connect.Request[v1.AddIssueCommentRequest]) (*connect.Response[v1.AddIssueCommentResponse], error)
+	// DeleteIssueComment deletes one of the caller's own comments.
+	DeleteIssueComment(context.Context, *connect.Request[v1.DeleteIssueCommentRequest]) (*connect.Response[v1.DeleteIssueCommentResponse], error)
+	// ListIssueTags is the top values of each dimension over an issue's kept events.
+	ListIssueTags(context.Context, *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error)
+	// MergeIssues merges issues into one; their numbers lead to it from then on. Audited as issue.merge.
+	MergeIssues(context.Context, *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error)
+	// SetIssueBookmark bookmarks an issue for the caller, or removes the bookmark.
+	SetIssueBookmark(context.Context, *connect.Request[v1.SetIssueBookmarkRequest]) (*connect.Response[v1.SetIssueBookmarkResponse], error)
+	// ListSavedSearches is the caller's saved Issues filters for an app.
+	ListSavedSearches(context.Context, *connect.Request[v1.ListSavedSearchesRequest]) (*connect.Response[v1.ListSavedSearchesResponse], error)
+	// SaveSearch keeps a named Issues filter for the caller, at most 20 per app.
+	SaveSearch(context.Context, *connect.Request[v1.SaveSearchRequest]) (*connect.Response[v1.SaveSearchResponse], error)
+	// DeleteSavedSearch deletes one of the caller's saved searches.
+	DeleteSavedSearch(context.Context, *connect.Request[v1.DeleteSavedSearchRequest]) (*connect.Response[v1.DeleteSavedSearchResponse], error)
+	// GetGroupingRules is the app's grouping rules text.
+	GetGroupingRules(context.Context, *connect.Request[v1.GetGroupingRulesRequest]) (*connect.Response[v1.GetGroupingRulesResponse], error)
+	// ListSimilarIssues is up to ten issues with the same type and the same culprit or message.
+	ListSimilarIssues(context.Context, *connect.Request[v1.ListSimilarIssuesRequest]) (*connect.Response[v1.ListSimilarIssuesResponse], error)
+	// SetGroupingRules replaces the app's grouping rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
+	SetGroupingRules(context.Context, *connect.Request[v1.SetGroupingRulesRequest]) (*connect.Response[v1.SetGroupingRulesResponse], error)
 	// FindInstallations finds installations by short ID or user ID hash.
 	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
 	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
@@ -396,6 +660,90 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringSetIssueStateProcedure,
 		svc.SetIssueState,
 		connect.WithSchema(monitoringMethods.ByName("SetIssueState")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetIssuePriorityHandler := connect.NewUnaryHandler(
+		MonitoringSetIssuePriorityProcedure,
+		svc.SetIssuePriority,
+		connect.WithSchema(monitoringMethods.ByName("SetIssuePriority")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetIssueAssigneeHandler := connect.NewUnaryHandler(
+		MonitoringSetIssueAssigneeProcedure,
+		svc.SetIssueAssignee,
+		connect.WithSchema(monitoringMethods.ByName("SetIssueAssignee")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListIssueActivityHandler := connect.NewUnaryHandler(
+		MonitoringListIssueActivityProcedure,
+		svc.ListIssueActivity,
+		connect.WithSchema(monitoringMethods.ByName("ListIssueActivity")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringAddIssueCommentHandler := connect.NewUnaryHandler(
+		MonitoringAddIssueCommentProcedure,
+		svc.AddIssueComment,
+		connect.WithSchema(monitoringMethods.ByName("AddIssueComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringDeleteIssueCommentHandler := connect.NewUnaryHandler(
+		MonitoringDeleteIssueCommentProcedure,
+		svc.DeleteIssueComment,
+		connect.WithSchema(monitoringMethods.ByName("DeleteIssueComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListIssueTagsHandler := connect.NewUnaryHandler(
+		MonitoringListIssueTagsProcedure,
+		svc.ListIssueTags,
+		connect.WithSchema(monitoringMethods.ByName("ListIssueTags")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringMergeIssuesHandler := connect.NewUnaryHandler(
+		MonitoringMergeIssuesProcedure,
+		svc.MergeIssues,
+		connect.WithSchema(monitoringMethods.ByName("MergeIssues")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetIssueBookmarkHandler := connect.NewUnaryHandler(
+		MonitoringSetIssueBookmarkProcedure,
+		svc.SetIssueBookmark,
+		connect.WithSchema(monitoringMethods.ByName("SetIssueBookmark")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListSavedSearchesHandler := connect.NewUnaryHandler(
+		MonitoringListSavedSearchesProcedure,
+		svc.ListSavedSearches,
+		connect.WithSchema(monitoringMethods.ByName("ListSavedSearches")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSaveSearchHandler := connect.NewUnaryHandler(
+		MonitoringSaveSearchProcedure,
+		svc.SaveSearch,
+		connect.WithSchema(monitoringMethods.ByName("SaveSearch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringDeleteSavedSearchHandler := connect.NewUnaryHandler(
+		MonitoringDeleteSavedSearchProcedure,
+		svc.DeleteSavedSearch,
+		connect.WithSchema(monitoringMethods.ByName("DeleteSavedSearch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetGroupingRulesHandler := connect.NewUnaryHandler(
+		MonitoringGetGroupingRulesProcedure,
+		svc.GetGroupingRules,
+		connect.WithSchema(monitoringMethods.ByName("GetGroupingRules")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListSimilarIssuesHandler := connect.NewUnaryHandler(
+		MonitoringListSimilarIssuesProcedure,
+		svc.ListSimilarIssues,
+		connect.WithSchema(monitoringMethods.ByName("ListSimilarIssues")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetGroupingRulesHandler := connect.NewUnaryHandler(
+		MonitoringSetGroupingRulesProcedure,
+		svc.SetGroupingRules,
+		connect.WithSchema(monitoringMethods.ByName("SetGroupingRules")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringFindInstallationsHandler := connect.NewUnaryHandler(
@@ -466,6 +814,34 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringListIssueEventsHandler.ServeHTTP(w, r)
 		case MonitoringSetIssueStateProcedure:
 			monitoringSetIssueStateHandler.ServeHTTP(w, r)
+		case MonitoringSetIssuePriorityProcedure:
+			monitoringSetIssuePriorityHandler.ServeHTTP(w, r)
+		case MonitoringSetIssueAssigneeProcedure:
+			monitoringSetIssueAssigneeHandler.ServeHTTP(w, r)
+		case MonitoringListIssueActivityProcedure:
+			monitoringListIssueActivityHandler.ServeHTTP(w, r)
+		case MonitoringAddIssueCommentProcedure:
+			monitoringAddIssueCommentHandler.ServeHTTP(w, r)
+		case MonitoringDeleteIssueCommentProcedure:
+			monitoringDeleteIssueCommentHandler.ServeHTTP(w, r)
+		case MonitoringListIssueTagsProcedure:
+			monitoringListIssueTagsHandler.ServeHTTP(w, r)
+		case MonitoringMergeIssuesProcedure:
+			monitoringMergeIssuesHandler.ServeHTTP(w, r)
+		case MonitoringSetIssueBookmarkProcedure:
+			monitoringSetIssueBookmarkHandler.ServeHTTP(w, r)
+		case MonitoringListSavedSearchesProcedure:
+			monitoringListSavedSearchesHandler.ServeHTTP(w, r)
+		case MonitoringSaveSearchProcedure:
+			monitoringSaveSearchHandler.ServeHTTP(w, r)
+		case MonitoringDeleteSavedSearchProcedure:
+			monitoringDeleteSavedSearchHandler.ServeHTTP(w, r)
+		case MonitoringGetGroupingRulesProcedure:
+			monitoringGetGroupingRulesHandler.ServeHTTP(w, r)
+		case MonitoringListSimilarIssuesProcedure:
+			monitoringListSimilarIssuesHandler.ServeHTTP(w, r)
+		case MonitoringSetGroupingRulesProcedure:
+			monitoringSetGroupingRulesHandler.ServeHTTP(w, r)
 		case MonitoringFindInstallationsProcedure:
 			monitoringFindInstallationsHandler.ServeHTTP(w, r)
 		case MonitoringGetInstallationRecordsProcedure:
@@ -515,6 +891,62 @@ func (UnimplementedMonitoringHandler) ListIssueEvents(context.Context, *connect.
 
 func (UnimplementedMonitoringHandler) SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssueState is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssuePriority is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetIssueAssignee(context.Context, *connect.Request[v1.SetIssueAssigneeRequest]) (*connect.Response[v1.SetIssueAssigneeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssueAssignee is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListIssueActivity(context.Context, *connect.Request[v1.ListIssueActivityRequest]) (*connect.Response[v1.ListIssueActivityResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListIssueActivity is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) AddIssueComment(context.Context, *connect.Request[v1.AddIssueCommentRequest]) (*connect.Response[v1.AddIssueCommentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.AddIssueComment is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) DeleteIssueComment(context.Context, *connect.Request[v1.DeleteIssueCommentRequest]) (*connect.Response[v1.DeleteIssueCommentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteIssueComment is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListIssueTags(context.Context, *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListIssueTags is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) MergeIssues(context.Context, *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.MergeIssues is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetIssueBookmark(context.Context, *connect.Request[v1.SetIssueBookmarkRequest]) (*connect.Response[v1.SetIssueBookmarkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssueBookmark is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListSavedSearches(context.Context, *connect.Request[v1.ListSavedSearchesRequest]) (*connect.Response[v1.ListSavedSearchesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListSavedSearches is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SaveSearch(context.Context, *connect.Request[v1.SaveSearchRequest]) (*connect.Response[v1.SaveSearchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SaveSearch is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) DeleteSavedSearch(context.Context, *connect.Request[v1.DeleteSavedSearchRequest]) (*connect.Response[v1.DeleteSavedSearchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteSavedSearch is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetGroupingRules(context.Context, *connect.Request[v1.GetGroupingRulesRequest]) (*connect.Response[v1.GetGroupingRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetGroupingRules is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListSimilarIssues(context.Context, *connect.Request[v1.ListSimilarIssuesRequest]) (*connect.Response[v1.ListSimilarIssuesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListSimilarIssues is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetGroupingRules(context.Context, *connect.Request[v1.SetGroupingRulesRequest]) (*connect.Response[v1.SetGroupingRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetGroupingRules is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error) {

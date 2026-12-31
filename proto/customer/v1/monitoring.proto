@@ -25,6 +25,34 @@ service Monitoring {
   rpc ListIssueEvents(ListIssueEventsRequest) returns (ListIssueEventsResponse);
   // SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
   rpc SetIssueState(SetIssueStateRequest) returns (SetIssueStateResponse);
+  // SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
+  rpc SetIssuePriority(SetIssuePriorityRequest) returns (SetIssuePriorityResponse);
+  // SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
+  rpc SetIssueAssignee(SetIssueAssigneeRequest) returns (SetIssueAssigneeResponse);
+  // ListIssueActivity is an issue's comments and changes, oldest first.
+  rpc ListIssueActivity(ListIssueActivityRequest) returns (ListIssueActivityResponse);
+  // AddIssueComment comments on an issue; any member who reads monitoring may.
+  rpc AddIssueComment(AddIssueCommentRequest) returns (AddIssueCommentResponse);
+  // DeleteIssueComment deletes one of the caller's own comments.
+  rpc DeleteIssueComment(DeleteIssueCommentRequest) returns (DeleteIssueCommentResponse);
+  // ListIssueTags is the top values of each dimension over an issue's kept events.
+  rpc ListIssueTags(ListIssueTagsRequest) returns (ListIssueTagsResponse);
+  // MergeIssues merges issues into one; their numbers lead to it from then on. Audited as issue.merge.
+  rpc MergeIssues(MergeIssuesRequest) returns (MergeIssuesResponse);
+  // SetIssueBookmark bookmarks an issue for the caller, or removes the bookmark.
+  rpc SetIssueBookmark(SetIssueBookmarkRequest) returns (SetIssueBookmarkResponse);
+  // ListSavedSearches is the caller's saved Issues filters for an app.
+  rpc ListSavedSearches(ListSavedSearchesRequest) returns (ListSavedSearchesResponse);
+  // SaveSearch keeps a named Issues filter for the caller, at most 20 per app.
+  rpc SaveSearch(SaveSearchRequest) returns (SaveSearchResponse);
+  // DeleteSavedSearch deletes one of the caller's saved searches.
+  rpc DeleteSavedSearch(DeleteSavedSearchRequest) returns (DeleteSavedSearchResponse);
+  // GetGroupingRules is the app's grouping rules text.
+  rpc GetGroupingRules(GetGroupingRulesRequest) returns (GetGroupingRulesResponse);
+  // ListSimilarIssues is up to ten issues with the same type and the same culprit or message.
+  rpc ListSimilarIssues(ListSimilarIssuesRequest) returns (ListSimilarIssuesResponse);
+  // SetGroupingRules replaces the app's grouping rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
+  rpc SetGroupingRules(SetGroupingRulesRequest) returns (SetGroupingRulesResponse);
   // FindInstallations finds installations by short ID or user ID hash.
   rpc FindInstallations(FindInstallationsRequest) returns (FindInstallationsResponse);
   // GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
@@ -124,6 +152,18 @@ message IssueFilter {
   string app_version = 3;
   // verified_only counts only events and installations with a valid installation token.
   bool verified_only = 4;
+  // priority is "high", "medium" or "low".
+  string priority = 5;
+  // substatus is "new", "ongoing", "escalating" or "regressed".
+  string substatus = 6;
+  // assignee is "me", "none" or a member's identity ID.
+  string assignee = 7;
+  // search matches the type, message or culprit, or an issue number ("12" or "#12"); at most 200 characters.
+  string search = 8;
+  // sort is "last_seen" (the default), "first_seen", "events", "installations" (both over the period) or "priority".
+  string sort = 9;
+  // bookmarked_only keeps the issues the caller bookmarked.
+  bool bookmarked_only = 10;
 }
 
 // ListIssuesRequest names the app, the period and the filter.
@@ -185,6 +225,24 @@ message Issue {
   repeated int64 daily = 20;
   // total_events counts every error since the issue opened.
   int64 total_events = 21;
+  // priority is "high", "medium" or "low".
+  string priority = 22;
+  // substatus is "new" (first seen in the last 7 days), "regressed" (in the last 7 days), "escalating" or "ongoing".
+  string substatus = 23;
+  // assignee_id is the assigned member's identity ID, empty for nobody.
+  string assignee_id = 24;
+  // assignee_name is their display name or email.
+  string assignee_name = 25;
+  // resolved_version is set for an issue resolved in the next release: it regresses only on an app version newer than this.
+  string resolved_version = 26;
+  // ignore_until_time is when an ignored issue comes back.
+  google.protobuf.Timestamp ignore_until_time = 27;
+  // ignore_events_left is how many more events bring an ignored issue back.
+  int32 ignore_events_left = 28;
+  // ignore_until_escalating brings an ignored issue back when it escalates.
+  bool ignore_until_escalating = 29;
+  // bookmarked says the caller bookmarked the issue.
+  bool bookmarked = 30;
 }
 
 // ListIssuesData is ListIssues's result.
@@ -349,6 +407,18 @@ message IssueEvent {
   Screenshot screenshot = 25;
   // frames are the masked frames of the 30 seconds before the error; set only with include_sensitive.
   Frames frames = 26;
+  // threads are the app's threads when it failed, from an OS report: an ANR's or a native crash's.
+  repeated ErrorThread threads = 27;
+}
+
+// ErrorThread is one thread of an error, with its frames, the innermost first.
+message ErrorThread {
+  string name = 1;
+  // failing is the thread that crashed or hung.
+  bool failing = 2;
+  // language is "jvm", "native", "dart" or "javascript".
+  string language = 3;
+  repeated StackFrame frames = 4;
 }
 
 // Frames describes an event's frames. GetFrames returns their bytes.
@@ -421,6 +491,14 @@ message SetIssueStateRequest {
   repeated int32 numbers = 3;
   // state is "unresolved", "resolved" or "ignored".
   string state = 4;
+  // next_release resolves the issues in the next release: they regress only on a newer app version.
+  bool next_release = 5;
+  // ignore_hours ignores them for 1 to 2,160 hours, then they come back.
+  int32 ignore_hours = 6;
+  // ignore_events ignores them until this many more events arrive.
+  int32 ignore_events = 7;
+  // ignore_until_escalating ignores them until they escalate.
+  bool ignore_until_escalating = 8;
 }
 
 // SetIssueStateData is SetIssueState's result.
@@ -430,6 +508,326 @@ message SetIssueStateData {
 }
 
 // SetIssueStateResponse is SetIssueState's data and the response meta (ADR-0018).
+message SetIssueAssigneeRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is one issue's number; numbers is 1 to 100 of them. Give one of the two.
+  int32 number = 3;
+  // assignee_id is a member's identity ID, or empty to unassign.
+  string assignee_id = 4;
+  // numbers assigns several issues at once.
+  repeated int32 numbers = 5;
+}
+message SetIssueAssigneeData {
+  // assignee_id is the issues' assignee now, empty for nobody.
+  string assignee_id = 1;
+  // changed counts the issues whose assignee changed.
+  int32 changed = 2;
+}
+message SetIssueAssigneeResponse {
+  // data is the result.
+  SetIssueAssigneeData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message ListIssueActivityRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+}
+message IssueActivityEntry {
+  // id names a comment for DeleteIssueComment.
+  string id = 1;
+  // kind is "comment", "state", "priority" or "assignee".
+  string kind = 2;
+  // actor_id is who made it.
+  string actor_id = 3;
+  // actor_name is their display name or email, empty once they left the organization.
+  string actor_name = 4;
+  // value is the new state or priority, or the assigned member's identity ID (empty for nobody).
+  string value = 5;
+  // value_name is the assigned member's name.
+  string value_name = 6;
+  // body is a comment's text. Member input; render as text.
+  string body = 7;
+  // create_time is when it happened.
+  google.protobuf.Timestamp create_time = 8;
+}
+message ListIssueActivityData {
+  // entries are oldest first, at most 500.
+  repeated IssueActivityEntry entries = 1;
+}
+message ListIssueActivityResponse {
+  // data is the result.
+  ListIssueActivityData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message AddIssueCommentRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // body is 1 to 4,000 characters of plain text.
+  string body = 4;
+}
+message AddIssueCommentData {
+  // entry is the new comment.
+  IssueActivityEntry entry = 1;
+}
+message AddIssueCommentResponse {
+  // data is the result.
+  AddIssueCommentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DeleteIssueCommentRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the comment's ID; only its author may delete it.
+  string id = 3;
+}
+message DeleteIssueCommentData {
+  // deleted is true once the comment is gone.
+  bool deleted = 1;
+}
+message DeleteIssueCommentResponse {
+  // data is the result.
+  DeleteIssueCommentData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message ListIssueTagsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // days is the period, 1 to 90 (default 14).
+  int32 days = 4;
+}
+// IssueTagValue is one value of a dimension. Custom tags are device input; render as text.
+message IssueTagValue {
+  // key is "app_version", "app_build", "os_version", "device", "channel", "platform" or "tag:<name>".
+  string key = 1;
+  // value is the value.
+  string value = 2;
+  // events counts kept events with this value.
+  int64 events = 3;
+  // total counts kept events with any value for the key.
+  int64 total = 4;
+}
+message ListIssueTagsData {
+  // values are the top five of each key, by key, most events first.
+  repeated IssueTagValue values = 1;
+}
+message ListIssueTagsResponse {
+  // data is the result.
+  ListIssueTagsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message MergeIssuesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // target is the number of the issue the others join.
+  int32 target = 3;
+  // numbers are 1 to 100 issues to merge into it.
+  repeated int32 numbers = 4;
+}
+message MergeIssuesData {
+  // merged counts the issues merged.
+  int32 merged = 1;
+}
+message MergeIssuesResponse {
+  // data is the result.
+  MergeIssuesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SetIssueBookmarkRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // bookmarked adds the bookmark, or removes it when false.
+  bool bookmarked = 4;
+}
+message SetIssueBookmarkData {
+  // bookmarked is the bookmark's state now.
+  bool bookmarked = 1;
+}
+message SetIssueBookmarkResponse {
+  // data is the result.
+  SetIssueBookmarkData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+// SavedSearch is a member's named Issues filter. Member input; render the name as text.
+message SavedSearch {
+  // id names it for DeleteSavedSearch.
+  string id = 1;
+  // name is 1 to 64 characters.
+  string name = 2;
+  // filter is the Issues filter.
+  IssueFilter filter = 3;
+  // days is the period, 1 to 90.
+  int32 days = 4;
+  // create_time is when it was saved.
+  google.protobuf.Timestamp create_time = 5;
+}
+message ListSavedSearchesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message ListSavedSearchesData {
+  // searches are oldest first.
+  repeated SavedSearch searches = 1;
+}
+message ListSavedSearchesResponse {
+  // data is the result.
+  ListSavedSearchesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SaveSearchRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // name is 1 to 64 characters.
+  string name = 3;
+  // filter is the Issues filter to keep; an assignee of me stays me, whoever opens it.
+  IssueFilter filter = 4;
+  // days is the period, 1 to 90 (default 14).
+  int32 days = 5;
+}
+message SaveSearchData {
+  // search is the saved search.
+  SavedSearch search = 1;
+}
+message SaveSearchResponse {
+  // data is the result.
+  SaveSearchData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DeleteSavedSearchRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the saved search's ID.
+  string id = 3;
+}
+message DeleteSavedSearchData {
+  // deleted is true once it is gone.
+  bool deleted = 1;
+}
+message DeleteSavedSearchResponse {
+  // data is the result.
+  DeleteSavedSearchData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetGroupingRulesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message GroupingRulesData {
+  // rules is one rule a line (docs/plans/sentry-parity.md, S1 slice 7). Member input; render as text.
+  string rules = 1;
+}
+message GetGroupingRulesResponse {
+  // data is the result.
+  GroupingRulesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SetGroupingRulesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // rules is at most 8,192 bytes, at most 100 rules.
+  string rules = 3;
+}
+message SetGroupingRulesResponse {
+  // data is the saved rules.
+  GroupingRulesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message ListSimilarIssuesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+}
+// SimilarIssue is another issue that looks like this one. Device input; render as text.
+message SimilarIssue {
+  int32 number = 1;
+  string type = 2;
+  string message = 3;
+  string culprit = 4;
+  string state = 5;
+  // events counts every error of it.
+  int64 events = 6;
+  google.protobuf.Timestamp last_seen_time = 7;
+  // same_culprit and same_message say why it is listed.
+  bool same_culprit = 8;
+  bool same_message = 9;
+}
+message ListSimilarIssuesData {
+  // issues are most recently seen first.
+  repeated SimilarIssue issues = 1;
+}
+message ListSimilarIssuesResponse {
+  // data is the result.
+  ListSimilarIssuesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SetIssuePriorityRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // priority is "high", "medium" or "low".
+  string priority = 4;
+}
+message SetIssuePriorityData {
+  // priority is the issue's priority now.
+  string priority = 1;
+}
+message SetIssuePriorityResponse {
+  // data is the result.
+  SetIssuePriorityData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
 message SetIssueStateResponse {
   // data is the result.
   SetIssueStateData data = 1;
@@ -550,7 +948,7 @@ message ListSymbolFilesRequest {
 
 // SymbolFileInfo is one uploaded source map.
 message SymbolFileInfo {
-  // bundle_sha256 is the bundle it describes.
+  // bundle_sha256 is the bundle a js_source_map describes; empty for other kinds.
   string bundle_sha256 = 1;
   // platform is "android" or "ios".
   string platform = 2;
@@ -566,6 +964,10 @@ message SymbolFileInfo {
   google.protobuf.Timestamp create_time = 7;
   // ready_time is when it became usable.
   google.protobuf.Timestamp ready_time = 8;
+  // kind is "js_source_map", "r8_mapping" or "native_lines".
+  string kind = 9;
+  // debug_id is what the file belongs to: a bundle digest, an app build or a GNU build ID.
+  string debug_id = 10;
 }
 
 // ListSymbolFilesData is ListSymbolFiles' result.

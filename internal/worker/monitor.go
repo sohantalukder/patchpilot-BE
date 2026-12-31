@@ -147,6 +147,7 @@ func DrainInbox(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger, looku
 // inboxSession is the part of an inbox row's session the issue and event need.
 type inboxSession struct {
 	AppVersion   string     `json:"app_version"`
+	AppBuild     string     `json:"app_build"`
 	UpdateID     *uuid.UUID `json:"update_id"`
 	BundleDigest string     `json:"bundle_digest"`
 	Channel      string     `json:"channel"`
@@ -166,17 +167,38 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 		log.Error("monitor inbox row is not readable; dropped", "app_id", r.AppID, "id", r.ID, "error", err)
 		return q.DeleteInboxRow(ctx, del)
 	}
-	hold, err := symbolicate(ctx, q, lookups, org, r, &e, sess.BundleDigest)
+	report := e.Report
+	hold, err := applyReport(ctx, q, log, org, r, &e)
 	if err != nil {
 		return err
+	}
+	if hold.IsZero() {
+		if hold, err = symbolicate(ctx, q, lookups, org, r, &e, sess.BundleDigest); err != nil {
+			return err
+		}
 	}
 	if !hold.IsZero() {
 		return q.HoldInboxRow(ctx, workerstore.HoldInboxRowParams{OrgID: org, AppID: r.AppID, ID: r.ID, Until: pgtype.Timestamptz{Time: hold, Valid: true}})
 	}
-	if e.Symbolication != nil {
-		if r.Record, err = json.Marshal(e, json.Deterministic(true)); err != nil {
+	if err := symbolicateAndroid(ctx, q, lookups, org, r, &e, sess.AppBuild); err != nil {
+		return err
+	}
+	text, err := q.GroupingRules(ctx, workerstore.GroupingRulesParams{OrgID: org, AppID: r.AppID})
+	if err != nil {
+		return err
+	}
+	if rules, err := monitor.ParseRules(text); err == nil {
+		monitor.ApplyRules(rules, &e)
+	} else {
+		log.Warn("monitor grouping rules not readable; error grouped without them", "app_id", r.AppID, "error", err)
+	}
+	if report != nil {
+		if err := q.DeleteReport(ctx, workerstore.DeleteReportParams{OrgID: org, AppID: r.AppID, ID: report.ID}); err != nil {
 			return err
 		}
+	}
+	if r.Record, err = json.Marshal(e, json.Deterministic(true)); err != nil {
+		return err
 	}
 	h := monitor.Group(&e)
 	hashes := []string{h.App, h.Value}
@@ -283,6 +305,41 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 		return nil
 	}
 	return q.EmitIssueCreated(ctx, workerstore.EmitIssueCreatedParams{OrgID: org, AppID: r.AppID, IssueID: issue, Number: ev.Number, Type: ev.Type, Platform: r.Platform})
+}
+
+// reportRecheck is how soon an error waiting for its OS report is looked at
+// again; the report usually follows its record within seconds.
+const reportRecheck = 15 * time.Second
+
+// applyReport fills an exit record from its OS report (monitor-v1 "Exit
+// records") and drops the report member. hold is set while the report is
+// still due, up to symbolHold after the error arrived, and is at most
+// reportRecheck away. A report that never
+// came, or doesn't parse, leaves the error as the device sent it. The caller
+// deletes the report once the error is grouped.
+func applyReport(ctx context.Context, q *workerstore.Queries, log *slog.Logger, org uuid.UUID, r workerstore.ClaimInboxRow, e *monitor.Error) (hold time.Time, err error) {
+	if e.Report == nil {
+		return time.Time{}, nil
+	}
+	rep, err := q.ErrorReport(ctx, workerstore.ErrorReportParams{OrgID: org, AppID: r.AppID, ID: e.Report.ID, ErrorID: r.ID})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return time.Time{}, err
+	case rep.Raw == nil:
+		if until := r.ReceivedAt.Time.Add(symbolHold); time.Now().Before(until) {
+			if next := time.Now().Add(reportRecheck); next.Before(until) {
+				return next, nil
+			}
+			return until, nil
+		}
+	default:
+		if err := monitor.ApplyReport(e, e.Report.Kind, rep.Raw); err != nil {
+			log.Warn("monitor OS report not readable; error kept as sent", "app_id", r.AppID, "id", r.ID, "kind", e.Report.Kind, "error", err)
+		}
+	}
+	e.Report = nil
+	return time.Time{}, nil
 }
 
 // DeleteInstallations carries out up to 100 deletion requests per

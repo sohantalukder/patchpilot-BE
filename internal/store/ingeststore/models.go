@@ -93,8 +93,8 @@ type AppAttachment struct {
 	ErrorID          uuid.UUID
 	InstallationHash []byte
 	Kind             string
-	Width            int32
-	Height           int32
+	Width            pgtype.Int4
+	Height           pgtype.Int4
 	State            string
 	Raw              []byte
 	SizeBytes        int32
@@ -221,32 +221,58 @@ type AppErrorInbox struct {
 }
 
 type AppIssue struct {
-	OrgID           uuid.UUID
-	AppID           uuid.UUID
-	ID              uuid.UUID
-	Number          int32
-	Type            string
-	Message         string
-	Culprit         string
-	Language        string
-	Mechanism       string
-	Handled         bool
-	Platforms       []string
-	State           string
-	Unsymbolicated  bool
-	Overflow        bool
-	FirstSeen       pgtype.Timestamptz
-	LastSeen        pgtype.Timestamptz
-	FirstAppVersion string
-	LastAppVersion  string
-	FirstUpdateID   uuid.NullUUID
-	LastUpdateID    uuid.NullUUID
-	Events          int64
-	VerifiedEvents  int64
-	ResolvedAt      pgtype.Timestamptz
-	RegressedAt     pgtype.Timestamptz
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
+	OrgID                 uuid.UUID
+	AppID                 uuid.UUID
+	ID                    uuid.UUID
+	Number                int32
+	Type                  string
+	Message               string
+	Culprit               string
+	Language              string
+	Mechanism             string
+	Handled               bool
+	Platforms             []string
+	State                 string
+	Unsymbolicated        bool
+	Overflow              bool
+	FirstSeen             pgtype.Timestamptz
+	LastSeen              pgtype.Timestamptz
+	FirstAppVersion       string
+	LastAppVersion        string
+	FirstUpdateID         uuid.NullUUID
+	LastUpdateID          uuid.NullUUID
+	Events                int64
+	VerifiedEvents        int64
+	ResolvedAt            pgtype.Timestamptz
+	RegressedAt           pgtype.Timestamptz
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	Priority              string
+	AssigneeID            uuid.NullUUID
+	ResolvedVersion       pgtype.Text
+	IgnoreUntil           pgtype.Timestamptz
+	IgnoreEventsLeft      pgtype.Int4
+	IgnoreUntilEscalating bool
+}
+
+type AppIssueActivity struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	IssueID   uuid.UUID
+	ID        uuid.UUID
+	Kind      string
+	ActorID   uuid.UUID
+	Value     pgtype.Text
+	Body      pgtype.Text
+	CreatedAt pgtype.Timestamptz
+}
+
+type AppIssueBookmark struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	IssueID    uuid.UUID
+	IdentityID uuid.UUID
+	CreatedAt  pgtype.Timestamptz
 }
 
 type AppIssueHash struct {
@@ -274,6 +300,14 @@ type AppIssueInstallation struct {
 	IssueID          uuid.UUID
 	InstallationHash []byte
 	Verified         bool
+}
+
+type AppIssueMerge struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Number    int32
+	IssueID   uuid.UUID
+	CreatedAt pgtype.Timestamptz
 }
 
 type AppLogRecord struct {
@@ -407,6 +441,7 @@ type AppMonitoringSetting struct {
 	UpdatedAt         pgtype.Timestamptz
 	SdkSeenAt         pgtype.Timestamptz
 	TestErrorAt       pgtype.Timestamptz
+	GroupingRules     string
 }
 
 type AppMonitoringStop struct {
@@ -436,6 +471,16 @@ type AppRoot struct {
 	CreatedByType string
 	CreatedBy     uuid.UUID
 	CreatedAt     pgtype.Timestamptz
+}
+
+type AppSavedSearch struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	ID         uuid.UUID
+	IdentityID uuid.UUID
+	Name       string
+	Filter     []byte
+	CreatedAt  pgtype.Timestamptz
 }
 
 type AppSession struct {
@@ -1131,7 +1176,7 @@ type SymbolFile struct {
 	OrgID        uuid.UUID
 	AppID        uuid.UUID
 	ID           uuid.UUID
-	BundleSha256 string
+	DebugID      string
 	Kind         string
 	Platform     string
 	AppVersion   pgtype.Text

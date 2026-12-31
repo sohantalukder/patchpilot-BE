@@ -21,11 +21,21 @@ UPDATE app_issues SET
     last_update_id = CASE WHEN $2 >= last_seen THEN $4 ELSE last_update_id END,
     platforms = CASE WHEN $5::text = ANY (platforms) THEN platforms ELSE platforms || $5::text END,
     unsymbolicated = unsymbolicated AND NOT $6::boolean,
-    regressed_at = CASE WHEN state = 'resolved' THEN now() ELSE regressed_at END,
-    resolved_at = CASE WHEN state = 'resolved' THEN NULL ELSE resolved_at END,
-    state = CASE WHEN state = 'resolved' THEN 'unresolved' ELSE state END,
+    regressed_at = CASE WHEN c.regress THEN now() ELSE regressed_at END,
+    resolved_at = CASE WHEN c.regress THEN NULL ELSE resolved_at END,
+    resolved_version = CASE WHEN c.regress THEN NULL ELSE resolved_version END,
+    ignore_events_left = CASE WHEN c.unignore THEN NULL WHEN state = 'ignored' THEN ignore_events_left - 1 ELSE ignore_events_left END,
+    ignore_until = CASE WHEN c.unignore THEN NULL ELSE ignore_until END,
+    ignore_until_escalating = ignore_until_escalating AND NOT c.unignore,
+    state = CASE WHEN c.regress OR c.unignore THEN 'unresolved' ELSE state END,
     updated_at = now()
-WHERE org_id = $7 AND app_id = $8 AND id = $9
+FROM (SELECT
+        coalesce(x.state = 'resolved' AND (x.resolved_version IS NULL
+            OR app_version_key($3::text) > app_version_key(x.resolved_version)), false) AS regress,
+        coalesce(x.state = 'ignored' AND (x.ignore_until <= now() OR x.ignore_events_left <= 1
+            OR (x.ignore_until_escalating AND issue_substatus(x.org_id, x.app_id, x.id, x.first_seen, x.regressed_at) = 'escalating')), false) AS unignore
+      FROM app_issues x WHERE x.org_id = $7 AND x.app_id = $8 AND x.id = $9) c
+WHERE app_issues.org_id = $7 AND app_issues.app_id = $8 AND app_issues.id = $9
 RETURNING number, type
 `
 
@@ -184,10 +194,12 @@ func (q *Queries) AttachmentKeys(ctx context.Context, arg AttachmentKeysParams) 
 }
 
 const attachmentOrgs = `-- name: AttachmentOrgs :many
-SELECT DISTINCT org_id FROM app_attachments WHERE state IN ('uploaded', 'purging') LIMIT $1::int
+SELECT DISTINCT org_id FROM app_attachments
+WHERE state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')) LIMIT $1::int
 `
 
-// AttachmentOrgs are the organizations with screenshots to store or delete.
+// AttachmentOrgs are the organizations with screenshots to store or attachments to delete.
+// Uploaded OS reports wait for the inbox worker instead.
 func (q *Queries) AttachmentOrgs(ctx context.Context, maxOrgs int32) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, attachmentOrgs, maxOrgs)
 	if err != nil {
@@ -229,7 +241,7 @@ func (q *Queries) BundleFirstSeen(ctx context.Context, arg BundleFirstSeenParams
 
 const claimAttachments = `-- name: ClaimAttachments :many
 SELECT app_id, id, kind, state, width, height, frame_sizes, raw FROM app_attachments
-WHERE org_id = $1 AND state IN ('uploaded', 'purging')
+WHERE org_id = $1 AND (state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')))
 ORDER BY created_at LIMIT $2::int FOR UPDATE SKIP LOCKED
 `
 
@@ -243,8 +255,8 @@ type ClaimAttachmentsRow struct {
 	ID         uuid.UUID
 	Kind       string
 	State      string
-	Width      int32
-	Height     int32
+	Width      pgtype.Int4
+	Height     pgtype.Int4
 	FrameSizes []byte
 	Raw        []byte
 }
@@ -346,12 +358,13 @@ func (q *Queries) ClaimInbox(ctx context.Context, arg ClaimInboxParams) ([]Claim
 
 const createIssue = `-- name: CreateIssue :one
 INSERT INTO app_issues (org_id, app_id, id, number, type, message, culprit, language, mechanism, handled, platforms,
-                        unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, first_update_id, last_update_id)
+                        unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, first_update_id, last_update_id, priority)
 VALUES ($1, $2, $3,
         (SELECT coalesce(max(number), 0) + 1 FROM app_issues WHERE org_id = $1 AND app_id = $2),
         $4, $5, $6, $7, $8, $9,
         ARRAY[$10::text], $11, $12, $13, $13,
-        $14, $14, $15, $15)
+        $14, $14, $15, $15,
+        CASE WHEN $12::boolean OR $4::text = 'PatchPilotTestError' THEN 'low' ELSE 'high' END)
 RETURNING number
 `
 
@@ -503,6 +516,22 @@ func (q *Queries) DeleteInstallationSessions(ctx context.Context, arg DeleteInst
 	return err
 }
 
+const deleteReport = `-- name: DeleteReport :exec
+DELETE FROM app_attachments WHERE org_id = $1 AND app_id = $2 AND id = $3 AND kind IN ('anr', 'tombstone')
+`
+
+type DeleteReportParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+// DeleteReport drops an OS report once its error was grouped; a report is never kept.
+func (q *Queries) DeleteReport(ctx context.Context, arg DeleteReportParams) error {
+	_, err := q.db.Exec(ctx, deleteReport, arg.OrgID, arg.AppID, arg.ID)
+	return err
+}
+
 const deletionOrgs = `-- name: DeletionOrgs :many
 SELECT DISTINCT org_id FROM monitor_deletions LIMIT $1::int
 `
@@ -550,6 +579,37 @@ func (q *Queries) EmitIssueCreated(ctx context.Context, arg EmitIssueCreatedPara
 		arg.Platform,
 	)
 	return err
+}
+
+const errorReport = `-- name: ErrorReport :one
+SELECT state, raw FROM app_attachments
+WHERE org_id = $1 AND app_id = $2 AND id = $3 AND error_id = $4
+  AND kind IN ('anr', 'tombstone')
+`
+
+type ErrorReportParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	ID      uuid.UUID
+	ErrorID uuid.UUID
+}
+
+type ErrorReportRow struct {
+	State string
+	Raw   []byte
+}
+
+// ErrorReport is the OS report slot of an error in the inbox (monitor-v1 "Exit records"); raw is null until it is uploaded.
+func (q *Queries) ErrorReport(ctx context.Context, arg ErrorReportParams) (ErrorReportRow, error) {
+	row := q.db.QueryRow(ctx, errorReport,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
+		arg.ErrorID,
+	)
+	var i ErrorReportRow
+	err := row.Scan(&i.State, &i.Raw)
+	return i, err
 }
 
 const expiredAttachmentOrgs = `-- name: ExpiredAttachmentOrgs :many
@@ -626,6 +686,23 @@ func (q *Queries) FinishSymbolFile(ctx context.Context, arg FinishSymbolFilePara
 		arg.ID,
 	)
 	return err
+}
+
+const groupingRules = `-- name: GroupingRules :one
+SELECT coalesce((SELECT grouping_rules FROM app_monitoring_settings WHERE org_id = $1 AND app_id = $2), '')::text
+`
+
+type GroupingRulesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// GroupingRules is an app's grouping rules text, empty when it has none.
+func (q *Queries) GroupingRules(ctx context.Context, arg GroupingRulesParams) (string, error) {
+	row := q.db.QueryRow(ctx, groupingRules, arg.OrgID, arg.AppID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const holdInboxRow = `-- name: HoldInboxRow :exec
@@ -959,25 +1036,31 @@ func (q *Queries) PurgeInstallationAttachments(ctx context.Context, arg PurgeIns
 
 const readySymbolFile = `-- name: ReadySymbolFile :one
 SELECT id FROM symbol_files
-WHERE org_id = $1 AND app_id = $2 AND bundle_sha256 = $3 AND status = 'ready'
+WHERE org_id = $1 AND app_id = $2 AND kind = $3 AND debug_id = $4 AND status = 'ready'
 `
 
 type ReadySymbolFileParams struct {
-	OrgID        uuid.UUID
-	AppID        uuid.UUID
-	BundleSha256 string
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Kind    string
+	DebugID string
 }
 
-// ReadySymbolFile is the bundle's ready map, if any.
+// ReadySymbolFile is the ready symbol file of a kind for a debug ID, if any.
 func (q *Queries) ReadySymbolFile(ctx context.Context, arg ReadySymbolFileParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, readySymbolFile, arg.OrgID, arg.AppID, arg.BundleSha256)
+	row := q.db.QueryRow(ctx, readySymbolFile,
+		arg.OrgID,
+		arg.AppID,
+		arg.Kind,
+		arg.DebugID,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
 }
 
 const symbolFileToProcess = `-- name: SymbolFileToProcess :one
-SELECT app_id, bundle_sha256, map_sha256, size_bytes FROM symbol_files
+SELECT app_id, kind, debug_id, map_sha256, size_bytes FROM symbol_files
 WHERE org_id = $1 AND id = $2 AND status = 'processing'
 `
 
@@ -987,10 +1070,11 @@ type SymbolFileToProcessParams struct {
 }
 
 type SymbolFileToProcessRow struct {
-	AppID        uuid.UUID
-	BundleSha256 string
-	MapSha256    string
-	SizeBytes    int64
+	AppID     uuid.UUID
+	Kind      string
+	DebugID   string
+	MapSha256 string
+	SizeBytes int64
 }
 
 func (q *Queries) SymbolFileToProcess(ctx context.Context, arg SymbolFileToProcessParams) (SymbolFileToProcessRow, error) {
@@ -998,7 +1082,8 @@ func (q *Queries) SymbolFileToProcess(ctx context.Context, arg SymbolFileToProce
 	var i SymbolFileToProcessRow
 	err := row.Scan(
 		&i.AppID,
-		&i.BundleSha256,
+		&i.Kind,
+		&i.DebugID,
 		&i.MapSha256,
 		&i.SizeBytes,
 	)
@@ -1006,7 +1091,7 @@ func (q *Queries) SymbolFileToProcess(ctx context.Context, arg SymbolFileToProce
 }
 
 const symbolKeys = `-- name: SymbolKeys :many
-SELECT app_id, id, bundle_sha256 FROM symbol_files
+SELECT app_id, id, kind, debug_id FROM symbol_files
 WHERE org_id = $1 AND ($2::uuid IS NULL OR app_id = $2::uuid)
 `
 
@@ -1016,12 +1101,13 @@ type SymbolKeysParams struct {
 }
 
 type SymbolKeysRow struct {
-	AppID        uuid.UUID
-	ID           uuid.UUID
-	BundleSha256 string
+	AppID   uuid.UUID
+	ID      uuid.UUID
+	Kind    string
+	DebugID string
 }
 
-// SymbolKeys names an app's source map uploads (all apps when app_id is null), for purges.
+// SymbolKeys names an app's symbol file uploads (all apps when app_id is null), for purges.
 func (q *Queries) SymbolKeys(ctx context.Context, arg SymbolKeysParams) ([]SymbolKeysRow, error) {
 	rows, err := q.db.Query(ctx, symbolKeys, arg.OrgID, arg.AppID)
 	if err != nil {
@@ -1031,7 +1117,12 @@ func (q *Queries) SymbolKeys(ctx context.Context, arg SymbolKeysParams) ([]Symbo
 	var items []SymbolKeysRow
 	for rows.Next() {
 		var i SymbolKeysRow
-		if err := rows.Scan(&i.AppID, &i.ID, &i.BundleSha256); err != nil {
+		if err := rows.Scan(
+			&i.AppID,
+			&i.ID,
+			&i.Kind,
+			&i.DebugID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

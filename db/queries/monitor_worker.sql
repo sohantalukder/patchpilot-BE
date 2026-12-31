@@ -32,12 +32,13 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND NOT overflow A
 
 -- name: CreateIssue :one
 INSERT INTO app_issues (org_id, app_id, id, number, type, message, culprit, language, mechanism, handled, platforms,
-                        unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, first_update_id, last_update_id)
+                        unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, first_update_id, last_update_id, priority)
 VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(id),
         (SELECT coalesce(max(number), 0) + 1 FROM app_issues WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)),
         sqlc.arg(type), sqlc.arg(message), sqlc.arg(culprit), sqlc.arg(language), sqlc.arg(mechanism), sqlc.arg(handled),
         ARRAY[sqlc.arg(platform)::text], sqlc.arg(unsymbolicated), sqlc.arg(overflow), sqlc.arg(seen), sqlc.arg(seen),
-        sqlc.arg(app_version), sqlc.arg(app_version), sqlc.narg(update_id), sqlc.narg(update_id))
+        sqlc.arg(app_version), sqlc.arg(app_version), sqlc.narg(update_id), sqlc.narg(update_id),
+        CASE WHEN sqlc.arg(overflow)::boolean OR sqlc.arg(type)::text = 'PatchPilotTestError' THEN 'low' ELSE 'high' END)
 RETURNING number;
 
 -- name: OverflowIssue :one
@@ -54,11 +55,21 @@ UPDATE app_issues SET
     last_update_id = CASE WHEN sqlc.arg(seen) >= last_seen THEN sqlc.narg(update_id) ELSE last_update_id END,
     platforms = CASE WHEN sqlc.arg(platform)::text = ANY (platforms) THEN platforms ELSE platforms || sqlc.arg(platform)::text END,
     unsymbolicated = unsymbolicated AND NOT sqlc.arg(clear_mark)::boolean,
-    regressed_at = CASE WHEN state = 'resolved' THEN now() ELSE regressed_at END,
-    resolved_at = CASE WHEN state = 'resolved' THEN NULL ELSE resolved_at END,
-    state = CASE WHEN state = 'resolved' THEN 'unresolved' ELSE state END,
+    regressed_at = CASE WHEN c.regress THEN now() ELSE regressed_at END,
+    resolved_at = CASE WHEN c.regress THEN NULL ELSE resolved_at END,
+    resolved_version = CASE WHEN c.regress THEN NULL ELSE resolved_version END,
+    ignore_events_left = CASE WHEN c.unignore THEN NULL WHEN state = 'ignored' THEN ignore_events_left - 1 ELSE ignore_events_left END,
+    ignore_until = CASE WHEN c.unignore THEN NULL ELSE ignore_until END,
+    ignore_until_escalating = ignore_until_escalating AND NOT c.unignore,
+    state = CASE WHEN c.regress OR c.unignore THEN 'unresolved' ELSE state END,
     updated_at = now()
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id)
+FROM (SELECT
+        coalesce(x.state = 'resolved' AND (x.resolved_version IS NULL
+            OR app_version_key(sqlc.arg(app_version)::text) > app_version_key(x.resolved_version)), false) AS regress,
+        coalesce(x.state = 'ignored' AND (x.ignore_until <= now() OR x.ignore_events_left <= 1
+            OR (x.ignore_until_escalating AND issue_substatus(x.org_id, x.app_id, x.id, x.first_seen, x.regressed_at) = 'escalating')), false) AS unignore
+      FROM app_issues x WHERE x.org_id = sqlc.arg(org_id) AND x.app_id = sqlc.arg(app_id) AND x.id = sqlc.arg(id)) c
+WHERE app_issues.org_id = sqlc.arg(org_id) AND app_issues.app_id = sqlc.arg(app_id) AND app_issues.id = sqlc.arg(id)
 RETURNING number, type;
 
 -- AddIssueHour counts the error in its hour and returns how many events of
@@ -129,13 +140,13 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(
 SELECT min(started_at)::timestamptz FROM app_sessions
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_digest = sqlc.arg(bundle_digest);
 
--- ReadySymbolFile is the bundle's ready map, if any.
+-- ReadySymbolFile is the ready symbol file of a kind for a debug ID, if any.
 -- name: ReadySymbolFile :one
 SELECT id FROM symbol_files
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_sha256 = sqlc.arg(bundle_sha256) AND status = 'ready';
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND kind = sqlc.arg(kind) AND debug_id = sqlc.arg(debug_id) AND status = 'ready';
 
 -- name: SymbolFileToProcess :one
-SELECT app_id, bundle_sha256, map_sha256, size_bytes FROM symbol_files
+SELECT app_id, kind, debug_id, map_sha256, size_bytes FROM symbol_files
 WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'processing';
 
 -- name: FinishSymbolFile :exec
@@ -143,20 +154,22 @@ UPDATE symbol_files SET status = sqlc.arg(status), reject_reason = sqlc.narg(rej
        ready_at = CASE WHEN sqlc.arg(status)::text = 'ready' THEN now() END
 WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'processing';
 
--- SymbolKeys names an app's source map uploads (all apps when app_id is null), for purges.
+-- SymbolKeys names an app's symbol file uploads (all apps when app_id is null), for purges.
 -- name: SymbolKeys :many
-SELECT app_id, id, bundle_sha256 FROM symbol_files
+SELECT app_id, id, kind, debug_id FROM symbol_files
 WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id = sqlc.narg(app_id)::uuid);
 
 
--- AttachmentOrgs are the organizations with screenshots to store or delete.
+-- AttachmentOrgs are the organizations with screenshots to store or attachments to delete.
+-- Uploaded OS reports wait for the inbox worker instead.
 -- name: AttachmentOrgs :many
-SELECT DISTINCT org_id FROM app_attachments WHERE state IN ('uploaded', 'purging') LIMIT sqlc.arg(max_orgs)::int;
+SELECT DISTINCT org_id FROM app_attachments
+WHERE state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')) LIMIT sqlc.arg(max_orgs)::int;
 
 -- ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
 -- name: ClaimAttachments :many
 SELECT app_id, id, kind, state, width, height, frame_sizes, raw FROM app_attachments
-WHERE org_id = sqlc.arg(org_id) AND state IN ('uploaded', 'purging')
+WHERE org_id = sqlc.arg(org_id) AND (state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')))
 ORDER BY created_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
 
 -- name: FinishAttachment :exec
@@ -190,3 +203,17 @@ WHERE org_id = sqlc.arg(org_id) AND state <> 'purging'
 -- name: AttachmentKeys :many
 SELECT app_id, id, kind FROM app_attachments
 WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id = sqlc.narg(app_id)::uuid);
+
+-- ErrorReport is the OS report slot of an error in the inbox (monitor-v1 "Exit records"); raw is null until it is uploaded.
+-- name: ErrorReport :one
+SELECT state, raw FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND error_id = sqlc.arg(error_id)
+  AND kind IN ('anr', 'tombstone');
+
+-- DeleteReport drops an OS report once its error was grouped; a report is never kept.
+-- name: DeleteReport :exec
+DELETE FROM app_attachments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind IN ('anr', 'tombstone');
+
+-- GroupingRules is an app's grouping rules text, empty when it has none.
+-- name: GroupingRules :one
+SELECT coalesce((SELECT grouping_rules FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)), '')::text;
