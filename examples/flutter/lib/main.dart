@@ -13,6 +13,7 @@ Future<void> main() async {
     MaterialApp(
       title: 'PatchPilot Data',
       navigatorObservers: [Monitor.navigatorObserver],
+      builder: (context, child) => MonitorScreen(child: child!),
       home: const DemoPage(),
     ),
   );
@@ -106,11 +107,11 @@ class _DemoPageState extends State<DemoPage> {
     super.initState();
     // One session report per launch, for the dashboard's insights (ADR-0039).
     _data.reportSession();
-    const MethodChannel('patchpilot_data_demo/launch')
-        .invokeMethod<bool>('refreshAtLaunch')
-        .then((yes) {
-          if (yes == true && mounted) _refresh();
-        }, onError: (_) {});
+    const MethodChannel(
+      'patchpilot_data_demo/launch',
+    ).invokeMethod<bool>('refreshAtLaunch').then((yes) {
+      if (yes == true && mounted) _refresh();
+    }, onError: (_) {});
   }
 
   Future<void> _refresh() async {
@@ -295,9 +296,16 @@ class _UpdateBannerState extends State<UpdateBanner> {
 
 /// Buttons for the monitor SDK: consent, the console's test error and a
 /// handled Dart error.
-class MonitorSection extends StatelessWidget {
+class MonitorSection extends StatefulWidget {
   /// Creates the section.
   const MonitorSection({super.key});
+
+  @override
+  State<MonitorSection> createState() => _MonitorSectionState();
+}
+
+class _MonitorSectionState extends State<MonitorSection> {
+  var _capturing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +320,30 @@ class MonitorSection extends StatelessWidget {
       spacing: 12,
       children: [
         Text('Monitoring', style: Theme.of(context).textTheme.titleMedium),
+        SwitchListTile(
+          title: const Text('Screenshots with errors'),
+          subtitle: _capturing
+              ? const Text(
+                  'Screen capture is on: errors send this screen with text '
+                  'and images masked.',
+                )
+              : null,
+          value: _capturing,
+          onChanged: (on) async {
+            await (on ? Monitor.startCapture() : Monitor.stopCapture());
+            setState(() => _capturing = on);
+          },
+        ),
+        const TextField(
+          obscureText: true,
+          decoration: InputDecoration(labelText: 'Card PIN (always masked)'),
+        ),
+        const MonitorMask(
+          child: SizedBox(
+            height: 48,
+            child: CustomPaint(painter: _CardPainter()),
+          ),
+        ),
         FilledButton.tonal(
           onPressed: () async {
             await Monitor.setConsent(Consent.granted);
@@ -350,4 +382,25 @@ class MonitorSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A custom-drawn card number: masking can't see inside a painter, so the
+/// demo wraps it in [MonitorMask].
+class _CardPainter extends CustomPainter {
+  const _CardPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final text = TextPainter(
+      text: const TextSpan(
+        text: '4242 4242 4242 4242',
+        style: TextStyle(color: Colors.black87, fontSize: 20),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    text.paint(canvas, Offset(0, (size.height - text.height) / 2));
+  }
+
+  @override
+  bool shouldRepaint(_CardPainter oldDelegate) => false;
 }

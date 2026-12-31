@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   useColorScheme,
   View,
 } from 'react-native';
@@ -222,6 +223,8 @@ function DataCard({ c }: { c: typeof light }) {
 function MonitorCard({ c }: { c: typeof light }) {
   const [active, setActive] = useState<boolean | null>(null);
   const [granted, setGranted] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [pin, setPin] = useState('');
   const [sent, setSent] = useState<string | null>(null);
   useEffect(() => {
     // Start runs once per process, so this only reads what index.js got.
@@ -230,6 +233,12 @@ function MonitorCard({ c }: { c: typeof light }) {
   const consent = (on: boolean) => {
     Monitor.setConsent(on ? 'granted' : 'refused');
     setGranted(on);
+  };
+  // The app must show users that the screen may be captured (App Store 2.5.14, Google Play user data policy).
+  const screenshots = (on: boolean) => {
+    if (on) Monitor.startCapture();
+    else Monitor.stopCapture();
+    setCapturing(on);
   };
   const capture = () => {
     Monitor.addStep('Tapped Capture an error');
@@ -254,6 +263,20 @@ function MonitorCard({ c }: { c: typeof light }) {
         <Text style={[styles.rowName, { color: c.muted }]}>Consent granted</Text>
         <Switch value={granted} onValueChange={consent} trackColor={{ true: c.brand }} accessibilityLabel="Consent granted" />
       </View>
+      <View style={styles.row}>
+        <Text style={[styles.rowName, { color: c.muted }]}>Screenshots with errors</Text>
+        <Switch value={capturing} onValueChange={screenshots} trackColor={{ true: c.brand }} accessibilityLabel="Screenshots with errors" />
+      </View>
+      {capturing ? <Text style={[styles.note, { color: c.muted }]}>Screen capture is on: errors send this screen with text and images masked.</Text> : null}
+      <TextInput
+        value={pin}
+        onChangeText={setPin}
+        secureTextEntry
+        placeholder="Card PIN (always masked)"
+        placeholderTextColor={c.muted}
+        accessibilityLabel="Card PIN"
+        style={[styles.button, styles.secondary, { borderColor: c.rule, color: c.text }]}
+      />
       <SecondaryButton c={c} title="Send test error" onPress={test} />
       <SecondaryButton c={c} title="Capture an error" onPress={capture} />
       <SecondaryButton c={c} title="Throw an uncaught error" onPress={crash} />
