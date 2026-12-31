@@ -19,6 +19,8 @@ Stability grouped errors into issues with three states and a regression time (AD
 9. **Grouping rules** are text of PatchPilot's own syntax, checked line by line before they are saved and applied by the worker to each new error before grouping: fingerprint rules on type and message, in-app rules on module, function and file.
 10. **Similar issues** are other issues with the same type and the same culprit or message. A learned similarity waits for S12.
 
+11. **The issue page (U1)** keeps each event's grouping on its stored record, written by the worker only, so the page can say which hash joined the issue and from which lines. The recommended event is the most complete one of the last 7 days (screenshot, threads, most steps). Opening an issue records the member in `app_issue_views`, the "seen by" list.
+
 ## Options not taken
 
 - Storing the sub-state, updated by a job: it goes stale between runs, and the hourly counts it needs are already stored.

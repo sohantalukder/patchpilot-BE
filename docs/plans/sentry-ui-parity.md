@@ -56,7 +56,7 @@ Order follows Sentry's. "Have" is what PatchPilot can show today; "Needs" is new
 
 | Phase | Builds | Depends on |
 |---|---|---|
-| U1 Issue page | Header, event bar, jump bar, highlights, stack trace views, breadcrumbs timeline, tags grid, contexts cards, SDK, event grouping (stored per event), activity sidebar, tabs, all on today's data | S1 |
+| U1 Issue page (built 2027-01-01, awaiting review) | Header, event bar, jump bar, highlights, stack trace views, breadcrumbs timeline, tags grid, contexts cards, SDK, event grouping (stored per event), activity sidebar, tabs, all on today's data | S1 |
 | U2 SDK data | Kotlin, Swift, Flutter and React Native send the missing contexts, step levels and kinds, the packages list once per build, SDK integrations; spec and vectors first | U1's empty sections show what is missing |
 | U3 Issues list | Page filters, view tabs, the query language with suggestions, columns, review state | U1 |
 | U4 Logs on the issue | S3 (Logs product) and the issue's log section | S3 |

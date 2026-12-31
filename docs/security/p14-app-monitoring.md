@@ -179,3 +179,10 @@ ADR-0041. New surfaces and how they are held:
 | Grouping rules as a denial of service | At most 100 rules and 8 KiB; globs compile to anchored regular expressions without backtracking (Go's RE2) | `TestParseRulesRefuses` |
 
 Not built and for the founder: a public link to one event. It would be the first Stability page anyone can open without signing in, so it needs a decision on what such a page may show (no device, user, installation, steps, screenshots or source lines), how long a link lives and who may make one.
+
+## U1: the issue page (2027-01-01)
+
+- An event's `grouping` is written by the worker after the join. A device that sends one is refused at decode, like `symbolication`, so a device can't claim an event joined some other issue.
+- Grouping lines are device input (types, function and module names, a normalised message). The console shows them as plain text, like every other field of an event.
+- "Seen by" names members to other members of the same organization, who can already see each other on the Members page. Rows go when a member leaves (foreign key to memberships). Only identity sessions are recorded; API tokens are not.
+- `app_issue_views` has forced row-level security by organization and the app lock policy, and customer-api may only insert and update `seen_at`.
