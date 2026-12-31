@@ -21,7 +21,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
 | P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED (founder approved 2026-12-30); A1 IN PROGRESS (slices 1 to 3 of 4 done 2026-12-30) | P7, P12 | ADR-0036 third version; `ingest-api` in the unit; Kotlin and Swift monitor cores and `patchpilot monitor embed`; next the React Native and Flutter wrappers, demo apps and Setup screen (the gate). Caps vs disk open for the founder. Lawyer's reading before real users send data |
+| P14 App monitoring | A0 VERIFIED (founder approved 2026-12-30); A1 DONE 2026-12-31, gate passed on an Android emulator, awaiting review | P7, P12 | ADR-0036 third version; `ingest-api` in the unit; Kotlin and Swift monitor cores, `patchpilot monitor embed`; React Native and Flutter wrappers; the console's Stability Setup screen. Next A2 (errors and issues) after review. Caps vs disk open for the founder. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1556,3 +1556,27 @@ Not done or open:
 
 Next: slice 4, the React Native and Flutter wrappers over these cores, the demo apps, and the console's Setup screen; a test error from both demo apps appearing in the console is the A1 gate.
 
+### P14 app monitoring, phase A1 slice 4: wrappers, demos and the Setup screen (2026-12-31)
+
+Built:
+- `sdk/react-native-monitor` (`@sohantalukder/patchpilot-react-native-monitor` 0.1.0): a TurboModule over the cores with `Monitor.start`, `setConsent`, `log.*`, `addStep`, `addScreen`, `captureError` (with the cause chain), `setUser`, `sendTestError` and `flush`. `sdk/swift/PatchPilotMonitor.podspec` for its iOS side.
+- `sdk/flutter/patchpilot_monitor` 0.1.0: the same calls through Pigeon, plus `Monitor.navigatorObserver`, and `NativeRuntime.buildId` as the Dart build ID.
+- The Android core's activity counter can't go below zero after a late start (it stopped `onBackground` for wrapper apps). The Swift core gains a `log` overload for attributes built at run time.
+- Demos: bare-rn and the Flutter demo start monitoring, ship `PatchPilotMonitor.embedded.json` (git-ignored) and have a Monitoring card with consent, "Send test error" and "Capture an error".
+- Migration 00047: `sdk_seen_at` and `test_error_at` on `app_monitoring_settings`, written by ingest-api (config calls at most hourly, accepted test errors); grants for customer-api to read the setup and set the state.
+- `customer.v1.Monitoring`: `GetMonitoringSetup` (`monitoring.read`, new, every role but billing) and `SetMonitoring` (`apps.manage`, audited). RPC package 0.18.0, vendored into patchpilot-FE.
+- patchpilot-FE: an app's Stability tab (hidden from billing) with the Setup checklist: turn monitoring on, SDK seen, consent granted, test error received. It polls every 5 seconds while a step waits, shows the embed command and start code per framework and platform, and owners and admins turn monitoring on or pause it.
+- ADR-0036 and the P14 security note gain slice 4 notes; `docs/sdk/compatibility.md` lists the wrappers.
+
+Gate (2026-12-31), Android emulator API 36 against the local stack: both demo apps turned on through `SetMonitoring`; each SDK's config call marked "SDK seen"; nothing was sent before consent; after consent records answered 202 and the test error reached each app's checklist. The inbox holds verified errors with `sdk.name` `flutter` and `react-native`; the captured JavaScript error kept its two-entry cause chain and the Dart one its trace. The RN demo ran as a release build (port 8081 is taken by the local admin-api, so no Metro).
+
+Checks (2026-12-31): full integration suite ok (210.6 s; migrations up/down/up with 00047; new `TestMonitoringSetup`). `go test ./...`, `make lint`, `make proto-lint`, `make security` ok. `make sdk-monitor-test` ok: Go vectors, Kotlin 21 JVM tests and the Android library, Swift 21 tests (1 skipped) and the iOS Simulator build, RN 7 tests, Flutter 6 tests and `flutter analyze`. bare-rn: `assembleDebug`, `assembleRelease` and a Release iOS Simulator build; Flutter demo: debug APK and iOS Simulator build. patchpilot-FE `pnpm run ci` ok (20 tasks; customer 415 tests).
+
+Not done or open:
+- No iOS simulator or phone run of either wrapper. The bare-rn Debug iOS build fails at link time in React's prebuilt flavor (unrelated to monitoring); Release builds.
+- Uncaught JavaScript and Dart handlers, frame parsing, the bundle digest (F8) and the symbol-files step are A2 and A3.
+- The Setup screen was checked by component tests and the dev server serving the route, not in a signed-in browser. The layout preview plan §7 asks for before a page is built wasn't shown; the founder asked for all of phase 1 in one go, so the page needs that review now.
+- `examples/data-demo/setup.sh` doesn't write the monitor files yet; the commands are in each demo's README.
+- Still owed from earlier slices: the midnight and failed-insert retries, a deleted app, an automated partition-drop test, the race at the cap, the flood on a real host, and the caps-versus-disk decision.
+
+Next: review of A1, then A2 (errors and issues).

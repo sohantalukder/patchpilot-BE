@@ -122,3 +122,13 @@ Choices made while building `ingest-api`, where this record left room or where t
 - iOS can't tell a debug build from inside a library, so the app passes `debugBuild` (the wrappers will pass it for their apps).
 - What this version catches: uncaught JVM exceptions on Android and the JVM, and what the app or a wrapper reports. Native crashes on both platforms stay in Release 2. The capture flags are read and saved, but nothing captures the screen or taps yet.
 - `sendTestError` sends type `PatchPilotTestError` with the fingerprint `patchpilot-test-error`, which the Setup screen will look for.
+
+## Implementation notes, phase A1 slice 4 (2026-12-31)
+
+- The React Native wrapper is `sdk/react-native-monitor` (`@sohantalukder/patchpilot-react-native-monitor`, a TurboModule like the data wrapper) and the Flutter plugin is `sdk/flutter/patchpilot_monitor` (Pigeon, like `patchpilot_data`). Both call the cores and add no engine of their own. They send `sdk.name` `react-native` and `flutter`.
+- `captureError` in both wrappers sends the error's type and message, its cause chain in JavaScript (up to 8), and the platform trace as `rawTrace`, with no frames. Frame parsing and the uncaught JavaScript and Dart handlers are A2. The React Native wrapper does not yet hash the embedded bundle (F8); that comes with A3's maps by bundle digest. The Flutter plugin reports `NativeRuntime.buildId` as `dartBuildId` when the runtime has one (AOT builds).
+- The Android core's activity counter is clamped at zero. A wrapper starts the core after the first activity has started, so before the clamp the count went to -1 and `onBackground` never ran.
+- The Setup checklist reads two times that ingest-api now writes on the settings row (migration 00047): `sdk_seen_at`, at most once an hour per app on a config call, and `test_error_at`, when an accepted error carries the fingerprint `patchpilot-test-error`. Consent is read as "a record was stored", because devices send only with consent; that is the first day `monitor_ingest_daily` counts an accepted record. A forged config call or test error can tick a step; it changes nothing else.
+- Neither mark is written while an app has no settings row, so a device that called before the customer ever turned monitoring on leaves no trace.
+- `customer.v1.Monitoring` holds `GetMonitoringSetup` (`monitoring.read`, every role but billing, §24) and `SetMonitoring` (`apps.manage`, owners and admins, audited as `monitoring.set_on`, `_paused`, `_off`). API tokens can't call either. The console's Setup screen offers on and pause; off, which makes devices delete their queue, waits for the Settings screen.
+- The symbol-files step of the plan's checklist joins with A3, when there are symbol files.

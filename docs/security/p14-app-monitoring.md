@@ -92,3 +92,13 @@ Built: the Kotlin core (`sdk/kotlin/monitor`), the Swift core (`sdk/swift`, `Pat
 - Against a real ingest-api on a scratch database, each core's batches were accepted with no invalid record, and the stored log and inbox rows were redacted.
 
 Gaps: queue files are not encrypted by the SDK. They rely on the app sandbox, Android's no-backup directory and iOS file protection until first unlock. The user ID goes over TLS as given and is hashed by the server, not the device. No device or emulator run yet; slice 4's demo apps are the first.
+
+## A1 slice 4: what has run (2026-12-31)
+
+Built: the React Native wrapper, the Flutter plugin, monitoring in the bare-rn and Flutter demos, `customer.v1.Monitoring`, migration 00047 and the console's Stability Setup screen.
+
+- `TestMonitoringSetup` (integration): a billing member is refused the setup (`PERMISSION_DENIED`), a stranger and an unknown app get `NOT_FOUND`, a developer can't turn monitoring on and the denial is audited, an unknown state is `INVALID_ARGUMENT`. A config call before monitoring was ever on leaves no mark; a second call within the hour doesn't move `sdk_seen_at`; an ordinary error sets the first record day but not the test step; pausing refuses new records and keeps the steps done.
+- Migration 00047 grants ingest-api `UPDATE` on the two new columns only, and customer-api `SELECT`, `INSERT` and `UPDATE (monitoring, updated_at)` on settings and `SELECT` on the daily counts. Staff still have no grant. The down migration revokes them.
+- Gate, on an Android emulator against the local stack (2026-12-31): monitoring turned on through `SetMonitoring` for both demo apps; each app's SDK called config (the "SDK seen" step); nothing was sent before consent; after consent the records answered 202, the errors reached the inbox as verified records with `sdk.name` `flutter` and `react-native`, the captured JavaScript error kept its two-entry cause chain, and both apps' checklists reported the test error.
+
+Gaps: the gate ran on one Android emulator only, not on iOS or a phone. The RN demo ran as a release build because Metro's port was taken locally. The Setup screen's rendering was checked by component tests, not in a signed-in browser.

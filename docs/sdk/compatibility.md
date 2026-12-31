@@ -82,8 +82,10 @@ App monitoring (ADR-0036, `docs/spec/monitor-v1.md`). Separate from the data SDK
 | Kotlin dependencies | none | |
 | Swift library | `PatchPilotMonitor` in `sdk/swift`, iOS 16+ (macOS 13+ for `swift test`), links only libz (for CRC-32) | `sdk/swift/Package.swift` |
 | Embedded file | `PatchPilotMonitor.embedded.json`, format 1, written by `patchpilot monitor embed` | `internal/cli/cmd_monitor.go` |
+| React Native wrapper | `@sohantalukder/patchpilot-react-native-monitor` 0.1.0, React Native 0.89 (New Architecture TurboModule), pod `PatchPilotReactNativeMonitor` over the `PatchPilotMonitor` pod | `sdk/react-native-monitor/package.json` |
+| Flutter plugin | `patchpilot_monitor` 0.1.0, Flutter 3.47.9 (Dart 3.13), Android via Maven Local, iOS via Swift Package Manager | `sdk/flutter/patchpilot_monitor/pubspec.yaml` |
 
-Tested with `make sdk-monitor-test`: Kotlin 21 JVM tests and the Android library build; Swift 21 tests and an iOS Simulator build. Both cores were also run against a real ingest-api on a scratch database (all records accepted, none invalid). No device or emulator run yet.
+Tested with `make sdk-monitor-test`: Kotlin 21 JVM tests and the Android library build; Swift 21 tests and an iOS Simulator build. Both cores were also run against a real ingest-api on a scratch database (all records accepted, none invalid). The same target runs the wrappers' tests: 7 JavaScript tests, 6 Flutter tests and `flutter analyze`. Both demo apps sent a test error from an Android emulator (API 36) on 2026-12-31; no iOS simulator or phone run yet.
 
 ## What is tested where
 
