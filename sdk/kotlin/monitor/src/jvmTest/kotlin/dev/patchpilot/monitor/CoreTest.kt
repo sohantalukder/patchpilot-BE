@@ -296,6 +296,7 @@ class CoreTest {
     fun sessionEndsOkAfterThirtySecondsInBackground() {
         val c = started()
         c.setConsent(Consent.GRANTED)
+        c.setCode(null, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null)
         val first = (c.debugState()["session"] as Map<*, *>)["id"]
         now += 10_000
         c.onBackground()
@@ -308,6 +309,7 @@ class CoreTest {
         c.drain()
         val second = (c.debugState()["session"] as Map<*, *>)["id"]
         assertTrue(first != second)
+        assertEquals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ((c.debugState()["session"] as Map<*, *>)["code"] as Map<*, *>)["bundleDigest"], "a later session keeps the bundle digest")
         val sessions = batches().flatMap { b -> records(b).filter { it["kind"] == "session" }.map { it["status"] to it["durationMs"] } }
         assertEquals(listOf("started" to null, "ok" to 30_000L, "started" to null), sessions)
     }

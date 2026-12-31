@@ -116,6 +116,10 @@ final class Core: @unchecked Sendable {
     private func newSession() {
         var code: [String: MJSON] = ["appVersion": .string(Text.clean(env.appVersion, 64)), "appBuild": .string(Text.clean(env.appBuild, 64))]
         if options.debugBuild { code["debug"] = .bool(true) }
+        // The code can't change within a process, so a later session names what the first one did.
+        if let prev = session["code"]?.object {
+            for k in ["updateId", "bundleDigest", "dartBuildId"] { if let v = prev[k] { code[k] = v } }
+        }
         session = ["id": .string(Store.uuid7(clock())), "startedAt": .int(clock()), "foreground": .bool(false),
                    "channel": .string(embedded.channel), "code": .object(code)]
         sessionStarted = false

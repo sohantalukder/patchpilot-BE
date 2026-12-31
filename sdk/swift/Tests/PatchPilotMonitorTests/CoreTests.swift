@@ -257,6 +257,7 @@ final class CoreTests: XCTestCase {
     func testSessionEndsOkAfterThirtySecondsInBackground() {
         let c = started()
         c.setConsent(.granted)
+        c.setCode(updateId: nil, bundleDigest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", dartBuildId: nil)
         let first = c.debugState()["session"]?["id"]
         now += 10_000
         c.onBackground()
@@ -268,6 +269,7 @@ final class CoreTests: XCTestCase {
         c.onForeground()
         c.drain()
         XCTAssertNotEqual(c.debugState()["session"]?["id"], first)
+        XCTAssertEqual(c.debugState()["session"]?["code"]?["bundleDigest"], .string("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "a later session keeps the bundle digest")
         let sessions = allRecords().filter { $0["kind"] == .string("session") }.map { ($0["status"]!.string!, $0["durationMs"]?.int) }
         XCTAssertEqual(sessions.map(\.0), ["started", "ok", "started"])
         XCTAssertEqual(sessions[1].1, 30_000)

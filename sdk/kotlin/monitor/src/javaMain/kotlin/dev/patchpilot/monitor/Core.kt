@@ -98,6 +98,8 @@ internal class Core(
     private fun newSession() {
         val code = linkedMapOf<String, Any?>("appVersion" to Text.clean(env.appVersion, 64), "appBuild" to Text.clean(env.appBuild, 64))
         if (env.debugBuild) code["debug"] = true
+        // The code can't change within a process, so a later session names what the first one did.
+        (session["code"] as? Map<*, *>)?.let { prev -> for (k in listOf("updateId", "bundleDigest", "dartBuildId")) prev[k]?.let { code[k] = it } }
         session = linkedMapOf("id" to Store.uuid7(clock()), "startedAt" to clock(), "foreground" to false, "channel" to embedded.channel, "code" to code)
         sessionStarted = false
         store.writeJson("session.json", session)
