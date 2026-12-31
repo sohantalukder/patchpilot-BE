@@ -127,3 +127,7 @@ runs the JavaScript API against a fake native module with Node's test runner. Th
 With screenshots allowed in the embedded file (`patchpilot monitor embed --allow-screenshot`) and turned on in the console, call `Monitor.startCapture()` to send the masked screen with each error, and `Monitor.stopCapture()` to stop. Nothing is captured before consent is granted. Text, inputs and images are masked on the device; secure fields, web views and video always. Show your users that the screen may be captured.
 
 With frames turned on in the console (and `--allow-video` in the embedded file), the same call also keeps up to one masked frame a second from the last 30 seconds, in memory, and sends them with the next error.
+
+## Android crashes and ANRs
+
+On Android 11 and later the module also reports what killed the app last time: an ANR, a native crash (Android 12 and later, with the OS tombstone) or a Java crash nothing else caught. A fatal JavaScript error the module already reported isn't reported twice. They arrive at the next start, under the session that died. Nothing to call. Java and Kotlin frames from a minified build need the R8 mapping, and native frames the line table of the library (`patchpilot symbols upload --r8` and `--native`, `docs/sdk/symbols.md`).

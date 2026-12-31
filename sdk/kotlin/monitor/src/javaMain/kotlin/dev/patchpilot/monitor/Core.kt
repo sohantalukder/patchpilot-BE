@@ -19,6 +19,10 @@ public class MonitorEnvironment(
     public val screenCapture: ScreenCapture? = null,
     /** How often the frame ring captures; 0 runs no timer (tests and wrappers that keep their own ring). */
     public val frameIntervalMs: Long = 0,
+    /** The process deaths the OS kept, newest first (Android 11 and later); see monitor-v1, "Exit records". */
+    public val exits: List<ProcessExit> = emptyList(),
+    /** Writes the session ID where the next start's [exits] can read it back; null where the OS keeps no summary. */
+    public val processSummary: ((String) -> Unit)? = null,
 )
 
 /** What the app chooses at start (monitor-v1, "API"). Wrappers set [sdkName] and [sdkVersion]. */
@@ -88,8 +92,9 @@ internal class Core(
             state["startupCount"] = count + 1
             saveState()
             if (monitoring() == "off") wipe()
-            newSession()
             store.readTimeline().takeLast(Records.MAX_STEPS).forEach { steps.addLast(it) }
+            recordExits()
+            newSession()
             timelineLines = steps.size
             store.rewriteTimeline(steps.toList())
             if (monitoring() == "on") installHandler()
@@ -117,6 +122,39 @@ internal class Core(
         session = linkedMapOf("id" to Store.uuid7(clock()), "startedAt" to clock(), "foreground" to false, "channel" to embedded.channel, "code" to code)
         sessionStarted = false
         store.writeJson("session.json", session)
+        runCatching { env.processSummary?.invoke(session["id"] as String) }
+    }
+
+    /**
+     * Records the OS exits of the previous process's session (monitor-v1, "Exit records"): an error with the exit's
+     * time, that session and its steps, its report kept to send, and the session's final status. Holds [lock].
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun recordExits() {
+        if (env.exits.isEmpty()) return
+        val seen = state["exitSeen"] as? Long ?: 0L
+        val previous = store.readJson("session.json")
+        state["exitSeen"] = maxOf(seen, env.exits.maxOf { it.time })
+        saveState()
+        if (!collecting() || previous == null) return
+        val steps = this.steps.map { Json.parse(it) as Map<String, Any?> }
+        for (x in Exits.take(env.exits, seen, previous["id"] as? String, state["fatalSession"] as? String)) {
+            val k = x.kind
+            val id = Store.uuid7(x.time)
+            var r = Records.error(
+                id, x.time, Records.ErrorInput(listOf(MonitorException(k.type, x.description, k.language)), handled = false, mechanism = k.mechanism),
+                steps, emptyMap(), null, null, false,
+            )
+            val report = Exits.report(x)
+            val reportId = Store.uuid7(x.time)
+            if (report != null) r = LinkedHashMap(r).also { it["report"] = mapOf("id" to reportId, "kind" to k.reportKind) }
+            write(r, mapOf("session" to previous, "record" to r))
+            if (report != null) store.addAttachment(x.time, reportId, id, report, k.reportKind!!)
+            val started = previous["startedAt"] as? Long ?: x.time
+            val status = if (k == ProcessExit.Kind.ANR) "abnormal" else "crashed"
+            val end = Records.session(Store.uuid7(x.time), x.time, status, maxOf(0L, x.time - started))
+            write(end, mapOf("session" to previous, "record" to end))
+        }
     }
 
     private fun installHandler() {
@@ -401,6 +439,7 @@ internal class Core(
                 attach()
                 record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"] as Long)))
                 this.state["pendingCrash"] = true
+                this.state["fatalSession"] = session["id"]
                 saveState()
                 store.appendTimeline(pendingTimeline.toList())
                 pendingTimeline.clear()
@@ -599,7 +638,7 @@ internal class Core(
      */
     private fun sendAttachments() {
         for (name in synchronized(lock) { store.attachmentNames() }) {
-            val frames = name.endsWith(".frames")
+            val ext = name.substringAfterLast('.')
             val (time, id, recordId) = name.substringBeforeLast('.').split("-", limit = 2).let { p ->
                 val rest = p.getOrNull(1) ?: ""
                 Triple(p[0].toLongOrNull() ?: 0L, rest.take(36), rest.drop(37))
@@ -617,7 +656,7 @@ internal class Core(
             } ?: continue
             val jpeg = store.readAttachment(name)
             val answer = if (jpeg == null) null else try {
-                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token, if (frames) FRAMES_TYPE else "image/jpeg")
+                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token, Exits.CONTENT_TYPES[ext] ?: if (ext == "frames") FRAMES_TYPE else "image/jpeg")
             } catch (e: Exception) {
                 null
             }

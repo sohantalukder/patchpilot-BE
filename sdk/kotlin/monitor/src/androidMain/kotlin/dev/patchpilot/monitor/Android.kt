@@ -3,6 +3,7 @@ package dev.patchpilot.monitor
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
@@ -37,6 +38,8 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
         foregroundAtStart = process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
         screenCapture = if (options.nativeScreenshots) AndroidScreens else null,
         frameIntervalMs = if (options.nativeScreenshots) 1_000 else 0,
+        exits = if (Build.VERSION.SDK_INT >= 30) exits(app) else emptyList(),
+        processSummary = if (Build.VERSION.SDK_INT >= 30) { id -> app.getSystemService(ActivityManager::class.java).setProcessStateSummary(id.toByteArray()) } else null,
     )
     if (!start(env, options)) return false
     app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -57,3 +60,22 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
     })
     return true
 }
+
+/**
+ * The app's newest 16 process deaths that become exit records (monitor-v1, "Exit records"): ANRs, native crashes and
+ * Java crashes. A report is read only when the core asks for it; a tombstone exists from Android 12.
+ */
+private fun exits(app: Application): List<ProcessExit> = runCatching {
+    app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(app.packageName, 0, 16).mapNotNull { x ->
+        val kind = when (x.reason) {
+            ApplicationExitInfo.REASON_ANR -> ProcessExit.Kind.ANR
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> ProcessExit.Kind.NATIVE_CRASH
+            ApplicationExitInfo.REASON_CRASH -> ProcessExit.Kind.JAVA_CRASH
+            else -> return@mapNotNull null
+        }
+        val canRead = kind == ProcessExit.Kind.ANR || (kind == ProcessExit.Kind.NATIVE_CRASH && Build.VERSION.SDK_INT >= 31)
+        ProcessExit(x.timestamp, kind, x.description, x.processStateSummary?.decodeToString()) {
+            if (canRead) x.traceInputStream?.use { Exits.readCapped(it) } else null
+        }
+    }
+}.getOrDefault(emptyList())

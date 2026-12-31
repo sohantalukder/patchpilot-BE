@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  NativeModules,
   Platform,
   Pressable,
   ScrollView,
@@ -280,6 +281,8 @@ function MonitorCard({ c }: { c: typeof light }) {
       <SecondaryButton c={c} title="Send test error" onPress={test} />
       <SecondaryButton c={c} title="Capture an error" onPress={capture} />
       <SecondaryButton c={c} title="Throw an uncaught error" onPress={crash} />
+      <SecondaryButton c={c} title="Freeze for 20 seconds (ANR)" onPress={() => NativeModules.DemoExits.freeze()} />
+      <SecondaryButton c={c} title="Native crash (SIGSEGV)" onPress={() => NativeModules.DemoExits.nativeCrash()} />
       {sent ? (
         <Text style={[styles.note, { color: c.muted }]} accessibilityLiveRegion="polite">
           {sent} {granted ? '' : 'It waits on the device until consent is granted.'}

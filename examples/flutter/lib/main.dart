@@ -304,6 +304,10 @@ class MonitorSection extends StatefulWidget {
   State<MonitorSection> createState() => _MonitorSectionState();
 }
 
+/// The demo's exit triggers in MainActivity. The monitor reports what they
+/// cause at the app's next start.
+const _exits = MethodChannel('patchpilot.demo/exits');
+
 class _MonitorSectionState extends State<MonitorSection> {
   var _capturing = false;
 
@@ -378,6 +382,16 @@ class _MonitorSectionState extends State<MonitorSection> {
           ),
           style: style,
           child: const Text('Throw an uncaught error'),
+        ),
+        FilledButton.tonal(
+          onPressed: () => _exits.invokeMethod<void>('freeze'),
+          style: style,
+          child: const Text('Freeze for 20 seconds (ANR)'),
+        ),
+        FilledButton.tonal(
+          onPressed: () => _exits.invokeMethod<void>('nativeCrash'),
+          style: style,
+          child: const Text('Native crash (SIGSEGV)'),
         ),
       ],
     );

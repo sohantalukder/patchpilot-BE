@@ -15,8 +15,7 @@ class MainApplication : Application(), ReactApplication {
       context = applicationContext,
       packageList =
         PackageList(this).packages.apply {
-          // Packages that cannot be autolinked yet can be added manually here, for example:
-          // add(MyReactNativePackage())
+          add(DemoExitsPackage())
         },
       // Release builds start the verified update PatchPilot picked, or the embedded bundle when it returns null.
       // Debug builds keep loading from Metro.

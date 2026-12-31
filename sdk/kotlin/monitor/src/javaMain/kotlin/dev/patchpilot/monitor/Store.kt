@@ -93,7 +93,7 @@ internal class Store(private val dir: File) {
     }
 
     /**
-     * Keeps a screenshot (`ext` "jpg") or frames bundle ("frames") as `<time>-<id>-<recordId>.<ext>`, at most
+     * Keeps a screenshot (`ext` "jpg"), frames bundle ("frames") or OS report ("anr", "tombstone") as `<time>-<id>-<recordId>.<ext>`, at most
      * [MAX_ATTACHMENTS] of both: a new one replaces the oldest.
      */
     fun addAttachment(time: Long, id: String, recordId: String, bytes: ByteArray, ext: String = "jpg") {
@@ -102,9 +102,9 @@ internal class Store(private val dir: File) {
         atomic(File(attachDir, "%013d-%s-%s.%s".format(time, id, recordId, ext)), bytes)
     }
 
-    /** Waiting screenshots and frame bundles, oldest first. */
+    /** Waiting screenshots, frame bundles and OS reports, oldest first. */
     fun attachmentNames(): List<String> =
-        attachDir.listFiles()?.map { it.name }?.filter { it.endsWith(".jpg") || it.endsWith(".frames") }?.sorted().orEmpty()
+        attachDir.listFiles()?.map { it.name }?.filter { it.substringAfterLast('.') in ATTACHMENT_EXTS }?.sorted().orEmpty()
 
     fun readAttachment(name: String): ByteArray? = try {
         File(attachDir, name).readBytes()
@@ -150,6 +150,7 @@ internal class Store(private val dir: File) {
         const val MAX_QUEUE = 1_000
         const val MAX_QUEUE_BYTES = 4L shl 20
         const val MAX_ATTACHMENTS = 5
+        val ATTACHMENT_EXTS = setOf("jpg", "frames", "anr", "tombstone")
         private val random = SecureRandom()
 
         fun randomBytes(n: Int) = ByteArray(n).also { random.nextBytes(it) }
