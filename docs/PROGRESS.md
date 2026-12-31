@@ -21,7 +21,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
 | P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED; A1 to A3 DONE 2026-12-31 (pushed; the founder moved on to A4, which approves A3); A4 DONE 2026-12-31 on an Android emulator, phone run pending, awaiting review | P7, P12 | Release 1 so far: ingest, the cores and wrappers, issues with alerts, readable JavaScript and Dart, and masked screenshots. Next A5 (video) after review and the phone script. Caps vs disk open for the founder. Lawyer's reading before real users send data |
+| P14 App monitoring | A0 VERIFIED; A1 to A3 DONE 2026-12-31 (pushed; the founder moved on to A4, which approves A3); A4 DONE 2026-12-31 on an Android emulator (founder reviewed 2026-12-31; phone run pending); A5 DONE 2027-01-01 on an Android emulator, phone run pending, awaiting review | P7, P12 | Release 1 built: ingest, the cores and wrappers, issues with alerts, readable JavaScript and Dart, masked screenshots and the 30 seconds of frames before an error. Next: review of A5 and the phone script (A4 and A5), then Release 2 (B1, Android crashes). Caps vs disk open for the founder. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1667,3 +1667,29 @@ Not done or open:
 - Still owed from A1 to A3: as listed in those entries.
 
 Next: review of A4 and the phone script, then A5 (video).
+
+### P14 app monitoring, phase A5: frames before an error (2027-01-01)
+
+The founder reviewed A4 and asked to start A5 on 2026-12-31.
+
+Built:
+- Contract: a `frames` member on error records (up to 30 frames of the last 30 seconds, each with its time before the error and size) and the frames bundle on the `attachments` call (`application/vnd.patchpilot.frames`, each frame a 4-byte length and a JPEG, at most 2 MiB) in `monitor-v1` and `api/ingest.v1.yaml`, with decoder vectors.
+- Migration 00051: `app_attachments.kind` takes `frames`, with `frame_sizes`; raw bundles up to 2 MiB; customer-api may set `capture_video`.
+- ingest-api opens a frames slot for a verified error while the app's video option is on; a slot takes only an upload of its own kind. The worker splits each bundle, checks it against the record, redraws every frame and stores the bundle; frames share the screenshot's cap, retention, purge and deletion.
+- `customer.v1.Monitoring`: events carry `frames` on sensitive reads; `GetFrames` (`monitoring.sensitive`, audited) and `SetVideoCapture` (`apps.manage`, audited); `capture_video` on the setup. RPC package 0.22.0.
+- Kotlin and Swift cores: an in-memory ring ticking once a second (480 pixels, quality 50) while frames are allowed and the app is in the foreground, identical frames skipped, sent with the next error as a bundle; `framesAllowed()` and `captureException(…, frames)` for wrappers. Flutter: the ring in Dart, passed through Pigeon, with overlapping ticks skipped. React Native needs nothing new beyond `startCapture()`.
+- patchpilot-FE: "The 30 seconds before" under the screenshot on the issue page (newest frame first, older and newer, a thumbnail strip with seconds before the error) and a frames switch in the Screenshots and frames section.
+- ADR-0036 and the P14 security note gain A5 sections; `docs/sdk/compatibility.md`, both wrapper READMEs and the phone script cover frames.
+
+Found and fixed during the gate: the Flutter ring kept two frames 30 ms apart, because a debug build's capture takes over a second and timer ticks piled up behind it; a tick now waits for the one before.
+
+Gate (2027-01-01), Android emulator API 36 against the local stack, frames turned on for both demo apps in the dev database: the Flutter debug build sent 8 frames and the React Native release build 11 with a captured error, both stored `ready`; frames opened from the bucket were masked like the screenshots (text, the PIN and Flutter's painted card number covered). An ANR during the first try came from the emulator starving under the integration suite (99.8% CPU pressure, before capture was on); none recurred with capture running.
+
+Checks (2027-01-01): full integration suite ok (227.0 s; migrations up/down/up with 00051; new `TestMonitorFrames`, and `TestMonitorScreenshots` still passes); `go test ./...` ok (with `TestReencodeFrames` and 8 new decoder vectors); `make lint`, `make api-lint`, `make proto-lint`, `make security` (no vulnerabilities, no leaks) ok; `make sdk-monitor-test` ok three times in a row (Kotlin 36, Swift 33 with 1 skipped and the iOS Simulator build, React Native 14, Flutter 23, `flutter analyze`), after one test that assumed an upload order was made order-free; patchpilot-FE `pnpm run ci` ok (20 tasks; 483 customer tests).
+
+Not done or open:
+- No physical phone and no iOS run; the phone script in `docs/plans/a4-device-test.md` now has a frames row. No frame-time or battery measurement on a low-end phone, and no threshold was ever set for one (plan §9 asked for it in A0).
+- Frames have no view outline. Frames were turned on in the database for the gate; the console path is covered by `TestMonitorFrames` and component tests, not a signed-in browser; no layout preview was shown first (plan §7).
+- Still owed from A1 to A4: as listed in those entries.
+
+Next: review of A5 and of Release 1 as a whole, the phone script, then Release 2 (B1, Android crashes).

@@ -89,6 +89,8 @@ Tested with `make sdk-monitor-test`: Kotlin 21 JVM tests and the Android library
 
 Screenshots (A4): Android capture needs Android 8 (API 26) or later and sends nothing below; iOS draws the key window; Flutter captures in Dart and needs `MonitorScreen` around the app. After A4, Kotlin runs 32 core tests, Swift 30 (1 skipped), React Native 14 and Flutter 20. Both demo apps sent masked screenshots from the Android emulator on 2026-12-31; the phone script is `docs/plans/a4-device-test.md`.
 
+Frames (A5): the native ring runs in native and React Native apps (Android 8 and later), the Dart ring in Flutter apps. After A5, Kotlin runs 36 core tests, Swift 33 (1 skipped), React Native 14 and Flutter 23. Both demo apps sent masked frames from the Android emulator on 2027-01-01.
+
 ## What is tested where
 
 | SDK | Where | What runs | Command |

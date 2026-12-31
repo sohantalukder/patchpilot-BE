@@ -6,12 +6,12 @@ Third version, phase A0 (2026-12-29), from plan version 3 and ADR-0036. Nothing 
 
 | Store | What it holds | Kept | Who reads it |
 |---|---|---|---|
-| Device: queue, timeline file, frame ring | Records and frames before sending, already redacted and masked | Until sent, 7 days at most; frames 30 seconds | The app's own process. No-backup locations |
+| Device: queue, timeline file, frame ring | Records before sending, already redacted; the frame ring in memory only, already masked | Until sent, 7 days at most; frames 30 seconds | The app's own process. No-backup locations; the ring never touches disk unless an error takes it |
 | `ingest-api` memory | A batch while it is handled | The request | Nobody |
 | Valkey | Rate-limit counters under a keyed hash of the address or installation | The limit window | `ingest-api` |
 | Monitoring tables | Logs, errors, sessions, issues, hashed installation and user IDs, and with the options on the address and place | The plan's days, 90 at most | Members with `monitoring.read`; sensitive columns need `monitoring.sensitive` |
 | Error inbox | Redacted errors waiting for the worker | Minutes | The worker |
-| Device: `attachments/` | Masked screenshots waiting to be sent, at most 5 | Until sent, 7 days at most | The app's own process. No-backup locations |
+| Device: `attachments/` | Masked screenshots and frame bundles waiting to be sent, at most 5 | Until sent, 7 days at most | The app's own process. No-backup locations |
 | `app_attachments` | Upload slots, and a raw upload (at most 1 MiB) until the worker draws it again | Raw bytes minutes; rows 14 days | ingest-api writes; the worker reads raw; customer-api never reads raw |
 | Monitoring bucket | Screenshots drawn again by the worker, symbol lookups, later OS reports | Screenshots 14 days (worker), 15 (bucket rule); lookups with their build | The worker; customer-api reads `attachments/` only, for members with `monitoring.sensitive` |
 | `ops.request_logs` | Method, path, status and timing of ingest calls. Never a body | 14 days | Staff |
@@ -142,3 +142,14 @@ Built: masked screenshots with errors. Capture and masking in the Kotlin and Swi
 - Gate on an Android emulator (API 36) against the local stack (2026-12-31), screenshots turned on for both demo apps in the database: the Flutter debug build and the React Native release build each sent a captured error whose screenshot the worker stored. In both stored images every text was covered, the PIN field was masked as `secure`, and the Flutter demo's custom-painted card number as `custom`; layout and colors stayed visible.
 
 Gaps: no physical phone, no iPhone or simulator run (plan §9's device script is in `docs/plans/a4-device-test.md`), no capture-cost measurement on a low-end phone, no store submission with capture on. Masking is best effort; a view drawn by hand without `mask` shows. The console's screenshot read was checked by the integration test and component tests, not in a signed-in browser.
+
+## A5: what has run (2026-12-31)
+
+Built: the frame ring in the Kotlin and Swift cores and in Dart, the `frames` record member and bundle upload, frames slots, the worker's per-frame redraw, `GetFrames`, `SetVideoCapture`, and the console's frame strip and frames setting.
+
+- `TestMonitorFrames` (integration): no frames slot while video is off; a viewer can't turn video on; a JPEG sent to a frames slot is a 404 (a slot takes only its kind); a body that isn't a bundle is a 400 and one over 2 MiB a 413; a bundle with fewer frames than the record named is rejected by the worker and never stored; stored frames are clean JPEGs; a read without `include_sensitive` carries no frames; a viewer's `GetFrames` is refused; frames can't be read as a screenshot; a purge deletes them from the bucket.
+- `TestReencodeFrames`: metadata gone after the redraw; a missing frame, a frame of another size, over 480 pixels, a length past the end, a zero length, trailing bytes and a non-JPEG inside are refused. Decoder vectors cover order, duplicates, age, size, count and unknown members.
+- SDK tests: Kotlin and Swift frames go with an error as one bundle with the right content type, identical frames are skipped, the ring forgets frames older than 30 seconds and empties at each error, nothing is kept without the video option or in the background, and a wrapper's frames outside the limits are left out. Flutter: the ring's frames go with the next error only, nothing while frames aren't allowed, overlapping ticks are skipped.
+- Gate on an Android emulator (API 36), frames turned on in the dev database (2027-01-01): the Flutter debug build sent 8 frames (about two seconds apart) and the React Native release build 11 frames (at least a second apart) with a captured error; both bundles were stored, and their frames were masked like the screenshots. A startup ANR during the run was the emulator under full CPU load from the integration suite (99.8% CPU pressure in the ANR report), before capture was on; none recurred once the suite finished, with capture running.
+
+Gaps: no physical phone or iOS run; no measurement of the ring's frame time or battery cost on a low-end phone, and no threshold to hold it to. Frames have no view outline.

@@ -1,4 +1,4 @@
-# A4 device test: screenshots on real phones
+# A4 and A5 device test: screenshots and frames on real phones
 
 Plan §9 asks for a script the founder runs on physical phones before A4 counts as passed on devices. The emulator run is in `docs/security/p14-app-monitoring.md` ("A4: what has run").
 
@@ -21,6 +21,7 @@ For each phone and each demo:
 | Open a screen with a web view or video, capture an error there (needs a demo screen that has one) | The web view or video is covered |
 | Turn screenshots off in the console, wait an hour (or reinstall), capture an error | No screenshot |
 | Purge screenshots in the console | The panel says the screenshot was deleted |
+| Turn frames on in the console, use the app for 20 seconds, capture an error | The issue shows "The 30 seconds before" with frames, oldest first, each masked like the screenshot |
 | Low-end Android only: turn capture on and use the app for five minutes, capturing ten errors | No visible stutter when an error is captured; note battery use before and after |
 
 Report per row: pass, fail with a photo of the phone and the console, or not run.
