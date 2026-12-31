@@ -102,3 +102,18 @@ Built: the React Native wrapper, the Flutter plugin, monitoring in the bare-rn a
 - Gate, on an Android emulator against the local stack (2026-12-31): monitoring turned on through `SetMonitoring` for both demo apps; each app's SDK called config (the "SDK seen" step); nothing was sent before consent; after consent the records answered 202, the errors reached the inbox as verified records with `sdk.name` `flutter` and `react-native`, the captured JavaScript error kept its two-entry cause chain, and both apps' checklists reported the test error.
 
 Gaps: the gate ran on one Android emulator only, not on iOS or a phone. The RN demo ran as a release build because Metro's port was taken locally. The Setup screen's rendering was checked by component tests, not in a signed-in browser.
+
+## A2: what has run (2026-12-31)
+
+Built: issues (grouping, counts, sampling, the overflow issue, states), `issue.created`, the Issues, issue and Sessions and devices screens, uncaught JavaScript and Dart handlers with frames, and deletion by installation from the SDK and the console.
+
+- `TestMonitorIssues` (integration): errors group into issues by stack, a symbolicated error claims the unsymbolicated issue of the same message; an unverified new issue emits no alert while verified ones do; 26 errors on one issue are all counted and 20 kept; a viewer can't change a state and a release manager can; a resolved issue comes back unresolved and regressed, an ignored one stays ignored; a viewer gets events without user ID hashes and is refused the reveal, a developer's reveal is audited; billing is refused and a stranger gets NotFound on list, state change and installation reads; finding by user ID hash needs `monitoring.sensitive`; a delete call without a token or with another installation's token is a 401, with its token a 202, after which the worker leaves no event of that installation and the issue counts don't move; a developer can't delete from the console and an owner can, both audited.
+- `TestMonitorIssueOverflow`: 102 new kinds of error in an hour make 100 issues and one overflow issue holding the other 2, with no hashes.
+- `TestGroupingVectors`: the server's grouping agrees with a second implementation on every normalization, hash and join sequence.
+- XSS: the console renders every device string as text; component tests cover markup, a `javascript:` file name and a right-to-left override (see the console's tests).
+
+- `TestNewIssueEmailCarriesNoMessage`: an `issue.created` email names the number, type and platform and links to the issue; a hostile message in the event data never reaches its text, and the worker never puts the message in the data.
+
+- Gate on an Android emulator against the local stack (2026-12-31), with customer-api, ingest-api and the worker running: an uncaught Dart error (`dartFlutter`) and a captured one became issues with 17 frames, the in-app frame on top, 6 steps and device details; React Native's captured error grouped by its in-app cause; a fatal JavaScript error in a release build was on disk before the app ended and arrived on the next launch with a `crashed` session; after the core fix, React Native's native rethrow of it no longer opens a second issue; `issue.created` mail reached Mailpit with the number, type, platform and link and no message.
+
+Gaps: no iOS simulator or phone run of the A2 handlers. The console screens were checked by component tests and the build, not in a signed-in browser. The IP and location options still don't exist, so no column holds an address or place.

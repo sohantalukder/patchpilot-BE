@@ -2,7 +2,7 @@
 
 Status: draft, third version, ADR-0036, phase A0 (2026-12-29). No reference implementation yet. The Go decoder and redactor come in A1 and the grouping in A2, each with shared vectors in `docs/spec/vectors/monitor-v1.json` that the Kotlin and Swift cores must also pass. Where this text and a later vector disagree, the vector wins and this text is fixed.
 
-The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are two calls in this version: `config` and `records`. Attachment upload is specified with phase A4, deletion with A2, OS crash report upload with B1.
+The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are three calls in this version: `config`, `records` and `delete`. Attachment upload is specified with phase A4, OS crash report upload with B1.
 
 ## Common rules
 
@@ -225,6 +225,32 @@ The four counts add up to the number of records sent. The device removes the who
 
 `monitoring` here follows the same rules as in `config` and is saved the same way.
 
+## delete
+
+`POST /v1/monitor/delete`, added in A2 (ADR-0036 point 27). The device asks the server to delete one installation's data.
+
+```json
+{
+  "protocol": 1,
+  "organizationId": "…", "appId": "…", "platform": "ios",
+  "installationId": "…",
+  "sdk": { "name": "ios", "version": "0.1.0" },
+  "token": "ppmt_…"
+}
+```
+
+The identity members are as in `config`. `token` is required and must be valid for this installation, so an installation ID copied from elsewhere can't delete anyone's data.
+
+| Answer | Meaning |
+|---|---|
+| `202` | Accepted. Within a day the server deletes this installation's stored logs, sessions and kept error events. Counts already added to issues stay. |
+| `401` | No token, or the token isn't valid for this installation. The SDK calls `config` for a token, then tries once more. |
+| `400` | Malformed. |
+| `429` | Nothing is sent before `Retry-After`. |
+| Anything else | Try later. |
+
+The device ignores the body of every answer.
+
 ## Redaction
 
 Applied by the SDK before a record is written to its queue and again by the server. It covers only: a log's `body`, attribute and tag values, an exception's `message`, the `body` of `log` and `step` steps, the `target` of `tap` steps, and `rawTrace`. Identifiers, frames, images, device fields and code versions are never changed.
@@ -279,6 +305,20 @@ A frame counts as symbolicated when the platform reported real names or the work
 
 When the same failure is reported twice by two mechanisms, one record is kept: a `jvmUncaught` error replaces the `osCrash` exit record of the same session, a `signal` or `mach` error replaces a MetricKit diagnostic of the same session, and a fatal JavaScript error replaces the native `RCTFatalException` or `JavascriptException` it caused.
 
+The anonymous-name patterns and the wrapper frames are the `grouping.rules` of the vectors, which also hold message normalizations, hashes and join sequences. Those expected values were produced by an implementation written separately from the server's, from this text.
+
+## Issues
+
+Added in A2 (2026-12-31). The worker takes each waiting error, groups it, and in one transaction updates its issue, counts it, keeps it or not, and deletes it from the inbox.
+
+- An issue has a number per app, from 1, and a state: `unresolved` (new), `resolved` or `ignored`. An error on a resolved issue makes it unresolved again and sets its regression time; an ignored issue stays ignored. Members with `issues.manage` change states.
+- The issue's type, message and culprit come from the error that opened it: the grouped exception's type and message, and its top in-app frame (else its top frame) as `function (file)`.
+- Every error is counted: on the issue, per UTC hour (all and verified), and its installation once per UTC day. Installations affected over a period count each installation once.
+- Sampling: the first error of an issue and at most 20 errors per issue per UTC hour are kept in full, for the plan's retention class. The rest are counted only.
+- An app opens at most 100 issues per UTC hour. Past that, an error that would open an issue joins the app's one overflow issue (type `PatchPilotTooManyIssues`) and records no hashes, so it opens its own issue once the hour has passed.
+- A new issue opened by a verified error emits the alert event `issue.created` with the app, the issue's number, error type and platform. Never its message or frames.
+- Kept events show the user ID hash only to members with `monitoring.sensitive`, and each such read is audited. The installation is shown as the first 16 hexadecimal characters of its keyed hash.
+
 ## Device SDK
 
 Added in A1 slice 3 (2026-12-30). The Kotlin core (`sdk/kotlin/monitor`, Android and the JVM) and the Swift core (`sdk/swift`, target `PatchPilotMonitor`) follow these rules; the React Native and Flutter wrappers call them.
@@ -302,12 +342,12 @@ Every member is required and unknown members are refused. `ingestUrl` is `https`
 
 Everything lives in one directory the platform leaves out of backups: Android's no-backup files directory, and on iOS Application Support, excluded from backup and protected until first unlock. Files are written whole and renamed into place.
 
-- `state.json`: the installation ID, consent, the saved config answer and when it was fetched, the start-up counter, and the `dropped` counts not yet accepted.
+- `state.json`: the installation ID, consent, the saved config answer and when it was fetched, the start-up counter, the `dropped` counts not yet accepted, and `deletePending` (the old installation ID and its token) while a delete waits.
 - `session.json`: the current session entry, saved when the session starts and whenever its code changes, so a crash right after start still names the code that ran.
 - `queue/`: one file per record, named by its time and ID, holding the record and its session entry.
 - `timeline`: the last steps, one line each with a CRC-32 in front, appended in batches; at most 200 lines before it is rewritten with the last 100.
 
-The installation ID is 16 random bytes in base64url without padding. It lasts until the app's data is cleared.
+The installation ID is 16 random bytes in base64url without padding. It lasts until the app's data is cleared or a delete is accepted.
 
 ### Queue and sending
 
@@ -316,6 +356,7 @@ The installation ID is 16 random bytes in base64url without padding. It lasts un
 - A batch takes records oldest first while it stays within 100 records, 16 sessions and 262,144 bytes.
 - `202`: the batch's files are deleted and its `dropped` counts subtracted. `400` and `413`: the batch is deleted. `429`: nothing is sent before `Retry-After`. Anything else, including no answer: the batch stays and the next send waits 30 seconds, doubling to at most an hour.
 - `config` is called at start when the saved answer is missing or more than an hour old, and again when a `records` answer reports a different `monitoring` state.
+- `deleteData()` deletes the queue, timeline and session files at once and saves `deletePending`. The `delete` call goes first: at once, at every start and before every send, with the same backoff as records (a `429` waits for `Retry-After`). While it is pending nothing else is sent, `config` only to get a missing token. On `202` (and on `400`, which a retry can't fix) the core makes a new installation ID, drops the saved answer and its token, and clears `deletePending`; the next `config` call then gets a fresh token for the new ID. Records collected after `deleteData()` belong to the new installation and wait for that. Consent is kept, and a delete is allowed in every consent and monitoring state.
 
 ### Consent
 
@@ -344,8 +385,9 @@ The same names in Kotlin and Swift; the wrappers mirror them.
 | `setUser(id)` | Errors carry `user.id` until it is set to null. |
 | `setCode(updateId, bundleDigest, dartBuildId)` | Updates the current session's code. |
 | `sendTestError()` | A handled error of type `PatchPilotTestError` with the fingerprint `patchpilot-test-error`, sent at once. The console's setup checklist looks for it. |
+| `deleteData()` | Deletes what the device holds and asks the server to delete this installation's data (see "Queue and sending"). Works in every consent and monitoring state. |
 | `flush()` | Sends now. |
 
 ## Vector classes
 
-Decoder: `size`, `parse`, `protocol`, `target` at batch level; per-record outcomes `accepted`, `invalid`, `duplicate`, `refused`. Strings: replacement and removal of characters, cutting. Redaction: a record and its redacted form, including every example named above. Grouping: a symbolicated error and its three hashes, and sequences of errors with the issue each joins.
+Decoder: `size`, `parse`, `protocol`, `target` at batch level; per-record outcomes `accepted`, `invalid`, `duplicate`, `refused`. Strings: replacement and removal of characters, cutting. Redaction: a record and its redacted form, including every example named above. Grouping: the rules (anonymous names, wrapper frames), message normalizations, errors and their three hashes, and sequences of errors with the issue each joins.

@@ -21,7 +21,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
 | P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED (founder approved 2026-12-30); A1 DONE 2026-12-31, gate passed on an Android emulator, awaiting review | P7, P12 | ADR-0036 third version; `ingest-api` in the unit; Kotlin and Swift monitor cores, `patchpilot monitor embed`; React Native and Flutter wrappers; the console's Stability Setup screen. Next A2 (errors and issues) after review. Caps vs disk open for the founder. Lawyer's reading before real users send data |
+| P14 App monitoring | A0 VERIFIED; A1 DONE 2026-12-31 (pushed); A2 DONE 2026-12-31, gate passed on an Android emulator, awaiting review | P7, P12 | `ingest-api`; Kotlin and Swift cores; React Native and Flutter wrappers with uncaught handlers and frames; issues (grouping v1 with vectors, counts, sampling, states, overflow), `issue.created`, deletion by installation; the console's Stability Setup, Issues, issue and Sessions and devices screens. Next A3 (readable code) after review. Caps vs disk open for the founder. Lawyer's reading before real users send data |
 
 ## P0
 
@@ -1580,3 +1580,32 @@ Not done or open:
 - Still owed from earlier slices: the midnight and failed-insert retries, a deleted app, an automated partition-drop test, the race at the cap, the flood on a real host, and the caps-versus-disk decision.
 
 Next: review of A1, then A2 (errors and issues).
+
+### P14 app monitoring, phase A2: errors and issues (2026-12-31)
+
+Built:
+- Grouping version 1 (`internal/domain/monitor/group.go`): three hashes, frame cleaning, message normalization and the join order, with `grouping` vectors produced by a separate implementation from the spec. The spec gains an "Issues" section.
+- Migration 00048: `app_issues`, `app_issue_hashes`, `app_issue_hours`, `app_issue_installations` (by day, 90 days) and `app_error_events` (by retention class and day); `monitor_deletions`; installation indexes on logs and sessions; `monitor_issue_created`, a definer function so the worker never reads app names; `purge_organization` skips day partitions. `migrate partitions`, the partition gauge and the backup exclusions cover the new tables.
+- Worker, on its own `monitor` queue: drains the inbox every 5 seconds (group, open or join, count, keep at most 20 an hour, record the installation, delete), 100 new issues an app an hour then one overflow issue, `issue.created` for verified new issues, deletion requests every minute, hourly counts pruned after 90 days.
+- `POST /v1/monitor/delete` on ingest-api (installation token required). `customer.v1.Monitoring` gains ListIssues, GetIssue, ListIssueEvents, SetIssueState, FindInstallations, GetInstallationRecords and DeleteInstallationRecords; new permissions `monitoring.sensitive` and `issues.manage`; user ID hashes only with `monitoring.sensitive`, audited. RPC package 0.19.0.
+- `issue.created` webhook and email type; the email names the number, type and platform, never the message.
+- SDKs: uncaught JavaScript (global, fatal written synchronously, promise rejections in release builds) and Dart (FlutterError, PlatformDispatcher, root isolate) handlers with stack frames; `deleteData()` in both cores and wrappers; the Kotlin core drops React Native's rethrow of a reported fatal error and the runtime frames from the test error.
+- patchpilot-FE: the Issues list with filters, trend and bulk state changes; the issue page (cause chain, steps, device, state, versions, older and newer events, the audited user ID reveal, share link); Sessions and devices with search, timeline and delete; `issue.created` in webhook and email settings; device text always rendered as isolated plain text.
+- Demo apps gain "Throw an uncaught error".
+
+Gate (2026-12-31), Android emulator API 36 against the local stack: Flutter's uncaught and captured errors became issues with frames, steps and device details; React Native's captured error grouped by its cause; a fatal JavaScript error in a release build arrived on the next launch with a crashed session and, after the fix, without a native duplicate; new-issue emails reached Mailpit.
+
+Checks (2026-12-31): full integration suite ok (249.3 s; up/down/up with 00048; new `TestMonitorIssues`, `TestMonitorIssueOverflow`); `go test ./...` ok (with `TestGroupingVectors`, `TestNewIssueEmailCarriesNoMessage`); `make lint`, `make proto-lint`, `make api-lint`, `make security` ok; `make sdk-monitor-test` ok (Kotlin 26 after the duplicate fix, Swift 25 with 1 skipped, React Native 14, Flutter 18, `flutter analyze`); demo builds for Android and the iOS simulator; patchpilot-FE `pnpm run ci` ok (20 tasks; 123 customer test files).
+
+Found and fixed during the phase: the worker's row claims needed an UPDATE right; the organization purge walked 157 empty day partitions, long enough for the asynchronous request log to land mid-purge (partitions are skipped now); the first contract left out the ADR-0018 data wrapper (fixed in the backend).
+
+Not done or open:
+- No iOS simulator or phone run of the A2 handlers; iOS `RCTFatalException` de-duplication waits for native crashes (Release 2).
+- Issue filters by update, channel, OS and device (plan §7) aren't built; the issue page counts a fixed 14 days.
+- Waiting for symbol files (10 minutes) comes with A3; Hermes release errors group by value until then.
+- The console screens were checked by component tests and the build, not in a signed-in browser, and no layout preview was shown first (plan §7).
+- customer-api and ingest-api processes started at 12:08:50, not by this session, were found on the dev ports and replaced; all three servers are stopped now.
+- Still owed from A1: the midnight and failed-insert retries, a deleted app, an automated partition-drop test, the race at the cap, the flood on a real host, the caps-versus-disk decision.
+
+Next: review of A2, then A3 (readable code: Hermes maps by bundle digest, `symbols upload` and `symbols check`, the missing-file state).
+
