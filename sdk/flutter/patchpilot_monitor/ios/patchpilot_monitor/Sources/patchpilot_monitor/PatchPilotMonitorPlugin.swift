@@ -33,9 +33,11 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
 
     func addScreen(name: String) throws { PatchPilotMonitor.addScreen(name) }
 
-    func captureError(type: String, message: String, rawTrace: String?) throws {
-        PatchPilotMonitor.captureException([MonitorException(type: type, message: message, language: "dart")], handled: true,
-                                           mechanism: "captured", rawTrace: rawTrace)
+    func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?,
+                      fatal: Bool) throws {
+        let monitorFrames = frames.map { MonitorFrame(function: $0.function, file: $0.file, line: $0.line, column: $0.column, inApp: $0.inApp) }
+        PatchPilotMonitor.captureException([MonitorException(type: type, message: message, language: "dart", frames: monitorFrames)],
+                                           handled: handled, mechanism: mechanism, rawTrace: rawTrace, fatal: fatal)
     }
 
     func setUser(id: String?) throws { PatchPilotMonitor.setUser(id) }
@@ -45,4 +47,6 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
     func sendTestError() throws { PatchPilotMonitor.sendTestError() }
 
     func flush() throws { PatchPilotMonitor.flush() }
+
+    func deleteData() throws { PatchPilotMonitor.deleteData() }
 }

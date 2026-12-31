@@ -32,6 +32,150 @@ private object MessagesPigeonUtils {
       )
     }
   }
+  fun doubleEquals(a: Double, b: Double): Boolean {
+    // Normalize -0.0 to 0.0 and handle NaN equality.
+    return (if (a == 0.0) 0.0 else a) == (if (b == 0.0) 0.0 else b) || (a.isNaN() && b.isNaN())
+  }
+
+  fun floatEquals(a: Float, b: Float): Boolean {
+    // Normalize -0.0 to 0.0 and handle NaN equality.
+    return (if (a == 0.0f) 0.0f else a) == (if (b == 0.0f) 0.0f else b) || (a.isNaN() && b.isNaN())
+  }
+
+  fun doubleHash(d: Double): Int {
+    // Normalize -0.0 to 0.0 and handle NaN to ensure consistent hash codes.
+    val normalized = if (d == 0.0) 0.0 else d
+    val bits = java.lang.Double.doubleToLongBits(normalized)
+    return (bits xor (bits ushr 32)).toInt()
+  }
+
+  fun floatHash(f: Float): Int {
+    // Normalize -0.0 to 0.0 and handle NaN to ensure consistent hash codes.
+    val normalized = if (f == 0.0f) 0.0f else f
+    return java.lang.Float.floatToIntBits(normalized)
+  }
+
+  fun deepEquals(a: Any?, b: Any?): Boolean {
+    if (a === b) {
+      return true
+    }
+    if (a == null || b == null) {
+      return false
+    }
+    if (a is ByteArray && b is ByteArray) {
+      return a.contentEquals(b)
+    }
+    if (a is IntArray && b is IntArray) {
+      return a.contentEquals(b)
+    }
+    if (a is LongArray && b is LongArray) {
+      return a.contentEquals(b)
+    }
+    if (a is DoubleArray && b is DoubleArray) {
+      if (a.size != b.size) return false
+      for (i in a.indices) {
+        if (!doubleEquals(a[i], b[i])) return false
+      }
+      return true
+    }
+    if (a is FloatArray && b is FloatArray) {
+      if (a.size != b.size) return false
+      for (i in a.indices) {
+        if (!floatEquals(a[i], b[i])) return false
+      }
+      return true
+    }
+    if (a is Array<*> && b is Array<*>) {
+      if (a.size != b.size) return false
+      for (i in a.indices) {
+        if (!deepEquals(a[i], b[i])) return false
+      }
+      return true
+    }
+    if (a is List<*> && b is List<*>) {
+      if (a.size != b.size) return false
+      val iterA = a.iterator()
+      val iterB = b.iterator()
+      while (iterA.hasNext() && iterB.hasNext()) {
+        if (!deepEquals(iterA.next(), iterB.next())) return false
+      }
+      return true
+    }
+    if (a is Map<*, *> && b is Map<*, *>) {
+      if (a.size != b.size) return false
+      for (entry in a) {
+        val key = entry.key
+        var found = false
+        for (bEntry in b) {
+          if (deepEquals(key, bEntry.key)) {
+            if (deepEquals(entry.value, bEntry.value)) {
+              found = true
+              break
+            } else {
+              return false
+            }
+          }
+        }
+        if (!found) return false
+      }
+      return true
+    }
+    if (a is Double && b is Double) {
+      return doubleEquals(a, b)
+    }
+    if (a is Float && b is Float) {
+      return floatEquals(a, b)
+    }
+    return a == b
+  }
+
+  fun deepHash(value: Any?): Int {
+    return when (value) {
+      null -> 0
+      is ByteArray -> value.contentHashCode()
+      is IntArray -> value.contentHashCode()
+      is LongArray -> value.contentHashCode()
+      is DoubleArray -> {
+        var result = 1
+        for (item in value) {
+          result = 31 * result + doubleHash(item)
+        }
+        result
+      }
+      is FloatArray -> {
+        var result = 1
+        for (item in value) {
+          result = 31 * result + floatHash(item)
+        }
+        result
+      }
+      is Array<*> -> {
+        var result = 1
+        for (item in value) {
+          result = 31 * result + deepHash(item)
+        }
+        result
+      }
+      is List<*> -> {
+        var result = 1
+        for (item in value) {
+          result = 31 * result + deepHash(item)
+        }
+        result
+      }
+      is Map<*, *> -> {
+        var result = 0
+        for (entry in value) {
+          result += ((deepHash(entry.key) * 31) xor deepHash(entry.value))
+        }
+        result
+      }
+      is Double -> doubleHash(value)
+      is Float -> floatHash(value)
+      else -> value.hashCode()
+    }
+  }
+
 }
 
 /**
@@ -45,12 +189,82 @@ class FlutterError (
   override val message: String? = null,
   val details: Any? = null
 ) : RuntimeException()
+
+/**
+ * One Dart stack frame in monitor-v1 form; a null [line] or [column] is unknown.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DartFrame (
+  val function: String? = null,
+  val file: String? = null,
+  val line: Long? = null,
+  val column: Long? = null,
+  val inApp: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DartFrame {
+      val function = pigeonVar_list[0] as String?
+      val file = pigeonVar_list[1] as String?
+      val line = pigeonVar_list[2] as Long?
+      val column = pigeonVar_list[3] as Long?
+      val inApp = pigeonVar_list[4] as Boolean
+      return DartFrame(function, file, line, column, inApp)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      function,
+      file,
+      line,
+      column,
+      inApp,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DartFrame
+    return MessagesPigeonUtils.deepEquals(this.function, other.function) && MessagesPigeonUtils.deepEquals(this.file, other.file) && MessagesPigeonUtils.deepEquals(this.line, other.line) && MessagesPigeonUtils.deepEquals(this.column, other.column) && MessagesPigeonUtils.deepEquals(this.inApp, other.inApp)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.function)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.file)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.line)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.column)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.inApp)
+    return result
+  }
+  override fun toString(): String {
+    return "DartFrame(function=$function, file=$file, line=$line, column=$column, inApp=$inApp)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
-    return     super.readValueOfType(type, buffer)
+    return when (type) {
+      129.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DartFrame.fromList(it)
+        }
+      }
+      else -> super.readValueOfType(type, buffer)
+    }
   }
   override fun writeValue(stream: ByteArrayOutputStream, value: Any?)   {
-    super.writeValue(stream, value)
+    when (value) {
+      is DartFrame -> {
+        stream.write(129)
+        writeValue(stream, value.toList())
+      }
+      else -> super.writeValue(stream, value)
+    }
   }
 }
 
@@ -68,12 +282,18 @@ interface PatchPilotMonitorHostApi {
   fun log(severity: String, body: String, attributes: Map<String, Any?>)
   fun addStep(body: String)
   fun addScreen(name: String)
-  /** One handled Dart exception without frames, with its stack trace as text. */
-  fun captureError(type: String, message: String, rawTrace: String?)
+  /**
+   * One Dart exception of language `dart`, its frames failing frame first.
+   *
+   * [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
+   */
+  fun captureError(type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?, fatal: Boolean)
   fun setUser(id: String?)
   fun setCode(dartBuildId: String)
   fun sendTestError()
   fun flush()
+  /** Deletes this installation's records on the device now and on the server once it answers. */
+  fun deleteData()
 
   companion object {
     /** The codec used by PatchPilotMonitorHostApi. */
@@ -184,9 +404,13 @@ interface PatchPilotMonitorHostApi {
             val args = message as List<Any?>
             val typeArg = args[0] as String
             val messageArg = args[1] as String
-            val rawTraceArg = args[2] as String?
+            val framesArg = args[2] as List<DartFrame>
+            val handledArg = args[3] as Boolean
+            val mechanismArg = args[4] as String
+            val rawTraceArg = args[5] as String?
+            val fatalArg = args[6] as Boolean
             val wrapped: List<Any?> = try {
-              api.captureError(typeArg, messageArg, rawTraceArg)
+              api.captureError(typeArg, messageArg, framesArg, handledArg, mechanismArg, rawTraceArg, fatalArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
@@ -255,6 +479,22 @@ interface PatchPilotMonitorHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.flush()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.deleteData$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.deleteData()
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

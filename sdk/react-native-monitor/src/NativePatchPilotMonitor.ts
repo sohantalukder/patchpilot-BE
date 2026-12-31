@@ -1,11 +1,21 @@
 import type { CodegenTypes, TurboModule } from "react-native";
 import { TurboModuleRegistry } from "react-native";
 
-/** One exception in protocol form, without frames (monitor-v1, "Records"). */
+/** One stack frame in protocol form; it has a function, a file or both (monitor-v1, "Error"). */
+export type FrameMessage = {
+  function?: string;
+  file?: string;
+  line?: number;
+  column?: number;
+  inApp: boolean;
+};
+
+/** One exception in protocol form (monitor-v1, "Error"). */
 export type ExceptionMessage = {
   type: string;
   message: string;
   language: string;
+  frames: FrameMessage[];
 };
 
 /** Calls into the native monitor core (Kotlin on Android, Swift on iOS); calls before a successful start do nothing there. */
@@ -17,10 +27,13 @@ export interface Spec extends TurboModule {
   log(severity: string, body: string, attributes: CodegenTypes.UnsafeObject): void;
   addStep(body: string): void;
   addScreen(name: string): void;
-  captureException(exceptions: ExceptionMessage[], handled: boolean, mechanism: string, rawTrace: string | null): void;
+  /** Synchronous, so a fatal error and its crashed session are on disk before the previous handler can end the process; always true. */
+  captureException(exceptions: ExceptionMessage[], handled: boolean, mechanism: string, rawTrace: string | null, fatal: boolean): boolean;
   setUser(id: string | null): void;
   sendTestError(): void;
   flush(): void;
+  /** Deletes this installation's records on the device now and on the server once it answers (monitor-v1 "delete"). */
+  deleteData(): void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>("PatchPilotMonitor");

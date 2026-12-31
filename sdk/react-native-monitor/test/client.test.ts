@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { createMonitor, VERSION } from "../src/client.ts";
+import { createMonitor, parseStack, type Runtime, VERSION } from "../src/client.ts";
 import type { Spec } from "../src/NativePatchPilotMonitor.ts";
 
 function fakeNative() {
@@ -19,10 +19,14 @@ function fakeNative() {
     log: record("log"),
     addStep: record("addStep"),
     addScreen: record("addScreen"),
-    captureException: record("captureException"),
+    captureException: (...args: unknown[]) => {
+      calls.push(["captureException", ...args]);
+      return true;
+    },
     setUser: record("setUser"),
     sendTestError: record("sendTestError"),
     flush: record("flush"),
+    deleteData: record("deleteData"),
   } as unknown as Spec;
   return { native, calls };
 }
@@ -61,17 +65,20 @@ test("setConsent accepts the three states and refuses anything else", () => {
   assert.deepEqual(f.calls, [["setConsent", "granted"], ["setConsent", "refused"], ["setConsent", "pending"]]);
 });
 
-test("captureError maps an Error and its causes, with the first stack", () => {
+test("captureError maps an Error and its causes, each with its frames, and the first stack", () => {
   const f = fakeNative();
   const m = createMonitor(f.native);
   const root = new RangeError("socket closed");
-  const err = new TypeError("checkout failed", { cause: new Error("payment declined", { cause: root }) });
+  const cause = new Error("payment declined", { cause: root });
+  const err = new TypeError("checkout failed", { cause });
   m.captureError(err);
   assert.deepEqual(f.calls, [["captureException", [
-    { type: "TypeError", message: "checkout failed", language: "javascript" },
-    { type: "Error", message: "payment declined", language: "javascript" },
-    { type: "RangeError", message: "socket closed", language: "javascript" },
-  ], true, "captured", err.stack]]);
+    { type: "TypeError", message: "checkout failed", language: "javascript", frames: parseStack(err.stack) },
+    { type: "Error", message: "payment declined", language: "javascript", frames: parseStack(cause.stack) },
+    { type: "RangeError", message: "socket closed", language: "javascript", frames: parseStack(root.stack) },
+  ], true, "captured", err.stack, false]]);
+  const top = parseStack(err.stack)[0];
+  assert.ok(top.file?.endsWith("client.test.ts") && top.inApp && top.line! > 0, JSON.stringify(top));
 });
 
 test("captureError keeps a non-Error cause and stops at 8", () => {
@@ -92,8 +99,8 @@ test("captureError turns a non-Error value into one Error without a trace", () =
   m.captureError("boom");
   m.captureError({ code: 3 });
   assert.deepEqual(f.calls, [
-    ["captureException", [{ type: "Error", message: "boom", language: "javascript" }], true, "captured", null],
-    ["captureException", [{ type: "Error", message: "[object Object]", language: "javascript" }], true, "captured", null],
+    ["captureException", [{ type: "Error", message: "boom", language: "javascript", frames: [] }], true, "captured", null, false],
+    ["captureException", [{ type: "Error", message: "[object Object]", language: "javascript", frames: [] }], true, "captured", null, false],
   ]);
 });
 
@@ -106,7 +113,148 @@ test("the other calls pass straight through", () => {
   m.setUser(null);
   m.sendTestError();
   m.flush();
+  m.deleteData();
   assert.deepEqual(f.calls, [
-    ["addStep", "Tapped Pay"], ["addScreen", "Checkout"], ["setUser", "u-4821"], ["setUser", null], ["sendTestError"], ["flush"],
+    ["addStep", "Tapped Pay"], ["addScreen", "Checkout"], ["setUser", "u-4821"], ["setUser", null], ["sendTestError"], ["flush"], ["deleteData"],
   ]);
+});
+
+test("parseStack reads Hermes release and dev frames", () => {
+  assert.deepEqual(parseStack([
+    "TypeError: undefined is not a function",
+    "    at pay (address at index.android.bundle:1:123456)",
+    "    at anonymous (address at index.android.bundle:1:99)",
+    "    at map (native)",
+    "    at anonymous (native)",
+    "    at render (address at /app/node_modules/react-native/index.bundle:1:42)",
+    "    at tap (http://localhost:8081/index.bundle?platform=ios&dev=true:1201:15)",
+    "this line is not a frame",
+  ].join("\n")), [
+    { function: "pay", file: "index.android.bundle", line: 1, column: 123456, inApp: true },
+    { file: "index.android.bundle", line: 1, column: 99, inApp: true },
+    { function: "map", inApp: false },
+    { function: "render", file: "/app/node_modules/react-native/index.bundle", line: 1, column: 42, inApp: false },
+    { function: "tap", file: "http://localhost:8081/index.bundle?platform=ios&dev=true", line: 1201, column: 15, inApp: true },
+  ]);
+});
+
+test("parseStack reads V8 and JavaScriptCore frames", () => {
+  assert.deepEqual(parseStack([
+    "Error: mail a@b.com failed",
+    "    at Checkout.pay (/app/src/checkout.ts:12:7)",
+    "    at /app/node_modules/lib/index.js:3:1",
+    "    at Array.map (<anonymous>)",
+    "pay@/app/src/checkout.js:12:7",
+    "@/app/node_modules/lib/index.js:3:1",
+    "forEach@[native code]",
+    "[native code]",
+  ].join("\n")), [
+    { function: "Checkout.pay", file: "/app/src/checkout.ts", line: 12, column: 7, inApp: true },
+    { file: "/app/node_modules/lib/index.js", line: 3, column: 1, inApp: false },
+    { function: "Array.map", inApp: false },
+    { function: "pay", file: "/app/src/checkout.js", line: 12, column: 7, inApp: true },
+    { file: "/app/node_modules/lib/index.js", line: 3, column: 1, inApp: false },
+    { function: "forEach", inApp: false },
+  ]);
+  assert.deepEqual(parseStack(undefined), []);
+});
+
+test("parseStack keeps 50 frames and cuts names to 512 bytes", () => {
+  const stack = Array.from({ length: 60 }, (_, i) => `    at f${i} (/app/a.js:${i + 1}:1)`).join("\n");
+  const frames = parseStack(stack);
+  assert.equal(frames.length, 50);
+  assert.equal(frames[0].function, "f0");
+  assert.equal(frames[49].function, "f49");
+  const [long] = parseStack(`    at ${"é".repeat(300)} (/app/a.js:1:1)`);
+  assert.equal(long.function, "é".repeat(256));
+});
+
+function fakeRuntime(dev = false) {
+  const seen: unknown[][] = [];
+  let tracker: { onUnhandled: (id: number, rejection: unknown) => void } | undefined;
+  let handler: (error: unknown, isFatal?: boolean) => void = (...args) => {
+    seen.push(args);
+  };
+  const runtime: Runtime = {
+    ErrorUtils: { getGlobalHandler: () => handler, setGlobalHandler: (h) => { handler = h; } },
+    HermesInternal: { enablePromiseRejectionTracker: (o) => { tracker = o; } },
+    __DEV__: dev,
+  };
+  return { runtime, seen, handler: () => handler, tracker: () => tracker };
+}
+
+test("start installs the global handler once, after a successful start", async () => {
+  const f = fakeNative();
+  const r = fakeRuntime();
+  const original = r.handler();
+  const m = createMonitor(f.native, r.runtime);
+  await m.start();
+  const installed = r.handler();
+  assert.notEqual(installed, original);
+  await m.start();
+  assert.equal(r.handler(), installed);
+
+  const off = fakeRuntime();
+  const offOriginal = off.handler();
+  const failed = { ...fakeNative().native, start: () => Promise.resolve(false) } as Spec;
+  await createMonitor(failed, off.runtime).start();
+  assert.equal(off.handler(), offOriginal);
+  assert.equal(off.tracker(), undefined);
+});
+
+test("the global handler captures each error once, then calls the previous one with the same arguments", async () => {
+  const f = fakeNative();
+  const r = fakeRuntime();
+  await createMonitor(f.native, r.runtime).start();
+  const order: string[] = [];
+  const capture = f.native.captureException;
+  f.native.captureException = (...args) => {
+    order.push("capture");
+    return capture(...args);
+  };
+  const fatal = new Error("render failed");
+  const soft = new Error("soft");
+  r.handler()(fatal, true);
+  order.push(`previous ${r.seen.length}`);
+  r.handler()(soft, false);
+  r.handler()("thrown string");
+  assert.deepEqual(order, ["capture", "previous 1", "capture", "capture"]);
+  assert.deepEqual(r.seen, [[fatal, true], [soft, false], ["thrown string"]]);
+  const captures = f.calls.filter((c) => c[0] === "captureException");
+  assert.deepEqual(captures.map((c) => [(c[1] as { message: string }[])[0].message, c[2], c[3], c[4], c[5]]), [
+    ["render failed", false, "jsGlobal", fatal.stack, true],
+    ["soft", false, "jsGlobal", soft.stack, false],
+    ["thrown string", false, "jsGlobal", null, false],
+  ]);
+});
+
+test("a failed capture still calls the previous handler", async () => {
+  const f = fakeNative();
+  const r = fakeRuntime();
+  await createMonitor(f.native, r.runtime).start();
+  f.native.captureException = () => {
+    throw new Error("native gone");
+  };
+  const err = new Error("x");
+  r.handler()(err, true);
+  assert.deepEqual(r.seen, [[err, true]]);
+});
+
+test("unhandled rejections are jsPromise, not fatal, in a release build only", async () => {
+  const f = fakeNative();
+  const r = fakeRuntime();
+  await createMonitor(f.native, r.runtime).start();
+  const err = new TypeError("no total");
+  r.tracker()!.onUnhandled(1, err);
+  r.tracker()!.onUnhandled(2, 404);
+  assert.deepEqual(f.calls.slice(1), [
+    ["captureException", [{ type: "TypeError", message: "no total", language: "javascript", frames: parseStack(err.stack) }], false, "jsPromise", err.stack, false],
+    ["captureException", [{ type: "Error", message: "404", language: "javascript", frames: [] }], false, "jsPromise", null, false],
+  ]);
+
+  const dev = fakeRuntime(true);
+  const devOriginal = dev.handler();
+  await createMonitor(fakeNative().native, dev.runtime).start();
+  assert.equal(dev.tracker(), undefined);
+  assert.notEqual(dev.handler(), devOriginal);
 });

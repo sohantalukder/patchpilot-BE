@@ -34,8 +34,21 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
   Future<void> captureError(
     String type,
     String message,
+    List<DartFrame> frames,
+    bool handled,
+    String mechanism,
     String? rawTrace,
-  ) async => calls.add(['captureError', type, message, rawTrace]);
+    bool fatal,
+  ) async => calls.add([
+    'captureError',
+    type,
+    message,
+    [for (final f in frames) f.file],
+    handled,
+    mechanism,
+    rawTrace,
+    fatal,
+  ]);
 
   @override
   Future<void> setUser(String? id) async => calls.add(['setUser', id]);
@@ -49,6 +62,9 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
 
   @override
   Future<void> flush() async => calls.add(['flush']);
+
+  @override
+  Future<void> deleteData() async => calls.add(['deleteData']);
 }
 
 void main() {
@@ -67,6 +83,34 @@ void main() {
     expect(await Monitor.start(), isFalse);
     expect(api.calls, [
       ['start', false, true, Monitor.version],
+    ]);
+  });
+
+  test('start installs handlers that send uncaught errors unhandled', () async {
+    final saved = FlutterError.onError;
+    addTearDown(() => FlutterError.onError = saved);
+    await Monitor.start(appPackage: 'shop');
+    api.calls.clear();
+    FlutterError.onError!(
+      FlutterErrorDetails(
+        exception: StateError('build'),
+        stack: StackTrace.fromString(
+          '#0      Cart.build (package:shop/cart.dart:3:1)\n'
+          '#1      Other.f (package:other/o.dart:1:1)',
+        ),
+      ),
+    );
+    expect(api.calls, [
+      [
+        'captureError',
+        'StateError',
+        'Bad state: build',
+        ['package:shop/cart.dart', 'package:other/o.dart'],
+        false,
+        'dartFlutter',
+        null,
+        false,
+      ],
     ]);
   });
 
@@ -98,15 +142,55 @@ void main() {
     ]);
   });
 
-  test('captureError sends the type, message and stack trace', () async {
-    final stack = StackTrace.current;
-    await Monitor.captureError(StateError('cart empty'), stack);
-    await Monitor.captureError(const FormatException('bad'));
-    expect(api.calls, [
-      ['captureError', 'StateError', 'Bad state: cart empty', '$stack'],
-      ['captureError', 'FormatException', 'FormatException: bad', null],
-    ]);
-  });
+  test(
+    'captureError sends frames, handled and the captured mechanism',
+    () async {
+      final jit = StackTrace.fromString(
+        '#0      Cart.pay (package:shop/cart.dart:12:5)\n'
+        '#1      _rootRun (dart:async/zone.dart:1525:13)\n',
+      );
+      final aot = StackTrace.fromString(
+        '*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n'
+        'pid: 1, tid: 2, name 1.ui\n'
+        '#00 abs 0000007a8b8c1234 virt 0000000000123456 _kDartIsolateSnapshotInstructions+0x1234\n',
+      );
+      await Monitor.captureError(StateError('cart empty'), jit);
+      await Monitor.captureError(const FormatException('bad'));
+      await Monitor.captureError('x', aot);
+      expect(api.calls, [
+        [
+          'captureError',
+          'StateError',
+          'Bad state: cart empty',
+          ['package:shop/cart.dart', 'dart:async/zone.dart'],
+          true,
+          'captured',
+          null,
+          false,
+        ],
+        [
+          'captureError',
+          'FormatException',
+          'FormatException: bad',
+          <String?>[],
+          true,
+          'captured',
+          null,
+          false,
+        ],
+        [
+          'captureError',
+          'String',
+          'x',
+          <String?>[],
+          true,
+          'captured',
+          '$aot',
+          false,
+        ],
+      ]);
+    },
+  );
 
   test('the other calls pass their values through', () async {
     await Monitor.setConsent(Consent.granted);
@@ -116,6 +200,7 @@ void main() {
     await Monitor.setUser(null);
     await Monitor.sendTestError();
     await Monitor.flush();
+    await Monitor.deleteData();
     expect(api.calls, [
       ['setConsent', 'granted'],
       ['addStep', 'Tapped Pay'],
@@ -124,6 +209,7 @@ void main() {
       ['setUser', null],
       ['sendTestError'],
       ['flush'],
+      ['deleteData'],
     ]);
   });
 

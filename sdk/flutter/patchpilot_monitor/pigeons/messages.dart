@@ -3,14 +3,30 @@ import 'package:pigeon/pigeon.dart';
 @ConfigurePigeon(
   PigeonOptions(
     dartOut: 'lib/src/messages.g.dart',
-    kotlinOut:
-        'android/src/main/kotlin/dev/patchpilot/patchpilot_monitor/Messages.g.kt',
+    kotlinOut: 'android/src/main/kotlin/dev/patchpilot/patchpilot_monitor/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'dev.patchpilot.patchpilot_monitor'),
     swiftOut:
         'ios/patchpilot_monitor/Sources/patchpilot_monitor/Messages.g.swift',
     dartPackageName: 'patchpilot_monitor',
   ),
 )
+/// One Dart stack frame in monitor-v1 form; a null [line] or [column] is unknown.
+class DartFrame {
+  DartFrame({
+    this.function,
+    this.file,
+    this.line,
+    this.column,
+    required this.inApp,
+  });
+
+  String? function;
+  String? file;
+  int? line;
+  int? column;
+  bool inApp;
+}
+
 /// Calls into the native monitor core; every call before a successful start does nothing there.
 @HostApi()
 abstract class PatchPilotMonitorHostApi {
@@ -25,10 +41,23 @@ abstract class PatchPilotMonitorHostApi {
   void addStep(String body);
   void addScreen(String name);
 
-  /// One handled Dart exception without frames, with its stack trace as text.
-  void captureError(String type, String message, String? rawTrace);
+  /// One Dart exception of language `dart`, its frames failing frame first.
+  ///
+  /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
+  void captureError(
+    String type,
+    String message,
+    List<DartFrame> frames,
+    bool handled,
+    String mechanism,
+    String? rawTrace,
+    bool fatal,
+  );
   void setUser(String? id);
   void setCode(String dartBuildId);
   void sendTestError();
   void flush();
+
+  /// Deletes this installation's records on the device now and on the server once it answers.
+  void deleteData();
 }

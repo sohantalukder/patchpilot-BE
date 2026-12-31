@@ -49,9 +49,15 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
   [PatchPilotMonitorBridge addScreen:name];
 }
 
-- (void)captureException:(NSArray *)exceptions handled:(BOOL)handled mechanism:(NSString *)mechanism rawTrace:(NSString *)rawTrace
+/// Synchronous, on the JavaScript thread rather than methodQueue, so a fatal error is on disk before JavaScript goes on.
+- (NSNumber *)captureException:(NSArray *)exceptions
+                       handled:(BOOL)handled
+                     mechanism:(NSString *)mechanism
+                      rawTrace:(NSString *)rawTrace
+                         fatal:(BOOL)fatal
 {
-  [PatchPilotMonitorBridge captureException:exceptions handled:handled mechanism:mechanism rawTrace:rawTrace];
+  [PatchPilotMonitorBridge captureException:exceptions handled:handled mechanism:mechanism rawTrace:rawTrace fatal:fatal];
+  return @YES;
 }
 
 - (void)setUser:(NSString *)id
@@ -67,6 +73,11 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
 - (void)flush
 {
   [PatchPilotMonitorBridge flush];
+}
+
+- (void)deleteData
+{
+  [PatchPilotMonitorBridge deleteData];
 }
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params

@@ -1,4 +1,4 @@
-import type { ExceptionMessage, Spec } from "./NativePatchPilotMonitor";
+import type { ExceptionMessage, FrameMessage, Spec } from "./NativePatchPilotMonitor";
 
 /** The version reported as `sdk.version`; a test keeps it equal to package.json. */
 export const VERSION = "0.1.0";
@@ -13,7 +13,75 @@ export type StartOptions = {
   sendDebug?: boolean;
 };
 
+type Handler = (error: unknown, isFatal?: boolean) => void;
+
+/** The parts of React Native's global scope the uncaught handlers use; tests pass fakes. */
+export type Runtime = {
+  ErrorUtils?: { getGlobalHandler(): Handler | undefined; setGlobalHandler(handler: Handler): void };
+  HermesInternal?: {
+    enablePromiseRejectionTracker?(options: {
+      allRejections: boolean;
+      onUnhandled: (id: number, rejection: unknown) => void;
+      onHandled: (id: number) => void;
+    }): void;
+  };
+  __DEV__?: boolean;
+};
+
 const CONSENTS: readonly string[] = ["pending", "granted", "refused"];
+
+/** `at fn (location)` or `at location`, from V8 and Hermes. */
+const AT = /^\s+at (?:(.*?) \((.*)\)|(.*))$/;
+/** `fn@file:line:col` or `fn@[native code]`, from JavaScriptCore. */
+const JSC = /^(.*?)@(\[native code\]|.*:\d+:\d+)$/;
+const LOCATION = /^(.*?)(?::(\d+))?(?::(\d+))?$/;
+const NATIVE = new Set(["native", "[native code]", "<anonymous>"]);
+
+/** `s` cut to at most 512 UTF-8 bytes, on a code point boundary. */
+function cut(s: string): string {
+  let bytes = 0;
+  let i = 0;
+  for (const ch of s) {
+    const cp = ch.codePointAt(0)!;
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    if (bytes > 512) return s.slice(0, i);
+    i += ch.length;
+  }
+  return s;
+}
+
+function frame(fn: string | undefined, location: string): FrameMessage | null {
+  const f: FrameMessage = { inApp: false };
+  if (fn && fn !== "anonymous" && fn !== "<anonymous>") f.function = cut(fn);
+  if (!NATIVE.has(location)) {
+    const [, file, line, column] = LOCATION.exec(location.replace(/^address at /, ""))!;
+    if (file) {
+      f.file = cut(file);
+      f.inApp = !file.includes("node_modules");
+    }
+    if (line) f.line = Number(line);
+    if (column) f.column = Number(column);
+  }
+  return f.function || f.file ? f : null;
+}
+
+/**
+ * Protocol frames from a V8, Hermes or JavaScriptCore `error.stack`, failing frame first, at most 50.
+ *
+ * A Hermes release bundle gives line 1 and the bytecode offset as the column, as monitor-v1 expects. Lines that
+ * aren't frames, such as the message, are skipped.
+ */
+export function parseStack(stack: string | undefined): FrameMessage[] {
+  const list: FrameMessage[] = [];
+  for (const line of (stack ?? "").split("\n")) {
+    if (list.length === 50) break;
+    const at = AT.exec(line);
+    const jsc = at ? null : JSC.exec(line.trim());
+    const f = at ? frame(at[1], at[2] ?? at[3]) : jsc ? frame(jsc[1], jsc[2]) : null;
+    if (f) list.push(f);
+  }
+  return list;
+}
 
 /** An Error and its `cause` chain, at most 8, in protocol form. Any other value becomes one "Error". */
 function exceptions(error: unknown): ExceptionMessage[] {
@@ -21,19 +89,59 @@ function exceptions(error: unknown): ExceptionMessage[] {
   let e = error;
   do {
     list.push(e instanceof Error
-      ? { type: e.name, message: e.message, language: "javascript" }
-      : { type: "Error", message: String(e), language: "javascript" });
+      ? { type: e.name, message: e.message, language: "javascript", frames: parseStack(e.stack) }
+      : { type: "Error", message: String(e), language: "javascript", frames: [] });
     e = e instanceof Error ? e.cause : undefined;
   } while (e != null && list.length < 8);
   return list;
 }
 
-/** The JavaScript API over one native module. */
-export function createMonitor(native: Spec) {
+/** The JavaScript API over one native module, in one JavaScript runtime. */
+export function createMonitor(native: Spec, runtime: Runtime = globalThis as Runtime) {
   const log = (severity: string) => (body: string, attributes: Attributes = {}) => native.log(severity, body, attributes);
+  const capture = (error: unknown, handled: boolean, mechanism: string, fatal: boolean) =>
+    native.captureException(exceptions(error), handled, mechanism, error instanceof Error ? error.stack ?? null : null, fatal);
+  /** An uncaught error must never stop the app's own handling, so a failed capture is dropped. */
+  const report = (error: unknown, mechanism: string, fatal: boolean) => {
+    try {
+      capture(error, false, mechanism, fatal);
+    } catch {}
+  };
+  let installed = false;
+
+  /** Uncaught errors and, in a Hermes release build, unhandled rejections. Dev builds leave the rejection tracker to LogBox. */
+  function install() {
+    const errorUtils = runtime.ErrorUtils;
+    if (errorUtils) {
+      const previous = errorUtils.getGlobalHandler();
+      errorUtils.setGlobalHandler((...args: Parameters<Handler>) => {
+        report(args[0], "jsGlobal", args[1] === true);
+        previous?.(...args);
+      });
+    }
+    if (!runtime.__DEV__) {
+      runtime.HermesInternal?.enablePromiseRejectionTracker?.({
+        allRejections: true,
+        onUnhandled: (_id, rejection) => report(rejection, "jsPromise", false),
+        onHandled: () => {},
+      });
+    }
+  }
+
   return {
-    /** Starts monitoring once, at the top of index.js. False when the embedded file is missing or invalid, or in a debug build without `sendDebug`. */
-    start: (options: StartOptions = {}): Promise<boolean> => native.start(options.sendDebug ?? false, VERSION),
+    /**
+     * Starts monitoring once, at the top of index.js. False when the embedded file is missing or invalid, or in a debug build without `sendDebug`.
+     *
+     * After a successful start it installs the uncaught error handlers once; each one calls the handler installed before it.
+     */
+    async start(options: StartOptions = {}): Promise<boolean> {
+      const active = await native.start(options.sendDebug ?? false, VERSION);
+      if (active && !installed) {
+        installed = true;
+        install();
+      }
+      return active;
+    },
 
     setConsent(consent: Consent) {
       if (!CONSENTS.includes(consent)) throw new TypeError(`consent must be pending, granted or refused, not ${String(consent)}`);
@@ -45,9 +153,9 @@ export function createMonitor(native: Spec) {
     addStep: (body: string) => native.addStep(body),
     addScreen: (name: string) => native.addScreen(name),
 
-    /** A handled error with its causes. The stack goes along as text; the core cuts it to 32 KiB. */
+    /** A handled error with its causes and their parsed frames. The stack also goes along as text; the core cuts it to 32 KiB. */
     captureError(error: unknown) {
-      native.captureException(exceptions(error), true, "captured", error instanceof Error ? error.stack ?? null : null);
+      capture(error, true, "captured", false);
     },
 
     /** Errors carry this ID (stored hashed by the server) until it is set to null. */
@@ -57,5 +165,6 @@ export function createMonitor(native: Spec) {
     sendTestError: () => native.sendTestError(),
 
     flush: () => native.flush(),
+    deleteData: () => native.deleteData(),
   };
 }

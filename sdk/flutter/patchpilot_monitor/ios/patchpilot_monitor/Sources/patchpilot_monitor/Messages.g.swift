@@ -67,6 +67,115 @@ enum MessagesPigeonInternal {
 
     return innerValue is NSNull
   }
+  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+    return (lhs.isNaN && rhs.isNaN) || lhs == rhs
+  }
+
+  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+    if value.isNaN {
+      hasher.combine(0x7FF8000000000000)
+    } else {
+      // Normalize -0.0 to 0.0
+      hasher.combine(value == 0 ? 0 : value)
+    }
+  }
+
+  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+    let cleanLhs = nilOrValue(lhs) as Any?
+    let cleanRhs = nilOrValue(rhs) as Any?
+    switch (cleanLhs, cleanRhs) {
+    case (nil, nil):
+      return true
+
+    case (nil, _), (_, nil):
+      return false
+
+    case (let lhs as AnyObject, let rhs as AnyObject) where lhs === rhs:
+      return true
+
+    case is (Void, Void):
+      return true
+
+    case (let lhsArray, let rhsArray) as ([Double], [Double]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !doubleEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
+      return true
+
+    case (let lhsArray, let rhsArray) as ([Any?], [Any?]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !deepEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
+      return true
+
+    case (let lhsDictionary, let rhsDictionary) as ([AnyHashable: Any?], [AnyHashable: Any?]):
+      guard lhsDictionary.count == rhsDictionary.count else { return false }
+      for (lhsKey, lhsValue) in lhsDictionary {
+        var found = false
+        for (rhsKey, rhsValue) in rhsDictionary {
+          if deepEquals(lhsKey, rhsKey) {
+            if deepEquals(lhsValue, rhsValue) {
+              found = true
+              break
+            } else {
+              return false
+            }
+          }
+        }
+        if !found { return false }
+      }
+      return true
+
+    case (let lhs as Double, let rhs as Double):
+      return doubleEquals(lhs, rhs)
+
+    case (let lhsHashable, let rhsHashable) as (AnyHashable, AnyHashable):
+      return lhsHashable == rhsHashable
+
+    default:
+      return false
+    }
+  }
+
+  static func deepHash(value: Any?, hasher: inout Hasher) {
+    let cleanValue = nilOrValue(value) as Any?
+    if let cleanValue = cleanValue {
+      if let doubleValue = cleanValue as? Double {
+        doubleHash(doubleValue, &hasher)
+      } else if let valueList = cleanValue as? [Any?] {
+        for item in valueList {
+          deepHash(value: item, hasher: &hasher)
+        }
+      } else if let valueList = cleanValue as? [Double] {
+        for item in valueList {
+          doubleHash(item, &hasher)
+        }
+      } else if let valueDict = cleanValue as? [AnyHashable: Any?] {
+        var result = 0
+        for (key, value) in valueDict {
+          var entryKeyHasher = Hasher()
+          deepHash(value: key, hasher: &entryKeyHasher)
+          var entryValueHasher = Hasher()
+          deepHash(value: value, hasher: &entryValueHasher)
+          result = result &+ ((entryKeyHasher.finalize() &* 31) ^ entryValueHasher.finalize())
+        }
+        hasher.combine(result)
+      } else if let hashableValue = cleanValue as? AnyHashable {
+        hasher.combine(hashableValue)
+      } else {
+        hasher.combine(String(describing: cleanValue))
+      }
+    } else {
+      hasher.combine(0)
+    }
+  }
+
 }
 
 private func nilOrValue<T>(_ value: Any?) -> T? {
@@ -75,10 +184,83 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 
+/// One Dart stack frame in monitor-v1 form; a null [line] or [column] is unknown.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct DartFrame: Hashable, CustomStringConvertible {
+  var function: String? = nil
+  var file: String? = nil
+  var line: Int64? = nil
+  var column: Int64? = nil
+  var inApp: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> DartFrame? {
+    let function: String? = nilOrValue(pigeonVar_list[0])
+    let file: String? = nilOrValue(pigeonVar_list[1])
+    let line: Int64? = nilOrValue(pigeonVar_list[2])
+    let column: Int64? = nilOrValue(pigeonVar_list[3])
+    let inApp = pigeonVar_list[4] as! Bool
+
+    return DartFrame(
+      function: function,
+      file: file,
+      line: line,
+      column: column,
+      inApp: inApp
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      function,
+      file,
+      line,
+      column,
+      inApp,
+    ]
+  }
+  static func == (lhs: DartFrame, rhs: DartFrame) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.function, rhs.function) && MessagesPigeonInternal.deepEquals(lhs.file, rhs.file) && MessagesPigeonInternal.deepEquals(lhs.line, rhs.line) && MessagesPigeonInternal.deepEquals(lhs.column, rhs.column) && MessagesPigeonInternal.deepEquals(lhs.inApp, rhs.inApp)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("DartFrame")
+    MessagesPigeonInternal.deepHash(value: function, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: file, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: line, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: column, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: inApp, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "DartFrame(function: \(String(describing: function)), file: \(String(describing: file)), line: \(String(describing: line)), column: \(String(describing: column)), inApp: \(String(describing: inApp)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
+  override func readValue(ofType type: UInt8) -> Any? {
+    switch type {
+    case 129:
+      return DartFrame.fromList(self.readValue() as! [Any?])
+    default:
+      return super.readValue(ofType: type)
+    }
+  }
 }
 
 private class MessagesPigeonCodecWriter: FlutterStandardWriter {
+  override func writeValue(_ value: Any) {
+    if let value = value as? DartFrame {
+      super.writeByte(129)
+      super.writeValue(value.toList())
+    } else {
+      super.writeValue(value)
+    }
+  }
 }
 
 private class MessagesPigeonCodecReaderWriter: FlutterStandardReaderWriter {
@@ -107,12 +289,16 @@ protocol PatchPilotMonitorHostApi {
   func log(severity: String, body: String, attributes: [String: Any?]) throws
   func addStep(body: String) throws
   func addScreen(name: String) throws
-  /// One handled Dart exception without frames, with its stack trace as text.
-  func captureError(type: String, message: String, rawTrace: String?) throws
+  /// One Dart exception of language `dart`, its frames failing frame first.
+  ///
+  /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
+  func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool) throws
   func setUser(id: String?) throws
   func setCode(dartBuildId: String) throws
   func sendTestError() throws
   func flush() throws
+  /// Deletes this installation's records on the device now and on the server once it answers.
+  func deleteData() throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -203,16 +389,22 @@ class PatchPilotMonitorHostApiSetup {
     } else {
       addScreenChannel.setMessageHandler(nil)
     }
-    /// One handled Dart exception without frames, with its stack trace as text.
+    /// One Dart exception of language `dart`, its frames failing frame first.
+    ///
+    /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
     let captureErrorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureError\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       captureErrorChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let typeArg = args[0] as! String
         let messageArg = args[1] as! String
-        let rawTraceArg: String? = nilOrValue(args[2])
+        let framesArg = args[2] as! [DartFrame]
+        let handledArg = args[3] as! Bool
+        let mechanismArg = args[4] as! String
+        let rawTraceArg: String? = nilOrValue(args[5])
+        let fatalArg = args[6] as! Bool
         do {
-          try api.captureError(type: typeArg, message: messageArg, rawTrace: rawTraceArg)
+          try api.captureError(type: typeArg, message: messageArg, frames: framesArg, handled: handledArg, mechanism: mechanismArg, rawTrace: rawTraceArg, fatal: fatalArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))
@@ -276,6 +468,20 @@ class PatchPilotMonitorHostApiSetup {
       }
     } else {
       flushChannel.setMessageHandler(nil)
+    }
+    /// Deletes this installation's records on the device now and on the server once it answers.
+    let deleteDataChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.deleteData\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      deleteDataChannel.setMessageHandler { _, reply in
+        do {
+          try api.deleteData()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      deleteDataChannel.setMessageHandler(nil)
     }
   }
 }

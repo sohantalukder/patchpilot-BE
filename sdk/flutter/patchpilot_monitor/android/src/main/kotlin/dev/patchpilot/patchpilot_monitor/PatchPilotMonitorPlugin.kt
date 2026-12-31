@@ -3,6 +3,7 @@ package dev.patchpilot.patchpilot_monitor
 import android.content.Context
 import dev.patchpilot.monitor.Consent
 import dev.patchpilot.monitor.MonitorException
+import dev.patchpilot.monitor.MonitorFrame
 import dev.patchpilot.monitor.MonitorOptions
 import dev.patchpilot.monitor.PatchPilotMonitor
 import dev.patchpilot.monitor.Severity
@@ -35,8 +36,13 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
 
     override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
 
-    override fun captureError(type: String, message: String, rawTrace: String?) =
-        PatchPilotMonitor.captureException(listOf(MonitorException(type, message, "dart")), true, "captured", rawTrace)
+    override fun captureError(
+        type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?,
+        fatal: Boolean,
+    ) = PatchPilotMonitor.captureException(
+        listOf(MonitorException(type, message, "dart", frames.map { MonitorFrame(it.function, it.file, null, it.line, it.column, it.inApp) })),
+        handled, mechanism, rawTrace, fatal,
+    )
 
     override fun setUser(id: String?) = PatchPilotMonitor.setUser(id)
 
@@ -45,4 +51,6 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
     override fun sendTestError() = PatchPilotMonitor.sendTestError()
 
     override fun flush() = PatchPilotMonitor.flush()
+
+    override fun deleteData() = PatchPilotMonitor.deleteData()
 }

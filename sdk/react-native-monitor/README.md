@@ -88,12 +88,20 @@ Monitor.sendTestError();
 | `sendTestError()` | A handled `PatchPilotTestError`, sent at once, for the console's setup checklist. |
 | `flush()` | Sends now. |
 
+## Uncaught errors
+
+After a successful `start`, the module installs two handlers once per JavaScript runtime, and each calls the handler installed before it:
+
+- `ErrorUtils.setGlobalHandler`: an uncaught error is sent with `mechanism` `jsGlobal`, `handled` false. A fatal one, with its `crashed` session, is on disk before React Native's own handler runs, because `captureException` is a synchronous TurboModule method.
+- Unhandled promise rejections (`jsPromise`, not fatal) through Hermes's rejection tracker, in release builds only: in a debug build that single slot belongs to LogBox, so rejections there aren't reported. A rejection value that isn't an `Error` is sent as one `Error` with `String(value)`.
+
+Every exception carries frames parsed from its `stack` (Hermes, V8 and JavaScriptCore formats), failing frame first, at most 50. A frame is in the app when its file is outside `node_modules`; native frames never are. The stack text also goes along unchanged as the raw trace.
+
 The core redacts emails, card numbers and secret-looking attribute keys before anything is written, and on Android it follows foreground and background through activity callbacks, even when JavaScript starts it after the first activity.
 
 ## Not yet
 
-- Stack frames: the stack is sent as raw text, and the exceptions carry no parsed frames (phase A2).
-- Uncaught JavaScript errors and unhandled promise rejections (`jsGlobal`, `jsPromise`); only `captureError` reports errors so far (phase A2).
+- Symbolication: frames name the bundle, and a Hermes release frame carries line 1 and the bytecode offset; source maps come in phase A3.
 - The bundle digest and OTA update ID in each session's code (`setCode`), so errors aren't yet tied to the JavaScript that ran (phase A3).
 - Screenshots, video and tap steps.
 

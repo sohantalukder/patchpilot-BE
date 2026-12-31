@@ -39,9 +39,17 @@ public final class PatchPilotMonitorBridge: NSObject {
 
     @objc public static func addScreen(_ name: String) { PatchPilotMonitor.addScreen(name) }
 
-    @objc public static func captureException(_ exceptions: [[String: String]], handled: Bool, mechanism: String, rawTrace: String?) {
-        let list = exceptions.map { MonitorException(type: $0["type"] ?? "Error", message: $0["message"], language: $0["language"] ?? "javascript") }
-        PatchPilotMonitor.captureException(list, handled: handled, mechanism: mechanism, rawTrace: rawTrace)
+    /// Called synchronously on the JavaScript thread: with `fatal` the core writes the error and the crashed session before returning.
+    @objc public static func captureException(_ exceptions: [[String: Any]], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool) {
+        let list = exceptions.map { e in
+            MonitorException(type: e["type"] as? String ?? "Error", message: e["message"] as? String, language: e["language"] as? String ?? "javascript",
+                             frames: (e["frames"] as? [[String: Any]] ?? []).map { f in
+                                 MonitorFrame(function: f["function"] as? String, file: f["file"] as? String,
+                                              line: (f["line"] as? NSNumber)?.int64Value, column: (f["column"] as? NSNumber)?.int64Value,
+                                              inApp: (f["inApp"] as? NSNumber)?.boolValue ?? false)
+                             })
+        }
+        PatchPilotMonitor.captureException(list, handled: handled, mechanism: mechanism, rawTrace: rawTrace, fatal: fatal)
     }
 
     @objc public static func setUser(_ id: String?) { PatchPilotMonitor.setUser(id) }
@@ -49,4 +57,6 @@ public final class PatchPilotMonitorBridge: NSObject {
     @objc public static func sendTestError() { PatchPilotMonitor.sendTestError() }
 
     @objc public static func flush() { PatchPilotMonitor.flush() }
+
+    @objc public static func deleteData() { PatchPilotMonitor.deleteData() }
 }

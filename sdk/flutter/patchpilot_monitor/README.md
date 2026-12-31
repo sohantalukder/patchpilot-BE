@@ -56,7 +56,7 @@ import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Monitor.start();                  // false: no embedded file, debug build, or start-up crash loop
+  await Monitor.start(appPackage: 'my_app'); // false: no embedded file, debug build, or start-up crash loop
   runApp(MaterialApp(navigatorObservers: [Monitor.navigatorObserver], home: const Home()));
 }
 
@@ -72,12 +72,15 @@ Monitor.flush();
 
 Nothing leaves the device until consent is granted. Debug builds send nothing unless you pass `start(sendDebug: true)`. Log attribute values may be strings, booleans, ints or finite doubles; the core drops other values. `navigatorObserver` adds a screen step for each named route on push, replace and pop, and skips routes without a name; add it to one navigator only.
 
+After a successful start, `start` installs handlers for uncaught errors, once: `FlutterError.onError` (mechanism `dartFlutter`, silent errors skipped), `PlatformDispatcher.instance.onError` (`dartPlatform`) and the root isolate's error listener (`dartIsolate`). Each is sent unhandled and not fatal, then the handler installed before it runs, so Flutter's own reporting still happens. Set your own handlers before calling `start` to keep that order. An error both Flutter handlers see is sent once.
+
+Errors carry Dart frames parsed from the stack trace, failing frame first, at most 50. A frame is in the app when its file is under `package:<appPackage>/`, with `start(appPackage: 'my_app')`; without `appPackage`, every frame outside `dart:`, `package:flutter/`, `package:flutter_test/` and this plugin counts as in the app.
+
 `start` reports the sessions' code to the core: the Dart build ID (`NativeRuntime.buildId`) in AOT builds. Debug (JIT) builds have none.
 
 ## Not yet
 
-- Uncaught errors: `FlutterError.onError`, `PlatformDispatcher.instance.onError` and isolate errors aren't hooked up. On Android, the Kotlin core still records uncaught JVM exceptions.
-- Dart stack frames: `captureError` sends one exception of language `dart` with no frames and the stack trace as `rawTrace`, which the core cuts to 32,768 bytes.
+- Symbolication of obfuscated or `--split-debug-info` builds (phase A3). Their AOT traces have no readable frames, so the error carries the trace as `rawTrace` (cut to 32,768 bytes by the core) and no frames.
 - `sendTestError` comes from the native core, so its frames are JVM frames on Android.
 
 ## Limits

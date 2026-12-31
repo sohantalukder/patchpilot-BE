@@ -11,6 +11,8 @@ import 'dart:developer' show NativeRuntime;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'src/frames.dart';
+import 'src/handlers.dart';
 import 'src/messages.g.dart';
 
 /// Whether records may leave the device. The core saves it across starts.
@@ -46,16 +48,35 @@ abstract final class Monitor {
   /// Routes without a name are skipped. Add it to one navigator only.
   static final NavigatorObserver navigatorObserver = _ScreenObserver();
 
-  /// Starts the native core once and reports the Dart build ID.
+  static String? _appPackage;
+  static bool _handlersInstalled = false;
+
+  /// Starts the native core once, reports the Dart build ID and installs the
+  /// uncaught error handlers.
+  ///
+  /// [appPackage] is the app's own Dart package name: frames under
+  /// `package:<appPackage>/` are in the app. Without it, every frame outside
+  /// `dart:`, Flutter and this plugin is.
   ///
   /// False when `PatchPilotMonitor.embedded.json` is missing or invalid, when
   /// this is a debug build without [sendDebug], or when the last three starts
   /// of this app version died during start-up.
-  static Future<bool> start({bool sendDebug = false}) async {
+  static Future<bool> start({
+    bool sendDebug = false,
+    String? appPackage,
+  }) async {
+    _appPackage = appPackage;
     final started = await api.start(sendDebug, kDebugMode, version);
+    if (!started) return false;
     final buildId = NativeRuntime.buildId;
-    if (started && buildId != null) await api.setCode(buildId);
-    return started;
+    if (buildId != null) await api.setCode(buildId);
+    if (!_handlersInstalled) {
+      _handlersInstalled = true;
+      UncaughtHandlers((type, message, trace, mechanism) {
+        _send(type, message, trace, false, mechanism).ignore();
+      }).install();
+    }
+    return true;
   }
 
   /// Sets whether records may leave the device.
@@ -68,12 +89,38 @@ abstract final class Monitor {
   /// Adds a `screen` step and names the screen errors happen on.
   static Future<void> addScreen(String name) => api.addScreen(name);
 
-  /// Records a handled error, with [stack] as its raw trace.
+  /// Records a handled error with the frames of [stack].
   ///
-  /// The error's frames aren't parsed yet; the core cuts the trace to its
-  /// size limit.
-  static Future<void> captureError(Object error, [StackTrace? stack]) => api
-      .captureError(error.runtimeType.toString(), '$error', stack?.toString());
+  /// A trace without readable frames, such as an obfuscated AOT trace, is
+  /// sent as the raw trace instead.
+  static Future<void> captureError(Object error, [StackTrace? stack]) => _send(
+    error.runtimeType.toString(),
+    '$error',
+    stack?.toString(),
+    true,
+    'captured',
+  );
+
+  static Future<void> _send(
+    String type,
+    String message,
+    String? trace,
+    bool handled,
+    String mechanism,
+  ) {
+    final frames = trace == null
+        ? <DartFrame>[]
+        : parseFrames(trace, _appPackage);
+    return api.captureError(
+      type,
+      message,
+      frames,
+      handled,
+      mechanism,
+      frames.isEmpty ? trace : null,
+      false,
+    );
+  }
 
   /// Errors carry this user ID until it is set to null.
   static Future<void> setUser(String? id) => api.setUser(id);
@@ -84,6 +131,10 @@ abstract final class Monitor {
 
   /// Sends the queued records now.
   static Future<void> flush() => api.flush();
+
+  /// Deletes this installation's records on the device now, and on the server
+  /// once it answers; counts already added to issues stay.
+  static Future<void> deleteData() => api.deleteData();
 }
 
 /// Log records, reached through [Monitor.log].

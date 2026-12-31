@@ -7,6 +7,7 @@ import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.module.annotations.ReactModule
 import dev.patchpilot.monitor.Consent
 import dev.patchpilot.monitor.MonitorException
+import dev.patchpilot.monitor.MonitorFrame
 import dev.patchpilot.monitor.MonitorOptions
 import dev.patchpilot.monitor.PatchPilotMonitor
 import dev.patchpilot.monitor.Severity
@@ -47,11 +48,27 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
 
     override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
 
-    override fun captureException(exceptions: ReadableArray, handled: Boolean, mechanism: String, rawTrace: String?) {
+    /** Synchronous on the JavaScript thread: with [fatal] the core writes the error and the crashed session before returning. */
+    override fun captureException(exceptions: ReadableArray, handled: Boolean, mechanism: String, rawTrace: String?, fatal: Boolean): Boolean {
         val list = (0 until exceptions.size()).mapNotNull { i ->
-            exceptions.getMap(i)?.let { MonitorException(it.getString("type") ?: "Error", it.getString("message"), it.getString("language") ?: "javascript") }
+            exceptions.getMap(i)?.let {
+                MonitorException(it.getString("type") ?: "Error", it.getString("message"), it.getString("language") ?: "javascript", frames(it.getArray("frames")))
+            }
         }
-        PatchPilotMonitor.captureException(list, handled, mechanism, rawTrace)
+        PatchPilotMonitor.captureException(list, handled, mechanism, rawTrace, fatal)
+        return true
+    }
+
+    private fun frames(array: ReadableArray?) = (0 until (array?.size() ?: 0)).mapNotNull { i ->
+        array?.getMap(i)?.let {
+            MonitorFrame(
+                function = if (it.hasKey("function")) it.getString("function") else null,
+                file = if (it.hasKey("file")) it.getString("file") else null,
+                line = if (it.hasKey("line")) it.getDouble("line").toLong() else null,
+                column = if (it.hasKey("column")) it.getDouble("column").toLong() else null,
+                inApp = it.hasKey("inApp") && it.getBoolean("inApp"),
+            )
+        }
     }
 
     override fun setUser(id: String?) = PatchPilotMonitor.setUser(id)
@@ -59,4 +76,6 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
     override fun sendTestError() = PatchPilotMonitor.sendTestError()
 
     override fun flush() = PatchPilotMonitor.flush()
+
+    override fun deleteData() = PatchPilotMonitor.deleteData()
 }
