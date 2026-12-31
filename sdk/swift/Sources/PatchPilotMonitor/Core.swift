@@ -51,6 +51,8 @@ final class Core: @unchecked Sendable {
     private var screen: String?
     private var failures = 0
     private var sinceSend = 0
+    /// Bumped by `deleteData()`; a write queued on `io` before it is skipped.
+    private var epoch = 0
 
     init(env: MonitorEnvironment, embedded: Embedded, options: MonitorOptions, http: MonitorHTTP,
          clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
@@ -90,7 +92,10 @@ final class Core: @unchecked Sendable {
             store.rewriteTimeline(steps)
             return true
         }
-        guard go else { return }
+        guard go else {
+            io.async { _ = self.sendDelete() }
+            return
+        }
         if env.foregroundAtStart { onForeground() }
         let wait: Int64 = locked {
             state["startupCount"] = .int(0)
@@ -99,8 +104,10 @@ final class Core: @unchecked Sendable {
         }
         let done = DispatchSemaphore(value: 0)
         io.async {
-            self.refreshConfig(force: false)
-            self.send()
+            if self.sendDelete() {
+                self.refreshConfig(force: false)
+                self.send()
+            }
             done.signal()
         }
         if wait > 0 { _ = done.wait(timeout: .now() + .milliseconds(Int(wait))) }
@@ -207,6 +214,27 @@ final class Core: @unchecked Sendable {
             handled: true, mechanism: "captured", fingerprint: ["patchpilot-test-error"]), fatal: false)
     }
 
+    /// Deletes the queue, timeline and session at once and asks the server to delete this installation's data, before
+    /// any record is sent. Allowed in every consent and monitoring state; consent is kept.
+    func deleteData() {
+        locked {
+            epoch += 1
+            wipe()
+            store.delete("session.json")
+            state["dropped"] = nil
+            if state["deletePending"] == nil {
+                state["deletePending"] = .object(["installationId": state["installationId"] ?? .null, "token": token()])
+            }
+            saveState()
+            if !disabled {
+                let foreground = sessionStarted && backgroundAt == nil
+                newSession()
+                if foreground { beginSession() }
+            }
+        }
+        io.async { self.send() }
+    }
+
     func flush() {
         locked { flushTimeline() }
         io.async { self.send() }
@@ -224,15 +252,19 @@ final class Core: @unchecked Sendable {
                 record(Records.session(Store.uuid7(now), now, "ok", bg - (session["startedAt"]?.int ?? now)))
                 newSession()
             }
-            if !sessionStarted {
-                sessionStarted = true
-                session["foreground"] = .bool(true)
-                store.writeJSON("session.json", session)
-                record(Records.session(Store.uuid7(now), now, "started", nil))
-            }
+            if !sessionStarted { beginSession() }
             return true
         }
         if ok { addStep(Records.step(clock(), "lifecycle", ["event": "foreground"])) }
+    }
+
+    /// Marks the current session as reaching the foreground and records `started`. Holds `lock`.
+    private func beginSession() {
+        sessionStarted = true
+        session["foreground"] = .bool(true)
+        store.writeJSON("session.json", session)
+        let now = clock()
+        record(Records.session(Store.uuid7(now), now, "started", nil))
     }
 
     func onBackground() {
@@ -264,20 +296,22 @@ final class Core: @unchecked Sendable {
         let lines = pendingTimeline
         pendingTimeline = []
         timelineLines += lines.count
+        let e = epoch
         if timelineLines > 2 * Records.maxSteps {
             let keep = steps
             timelineLines = keep.count
-            io.async { self.locked { self.store.rewriteTimeline(keep) } }
+            io.async { self.locked { if e == self.epoch { self.store.rewriteTimeline(keep) } } }
         } else {
-            io.async { self.locked { self.store.appendTimeline(lines) } }
+            io.async { self.locked { if e == self.epoch { self.store.appendTimeline(lines) } } }
         }
     }
 
     private func enqueue(_ r: MJSON) {
-        let entry: [String: MJSON]? = locked { collecting() ? ["session": .object(session), "record": r] : nil }
+        let (entry, e): ([String: MJSON]?, Int) = locked { (collecting() ? ["session": .object(session), "record": r] : nil, epoch) }
         guard let entry else { return }
         io.async {
             let count: Int = self.locked {
+                guard e == self.epoch else { return 0 }
                 self.write(r, entry)
                 self.sinceSend += 1
                 return self.sinceSend
@@ -315,8 +349,9 @@ final class Core: @unchecked Sendable {
             }
             flushTimeline()
             let entry: [String: MJSON] = ["session": .object(session), "record": r]
+            let e = epoch
             io.async {
-                self.locked { self.write(r, entry) }
+                self.locked { if e == self.epoch { self.write(r, entry) } }
                 self.send()
             }
         }
@@ -332,10 +367,11 @@ final class Core: @unchecked Sendable {
 
     private func token() -> MJSON { state["config"]?["token"] ?? .null }
 
-    /// Calls config when the saved answer is missing or over an hour old, or when forced.
+    /// Calls config when the saved answer is missing or over an hour old, or when forced. Unforced, it waits while a
+    /// delete is pending; forced, it runs even on a disabled core, for the delete's token.
     private func refreshConfig(force: Bool) {
         let body: [String: MJSON]? = locked {
-            guard !disabled else { return nil }
+            if !force && (disabled || state["deletePending"] != nil) { return nil }
             let fetched = state["configFetchedAt"]?.int ?? 0
             if !force && answer() != nil && clock() - fetched < 3_600_000 { return nil }
             var b = base()
@@ -379,8 +415,73 @@ final class Core: @unchecked Sendable {
 
     private struct Batch { let body: Data, names: [String], dropped: [String: Int64] }
 
-    /// Sends batches until the queue is empty or a send fails.
+    /// Sends a pending delete (monitor-v1, "delete"); true when none is left, so records may follow. Without a token,
+    /// or after a 401, it calls config for the old installation first, then tries once more.
+    private func sendDelete() -> Bool {
+        for attempt in 0..<2 {
+            let next: [String: MJSON]?? = locked {
+                guard let p = state["deletePending"]?.object else { return .some(nil) }
+                return clock() < (state["notBefore"]?.int ?? 0) ? nil : .some(p)
+            }
+            guard let next else { return false }
+            guard var pending = next else { return true }
+            if pending["token"]?.string == nil {
+                refreshConfig(force: true)
+                locked {
+                    pending["token"] = token()
+                    state["deletePending"] = .object(pending)
+                    saveState()
+                }
+            }
+            var answer: HTTPAnswer?
+            if pending["token"]?.string != nil {
+                var body = base()
+                body["installationId"] = pending["installationId"] ?? .null
+                body["token"] = pending["token"]
+                answer = try? http.post(embedded.ingestUrl + "/v1/monitor/delete", body: MJSON.object(body).data)
+            }
+            let status = answer?.status ?? 0
+            let retry: Bool = locked {
+                switch status {
+                case 202, 400:
+                    // A 400 can never succeed; holding it would stop monitoring for good.
+                    forgetInstallation()
+                    return false
+                case 401 where attempt == 0:
+                    pending["token"] = nil
+                    state["deletePending"] = .object(pending)
+                    if var c = state["config"]?.object {
+                        c["token"] = nil
+                        state["config"] = .object(c)
+                    }
+                    saveState()
+                    return true
+                default:
+                    backoff(answer)
+                    saveState()
+                    return false
+                }
+            }
+            if retry { continue }
+            guard status == 202 || status == 400 else { return false }
+            refreshConfig(force: false)
+            return true
+        }
+        return false
+    }
+
+    /// A delete was accepted: a new installation ID, no saved answer or token, nothing pending. Holds `lock`.
+    private func forgetInstallation() {
+        state["installationId"] = .string(Store.installationId())
+        for k in ["config", "configFetchedAt", "deletePending", "notBefore"] { state[k] = nil }
+        failures = 0
+        saveState()
+        apply()
+    }
+
+    /// Sends batches until the queue is empty or a send fails; a pending delete goes first.
     private func send() {
+        guard sendDelete() else { return }
         for _ in 0..<20 {
             let batch: Batch? = locked {
                 sinceSend = 0
@@ -459,14 +560,21 @@ final class Core: @unchecked Sendable {
             }
             saveState()
             return true
-        case 429:
-            state["notBefore"] = .int(clock() + 1_000 * min(max(answer!.retryAfterSeconds ?? 60, 1), 3_600))
         default:
-            state["notBefore"] = .int(clock() + min(3_600_000, 30_000 << Int64(min(failures, 7))))
-            failures += 1
+            backoff(answer)
         }
         saveState()
         return false
+    }
+
+    /// After a failed call: `Retry-After` for a 429, else 30 s doubling to an hour. Holds `lock`.
+    private func backoff(_ answer: HTTPAnswer?) {
+        if let answer, answer.status == 429 {
+            state["notBefore"] = .int(clock() + 1_000 * min(max(answer.retryAfterSeconds ?? 60, 1), 3_600))
+        } else {
+            state["notBefore"] = .int(clock() + min(3_600_000, 30_000 << Int64(min(failures, 7))))
+            failures += 1
+        }
     }
 
     /// A records answer's monitoring state is saved like config's; a change asks config again. Holds `lock`.

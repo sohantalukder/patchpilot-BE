@@ -131,6 +131,8 @@ final class Store {
 
     func writeJSON(_ name: String, _ value: [String: MJSON]) { atomic(dir.appendingPathComponent(name), MJSON.object(value).data) }
 
+    func delete(_ name: String) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+
     private func atomic(_ f: URL, _ data: Data) {
         try? data.write(to: f, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }

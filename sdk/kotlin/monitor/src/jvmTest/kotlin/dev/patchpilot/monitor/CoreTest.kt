@@ -18,17 +18,22 @@ class CoreTest {
     private val sent = ArrayList<Pair<String, Map<String, Any?>>>()
     private var configAnswer: () -> HttpAnswer = { config("on") }
     private var recordsAnswer: (Map<String, Any?>) -> HttpAnswer = { b -> accepted(b) }
+    private var deleteAnswer: (Map<String, Any?>) -> HttpAnswer = { HttpAnswer(202, ByteArray(0), null) }
     private val http = MonitorHttp { url, body ->
         val path = url.substringAfter("/v1/monitor/")
         val json = Json.parse(String(body)) as Map<String, Any?>
         sent.add(path to json)
-        if (path == "config") configAnswer() else recordsAnswer(json)
+        when (path) {
+            "config" -> configAnswer()
+            "delete" -> deleteAnswer(json)
+            else -> recordsAnswer(json)
+        }
     }
     private val cores = ArrayList<Core>()
 
-    private fun config(monitoring: String, wait: Long = 0) = HttpAnswer(
+    private fun config(monitoring: String, wait: Long = 0, token: String = "ppmt_test") = HttpAnswer(
         200,
-        """{"protocols":[1],"monitoring":"$monitoring","capture":{"screenshot":true,"video":false,"taps":false},"launchCrashWaitMs":$wait,"token":"ppmt_test","expiresAt":${now + 86_400_000}}""".toByteArray(),
+        """{"protocols":[1],"monitoring":"$monitoring","capture":{"screenshot":true,"video":false,"taps":false},"launchCrashWaitMs":$wait,"token":"$token","expiresAt":${now + 86_400_000}}""".toByteArray(),
         null,
     )
 
@@ -57,6 +62,30 @@ class CoreTest {
 
     private fun batches() = sent.filter { it.first == "records" }.map { it.second }
     private fun records(b: Map<String, Any?>) = b["records"] as List<Map<String, Any?>>
+
+    @Test
+    fun reactNativeRethrowOfAWrapperFatalIsLeftOut() {
+        val original = Thread.getDefaultUncaughtExceptionHandler()
+        val passedOn = ArrayList<Throwable>()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> passedOn.add(e) }
+        try {
+            val c = started()
+            c.setConsent(Consent.GRANTED)
+            c.captureException(Records.ErrorInput(listOf(MonitorException("RangeError", "boom", "javascript")), false, "jsGlobal"), fatal = true)
+            val handler = Thread.getDefaultUncaughtExceptionHandler()
+            val rethrow = com.facebook.react.common.JavascriptException("RangeError: boom")
+            handler.uncaughtException(Thread.currentThread(), rethrow)
+            handler.uncaughtException(Thread.currentThread(), IllegalStateException("a real JVM crash"))
+            c.drain()
+            c.flush()
+            c.drain()
+            val errors = batches().flatMap { records(it) }.filter { it["kind"] == "error" }
+            assertEquals(listOf("jsGlobal", "jvmUncaught"), errors.map { it["mechanism"] })
+            assertEquals(listOf<Throwable>(rethrow, passedOn[1]), passedOn, "both still reach the previous handler")
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(original)
+        }
+    }
 
     @Test
     fun embeddedFileIsStrict() {
@@ -287,6 +316,7 @@ class CoreTest {
     fun startupGuardAndDebugBuilds() {
         val c = core()
         c.start()
+        c.drain()
         assertTrue(c.active)
         val state = Json.parse(File(dir, "state.json").readText()) as MutableMap<String, Any?>
         state["startupCount"] = 3L
@@ -342,5 +372,115 @@ class CoreTest {
         val e = batches().flatMap { records(it) }.single { it["kind"] == "error" }
         assertEquals(listOf("patchpilot-test-error"), e["fingerprint"])
         assertEquals("PatchPilotTestError", (e["exceptions"] as List<Map<String, Any?>>)[0]["type"])
+    }
+
+    private fun installationId(c: Core) = c.debugState()["installationId"]
+
+    @Test
+    fun deleteDataClearsFilesAtOnceAndSendsDeleteBeforeRecords() {
+        val c = started()
+        c.log(Severity.INFO, "before", emptyMap())
+        c.addStep("old step")
+        c.flush()
+        c.drain()
+        val old = installationId(c)
+        val oldFiles = File(dir, "queue").list()!!.toSet()
+        assertTrue(oldFiles.isNotEmpty())
+        val oldSession = (c.debugState()["session"] as Map<*, *>)["id"]
+        sent.clear()
+        configAnswer = { config("on", token = "ppmt_new") }
+        c.deleteData()
+        assertTrue(File(dir, "queue").list()!!.none { it in oldFiles }, "the queue is deleted at once")
+        assertFalse(File(dir, "timeline").exists(), "the timeline is deleted at once")
+        assertTrue(oldSession != (c.debugState()["session"] as Map<*, *>)["id"], "a new session")
+        c.setConsent(Consent.GRANTED)
+        c.log(Severity.INFO, "after", emptyMap())
+        c.flush()
+        c.drain()
+        assertEquals(listOf("delete", "config", "records"), sent.map { it.first }.distinct())
+        val delete = sent.first().second
+        assertEquals("delete", sent.first().first)
+        assertEquals(
+            setOf("protocol", "organizationId", "appId", "platform", "installationId", "sdk", "token"), delete.keys,
+        )
+        assertEquals(old, delete["installationId"])
+        assertEquals("ppmt_test", delete["token"])
+        val config = sent.first { it.first == "config" }.second
+        assertNull(config["token"], "the new installation's config carries no old token")
+        assertTrue(config["installationId"] != old)
+        assertEquals(installationId(c), config["installationId"])
+        val bodies = batches().flatMap { records(it) }.mapNotNull { it["body"] }
+        assertEquals(listOf("after"), bodies)
+        assertTrue(batches().all { it["installationId"] == installationId(c) && it["token"] == "ppmt_new" })
+        assertEquals("granted", c.debugState()["consent"])
+        assertNull(c.debugState()["deletePending"])
+    }
+
+    @Test
+    fun deleteRejectedTokenCallsConfigAndRetriesOnce() {
+        val c = started()
+        val old = installationId(c)
+        sent.clear()
+        deleteAnswer = { b -> HttpAnswer(if (b["token"] == "ppmt_fresh") 202 else 401, ByteArray(0), null) }
+        configAnswer = { config("on", token = "ppmt_fresh") }
+        c.deleteData()
+        c.drain()
+        val calls = sent.map { it.first to (it.second["installationId"] == old) to it.second["token"] }
+        assertEquals(
+            listOf(
+                ("delete" to true) to "ppmt_test",
+                ("config" to true) to null,
+                ("delete" to true) to "ppmt_fresh",
+                ("config" to false) to null,
+            ),
+            calls,
+        )
+    }
+
+    @Test
+    fun failedDeleteStaysPendingAcrossRestartAndBlocksEverythingElse() {
+        val c = started()
+        c.setConsent(Consent.GRANTED)
+        c.drain()
+        val old = installationId(c)
+        sent.clear()
+        deleteAnswer = { HttpAnswer(503, ByteArray(0), null) }
+        c.deleteData()
+        c.log(Severity.INFO, "waits", emptyMap())
+        c.flush()
+        c.drain()
+        assertEquals(listOf("delete"), sent.map { it.first })
+        now += 10_000
+        c.flush()
+        c.drain()
+        assertEquals(1, sent.size, "backs off 30 s")
+
+        val d = core()
+        d.start()
+        d.drain()
+        assertEquals(1, sent.size, "the backoff survives a restart")
+        assertEquals(old, (d.debugState()["deletePending"] as Map<*, *>)["installationId"])
+
+        now += 31_000
+        deleteAnswer = { HttpAnswer(202, ByteArray(0), null) }
+        val e = core()
+        e.start()
+        e.drain()
+        assertEquals(listOf("delete", "delete", "config", "records"), sent.map { it.first })
+        assertTrue(installationId(e) != old)
+        assertTrue("waits" in batches().flatMap { records(it) }.map { it["body"] }, "records collected meanwhile go to the new installation")
+    }
+
+    @Test
+    fun deleteWorksWhenPausedOrRefused() {
+        configAnswer = { config("paused") }
+        val c = started()
+        c.setConsent(Consent.REFUSED)
+        sent.clear()
+        c.deleteData()
+        c.drain()
+        assertEquals("delete", sent.first().first)
+        assertEquals("refused", c.debugState()["consent"])
+        assertNull(c.debugState()["deletePending"])
     }
 }

@@ -175,5 +175,7 @@ PatchPilotMonitor.log(.warning, "Cart was empty at checkout", attributes: ["cart
 PatchPilotMonitor.captureError(error)
 ```
 
+`PatchPilotMonitor.deleteData()` deletes the queue, timeline and session on the device at once, then asks the server to delete this installation's logs, sessions and kept errors (`POST /v1/monitor/delete`, with the installation token). It works whatever the consent or monitoring state. Until the server accepts, the request is retried at each start and nothing else is sent; once accepted, the device gets a new installation ID. Consent stays as it was.
+
 Files live in Application Support, excluded from backup and protected until first unlock; before the device's first unlock the SDK waits. `swift test --filter PatchPilotMonitorTests` runs the vectors and the engine scenarios.
 

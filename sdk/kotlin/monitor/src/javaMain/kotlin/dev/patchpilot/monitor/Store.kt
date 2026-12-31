@@ -35,6 +35,10 @@ internal class Store(private val dir: File) {
 
     fun writeJson(name: String, value: Map<String, Any?>) = atomic(File(dir, name), Json.write(value).toByteArray())
 
+    fun delete(name: String) {
+        File(dir, name).delete()
+    }
+
     private fun atomic(f: File, bytes: ByteArray) {
         val tmp = File(f.parentFile, f.name + ".tmp")
         FileOutputStream(tmp).use {

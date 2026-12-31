@@ -74,6 +74,11 @@ public enum PatchPilotMonitor {
     /// A handled `PatchPilotTestError`, sent at once, for the console's setup checklist.
     public static func sendTestError() { current?.sendTestError() }
 
+    /// Deletes everything held on the device at once and asks the server to delete this installation's logs, sessions
+    /// and kept errors. Works in every consent and monitoring state. Once the server accepts, the device gets a new
+    /// installation ID; records collected meanwhile wait for that.
+    public static func deleteData() { current?.deleteData() }
+
     public static func flush() { current?.flush() }
 
     /// Platform glue: the app came to the foreground or went to the background.

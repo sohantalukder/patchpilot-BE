@@ -26,9 +26,12 @@ Status: unreleased. A lawyer's reading is still needed before a customer's real 
    PatchPilotMonitor.addStep("Tapped Pay")
    PatchPilotMonitor.captureError(e)
    PatchPilotMonitor.sendTestError()   // shows up in the console's setup checklist
+   PatchPilotMonitor.deleteData()      // a user asked to delete their data
    ```
 
 A debug build sends nothing unless you pass `MonitorOptions(sendDebug = true)`. Files live in the app's no-backup directory.
+
+`deleteData()` deletes the queue, timeline and session on the device at once, then asks the server to delete this installation's logs, sessions and kept errors (`POST /v1/monitor/delete`, with the installation token). It works whatever the consent or monitoring state. Until the server accepts, the request is retried at each start and nothing else is sent; once accepted, the device gets a new installation ID. Consent stays as it was.
 
 ## Tests
 

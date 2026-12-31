@@ -7,6 +7,7 @@ final class FakeIngest: MonitorHTTP, @unchecked Sendable {
     var sent: [(String, MJSON)] = []
     var config: () -> HTTPAnswer = { HTTPAnswer(status: 500, body: Data(), retryAfterSeconds: nil) }
     var records: (MJSON) -> HTTPAnswer = { _ in HTTPAnswer(status: 500, body: Data(), retryAfterSeconds: nil) }
+    var delete: (MJSON) -> HTTPAnswer = { _ in HTTPAnswer(status: 202, body: Data(), retryAfterSeconds: nil) }
     var offline = false
 
     func post(_ url: String, body: Data) throws -> HTTPAnswer {
@@ -14,7 +15,11 @@ final class FakeIngest: MonitorHTTP, @unchecked Sendable {
         let path = String(url.split(separator: "/").last!)
         let json = try MJSON.parse(body)
         sent.append((path, json))
-        return path == "config" ? config() : records(json)
+        switch path {
+        case "config": return config()
+        case "delete": return delete(json)
+        default: return records(json)
+        }
     }
 }
 
@@ -33,9 +38,9 @@ final class CoreTests: XCTestCase {
 
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }
 
-    private func config(_ monitoring: String, wait: Int = 0) -> HTTPAnswer {
+    private func config(_ monitoring: String, wait: Int = 0, token: String = "ppmt_test") -> HTTPAnswer {
         HTTPAnswer(status: 200, body: Data("""
-        {"protocols":[1],"monitoring":"\(monitoring)","capture":{"screenshot":true,"video":false,"taps":false},"launchCrashWaitMs":\(wait),"token":"ppmt_test","expiresAt":\(now + 86_400_000)}
+        {"protocols":[1],"monitoring":"\(monitoring)","capture":{"screenshot":true,"video":false,"taps":false},"launchCrashWaitMs":\(wait),"token":"\(token)","expiresAt":\(now + 86_400_000)}
         """.utf8), retryAfterSeconds: nil)
     }
 
@@ -271,6 +276,7 @@ final class CoreTests: XCTestCase {
     func testStartupGuardAndDebugBuilds() throws {
         let c = core()
         c.start()
+        c.drain()
         XCTAssertTrue(c.active)
         var state = try MJSON.parse(Data(contentsOf: dir.appendingPathComponent("state.json"))).object!
         state["startupCount"] = .int(3)
@@ -327,5 +333,103 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(e["fingerprint"], .array([.string("patchpilot-test-error")]))
         XCTAssertEqual(e["exceptions"]?.array?[0]["type"], .string("PatchPilotTestError"))
         XCTAssertNotNil(e["exceptions"]?.array?[0]["frames"]?.array?.first?["address"])
+    }
+
+    private func installationId(_ c: Core) -> MJSON? { c.debugState()["installationId"] }
+    private func status(_ code: Int) -> HTTPAnswer { HTTPAnswer(status: code, body: Data(), retryAfterSeconds: nil) }
+
+    func testDeleteDataClearsFilesAtOnceAndSendsDeleteBeforeRecords() throws {
+        let c = started()
+        c.log(.info, "before", [])
+        c.addStep("old step")
+        c.flush()
+        c.drain()
+        let old = installationId(c)
+        let queueDir = dir.appendingPathComponent("queue").path
+        let oldFiles = Set(try FileManager.default.contentsOfDirectory(atPath: queueDir))
+        XCTAssertFalse(oldFiles.isEmpty)
+        let oldSession = c.debugState()["session"]?["id"]
+        ingest.sent = []
+        ingest.config = { [unowned self] in config("on", token: "ppmt_new") }
+        c.deleteData()
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: queueDir).allSatisfy { !oldFiles.contains($0) }, "the queue is deleted at once")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("timeline").path), "the timeline is deleted at once")
+        XCTAssertNotEqual(c.debugState()["session"]?["id"], oldSession, "a new session")
+        c.setConsent(.granted)
+        c.log(.info, "after", [])
+        c.flush()
+        c.drain()
+        var paths: [String] = []
+        for (p, _) in ingest.sent where paths.last != p { paths.append(p) }
+        XCTAssertEqual(paths, ["delete", "config", "records"])
+        let delete = ingest.sent[0].1.object!
+        XCTAssertEqual(Set(delete.keys), ["protocol", "organizationId", "appId", "platform", "installationId", "sdk", "token"])
+        XCTAssertEqual(delete["installationId"], old)
+        XCTAssertEqual(delete["token"], .string("ppmt_test"))
+        let config = ingest.sent.first { $0.0 == "config" }!.1
+        XCTAssertNil(config["token"], "the new installation's config carries no old token")
+        XCTAssertNotEqual(config["installationId"], old)
+        XCTAssertEqual(config["installationId"], installationId(c))
+        XCTAssertEqual(allRecords().compactMap { $0["body"] }, [.string("after")])
+        XCTAssertTrue(batches().allSatisfy { $0["installationId"] == installationId(c) && $0["token"] == .string("ppmt_new") })
+        XCTAssertEqual(c.debugState()["consent"], .string("granted"))
+        XCTAssertNil(c.debugState()["deletePending"])
+    }
+
+    func testDeleteRejectedTokenCallsConfigAndRetriesOnce() {
+        let c = started()
+        let old = installationId(c)
+        ingest.sent = []
+        ingest.delete = { [unowned self] b in status(b["token"] == .string("ppmt_fresh") ? 202 : 401) }
+        ingest.config = { [unowned self] in config("on", token: "ppmt_fresh") }
+        c.deleteData()
+        c.drain()
+        XCTAssertEqual(ingest.sent.map { "\($0.0) \($0.1["installationId"] == old) \($0.1["token"]?.string ?? "-")" },
+                       ["delete true ppmt_test", "config true -", "delete true ppmt_fresh", "config false -"])
+    }
+
+    func testFailedDeleteStaysPendingAcrossRestartAndBlocksEverythingElse() {
+        let c = started()
+        c.setConsent(.granted)
+        c.drain()
+        let old = installationId(c)
+        ingest.sent = []
+        ingest.delete = { [unowned self] _ in status(503) }
+        c.deleteData()
+        c.log(.info, "waits", [])
+        c.flush()
+        c.drain()
+        XCTAssertEqual(ingest.sent.map(\.0), ["delete"])
+        now += 10_000
+        c.flush()
+        c.drain()
+        XCTAssertEqual(ingest.sent.count, 1, "backs off 30 s")
+
+        let d = core()
+        d.start()
+        d.drain()
+        XCTAssertEqual(ingest.sent.count, 1, "the backoff survives a restart")
+        XCTAssertEqual(d.debugState()["deletePending"]?["installationId"], old)
+
+        now += 31_000
+        ingest.delete = { [unowned self] _ in status(202) }
+        let e = core()
+        e.start()
+        e.drain()
+        XCTAssertEqual(ingest.sent.map(\.0), ["delete", "delete", "config", "records"])
+        XCTAssertNotEqual(installationId(e), old)
+        XCTAssertTrue(allRecords().contains { $0["body"] == .string("waits") }, "records collected meanwhile go to the new installation")
+    }
+
+    func testDeleteWorksWhenPausedOrRefused() {
+        ingest.config = { [unowned self] in config("paused") }
+        let c = started()
+        c.setConsent(.refused)
+        ingest.sent = []
+        c.deleteData()
+        c.drain()
+        XCTAssertEqual(ingest.sent.first?.0, "delete")
+        XCTAssertEqual(c.debugState()["consent"], .string("refused"))
+        XCTAssertNil(c.debugState()["deletePending"])
     }
 }

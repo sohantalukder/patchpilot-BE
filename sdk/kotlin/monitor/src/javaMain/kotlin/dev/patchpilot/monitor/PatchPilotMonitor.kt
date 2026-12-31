@@ -67,6 +67,13 @@ public object PatchPilotMonitor {
     /** A handled `PatchPilotTestError`, sent at once, for the console's setup checklist. */
     @JvmStatic public fun sendTestError(): Unit = core?.sendTestError() ?: Unit
 
+    /**
+     * Deletes everything held on the device at once and asks the server to delete this installation's logs, sessions
+     * and kept errors. Works in every consent and monitoring state. Once the server accepts, the device gets a new
+     * installation ID; records collected meanwhile wait for that.
+     */
+    @JvmStatic public fun deleteData(): Unit = core?.deleteData() ?: Unit
+
     @JvmStatic public fun flush(): Unit = core?.flush() ?: Unit
 
     /** Platform glue: the app came to the foreground or went to the background. */

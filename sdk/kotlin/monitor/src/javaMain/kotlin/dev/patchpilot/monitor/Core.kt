@@ -53,6 +53,8 @@ internal class Core(
     private var screen: String? = null
     private var failures = 0
     private var sinceSend = 0
+    /** Bumped by [deleteData]; a write queued on [io] before it is skipped. */
+    private var epoch = 0
 
     val active: Boolean get() = synchronized(lock) { !disabled }
 
@@ -63,12 +65,9 @@ internal class Core(
             if (state["installationId"] !is String) state["installationId"] = Store.installationId()
             val version = "${env.appVersion} (${env.appBuild})"
             val count = if (state["startupVersion"] == version) (state["startupCount"] as? Long ?: 0L) else 0L
-            if (count >= 3) {
+            if (count >= 3 || (env.debugBuild && !options.sendDebug)) {
                 disabled = true
-                return
-            }
-            if (env.debugBuild && !options.sendDebug) {
-                disabled = true
+                io.execute { sendDelete() }
                 return
             }
             state["startupVersion"] = version
@@ -88,8 +87,10 @@ internal class Core(
         }
         val wait = synchronized(lock) { if (state["pendingCrash"] == true) answer()?.let { it["launchCrashWaitMs"] as? Long } ?: 0L else 0L }
         val job = io.submit {
-            refreshConfig(false)
-            send()
+            if (sendDelete()) {
+                refreshConfig(false)
+                send()
+            }
         }
         if (wait > 0) runCatching { job.get(wait, TimeUnit.MILLISECONDS) }
     }
@@ -108,7 +109,9 @@ internal class Core(
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {
-                capture(Records.ErrorInput(exceptions(e), handled = false, mechanism = "jvmUncaught"), fatal = true)
+                if (!(wrapperFatal && e.javaClass.name == REACT_JS_EXCEPTION)) {
+                    capture(Records.ErrorInput(exceptions(e), handled = false, mechanism = "jvmUncaught"), fatal = true)
+                }
             } catch (_: Throwable) {
             }
             if (previous != null) previous.uncaughtException(t, e) else e.printStackTrace()
@@ -192,10 +195,17 @@ internal class Core(
 
     fun captureError(e: Throwable) = capture(Records.ErrorInput(exceptions(e), handled = true, mechanism = "captured"), fatal = false)
 
-    fun captureException(input: Records.ErrorInput, fatal: Boolean) = capture(input, fatal)
+    /** Set once a wrapper reported a fatal error, which React Native then rethrows as [REACT_JS_EXCEPTION]. */
+    @Volatile private var wrapperFatal = false
+
+    fun captureException(input: Records.ErrorInput, fatal: Boolean) {
+        if (fatal) wrapperFatal = true
+        capture(input, fatal)
+    }
 
     fun sendTestError() {
-        val frames = Thread.currentThread().stackTrace.drop(1).map { frame(it) }
+        // Android adds dalvik.system.VMStack before Thread.getStackTrace; neither is the caller.
+        val frames = Thread.currentThread().stackTrace.dropWhile { it.className == "java.lang.Thread" || it.className == "dalvik.system.VMStack" }.map { frame(it) }
         capture(
             Records.ErrorInput(
                 listOf(MonitorException("PatchPilotTestError", "Test error from the PatchPilot monitor SDK", "jvm", frames)),
@@ -203,6 +213,29 @@ internal class Core(
             ),
             fatal = false,
         )
+    }
+
+    /**
+     * Deletes the queue, timeline and session at once and asks the server to delete this installation's data, before
+     * any record is sent. Allowed in every consent and monitoring state; consent is kept.
+     */
+    fun deleteData() {
+        synchronized(lock) {
+            epoch++
+            wipe()
+            store.delete("session.json")
+            state.remove("dropped")
+            if (state["deletePending"] == null) {
+                state["deletePending"] = linkedMapOf("installationId" to state["installationId"], "token" to token())
+            }
+            saveState()
+            if (!disabled) {
+                val foreground = sessionStarted && backgroundAt == null
+                newSession()
+                if (foreground) beginSession()
+            }
+        }
+        io.execute { send() }
     }
 
     fun flush() {
@@ -222,14 +255,18 @@ internal class Core(
                 record(Records.session(Store.uuid7(now), now, "ok", bg - (session["startedAt"] as Long)))
                 newSession()
             }
-            if (!sessionStarted) {
-                sessionStarted = true
-                session["foreground"] = true
-                store.writeJson("session.json", session)
-                record(Records.session(Store.uuid7(now), now, "started", null))
-            }
+            if (!sessionStarted) beginSession()
         }
         addStep(Records.step(clock(), "lifecycle", mapOf("event" to "foreground")))
+    }
+
+    /** Marks the current session as reaching the foreground and records `started`. Holds [lock]. */
+    private fun beginSession() {
+        sessionStarted = true
+        session["foreground"] = true
+        store.writeJson("session.json", session)
+        val now = clock()
+        record(Records.session(Store.uuid7(now), now, "started", null))
     }
 
     fun onBackground() {
@@ -257,22 +294,24 @@ internal class Core(
         val lines = pendingTimeline.toList()
         pendingTimeline.clear()
         timelineLines += lines.size
+        val e = epoch
         if (timelineLines > 2 * Records.MAX_STEPS) {
             val keep = steps.toList()
             timelineLines = keep.size
-            io.execute { synchronized(lock) { store.rewriteTimeline(keep) } }
+            io.execute { synchronized(lock) { if (e == epoch) store.rewriteTimeline(keep) } }
         } else {
-            io.execute { synchronized(lock) { store.appendTimeline(lines) } }
+            io.execute { synchronized(lock) { if (e == epoch) store.appendTimeline(lines) } }
         }
     }
 
     private fun enqueue(r: Map<String, Any?>) {
-        val entry = synchronized(lock) {
+        val (entry, e) = synchronized(lock) {
             if (!collecting()) return
-            mapOf("session" to LinkedHashMap(session), "record" to r)
+            mapOf("session" to LinkedHashMap(session), "record" to r) to epoch
         }
         io.execute {
             val count = synchronized(lock) {
+                if (e != epoch) return@execute
                 write(r, entry)
                 ++sinceSend
             }
@@ -308,8 +347,9 @@ internal class Core(
                 return
             }
             flushTimeline()
+            val e = epoch
             io.execute {
-                synchronized(lock) { write(r, mapOf("session" to LinkedHashMap(session), "record" to r)) }
+                synchronized(lock) { if (e == epoch) write(r, mapOf("session" to LinkedHashMap(session), "record" to r)) }
                 send()
             }
         }
@@ -343,10 +383,13 @@ internal class Core(
     @Suppress("UNCHECKED_CAST")
     private fun token(): String? = (state["config"] as? Map<String, Any?>)?.get("token") as? String
 
-    /** Calls config when the saved answer is missing or over an hour old, or when [force]d. */
+    /**
+     * Calls config when the saved answer is missing or over an hour old, or when [force]d. Unforced, it waits while a
+     * delete is pending; forced, it runs even on a disabled core, for the delete's token.
+     */
     private fun refreshConfig(force: Boolean) {
         val body = synchronized(lock) {
-            if (disabled) return
+            if (!force && (disabled || state["deletePending"] != null)) return
             val fetched = state["configFetchedAt"] as? Long ?: 0L
             if (!force && answer() != null && clock() - fetched < 3_600_000) return
             base().apply {
@@ -392,6 +435,7 @@ internal class Core(
 
     /** Applies the current state: off deletes everything held, on installs the handler. Holds [lock]. */
     private fun apply() {
+        if (disabled) return
         when (monitoring()) {
             "off" -> wipe()
             "on" -> installHandler()
@@ -401,9 +445,68 @@ internal class Core(
     private fun canSend() = !disabled && monitoring() == "on" && consent() == Consent.GRANTED &&
         clock() >= (state["notBefore"] as? Long ?: 0L)
 
-    /** Sends batches until the queue is empty or a send fails. */
+    /**
+     * Sends a pending delete (monitor-v1, "delete"); true when none is left, so records may follow. Without a token,
+     * or after a 401, it calls config for the old installation first, then tries once more.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun sendDelete(): Boolean {
+        for (attempt in 0..1) {
+            val pending = synchronized(lock) {
+                val p = state["deletePending"] as? Map<String, Any?> ?: return true
+                if (clock() < (state["notBefore"] as? Long ?: 0L)) return false
+                p
+            }
+            val token = pending["token"] as? String ?: run {
+                refreshConfig(true)
+                synchronized(lock) { token()?.also { state["deletePending"] = pending + ("token" to it); saveState() } }
+            }
+            val answer = if (token == null) null else try {
+                val body = base().apply {
+                    put("installationId", pending["installationId"])
+                    put("token", token)
+                }
+                http.post("${embedded.ingestUrl}/v1/monitor/delete", Json.write(body).toByteArray())
+            } catch (e: Exception) {
+                null
+            }
+            val status = answer?.status ?: 0
+            synchronized(lock) {
+                when {
+                    // A 400 can never succeed; holding it would stop monitoring for good.
+                    status == 202 || status == 400 -> forgetInstallation()
+                    status == 401 && attempt == 0 && token != null -> {
+                        state["deletePending"] = pending - "token"
+                        (state["config"] as? Map<String, Any?>)?.let { state["config"] = it - "token" }
+                        saveState()
+                        null
+                    }
+                    else -> {
+                        backoff(answer)
+                        saveState()
+                        return false
+                    }
+                }
+            } ?: continue
+            refreshConfig(false)
+            return true
+        }
+        return false
+    }
+
+    /** A delete was accepted: a new installation ID, no saved answer or token, nothing pending. Holds [lock]. */
+    private fun forgetInstallation() {
+        state["installationId"] = Store.installationId()
+        listOf("config", "configFetchedAt", "deletePending", "notBefore").forEach { state.remove(it) }
+        failures = 0
+        saveState()
+        apply()
+    }
+
+    /** Sends batches until the queue is empty or a send fails; a pending delete goes first. */
     @Suppress("UNCHECKED_CAST")
     private fun send() {
+        if (!sendDelete()) return
         repeat(20) {
             val batch = synchronized(lock) {
                 sinceSend = 0
@@ -491,14 +594,20 @@ internal class Core(
                 saveState()
                 return true
             }
-            status == 429 -> state["notBefore"] = clock() + 1_000 * (answer!!.retryAfterSeconds ?: 60L).coerceIn(1, 3_600)
-            else -> {
-                state["notBefore"] = clock() + minOf(3_600_000L, 30_000L shl minOf(failures, 7))
-                failures++
-            }
+            else -> backoff(answer)
         }
         saveState()
         return false
+    }
+
+    /** After a failed call: `Retry-After` for a 429, else 30 s doubling to an hour. Holds [lock]. */
+    private fun backoff(answer: HttpAnswer?) {
+        if (answer?.status == 429) {
+            state["notBefore"] = clock() + 1_000 * (answer.retryAfterSeconds ?: 60L).coerceIn(1, 3_600)
+        } else {
+            state["notBefore"] = clock() + minOf(3_600_000L, 30_000L shl minOf(failures, 7))
+            failures++
+        }
     }
 
     /** A records answer's monitoring state is saved like config's; a change asks config again. Holds [lock]. */
@@ -526,3 +635,9 @@ internal class Core(
     @Suppress("UNCHECKED_CAST")
     fun debugState(): Map<String, Any?> = synchronized(lock) { LinkedHashMap(state) + ("queue" to store.queueCount) + ("session" to session) }
 }
+
+/**
+ * React Native ends the process for a fatal JavaScript error by throwing this on a JVM thread. The wrapper has
+ * already reported the JavaScript error, so the JVM handler leaves it out (monitor-v1 "Grouping", the duplicate rule).
+ */
+internal const val REACT_JS_EXCEPTION = "com.facebook.react.common.JavascriptException"
