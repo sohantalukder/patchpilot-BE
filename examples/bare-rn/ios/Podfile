@@ -20,6 +20,8 @@ target 'PatchPilotSample' do
 
   # The Swift data SDK under @sohantalukder/patchpilot-react-native-data, from this repository's local podspec.
   pod 'PatchPilotData', :path => '../../../sdk/swift'
+  # The Swift monitor core under @sohantalukder/patchpilot-react-native-monitor, from the same directory.
+  pod 'PatchPilotMonitor', :path => '../../../sdk/swift'
 
   use_react_native!(
     :path => config[:reactNativePath],

@@ -53,6 +53,18 @@ $PP deploy step <deployment id> --percent 100 --key .keys/deployment.pem
 
 The app checks at launch and when you tap "Check for update". Close and reopen it to start the update. To see the fallback, make `release.ts` throw: the update crashes twice, then the app goes back to the last good bundle and says why. `deploy step <id> --withdraw` sends the app back to its store bundle.
 
+## Monitoring
+
+The app also starts `@sohantalukder/patchpilot-react-native-monitor` at the top of `index.js` (with `sendDebug: true`, so debug builds send too). The "Monitoring" card has a consent switch, "Send test error" and "Capture an error", which sends a handled `Error` with a `TypeError` cause. Records wait on the device until consent is granted. Write the embedded file per platform with the ingest API's address (`make run-ingest`, port 8084); the Android build reads it from `patchpilot/android/` as an asset, and the iOS target bundles `patchpilot/ios/PatchPilotMonitor.embedded.json`, so write the iOS file before an iOS build:
+
+```sh
+$PP monitor embed --platform android --ingest-url http://127.0.0.1:8084 --channel staging
+cd android && ./gradlew installDebug && adb reverse tcp:8084 tcp:8084
+$PP monitor embed --platform ios --ingest-url http://127.0.0.1:8084 --channel staging
+```
+
+Publish the Kotlin core to Maven Local first: `cd sdk/kotlin && ANDROID_HOME=~/Library/Android/sdk ./gradlew :patchpilot-monitor:publishToMavenLocal`.
+
 ## Files that stay out of git
 
-`.keys/` (signing keys), `build/` (update output) and `patchpilot/*/PatchPilot.embedded.json` (written per build, with local URLs here). `android/app/src/main/res/xml/network_security_config.xml` allows plain http to the device's own loopback for this local setup; a production app removes that domain config.
+`.keys/` (signing keys), `build/` (update output) and the `patchpilot/*/*.embedded.json` files (written per build, with local URLs here). `android/app/src/main/res/xml/network_security_config.xml` allows plain http to the device's own loopback for this local setup; a production app removes that domain config.

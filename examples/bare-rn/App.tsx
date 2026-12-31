@@ -7,6 +7,7 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
+  Switch,
   Text,
   useColorScheme,
   View,
@@ -23,6 +24,7 @@ import {
   type Status,
 } from '@sohantalukder/patchpilot-react-native';
 import * as PatchPilotData from '@sohantalukder/patchpilot-react-native-data';
+import { Monitor } from '@sohantalukder/patchpilot-react-native-monitor';
 
 import { BUNDLE_LABEL, SHOW_BADGE } from './release';
 
@@ -101,6 +103,7 @@ function Home({ palette: c }: { palette: typeof light }) {
 
       <StoreBanner c={c} />
       <DataCard c={c} />
+      <MonitorCard c={c} />
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.rule }]}>
         {SHOW_BADGE ? (
@@ -215,6 +218,58 @@ function DataCard({ c }: { c: typeof light }) {
   );
 }
 
+/** Consent and two errors through @sohantalukder/patchpilot-react-native-monitor, started in index.js. */
+function MonitorCard({ c }: { c: typeof light }) {
+  const [active, setActive] = useState<boolean | null>(null);
+  const [granted, setGranted] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  useEffect(() => {
+    // Start runs once per process, so this only reads what index.js got.
+    Monitor.start({ sendDebug: true }).then(setActive);
+  }, []);
+  const consent = (on: boolean) => {
+    Monitor.setConsent(on ? 'granted' : 'refused');
+    setGranted(on);
+  };
+  const capture = () => {
+    Monitor.addStep('Tapped Capture an error');
+    Monitor.captureError(new Error('Checkout failed', { cause: new TypeError('Payment response had no total') }));
+    setSent('Captured a handled error with its cause.');
+  };
+  const test = () => {
+    Monitor.sendTestError();
+    setSent('Sent PatchPilotTestError.');
+  };
+  return (
+    <View style={[styles.card, styles.banner, { backgroundColor: c.card, borderColor: c.rule }]}>
+      <Row c={c} name="Monitoring" value={active == null ? '—' : active ? 'on' : 'off (no embedded file?)'} />
+      <View style={styles.row}>
+        <Text style={[styles.rowName, { color: c.muted }]}>Consent granted</Text>
+        <Switch value={granted} onValueChange={consent} trackColor={{ true: c.brand }} accessibilityLabel="Consent granted" />
+      </View>
+      <SecondaryButton c={c} title="Send test error" onPress={test} />
+      <SecondaryButton c={c} title="Capture an error" onPress={capture} />
+      {sent ? (
+        <Text style={[styles.note, { color: c.muted }]} accessibilityLiveRegion="polite">
+          {sent} {granted ? '' : 'It waits on the device until consent is granted.'}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function SecondaryButton({ c, title, onPress }: { c: typeof light; title: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.button, styles.secondary, { borderColor: c.rule, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Text style={[styles.buttonText, { color: c.text }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
 function Row({ c, name, value, last = false }: { c: typeof light; name: string; value: string; last?: boolean }) {
   return (
     <View style={[styles.row, !last && { borderBottomColor: c.rule, borderBottomWidth: StyleSheet.hairlineWidth }]}>
@@ -270,6 +325,7 @@ const styles = StyleSheet.create({
   rowValue: { fontSize: 15, fontWeight: '500', fontVariant: ['tabular-nums'], flexShrink: 1 },
   button: { minHeight: 52, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   buttonText: { fontSize: 16, fontWeight: '600' },
+  secondary: { borderWidth: StyleSheet.hairlineWidth },
   outcome: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   note: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
   left: { textAlign: 'left' },

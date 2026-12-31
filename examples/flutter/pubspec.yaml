@@ -1,5 +1,5 @@
 name: patchpilot_data_demo
-description: "PatchPilot data demo: signed config, a flag and resources through patchpilot_data."
+description: "PatchPilot data demo: signed config, a flag and resources through patchpilot_data, and monitoring through patchpilot_monitor."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   patchpilot_data:
     path: ../../sdk/flutter/patchpilot_data
+  patchpilot_monitor:
+    path: ../../sdk/flutter/patchpilot_monitor
 
 dev_dependencies:
   flutter_test:

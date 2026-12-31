@@ -4,9 +4,19 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:patchpilot_data/patchpilot_data.dart';
+import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 
-void main() =>
-    runApp(const MaterialApp(title: 'PatchPilot Data', home: DemoPage()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Monitor.start(sendDebug: true);
+  runApp(
+    MaterialApp(
+      title: 'PatchPilot Data',
+      navigatorObservers: [Monitor.navigatorObserver],
+      home: const DemoPage(),
+    ),
+  );
+}
 
 /// The values the screen shows, read once per load from the native SDK.
 class DemoValues {
@@ -191,6 +201,8 @@ class _DemoPageState extends State<DemoPage> {
                   ),
                   child: Text(_refreshing ? 'Refreshing…' : 'Refresh'),
                 ),
+                const SizedBox(height: 24),
+                const MonitorSection(),
               ],
             );
           },
@@ -277,6 +289,58 @@ class _UpdateBannerState extends State<UpdateBanner> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Buttons for the monitor SDK: consent, the console's test error and a
+/// handled Dart error.
+class MonitorSection extends StatelessWidget {
+  /// Creates the section.
+  const MonitorSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(48),
+    );
+    final messenger = ScaffoldMessenger.of(context);
+    void done(String message) =>
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text('Monitoring', style: Theme.of(context).textTheme.titleMedium),
+        FilledButton.tonal(
+          onPressed: () async {
+            await Monitor.setConsent(Consent.granted);
+            done('Consent granted');
+          },
+          style: style,
+          child: const Text('Grant consent'),
+        ),
+        FilledButton.tonal(
+          onPressed: () async {
+            await Monitor.sendTestError();
+            done('Test error sent');
+          },
+          style: style,
+          child: const Text('Send test error'),
+        ),
+        FilledButton.tonal(
+          onPressed: () async {
+            try {
+              throw StateError('Demo error from the Monitoring section');
+            } catch (e, stack) {
+              await Monitor.captureError(e, stack);
+            }
+            done('Error captured');
+          },
+          style: style,
+          child: const Text('Capture an error'),
+        ),
+      ],
     );
   }
 }

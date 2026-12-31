@@ -50,3 +50,7 @@ app.*.map.json
 # Written by examples/data-demo/setup.sh (local IDs and root).
 android/app/src/main/assets/PatchPilotData.embedded.json
 ios/Runner/PatchPilotData.embedded.json
+
+# Written by `patchpilot monitor embed` (local IDs).
+android/app/src/main/assets/PatchPilotMonitor.embedded.json
+ios/Runner/PatchPilotMonitor.embedded.json

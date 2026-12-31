@@ -1,6 +1,6 @@
 # PatchPilot examples
 
-`bare-rn/` is the React Native code-update sample (see its own README); it also reads a config value and a flag through the React Native data SDK and shows the store banner. The other folders are the data demos: four small apps that read signed remote config, a feature flag and two resource files through the PatchPilot data SDKs, against the local stack.
+`bare-rn/` is the React Native code-update sample (see its own README); it also reads a config value and a flag through the React Native data SDK, shows the store banner, and sends logs and errors through the React Native monitor SDK. The other folders are the data demos: four small apps that read signed remote config, a feature flag and two resource files through the PatchPilot data SDKs, against the local stack.
 
 | Folder | App | SDK |
 |---|---|---|
@@ -100,6 +100,22 @@ Each app asks for a newer store build at launch and shows a banner above the dat
 - Android, Flutter and bare-rn: `PatchPilotStore.check()` and `checkStoreUpdate()` only offer an update that Play also offers, and neither SDK exposes the server's answer on its own. On an adb install the banner says that no update is offered here, with Play's error code.
 
 To see Play's real flow, upload the build to a Play internal testing track or internal app sharing and install it from there.
+
+## Monitoring in the Flutter demo
+
+`flutter/` also depends on `sdk/flutter/patchpilot_monitor`. `main()` calls `Monitor.start(sendDebug: true)` before `runApp`, so the debug build sends, and the app has a Monitoring section with Grant consent, Send test error and Capture an error. Nothing is sent until you tap Grant consent. The monitor's embedded file isn't written by `setup.sh`. After `DEMO_APP=flutter ./setup.sh`, write it with the demo's CLI, API token and project, from `examples/flutter`:
+
+```sh
+(cd ../.. && go build -o examples/data-demo/.local/patchpilot ./cmd/patchpilot)   # a CLI with `monitor embed`
+source ../data-demo/.local/flutter/state.env
+for p in android ios; do
+  out=$([ $p = android ] && echo android/app/src/main/assets || echo ios/Runner)/PatchPilotMonitor.embedded.json
+  PATCHPILOT_API_URL=http://127.0.0.1:8080 PATCHPILOT_TOKEN="$TOKEN" ../data-demo/.local/patchpilot monitor embed \
+    --platform $p --ingest-url http://127.0.0.1:8084 --channel staging --out "$out" --dir ../data-demo/.local/flutter/project
+done
+```
+
+Then run `make run-ingest` next to the other services, and on Android `adb reverse tcp:8084 tcp:8084` as well. Both files are git-ignored. The iOS build fails while `ios/Runner/PatchPilotMonitor.embedded.json` is missing, because the Runner target lists it.
 
 ## How the KMP demo is split
 

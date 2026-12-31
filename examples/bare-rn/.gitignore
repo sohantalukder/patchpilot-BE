@@ -81,3 +81,4 @@ build/
 # Written by `patchpilot embed` for each store build (local URLs during development)
 patchpilot/*/PatchPilot.embedded.json
 patchpilot/*/PatchPilotData.embedded.json
+patchpilot/*/PatchPilotMonitor.embedded.json
