@@ -123,9 +123,9 @@ paths:
   /v1/monitor/attachments/{attachmentId}:
     post:
       operationId: uploadMonitorAttachment
-      summary: Upload an error's screenshot
+      summary: Upload an error's screenshot or frames
       description: |
-        At most 1,048,576 bytes of JPEG, for a screenshot an accepted error record named. The installation token names
+        At most 1,048,576 bytes of JPEG for a screenshot, or 2,097,152 bytes of frames, that an accepted error record named. The installation token names
         the organization, app and installation. A slot takes one upload within 7 days; the worker draws the image again
         before it is stored. Rate limited to 10 calls a minute per installation.
       tags: [monitor]
@@ -146,6 +146,11 @@ paths:
             schema:
               type: string
               format: binary
+          application/vnd.patchpilot.frames:
+            schema:
+              type: string
+              format: binary
+              description: Each frame in order as a 4-byte big-endian length and that many bytes of JPEG (monitor-v1 "Frames"). At most 2,097,152 bytes.
       responses:
         "202":
           description: Stored for processing. No body.

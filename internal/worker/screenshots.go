@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"encoding/json/v2"
 	"fmt"
 	"log/slog"
 
@@ -47,7 +48,7 @@ func StoreScreenshots(ctx context.Context, pool *pgxpool.Pool, mon *objstore.Sto
 				return err
 			}
 			for _, r := range rows {
-				key := monitor.AttachmentKey(org, r.AppID, r.ID)
+				key := monitor.AttachmentKey(org, r.AppID, r.ID, r.Kind)
 				if r.State == "purging" {
 					if err := mon.DeleteMonitor(ctx, key); err != nil {
 						return err
@@ -59,7 +60,7 @@ func StoreScreenshots(ctx context.Context, pool *pgxpool.Pool, mon *objstore.Sto
 					continue
 				}
 				done := workerstore.FinishAttachmentParams{OrgID: org, AppID: r.AppID, ID: r.ID, State: "ready"}
-				img, err := monitor.ReencodeScreenshot(r.Raw, int(r.Width), int(r.Height))
+				img, err := reencode(r)
 				if err != nil {
 					log.Info("screenshot rejected", "app_id", r.AppID, "id", r.ID, "reason", err.Error())
 					done.State, done.RejectReason = "rejected", pgtype.Text{String: err.Error(), Valid: true}
@@ -83,6 +84,18 @@ func StoreScreenshots(ctx context.Context, pool *pgxpool.Pool, mon *objstore.Sto
 	return n, nil
 }
 
+// reencode draws an uploaded screenshot, or each frame of a bundle, again.
+func reencode(r workerstore.ClaimAttachmentsRow) ([]byte, error) {
+	if r.Kind != monitor.KindFrames {
+		return monitor.ReencodeScreenshot(r.Raw, int(r.Width), int(r.Height))
+	}
+	var sizes [][2]int
+	if err := json.Unmarshal(r.FrameSizes, &sizes); err != nil {
+		return nil, err
+	}
+	return monitor.ReencodeFrames(r.Raw, sizes)
+}
+
 // purgeScreenshots deletes the stored screenshots of an organization, or of
 // one app when app is set, before their rows are purged. Missing objects are fine.
 func purgeScreenshots(ctx context.Context, pool *pgxpool.Pool, mon *objstore.Store, org uuid.UUID, app uuid.NullUUID) error {
@@ -95,7 +108,7 @@ func purgeScreenshots(ctx context.Context, pool *pgxpool.Pool, mon *objstore.Sto
 		return fmt.Errorf("screenshot keys: %w", err)
 	}
 	for _, r := range rows {
-		if err := mon.DeleteMonitor(ctx, monitor.AttachmentKey(org, r.AppID, r.ID)); err != nil {
+		if err := mon.DeleteMonitor(ctx, monitor.AttachmentKey(org, r.AppID, r.ID, r.Kind)); err != nil {
 			return err
 		}
 	}

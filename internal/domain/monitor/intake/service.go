@@ -287,8 +287,14 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 			if r.Error.Screenshot != nil && (!a.capture.Screenshot || !verified) {
 				r.Error.Screenshot = nil
 			}
+			if r.Error.Frames != nil && (!a.capture.Video || !verified) {
+				r.Error.Frames = nil
+			}
 			if sh := r.Error.Screenshot; sh != nil {
-				slots = append(slots, slot{ID: sh.ID, ErrorID: r.ID, Width: sh.Width, Height: sh.Height})
+				slots = append(slots, slot{ID: sh.ID, ErrorID: r.ID, Kind: monitor.KindScreenshot, Width: sh.Width, Height: sh.Height})
+			}
+			if f := r.Error.Frames; f != nil {
+				slots = append(slots, framesSlot(r.ID, f))
 			}
 			row, err := s.newErrorRow(r, sess, b.Org, a.capture.Taps)
 			if err != nil {

@@ -155,7 +155,7 @@ SELECT DISTINCT org_id FROM app_attachments WHERE state IN ('uploaded', 'purging
 
 -- ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
 -- name: ClaimAttachments :many
-SELECT app_id, id, state, width, height, raw FROM app_attachments
+SELECT app_id, id, kind, state, width, height, frame_sizes, raw FROM app_attachments
 WHERE org_id = sqlc.arg(org_id) AND state IN ('uploaded', 'purging')
 ORDER BY created_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
 
@@ -188,5 +188,5 @@ WHERE org_id = sqlc.arg(org_id) AND state <> 'purging'
 
 -- AttachmentKeys names an app's screenshots (all apps when app_id is null), for purges.
 -- name: AttachmentKeys :many
-SELECT app_id, id FROM app_attachments
+SELECT app_id, id, kind FROM app_attachments
 WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id = sqlc.narg(app_id)::uuid);

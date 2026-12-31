@@ -16,12 +16,24 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/store/ingeststore"
 )
 
-// slot is an upload slot opened for an accepted error's screenshot.
+// slot is an upload slot opened for an accepted error's screenshot or frames.
+// A frames slot's size is its largest frame's, and FrameSizes names each frame.
 type slot struct {
-	ID      uuid.UUID `json:"id"`
-	ErrorID uuid.UUID `json:"error_id"`
-	Width   int       `json:"width"`
-	Height  int       `json:"height"`
+	ID         uuid.UUID `json:"id"`
+	ErrorID    uuid.UUID `json:"error_id"`
+	Kind       string    `json:"kind"`
+	Width      int       `json:"width"`
+	Height     int       `json:"height"`
+	FrameSizes [][2]int  `json:"frame_sizes,omitzero"`
+}
+
+func framesSlot(errorID uuid.UUID, f *monitor.Frames) slot {
+	s := slot{ID: f.ID, ErrorID: errorID, Kind: monitor.KindFrames}
+	for _, it := range f.Items {
+		s.Width, s.Height = max(s.Width, it.Width), max(s.Height, it.Height)
+		s.FrameSizes = append(s.FrameSizes, [2]int{it.Width, it.Height})
+	}
+	return s
 }
 
 // Upload outcomes besides success.
@@ -34,15 +46,23 @@ var (
 // jpegMagic starts every JPEG file (SOI and the first marker's prefix).
 var jpegMagic = []byte{0xFF, 0xD8, 0xFF}
 
-// Attach fills the open slot for attachment id of the installation that
-// token names with body. The worker draws the image again before it is stored.
-func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, body []byte) error {
+// Attach fills the open slot of kind (monitor.KindScreenshot or KindFrames)
+// for attachment id of the installation that token names with body. The
+// worker draws every image again before it is stored.
+func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, kind string, body []byte) error {
 	now := s.now().UTC()
 	t, ok := s.keys.Parse(token, now)
 	if !ok {
 		return ErrNoToken
 	}
-	if !bytes.HasPrefix(body, jpegMagic) {
+	first := body
+	if kind == monitor.KindFrames {
+		if len(body) < 4 {
+			return ErrNotJPEG
+		}
+		first = body[4:]
+	}
+	if !bytes.HasPrefix(first, jpegMagic) {
 		return ErrNotJPEG
 	}
 	err := db.InTenantTx(ctx, s.pool, t.Org, func(tx pgx.Tx) error {
@@ -55,7 +75,8 @@ func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, body [
 		if err != nil {
 			return err
 		}
-		if a.monitoring != On || !a.capture.Screenshot {
+		allowed := map[string]bool{monitor.KindScreenshot: a.capture.Screenshot, monitor.KindFrames: a.capture.Video}
+		if a.monitoring != On || !allowed[kind] {
 			return ErrAttachRefused
 		}
 		used, err := q.AttachmentBytesSince(ctx, ingeststore.AttachmentBytesSinceParams{OrgID: t.Org, AppID: t.App,
@@ -66,7 +87,7 @@ func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, body [
 		if used+int64(len(body)) > monitor.AttachmentCap {
 			return ErrAttachRefused
 		}
-		_, err = q.FillAttachment(ctx, ingeststore.FillAttachmentParams{Raw: body, OrgID: t.Org, AppID: t.App, ID: id,
+		_, err = q.FillAttachment(ctx, ingeststore.FillAttachmentParams{Raw: body, OrgID: t.Org, AppID: t.App, ID: id, Kind: kind,
 			InstallationHash: s.keys.InstallationHash(t.Org, t.Installation)})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNoSlot

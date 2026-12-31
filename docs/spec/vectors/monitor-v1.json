@@ -2258,6 +2258,739 @@
    "expect": [
     "invalid"
    ]
+  },
+  {
+   "name": "frames oldest first",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 28000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 3000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 0,
+         "width": 216,
+         "height": 480
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "valid"
+   ]
+  },
+  {
+   "name": "frames out of order",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 3000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 28000,
+         "width": 216,
+         "height": 480
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
+  },
+  {
+   "name": "two frames at the same time",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 3000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 3000,
+         "width": 216,
+         "height": 480
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
+  },
+  {
+   "name": "a frame older than 30 seconds",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 30001,
+         "width": 216,
+         "height": 480
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
+  },
+  {
+   "name": "a frame wider than 480",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 0,
+         "width": 481,
+         "height": 10
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
+  },
+  {
+   "name": "no frames",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": []
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
+  },
+  {
+   "name": "31 frames",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 30000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 29000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 28000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 27000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 26000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 25000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 24000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 23000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 22000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 21000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 20000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 19000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 18000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 17000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 16000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 15000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 14000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 13000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 12000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 11000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 10000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 9000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 8000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 7000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 6000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 5000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 4000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 3000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 2000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 1000,
+         "width": 216,
+         "height": 480
+        },
+        {
+         "t": 0,
+         "width": 216,
+         "height": 480
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
+  },
+  {
+   "name": "unknown member in a frame",
+   "now": 1798675200000,
+   "body": {
+    "protocol": 1,
+    "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+    "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+    "appId": "0193f1c2-0000-7000-8000-000000000002",
+    "platform": "android",
+    "installationId": "install-0001",
+    "sdk": {
+     "name": "flutter",
+     "version": "0.1.0"
+    },
+    "sentAt": 1798675200000,
+    "device": {
+     "osVersion": "15",
+     "model": "Pixel 8"
+    },
+    "sessions": [
+     {
+      "id": "0193f1c2-0000-7000-8000-0000000000aa",
+      "startedAt": 1798675140000,
+      "foreground": true,
+      "channel": "production",
+      "code": {
+       "appVersion": "4.2.0 (beta)",
+       "appBuild": "412"
+      }
+     }
+    ],
+    "records": [
+     {
+      "id": "0193f1c2-0002-7000-8000-000000000000",
+      "kind": "error",
+      "time": 1798675199000,
+      "session": 0,
+      "handled": false,
+      "mechanism": "dartFlutter",
+      "exceptions": [
+       {
+        "type": "StateError",
+        "message": "Bad state",
+        "language": "dart",
+        "frames": [
+         {
+          "function": "CartPage.build",
+          "file": "package:shop/cart.dart",
+          "line": 12,
+          "inApp": true
+         }
+        ]
+       }
+      ],
+      "frames": {
+       "id": "0193f1c2-0b00-7000-8000-000000000000",
+       "items": [
+        {
+         "t": 0,
+         "width": 10,
+         "height": 10,
+         "masks": []
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    "invalid"
+   ]
   }
  ],
   "grouping": {

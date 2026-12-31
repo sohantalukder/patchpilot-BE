@@ -169,7 +169,7 @@ func (q *Queries) ClaimIDs(ctx context.Context, arg ClaimIDsParams) ([]uuid.UUID
 const fillAttachment = `-- name: FillAttachment :one
 UPDATE app_attachments SET state = 'uploaded', raw = $1::bytea, size_bytes = octet_length($1::bytea)
 WHERE org_id = $2 AND app_id = $3 AND id = $4
-  AND installation_hash = $5 AND state = 'expected' AND expires_at > now()
+  AND installation_hash = $5 AND kind = $6 AND state = 'expected' AND expires_at > now()
 RETURNING id
 `
 
@@ -179,6 +179,7 @@ type FillAttachmentParams struct {
 	AppID            uuid.UUID
 	ID               uuid.UUID
 	InstallationHash []byte
+	Kind             string
 }
 
 // FillAttachment stores an upload in its slot when the slot is open for this
@@ -191,6 +192,7 @@ func (q *Queries) FillAttachment(ctx context.Context, arg FillAttachmentParams) 
 		arg.AppID,
 		arg.ID,
 		arg.InstallationHash,
+		arg.Kind,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -388,10 +390,10 @@ func (q *Queries) MonitoringStops(ctx context.Context, arg MonitoringStopsParams
 }
 
 const openAttachments = `-- name: OpenAttachments :exec
-INSERT INTO app_attachments (org_id, app_id, id, error_id, installation_hash, width, height, expires_at)
-SELECT $1::uuid, $2::uuid, x.id, x.error_id, $3::bytea, x.width, x.height,
-       now() + interval '7 days'
-FROM jsonb_to_recordset($4::jsonb) AS x(id uuid, error_id uuid, width integer, height integer)
+INSERT INTO app_attachments (org_id, app_id, id, error_id, installation_hash, kind, width, height, frame_sizes, expires_at)
+SELECT $1::uuid, $2::uuid, x.id, x.error_id, $3::bytea, x.kind, x.width, x.height,
+       x.frame_sizes, now() + interval '7 days'
+FROM jsonb_to_recordset($4::jsonb) AS x(id uuid, error_id uuid, kind text, width integer, height integer, frame_sizes jsonb)
 ON CONFLICT DO NOTHING
 `
 
@@ -402,8 +404,9 @@ type OpenAttachmentsParams struct {
 	Slots            []byte
 }
 
-// OpenAttachments opens one upload slot per kept screenshot of an accepted
-// error (monitor-v1 "Screenshots"). A slot takes one upload within 7 days.
+// OpenAttachments opens one upload slot per kept screenshot or frame bundle
+// of an accepted error (monitor-v1 "Screenshots", "Frames"). A slot takes one
+// upload within 7 days.
 func (q *Queries) OpenAttachments(ctx context.Context, arg OpenAttachmentsParams) error {
 	_, err := q.db.Exec(ctx, openAttachments,
 		arg.OrgID,

@@ -36,11 +36,16 @@ func testScreenshotJPEG(t *testing.T, w, h int) []byte {
 
 func uploadScreenshot(t *testing.T, in *httptest.Server, id, token string, body []byte) int {
 	t.Helper()
+	return uploadAttachment(t, in, id, token, "image/jpeg", body)
+}
+
+func uploadAttachment(t *testing.T, in *httptest.Server, id, token, contentType string, body []byte) int {
+	t.Helper()
 	r, err := http.NewRequest("POST", in.URL+"/v1/monitor/attachments/"+id, bytes.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.Header.Set("Content-Type", "image/jpeg")
+	r.Header.Set("Content-Type", contentType)
 	if token != "" {
 		r.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -227,7 +232,7 @@ func TestMonitorScreenshots(t *testing.T) {
 	if n := countInOrg(t, org, "SELECT count(*) FROM app_attachments WHERE app_id = $1", app); n != 0 {
 		t.Fatalf("%d screenshot rows after the purge, want 0", n)
 	}
-	if _, err := testMonitorStore(t).ReadMonitor(ctx, monitor.AttachmentKey(uuid.MustParse(org), uuid.MustParse(app), uuid.MustParse(shot)), 1<<20); err == nil {
+	if _, err := testMonitorStore(t).ReadMonitor(ctx, monitor.AttachmentKey(uuid.MustParse(org), uuid.MustParse(app), uuid.MustParse(shot), monitor.KindScreenshot), 1<<20); err == nil {
 		t.Fatal("the purged screenshot is still in the bucket")
 	}
 	if n := countInOrg(t, org, "SELECT count(*) FROM audit_events WHERE action = 'monitoring.screenshots_purged' AND outcome = 'success'"); n != 1 {

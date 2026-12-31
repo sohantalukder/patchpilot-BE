@@ -167,6 +167,7 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `location` | Optional. `{ "lat", "lon" }`. Dropped unless the app's location option is on. |
 | `launchCrash` | Optional boolean. The session ended before the app's first frame was shown or within 5 seconds of start. |
 | `screenshot` | Optional, since A4. The masked screen at the moment of the error; see "Screenshots". |
+| `frames` | Optional, since A5. The masked screen over the 30 seconds before the error; see "Frames". |
 
 An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
 
@@ -381,6 +382,36 @@ The server:
 
 The console shows a screenshot to members with `monitoring.sensitive`; each read is audited. It is sent to the browser as bytes inside an RPC answer, never as a page the browser could open.
 
+## Frames
+
+Added in A5 (2026-12-31). With the `video` option an error can carry the masked screen over the 30 seconds before it: at most one frame a second, and only when the screen changed. They are separate JPEG frames, never a video file encoded on the device.
+
+### On the record
+
+```json
+"frames": { "id": "0194…", "items": [ { "t": 28000, "width": 216, "height": 480 }, { "t": 3000, "width": 216, "height": 480 } ] }
+```
+
+| Member | Rule |
+|---|---|
+| `id` | UUIDv7 made on the device, not the record's or the screenshot's ID. |
+| `items` | 1 to 30 frames, oldest first. `t` is how many milliseconds before the error the frame was taken, 0 to 30,000, strictly falling. `width` and `height` are 1 to 480. |
+
+A malformed `frames` member makes the record invalid. The server removes it (and keeps the record) when the app's video option is off or the batch has no valid token. Frames carry no masks of their own: the outline belongs to the screenshot.
+
+### On the device
+
+- The same rules as a screenshot decide whether frames are taken: the embedded file and the saved answer allow `video`, consent is `granted`, and the app called `startCapture()`. The frame ring runs only while the app is in the foreground, and stops on `stopCapture()`, `off`, refused consent and `deleteData()`.
+- Each second the core captures and masks the screen at most 480 pixels on its longer side. A frame identical to the one before it is not kept. The ring holds the frames of the last 30 seconds, at most 30, in memory only.
+- At an error the core takes the ring's frames, names them in the record, and keeps the bundle as `attachments/<time>-<id>-<recordId>.frames` next to screenshots (the 5-file limit counts both). A fatal error writes it before the process ends. The ring is then emptied.
+- Flutter keeps its ring in Dart and hands the frames over with the error; the native ring is off in Flutter apps.
+
+### The upload
+
+The same `attachments` call, with `Content-Type: application/vnd.patchpilot.frames` and at most 2,097,152 bytes. The body is each frame in order, every one a 4-byte big-endian length followed by that many bytes of JPEG. The answers are those of a screenshot; a body that doesn't split into exactly the frames the record named is still `202`, and the worker rejects it.
+
+The worker checks the count and each frame's size against the record, draws every frame again, and stores the bundle in the same format. Frames are kept, purged and deleted with screenshots, and count against the same cap.
+
 ## Device SDK
 
 Added in A1 slice 3 (2026-12-30). The Kotlin core (`sdk/kotlin/monitor`, Android and the JVM) and the Swift core (`sdk/swift`, target `PatchPilotMonitor`) follow these rules; the React Native and Flutter wrappers call them.
@@ -408,7 +439,7 @@ Everything lives in one directory the platform leaves out of backups: Android's 
 - `session.json`: the current session entry, saved when the session starts and whenever its code changes, so a crash right after start still names the code that ran.
 - `queue/`: one file per record, named by its time and ID, holding the record and its session entry.
 - `timeline`: the last steps, one line each with a CRC-32 in front, appended in batches; at most 200 lines before it is rewritten with the last 100.
-- `attachments/`: screenshots waiting to be sent (A4, see "Screenshots").
+- `attachments/`: screenshots and frame bundles waiting to be sent (A4, A5).
 
 The installation ID is 16 random bytes in base64url without padding. It lasts until the app's data is cleared or a delete is accepted.
 

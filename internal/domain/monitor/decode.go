@@ -244,6 +244,7 @@ type Error struct {
 	} `json:"location,omitzero"`
 	LaunchCrash bool        `json:"launchCrash,omitzero"`
 	Screenshot  *Screenshot `json:"screenshot,omitzero"`
+	Frames      *Frames     `json:"frames,omitzero"`
 	// Symbolication is what the worker found for the error's frames; a device can't send it.
 	Symbolication *Symbolication `json:"symbolication,omitzero"`
 }
@@ -282,6 +283,43 @@ func (s *Screenshot) valid() bool {
 		if m.Extra != nil || !maskKinds[m.Kind] || m.X < 0 || m.Y < 0 || m.W < 1 || m.H < 1 || m.X+m.W > s.Width || m.Y+m.H > s.Height {
 			return false
 		}
+	}
+	return true
+}
+
+// Frames names the masked frames of the 30 seconds before an error
+// (monitor-v1 "Frames"); the bundle follows in its own upload.
+type Frames struct {
+	ID    uuid.UUID      `json:"id"`
+	Items []FrameInfo    `json:"items"`
+	Extra jsontext.Value `json:",embed"`
+}
+
+// FrameInfo is one frame: how long before the error it was taken, and its size.
+type FrameInfo struct {
+	T      int            `json:"t"`
+	Width  int            `json:"width"`
+	Height int            `json:"height"`
+	Extra  jsontext.Value `json:",embed"`
+}
+
+// Frame limits: at most MaxFrames frames, MaxFrameSide pixels on a side, FrameWindowMs back.
+const (
+	MaxFrames     = 30
+	MaxFrameSide  = 480
+	FrameWindowMs = 30_000
+)
+
+func (f *Frames) valid() bool {
+	if f.Extra != nil || f.ID.Version() != 7 || len(f.Items) < 1 || len(f.Items) > MaxFrames {
+		return false
+	}
+	last := FrameWindowMs + 1
+	for _, it := range f.Items {
+		if it.Extra != nil || it.T < 0 || it.T >= last || it.Width < 1 || it.Width > MaxFrameSide || it.Height < 1 || it.Height > MaxFrameSide {
+			return false
+		}
+		last = it.T
 	}
 	return true
 }
@@ -455,7 +493,8 @@ func textValue(key, v string, max int) string {
 func (e *Error) check(platform string, at func(int64) time.Time) bool {
 	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
-		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) {
+		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) ||
+		(e.Frames != nil && !e.Frames.valid()) {
 		return false
 	}
 	for i := range e.Images {

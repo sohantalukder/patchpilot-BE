@@ -121,15 +121,19 @@ func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, 
 	if !s.allow(w, r, AttachmentInstallLimit, t.App.String()+":"+t.Installation) {
 		return
 	}
-	body, ok := readBody(w, r, monitor.MaxAttachmentBody)
+	kind, limit := monitor.KindScreenshot, int64(monitor.MaxAttachmentBody)
+	if ct, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";"); strings.TrimSpace(ct) == monitor.FramesType {
+		kind, limit = monitor.KindFrames, monitor.MaxFramesBody
+	}
+	body, ok := readBody(w, r, limit)
 	if !ok {
 		return
 	}
-	switch err := s.monitor.Attach(r.Context(), token, id, body); {
+	switch err := s.monitor.Attach(r.Context(), token, id, kind, body); {
 	case errors.Is(err, intake.ErrNoToken):
 		httpx.WriteProblem(w, r, http.StatusUnauthorized, "invalid_token", "Call config for a token, then retry.")
 	case errors.Is(err, intake.ErrNotJPEG):
-		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a JPEG image.")
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a JPEG image, or a frames bundle of JPEGs.")
 	case errors.Is(err, intake.ErrNoSlot):
 		httpx.WriteProblem(w, r, http.StatusNotFound, "no_slot", "No accepted error named this screenshot, or it was already sent.")
 	case errors.Is(err, intake.ErrAttachRefused):

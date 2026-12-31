@@ -147,7 +147,7 @@ func (q *Queries) AddIssueInstallation(ctx context.Context, arg AddIssueInstalla
 }
 
 const attachmentKeys = `-- name: AttachmentKeys :many
-SELECT app_id, id FROM app_attachments
+SELECT app_id, id, kind FROM app_attachments
 WHERE org_id = $1 AND ($2::uuid IS NULL OR app_id = $2::uuid)
 `
 
@@ -159,6 +159,7 @@ type AttachmentKeysParams struct {
 type AttachmentKeysRow struct {
 	AppID uuid.UUID
 	ID    uuid.UUID
+	Kind  string
 }
 
 // AttachmentKeys names an app's screenshots (all apps when app_id is null), for purges.
@@ -171,7 +172,7 @@ func (q *Queries) AttachmentKeys(ctx context.Context, arg AttachmentKeysParams) 
 	var items []AttachmentKeysRow
 	for rows.Next() {
 		var i AttachmentKeysRow
-		if err := rows.Scan(&i.AppID, &i.ID); err != nil {
+		if err := rows.Scan(&i.AppID, &i.ID, &i.Kind); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -227,7 +228,7 @@ func (q *Queries) BundleFirstSeen(ctx context.Context, arg BundleFirstSeenParams
 }
 
 const claimAttachments = `-- name: ClaimAttachments :many
-SELECT app_id, id, state, width, height, raw FROM app_attachments
+SELECT app_id, id, kind, state, width, height, frame_sizes, raw FROM app_attachments
 WHERE org_id = $1 AND state IN ('uploaded', 'purging')
 ORDER BY created_at LIMIT $2::int FOR UPDATE SKIP LOCKED
 `
@@ -238,12 +239,14 @@ type ClaimAttachmentsParams struct {
 }
 
 type ClaimAttachmentsRow struct {
-	AppID  uuid.UUID
-	ID     uuid.UUID
-	State  string
-	Width  int32
-	Height int32
-	Raw    []byte
+	AppID      uuid.UUID
+	ID         uuid.UUID
+	Kind       string
+	State      string
+	Width      int32
+	Height     int32
+	FrameSizes []byte
+	Raw        []byte
 }
 
 // ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
@@ -259,9 +262,11 @@ func (q *Queries) ClaimAttachments(ctx context.Context, arg ClaimAttachmentsPara
 		if err := rows.Scan(
 			&i.AppID,
 			&i.ID,
+			&i.Kind,
 			&i.State,
 			&i.Width,
 			&i.Height,
+			&i.FrameSizes,
 			&i.Raw,
 		); err != nil {
 			return nil, err

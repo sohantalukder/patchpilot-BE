@@ -102,6 +102,7 @@ type AppAttachment struct {
 	CreatedAt        pgtype.Timestamptz
 	ExpiresAt        pgtype.Timestamptz
 	ReadyAt          pgtype.Timestamptz
+	FrameSizes       []byte
 }
 
 type AppErrorEvent struct {

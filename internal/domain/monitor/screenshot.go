@@ -36,9 +36,13 @@ func ReencodeScreenshot(raw []byte, width, height int) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// AttachmentKey is where the worker keeps a stored screenshot in the monitoring bucket.
-func AttachmentKey(org, app, id uuid.UUID) string {
-	return "attachments/" + org.String() + "/" + app.String() + "/" + id.String() + ".jpg"
+// AttachmentKey is where the worker keeps a stored screenshot (.jpg) or frames bundle (.frames) in the monitoring bucket.
+func AttachmentKey(org, app, id uuid.UUID, kind string) string {
+	ext := ".jpg"
+	if kind == KindFrames {
+		ext = ".frames"
+	}
+	return "attachments/" + org.String() + "/" + app.String() + "/" + id.String() + ext
 }
 
 // ScreenshotsArgs asks the worker to store uploaded screenshots and delete purged ones.
