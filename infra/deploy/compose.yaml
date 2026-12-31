@@ -88,6 +88,10 @@ services:
     environment:
       <<: [*go-env, *egress-env]
       DATABASE_URL: ${CUSTOMER_DATABASE_URL:?}
+      # Screenshots in the console (ADR-0036 §20): a key that can only read attachments/.
+      S3_MONITOR_BUCKET: ${S3_MONITOR_BUCKET:?}
+      S3_MONITOR_ACCESS_KEY_ID: ${MONITOR_READ_S3_ACCESS_KEY_ID:?}
+      S3_MONITOR_SECRET_ACCESS_KEY: ${MONITOR_READ_S3_SECRET_ACCESS_KEY:?}
       PUBLIC_ORIGIN: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}
       OIDC_REDIRECT_URL: https://app.${DOMAIN:?}${PUBLIC_PORT_SUFFIX:-}/api/v1/auth/callback
       OIDC_ISSUER_URL: ${CUSTOMER_OIDC_ISSUER_URL:?}

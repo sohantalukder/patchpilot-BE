@@ -79,6 +79,18 @@
         "Read:pp-monitor",
         "Write:pp-monitor"
       ]
+    },
+    {
+      "name": "monitor-read",
+      "credentials": [
+        {
+          "accessKey": "pp-monitor-read",
+          "secretKey": "pp-monitor-read-local-dev-only"
+        }
+      ],
+      "actions": [
+        "Read:pp-monitor/attachments/*"
+      ]
     }
   ]
 }
