@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -104,6 +105,7 @@ func updateCreate(ctx context.Context, args []string, env Env) error {
 		return fmt.Errorf("the draft does not match what was uploaded, so it was not signed: %w", err)
 	}
 	fmt.Fprintf(env.Stdout, "Drafted update %s: %d files for runtime %s (manifest sha256 %s)\n", u.Data.Id, len(files), runtimeID, u.Data.PayloadSha256)
+	uploadBundleMap(ctx, env, c, project.AppID, *platform, *bundle, files[0].sha256)
 	if *keyFile == "" {
 		fmt.Fprintf(env.Stdout, "Sign it with: patchpilot update sign %s --key <content key>\n", u.Data.Id)
 		return nil
@@ -149,6 +151,23 @@ func updateSign(ctx context.Context, id string, args []string, env Env) error {
 	}
 	fmt.Fprintf(env.Stdout, "Signing update %s: %s, runtime %s, entry %s, %d files\n", m.UpdateID, m.Platform, m.RuntimeID, m.Entry, len(m.Artifacts))
 	return submitSignature(ctx, env, c, project.AppID, updateID, payload, *keyFile)
+}
+
+// uploadBundleMap uploads the source map `patchpilot bundle` wrote next to the bundle (<bundle>.map) under the
+// bundle's SHA-256 (plan §5.4). Any failure is a warning: the update ships either way, with unreadable stacks.
+func uploadBundleMap(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, platform, bundle, bundleSum string) {
+	path := bundle + ".map"
+	if _, err := os.Stat(path); err != nil {
+		fmt.Fprintf(env.Stderr, "warning: no source map at %s, so this update's stack traces stay unreadable; build with patchpilot bundle\n", path)
+		return
+	}
+	m, err := readSourceMap(path)
+	if err == nil {
+		err = uploadSymbols(ctx, env, c, appID, platform, bundleSum, m, "")
+	}
+	if err != nil {
+		fmt.Fprintf(env.Stderr, "warning: %v; the update still ships, but its stack traces stay unreadable\n", err)
+	}
 }
 
 // submitSignature signs payload locally and sends only the envelope.
@@ -259,7 +278,7 @@ func uploadArtifact(ctx context.Context, env Env, c *apiClient, appID uuid.UUID,
 	}
 	id := res.JSON200.Data.Artifact.Id
 	if up := res.JSON200.Data.Upload; up != nil {
-		if err := put(ctx, env, up.Url, f.data); err != nil {
+		if err := put(ctx, env, up.Url, up.Headers, f.data); err != nil {
 			return uuid.Nil, err
 		}
 		done, err := c.CompleteArtifactUploadWithResponse(ctx, appID, id)
@@ -295,8 +314,8 @@ func uploadArtifact(ctx context.Context, env Env, c *apiClient, appID uuid.UUID,
 	}
 }
 
-// put uploads data to a presigned URL: https, or plain http to loopback only.
-func put(ctx context.Context, env Env, rawURL string, data []byte) error {
+// put uploads data to a presigned URL with the headers the API signed: https, or plain http to loopback only.
+func put(ctx context.Context, env Env, rawURL string, headers map[string]string, data []byte) error {
 	u, err := url.Parse(rawURL)
 	if err != nil || u.User != nil || !(u.Scheme == "https" || (u.Scheme == "http" && isLoopback(u.Hostname()))) {
 		return errors.New("the API returned an upload URL that is not https; refusing to upload")
@@ -304,6 +323,16 @@ func put(ctx context.Context, env Env, rawURL string, data []byte) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, rawURL, bytes.NewReader(data))
 	if err != nil {
 		return err
+	}
+	for k, v := range headers {
+		// net/http sends Content-Length from the body, never from the header map.
+		if http.CanonicalHeaderKey(k) == "Content-Length" {
+			if v != strconv.Itoa(len(data)) {
+				return fmt.Errorf("the API signed the upload for %s bytes, the file has %d", v, len(data))
+			}
+			continue
+		}
+		req.Header.Set(k, v)
 	}
 	res, err := env.HTTP.Do(req)
 	if err != nil {

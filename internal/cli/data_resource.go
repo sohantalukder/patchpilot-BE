@@ -78,7 +78,7 @@ func uploadResource(ctx context.Context, env Env, c *apiClient, appID uuid.UUID,
 	}
 	id := res.JSON200.Data.Artifact.Id
 	if up := res.JSON200.Data.Upload; up != nil {
-		if err := put(ctx, env, up.Url, f.data); err != nil {
+		if err := put(ctx, env, up.Url, up.Headers, f.data); err != nil {
 			return uuid.Nil, err
 		}
 		done, err := c.CompleteDataResourceUploadWithResponse(ctx, appID, id)

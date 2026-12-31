@@ -23,7 +23,7 @@ Usage:
                               [--variant <name>] [--dir <path>]
   patchpilot embed --platform <android|ios> --delivery-url <url> [--channel <name>]
                                                      register this build's runtime, write the SDK's embedded config
-  patchpilot bundle --platform <android|ios>         build Hermes bytecode and assets for an update
+  patchpilot bundle --platform <android|ios>         build Hermes bytecode, assets and the composed source map for an update
   patchpilot status [--dir <path>]                   show the app and recent releases
   patchpilot keys generate --out <file>              make a P-256 signing key (kept on this machine)
   patchpilot keys show --key <file>                  print a key's ID
@@ -38,6 +38,10 @@ Usage:
   patchpilot data schema|pull|push|sign|resource|embed ...  remote config, feature flags and resources (signed with the content key)
   patchpilot monitor embed --platform <android|ios> --ingest-url <url>
                                                      write PatchPilotMonitor.embedded.json for app monitoring
+  patchpilot symbols upload --platform <android|ios> --bundle <file> --map <file> [--app-version <v>]
+                                                     upload a store build's JavaScript source map for readable stacks
+  patchpilot symbols check --platform <android|ios> --bundle <file>
+                                                     exit 0 when the bundle has a ready source map, 3 when not
   patchpilot ui validate <screen.json>...            check UI screens (ui-v1) before adding them as resources
   patchpilot store upload|promote|submit|rollout|status ...
                                                      Google Play and App Store releases with your own store key
@@ -59,7 +63,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	commands := map[string]func(context.Context, []string, Env) error{
 		"login": login, "logout": logout, "init": initProject, "doctor": doctor, "status": status, "release": release,
-		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "monitor": monitor, "embed": embed, "bundle": bundle, "store": store, "mcp": mcpCommand, "ui": ui,
+		"keys": keys, "root": root, "sign": sign, "update": update, "deploy": deploy, "data": data, "monitor": monitor, "embed": embed, "bundle": bundle, "store": store, "symbols": symbols, "mcp": mcpCommand, "ui": ui,
 		"version": func(context.Context, []string, Env) error {
 			fmt.Fprintf(env.Stdout, "patchpilot %s (fingerprint schema %d, React Native %s.x)\n", Version, fingerprint.Schema, fingerprint.SupportedLine)
 			return nil
@@ -76,7 +80,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return 0
 	case errors.Is(err, errUsage), errors.Is(err, flag.ErrHelp):
 		return 2
-	case errors.Is(err, errApprovalPending):
+	case errors.Is(err, errApprovalPending), errors.Is(err, errSymbolsMissing):
 		return 3
 	default:
 		fmt.Fprintf(env.Stderr, "patchpilot: %v\n", err)

@@ -187,7 +187,7 @@ func TestCheckDraftRefusesAnyDifference(t *testing.T) {
 func TestPutRefusesPlainHTTPToOtherHosts(t *testing.T) {
 	e := newTestEnv(t, "", nil)
 	for _, u := range []string{"http://storage.example.com/x", "ftp://x/y", "https://user:pw@storage.example.com/x"} {
-		if err := put(context.Background(), e.Env, u, []byte("x")); err == nil {
+		if err := put(context.Background(), e.Env, u, nil, []byte("x")); err == nil {
 			t.Errorf("put(%s) accepted", u)
 		}
 	}
