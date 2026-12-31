@@ -1,0 +1,38 @@
+{
+  "name": "@sohantalukder/patchpilot-react-native-monitor",
+  "version": "0.1.0",
+  "description": "Logs, errors and sessions from bare React Native apps to PatchPilot, over the PatchPilot native monitor cores.",
+  "license": "MIT",
+  "private": true,
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "android/build.gradle",
+    "android/src/main",
+    "ios/*.swift",
+    "ios/*.mm",
+    "PatchPilotReactNativeMonitor.podspec",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "peerDependencies": {
+    "react-native": "0.89.x"
+  },
+  "codegenConfig": {
+    "name": "RNPatchPilotMonitorSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "dev.patchpilot.rn.monitor"
+    },
+    "ios": {
+      "modulesProvider": {
+        "PatchPilotMonitor": "RNPatchPilotMonitor"
+      }
+    }
+  }
+}

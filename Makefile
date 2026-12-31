@@ -186,13 +186,16 @@ sdk-data-test: ## Data and store SDKs: Go data vectors, Kotlin data + store (JVM
 	cd sdk/flutter/patchpilot_data && $(FLUTTER) analyze
 	set -o pipefail; cd sdk/react-native-data && node --test --test-reporter=tap test/ 2>&1 | grep -E "^# (pass|fail) "
 
-sdk-monitor-test: ## Monitor SDK cores (ADR-0036): the monitor-v1 vectors in Go, Kotlin (JVM) and Swift, the engine scenarios in both, the Android and iOS builds
+sdk-monitor-test: ## Monitor SDK cores (ADR-0036): the monitor-v1 vectors in Go, Kotlin (JVM) and Swift, the engine scenarios in both, the Android and iOS builds, RN monitor JS tests, Flutter plugin test and analyze
 	go test -count=1 -run 'TestVectors' ./internal/domain/monitor
 	cd sdk/kotlin && ANDROID_HOME=$(ANDROID_HOME) ./gradlew --console=plain -q :patchpilot-monitor:jvmTest --rerun :patchpilot-monitor:assemble
 	@cat sdk/kotlin/monitor/build/test-results/jvmTest/*.xml | grep '<testsuite ' | sed -E 's/.* tests="([0-9]+)".* failures="([0-9]+)".*/\1 \2/' | \
 	  awk '{n+=$$1; f+=$$2} END {printf "kotlin monitor: %d tests, %d failures\n", n, f}'
 	set -o pipefail; cd sdk/swift && swift test --filter PatchPilotMonitorTests 2>&1 | grep -A1 -E "Suite 'PatchPilotMonitorTests.xctest' (passed|failed)|error:" | tail -1
 	cd sdk/swift && xcodebuild -scheme PatchPilotMonitor -destination 'generic/platform=iOS Simulator' -quiet build
+	set -o pipefail; cd sdk/react-native-monitor && node --test --test-reporter=tap test/ 2>&1 | grep -E "^# (pass|fail) "
+	set -o pipefail; cd sdk/flutter/patchpilot_monitor && $(FLUTTER) test --reporter=compact 2>&1 | tail -1
+	cd sdk/flutter/patchpilot_monitor && $(FLUTTER) analyze
 
 node-deps: ## Install pinned Node tooling (OpenAPI lint, TS SDK) from lockfiles
 	npm ci --prefix api --no-fund --no-audit

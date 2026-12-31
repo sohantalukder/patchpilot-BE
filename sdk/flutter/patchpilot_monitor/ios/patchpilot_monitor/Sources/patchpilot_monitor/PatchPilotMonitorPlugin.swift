@@ -1,0 +1,48 @@
+import Flutter
+import PatchPilotMonitor
+
+/// Forwards the Pigeon host API to the PatchPilot Swift monitor core; redaction, storage and sending happen there.
+public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotMonitorHostApi {
+    public static func register(with registrar: FlutterPluginRegistrar) {
+        PatchPilotMonitorHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: PatchPilotMonitorPlugin())
+    }
+
+    /// Pigeon calls this on the main thread, which the core's start needs. The core starts once per process.
+    func start(sendDebug: Bool, debugBuild: Bool, sdkVersion: String) throws -> Bool {
+        MainActor.assumeIsolated {
+            PatchPilotMonitor.start(options: MonitorOptions(sendDebug: sendDebug, debugBuild: debugBuild, sdkName: "flutter", sdkVersion: sdkVersion))
+        }
+    }
+
+    func setConsent(consent: String) throws {
+        if let c = Consent(rawValue: consent) { PatchPilotMonitor.setConsent(c) }
+    }
+
+    /// The codec reads Dart numbers and booleans as NSNumber, so they are unboxed to the types the core keeps.
+    func log(severity: String, body: String, attributes: [String: Any?]) throws {
+        guard let s = Severity(rawValue: severity) else { return }
+        let pairs = attributes.compactMap { k, v -> (String, Any)? in
+            guard let n = v as? NSNumber else { return v.map { (k, $0) } }
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return (k, n.boolValue) }
+            return CFNumberIsFloatType(n) ? (k, n.doubleValue) : (k, n.int64Value)
+        }
+        PatchPilotMonitor.log(s, body, attributes: pairs)
+    }
+
+    func addStep(body: String) throws { PatchPilotMonitor.addStep(body) }
+
+    func addScreen(name: String) throws { PatchPilotMonitor.addScreen(name) }
+
+    func captureError(type: String, message: String, rawTrace: String?) throws {
+        PatchPilotMonitor.captureException([MonitorException(type: type, message: message, language: "dart")], handled: true,
+                                           mechanism: "captured", rawTrace: rawTrace)
+    }
+
+    func setUser(id: String?) throws { PatchPilotMonitor.setUser(id) }
+
+    func setCode(dartBuildId: String) throws { PatchPilotMonitor.setCode(dartBuildId: dartBuildId) }
+
+    func sendTestError() throws { PatchPilotMonitor.sendTestError() }
+
+    func flush() throws { PatchPilotMonitor.flush() }
+}

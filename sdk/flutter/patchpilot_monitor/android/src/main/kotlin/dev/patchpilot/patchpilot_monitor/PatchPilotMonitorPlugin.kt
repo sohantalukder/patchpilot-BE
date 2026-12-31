@@ -1,0 +1,48 @@
+package dev.patchpilot.patchpilot_monitor
+
+import android.content.Context
+import dev.patchpilot.monitor.Consent
+import dev.patchpilot.monitor.MonitorException
+import dev.patchpilot.monitor.MonitorOptions
+import dev.patchpilot.monitor.PatchPilotMonitor
+import dev.patchpilot.monitor.Severity
+import dev.patchpilot.monitor.start
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+
+/** Forwards the Pigeon host API to the PatchPilot Kotlin monitor core; redaction, storage and sending happen there. */
+class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
+    private lateinit var context: Context
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        context = binding.applicationContext
+        PatchPilotMonitorHostApi.setUp(binding.binaryMessenger, this)
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        PatchPilotMonitorHostApi.setUp(binding.binaryMessenger, null)
+    }
+
+    /** Runs on the main thread, where the core registers its activity callbacks. The core starts once per process. */
+    override fun start(sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String): Boolean =
+        PatchPilotMonitor.start(context, MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion))
+
+    override fun setConsent(consent: String) = PatchPilotMonitor.setConsent(Consent.valueOf(consent.uppercase()))
+
+    override fun log(severity: String, body: String, attributes: Map<String, Any?>) =
+        PatchPilotMonitor.log(Severity.valueOf(severity.uppercase()), body, attributes)
+
+    override fun addStep(body: String) = PatchPilotMonitor.addStep(body)
+
+    override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
+
+    override fun captureError(type: String, message: String, rawTrace: String?) =
+        PatchPilotMonitor.captureException(listOf(MonitorException(type, message, "dart")), true, "captured", rawTrace)
+
+    override fun setUser(id: String?) = PatchPilotMonitor.setUser(id)
+
+    override fun setCode(dartBuildId: String) = PatchPilotMonitor.setCode(dartBuildId = dartBuildId)
+
+    override fun sendTestError() = PatchPilotMonitor.sendTestError()
+
+    override fun flush() = PatchPilotMonitor.flush()
+}
