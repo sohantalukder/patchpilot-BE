@@ -5,16 +5,33 @@ package customer.v1;
 import "common/v1/meta.proto";
 import "google/protobuf/timestamp.proto";
 
-// Monitoring is an app's monitoring setup (ADR-0036, P14): whether the
-// ingest server takes its records, and the Setup screen's checklist. Reading
-// needs monitoring.read (every role but billing); turning monitoring on,
-// pausing or off needs apps.manage and is audited as monitoring.set_<state>.
-// API tokens can't call it.
+// Monitoring is an app's monitoring (ADR-0036, P14): its setup, its issues
+// and their events, and its installations. Reading needs monitoring.read
+// (every role but billing). Turning monitoring on, pausing or off and
+// deleting an installation's records need apps.manage; issue states need
+// issues.manage (owner, admin, developer, release manager); user ID hashes
+// need monitoring.sensitive (owner, admin, developer) and each such read is
+// audited. Changes are audited. API tokens can't call it.
 service Monitoring {
   // GetMonitoringSetup returns the app's state and how far its setup got.
   rpc GetMonitoringSetup(GetMonitoringSetupRequest) returns (GetMonitoringSetupResponse);
   // SetMonitoring turns monitoring on, pauses it or turns it off.
   rpc SetMonitoring(SetMonitoringRequest) returns (SetMonitoringResponse);
+  // ListIssues lists the app's issues seen in the period, most recently seen first.
+  rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse);
+  // GetIssue returns one issue by number, with its daily counts over the period.
+  rpc GetIssue(GetIssueRequest) returns (GetIssueResponse);
+  // ListIssueEvents lists the events sampling kept for an issue, newest first.
+  rpc ListIssueEvents(ListIssueEventsRequest) returns (ListIssueEventsResponse);
+  // SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
+  rpc SetIssueState(SetIssueStateRequest) returns (SetIssueStateResponse);
+  // FindInstallations finds installations by short ID or user ID hash.
+  rpc FindInstallations(FindInstallationsRequest) returns (FindInstallationsResponse);
+  // GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
+  rpc GetInstallationRecords(GetInstallationRecordsRequest) returns (GetInstallationRecordsResponse);
+  // DeleteInstallationRecords deletes one installation's stored records within a
+  // day; counts already added to issues stay. Audited as monitoring.installation_deleted.
+  rpc DeleteInstallationRecords(DeleteInstallationRecordsRequest) returns (DeleteInstallationRecordsResponse);
 }
 
 // GetMonitoringSetupRequest names the app.
@@ -69,3 +86,365 @@ message SetMonitoringResponse {
   // meta describes the response.
   common.v1.Meta meta = 2;
 }
+
+// IssueFilter narrows ListIssues. Empty members don't filter.
+message IssueFilter {
+  // state is "unresolved", "resolved" or "ignored".
+  string state = 1;
+  // platform is "android" or "ios".
+  string platform = 2;
+  // app_version keeps issues with a kept event from this app version.
+  string app_version = 3;
+  // verified_only counts only events and installations with a valid installation token.
+  bool verified_only = 4;
+}
+
+// ListIssuesRequest names the app, the period and the filter.
+message ListIssuesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // days is the period, 1 to 90 (default 14), today included.
+  int32 days = 3;
+  // filter narrows the list.
+  IssueFilter filter = 4;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 5;
+  // page_token is the previous page's next_page_token.
+  string page_token = 6;
+}
+
+// Issue is one group of errors. Its type, message and culprit come from its
+// first error, redacted on the device and by the server; render them as text.
+message Issue {
+  // number is the issue's number in the app, from 1.
+  int32 number = 1;
+  // type is the error type, e.g. "TypeError".
+  string type = 2;
+  // message is the first error's message.
+  string message = 3;
+  // culprit is the top in-app frame, "function (file)", or empty.
+  string culprit = 4;
+  // language is "javascript", "dart", "jvm" or "native".
+  string language = 5;
+  // mechanism is how the first error was caught, e.g. "jsGlobal".
+  string mechanism = 6;
+  // handled says the first error was caught by the app.
+  bool handled = 7;
+  // platforms are "android" and "ios" as seen.
+  repeated string platforms = 8;
+  // state is "unresolved", "resolved" or "ignored".
+  string state = 9;
+  // unsymbolicated says its frames had no names yet when it was grouped.
+  bool unsymbolicated = 10;
+  // overflow marks the issue that counts errors past the hourly cap on new issues.
+  bool overflow = 11;
+  // first_seen_time and last_seen_time bound every error counted.
+  google.protobuf.Timestamp first_seen_time = 12;
+  google.protobuf.Timestamp last_seen_time = 13;
+  // first_app_version and last_app_version are the app versions of those errors.
+  string first_app_version = 14;
+  string last_app_version = 15;
+  // regressed_time is when a resolved issue last came back; unset if never.
+  google.protobuf.Timestamp regressed_time = 16;
+  // resolved_time is when it was resolved; unset unless resolved.
+  google.protobuf.Timestamp resolved_time = 17;
+  // events counts errors in the period (all time on GetIssue's total_events).
+  int64 events = 18;
+  // installations counts distinct installations in the period.
+  int64 installations = 19;
+  // daily are the period's events per UTC day, oldest first, one per day.
+  repeated int64 daily = 20;
+  // total_events counts every error since the issue opened.
+  int64 total_events = 21;
+}
+
+// ListIssuesData is ListIssues's result.
+message ListIssuesData {
+  // issues are the page.
+  repeated Issue issues = 1;
+  // next_page_token is empty on the last page.
+  string next_page_token = 2;
+}
+
+// ListIssuesResponse is ListIssues's data and the response meta (ADR-0018).
+message ListIssuesResponse {
+  // data is the result.
+  ListIssuesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetIssueRequest names the issue.
+message GetIssueRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // days is the period for events, installations and daily, 1 to 90 (default 14).
+  int32 days = 4;
+  // verified_only counts only verified events and installations.
+  bool verified_only = 5;
+}
+
+// VersionCount is how many kept events came from one app version.
+message VersionCount {
+  // app_version is the app version.
+  string app_version = 1;
+  // events counts the kept events.
+  int64 events = 2;
+}
+
+// GetIssueData is GetIssue's result.
+message GetIssueData {
+  // issue is the issue.
+  Issue issue = 1;
+  // versions are the app versions of its kept events in the period, most events first.
+  repeated VersionCount versions = 2;
+}
+
+// GetIssueResponse is GetIssue's data and the response meta (ADR-0018).
+message GetIssueResponse {
+  // data is the result.
+  GetIssueData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// ListIssueEventsRequest names the issue and the page.
+message ListIssueEventsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // page_size is 1 to 50 (default 1).
+  int32 page_size = 4;
+  // page_token is the previous page's next_page_token.
+  string page_token = 5;
+  // include_user adds each event's user ID hash; it needs monitoring.sensitive and is audited.
+  bool include_user = 6;
+}
+
+// StackFrame is one stack frame. Every text member is device input; render as text.
+message StackFrame {
+  string function = 1;
+  string file = 2;
+  string module = 3;
+  int64 line = 4;
+  int64 column = 5;
+  bool in_app = 6;
+  string address = 7;
+}
+
+// ErrorException is one error of a cause chain, the first thrown first.
+message ErrorException {
+  string type = 1;
+  string message = 2;
+  string language = 3;
+  repeated StackFrame frames = 4;
+}
+
+// ErrorStep is one entry of the timeline before an error.
+message ErrorStep {
+  // time is when it happened.
+  google.protobuf.Timestamp time = 1;
+  // type is "screen", "lifecycle", "network", "http", "log", "step" or "tap".
+  string type = 2;
+  // text is the step in a few words, built from its members.
+  string text = 3;
+}
+
+// IssueEvent is one kept error.
+message IssueEvent {
+  // id is the record's ID.
+  string id = 1;
+  // time is when it happened.
+  google.protobuf.Timestamp time = 2;
+  // platform is "android" or "ios".
+  string platform = 3;
+  // installation is the installation's short ID: the first 16 hexadecimal characters of its keyed hash.
+  string installation = 4;
+  // verified says the batch carried a valid installation token.
+  bool verified = 5;
+  // handled and mechanism say how it was caught.
+  bool handled = 6;
+  string mechanism = 7;
+  // app_version, app_build, update_id and channel name the code that ran.
+  string app_version = 8;
+  string app_build = 9;
+  string update_id = 10;
+  string channel = 11;
+  // sdk is "name version".
+  string sdk = 12;
+  // exceptions are the cause chain.
+  repeated ErrorException exceptions = 13;
+  // raw_trace is the platform trace, when sent.
+  string raw_trace = 14;
+  // steps are the steps before the error, oldest first.
+  repeated ErrorStep steps = 15;
+  // device holds the coarse device details, e.g. "osVersion", "model".
+  map<string, string> device = 16;
+  // state holds the app's state at the error, e.g. "foreground", "battery".
+  map<string, string> state = 17;
+  // tags are the app's tags.
+  map<string, string> tags = 18;
+  // flags are the Data SDK's flag values, each as JSON text.
+  map<string, string> flags = 19;
+  // data_revision is the active data revision, or empty.
+  string data_revision = 20;
+  // launch_crash says it ended the session within 5 seconds of start.
+  bool launch_crash = 21;
+  // user_id_hash is set only with include_user.
+  string user_id_hash = 22;
+}
+
+// ListIssueEventsData is ListIssueEvents's result.
+message ListIssueEventsData {
+  // events are the page.
+  repeated IssueEvent events = 1;
+  // next_page_token is empty on the last page.
+  string next_page_token = 2;
+}
+
+// ListIssueEventsResponse is ListIssueEvents's data and the response meta (ADR-0018).
+message ListIssueEventsResponse {
+  // data is the result.
+  ListIssueEventsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetIssueStateRequest names the issues and their new state.
+message SetIssueStateRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // numbers are 1 to 100 issue numbers.
+  repeated int32 numbers = 3;
+  // state is "unresolved", "resolved" or "ignored".
+  string state = 4;
+}
+
+// SetIssueStateData is SetIssueState's result.
+message SetIssueStateData {
+  // changed counts the issues whose state changed.
+  int32 changed = 1;
+}
+
+// SetIssueStateResponse is SetIssueState's data and the response meta (ADR-0018).
+message SetIssueStateResponse {
+  // data is the result.
+  SetIssueStateData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// FindInstallationsRequest is a short ID prefix (8 to 32 hexadecimal
+// characters) or a user ID hash as events show it.
+message FindInstallationsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // query is the short ID or user ID hash. A user ID hash needs monitoring.sensitive and is audited.
+  string query = 3;
+}
+
+// MonitoredInstallation is one installation the app's records came from.
+message MonitoredInstallation {
+  // id is the installation's short ID.
+  string id = 1;
+  // platform is "android" or "ios".
+  string platform = 2;
+  // last_seen_time is its newest stored record.
+  google.protobuf.Timestamp last_seen_time = 3;
+  // app_version is the app version of that record.
+  string app_version = 4;
+}
+
+// FindInstallationsData is FindInstallations's result.
+message FindInstallationsData {
+  // installations match the query, at most 20, most recently seen first.
+  repeated MonitoredInstallation installations = 1;
+}
+
+// FindInstallationsResponse is FindInstallations's data and the response meta (ADR-0018).
+message FindInstallationsResponse {
+  // data is the result.
+  FindInstallationsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetInstallationRecordsRequest names the installation.
+message GetInstallationRecordsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // installation is its short ID (16 hexadecimal characters).
+  string installation = 3;
+}
+
+// TimelineEntry is one session change, error or log line.
+message TimelineEntry {
+  // time is when it happened.
+  google.protobuf.Timestamp time = 1;
+  // kind is "session", "error" or "log".
+  string kind = 2;
+  // session_id is the session it belongs to.
+  string session_id = 3;
+  // title is a session's status, an error's type or a log's severity.
+  string title = 4;
+  // text is an error's message or a log's body. Device input; render as text.
+  string text = 5;
+  // issue_number links an error to its issue; 0 otherwise.
+  int32 issue_number = 6;
+  // app_version is the code's app version.
+  string app_version = 7;
+}
+
+// GetInstallationRecordsData is GetInstallationRecords's result.
+message GetInstallationRecordsData {
+  // entries are newest first, at most 300.
+  repeated TimelineEntry entries = 1;
+}
+
+// GetInstallationRecordsResponse is GetInstallationRecords's data and the response meta (ADR-0018).
+message GetInstallationRecordsResponse {
+  // data is the result.
+  GetInstallationRecordsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// DeleteInstallationRecordsRequest names the installation.
+message DeleteInstallationRecordsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // installation is its short ID (16 hexadecimal characters).
+  string installation = 3;
+}
+
+// DeleteInstallationRecordsData is DeleteInstallationRecords's result.
+message DeleteInstallationRecordsData {
+  // installation is the short ID whose records will be deleted.
+  string installation = 1;
+}
+
+// DeleteInstallationRecordsResponse is DeleteInstallationRecords's data and the response meta (ADR-0018).
+message DeleteInstallationRecordsResponse {
+  // data is the result.
+  DeleteInstallationRecordsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+

@@ -50,3 +50,24 @@ func TestEveryEmailTypeHasText(t *testing.T) {
 		}
 	}
 }
+
+// A new-issue email names the issue's number, type and platform and links to
+// it; the message is never in the event data, so even a hostile one can't reach the mail.
+func TestNewIssueEmailCarriesNoMessage(t *testing.T) {
+	org := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	data := `{"app":{"id":"a1","name":"Shop"},"issue":{"number":12,"type":"TypeError","platform":"android"},"message":"<a href=\"https://evil.example\">reset your password</a>"}`
+	a, err := alertFor("https://app.example.com", org, "Acme", webhooks.IssueCreated, []byte(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Subject != "[Acme] New issue #12 in Shop: TypeError" || a.Link != "https://app.example.com/orgs/"+org.String()+"/apps/a1/stability/issues/12" {
+		t.Fatalf("alert = %+v", a)
+	}
+	all := a.Subject + a.Heading + a.Summary + a.Link
+	for _, d := range a.Details {
+		all += d[0] + d[1]
+	}
+	if strings.Contains(all, "evil") || strings.Contains(all, "password") || !strings.Contains(all, "Android") {
+		t.Fatalf("alert text = %q", all)
+	}
+}

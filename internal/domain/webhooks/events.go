@@ -31,6 +31,9 @@ const (
 	StoreCompleted      = "store.completed"
 	StoreSubmitted      = "store.submitted"
 	StoreSynced         = "store.synced"
+	// IssueCreated: a verified error opened a new monitoring issue (ADR-0036 §22).
+	// Its data names the issue's number, error type and platform, never its message.
+	IssueCreated = "issue.created"
 	// Test is sent only by "send test event"; nobody subscribes to it.
 	Test = "webhook.test"
 )
@@ -38,7 +41,7 @@ const (
 // Types lists the subscribable event types in display order.
 var Types = []string{DeploymentApprovalRequested, DeploymentApproved, DeploymentPublished, DeploymentPaused, DeploymentResumed, DeploymentWithdrawn,
 	DeploymentHeld, DeploymentReleased, GuardrailPaused, QuotaThreshold,
-	StoreUploaded, StorePromoted, StoreRolloutChanged, StoreHalted, StoreCompleted, StoreSubmitted, StoreSynced}
+	StoreUploaded, StorePromoted, StoreRolloutChanged, StoreHalted, StoreCompleted, StoreSubmitted, StoreSynced, IssueCreated}
 
 // QuotaThresholds are the percentages of a month's activations that send quota.threshold once each.
 var QuotaThresholds = []int{80, 100}

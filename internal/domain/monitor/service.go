@@ -145,6 +145,29 @@ func (s *Service) Config(ctx context.Context, r ConfigRequest) (ConfigAnswer, er
 	}, nil
 }
 
+// ErrNoToken means a delete call carried no token valid for its installation.
+var ErrNoToken = errors.New("monitor: no valid installation token")
+
+// Delete queues the deletion of an installation's stored records (ADR-0036
+// §27, monitor-v1 "delete"). It needs the installation's token, so nobody
+// else can erase it. An unknown app has nothing to delete.
+func (s *Service) Delete(ctx context.Context, r ConfigRequest) error {
+	if _, ok := s.keys.Verify(r.Token, r.Org, r.App, r.Installation, s.now().UTC()); !ok {
+		return ErrNoToken
+	}
+	err := db.InTenantTx(ctx, s.pool, r.Org, func(tx pgx.Tx) error {
+		q := ingeststore.New(tx)
+		if live, err := q.AppLive(ctx, ingeststore.AppLiveParams{OrgID: r.Org, AppID: r.App, Platform: r.Platform}); err != nil || !live {
+			return err
+		}
+		return q.RequestDeletion(ctx, ingeststore.RequestDeletionParams{OrgID: r.Org, AppID: r.App, InstallationHash: s.keys.InstallationHash(r.Org, r.Installation)})
+	})
+	if err != nil {
+		return fmt.Errorf("monitor delete: %w", err)
+	}
+	return nil
+}
+
 // Answer counts what happened to a batch's records; the counts add up to the records sent.
 type Answer struct {
 	Accepted, Duplicate, Invalid, Refused int

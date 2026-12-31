@@ -86,6 +86,102 @@ type App struct {
 	DeleteAfter   pgtype.Timestamptz
 }
 
+type AppErrorEvent struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	IssueID          uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	OsVersion        pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+type AppErrorEventsR30 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	IssueID          uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	OsVersion        pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+type AppErrorEventsR7 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	IssueID          uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	OsVersion        pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+type AppErrorEventsR90 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	IssueID          uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	OsVersion        pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
 type AppErrorInbox struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID
@@ -102,6 +198,62 @@ type AppErrorInbox struct {
 	Session          []byte
 	Device           []byte
 	Record           []byte
+}
+
+type AppIssue struct {
+	OrgID           uuid.UUID
+	AppID           uuid.UUID
+	ID              uuid.UUID
+	Number          int32
+	Type            string
+	Message         string
+	Culprit         string
+	Language        string
+	Mechanism       string
+	Handled         bool
+	Platforms       []string
+	State           string
+	Unsymbolicated  bool
+	Overflow        bool
+	FirstSeen       pgtype.Timestamptz
+	LastSeen        pgtype.Timestamptz
+	FirstAppVersion string
+	LastAppVersion  string
+	FirstUpdateID   uuid.NullUUID
+	LastUpdateID    uuid.NullUUID
+	Events          int64
+	VerifiedEvents  int64
+	ResolvedAt      pgtype.Timestamptz
+	RegressedAt     pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type AppIssueHash struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Hash    string
+	Kind    string
+	IssueID uuid.UUID
+}
+
+type AppIssueHour struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	IssueID  uuid.UUID
+	Hour     pgtype.Timestamptz
+	Events   int32
+	Verified int32
+	Kept     int32
+}
+
+type AppIssueInstallation struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	Day              pgtype.Date
+	IssueID          uuid.UUID
+	InstallationHash []byte
+	Verified         bool
 }
 
 type AppLogRecord struct {
@@ -628,6 +780,14 @@ type Membership struct {
 	IdentityID uuid.UUID
 	Role       string
 	CreatedAt  pgtype.Timestamptz
+}
+
+type MonitorDeletion struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+	Source           string
+	RequestedAt      pgtype.Timestamptz
 }
 
 type MonitorIngestDaily struct {

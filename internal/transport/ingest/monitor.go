@@ -53,6 +53,31 @@ func (s server) GetMonitorConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// DeleteMonitorData queues the deletion of an installation's stored records.
+func (s server) DeleteMonitorData(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	body, ok := readBody(w, r, monitor.MaxConfigBody)
+	if !ok {
+		return
+	}
+	c, err := monitor.DecodeConfig(body)
+	if err != nil {
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a monitor-v1 delete request.")
+		return
+	}
+	if !s.allow(w, r, ConfigInstallLimit, c.App.String()+":"+c.Installation) {
+		return
+	}
+	switch err := s.monitor.Delete(r.Context(), c); {
+	case errors.Is(err, monitor.ErrNoToken):
+		httpx.WriteProblem(w, r, http.StatusUnauthorized, "invalid_token", "Call config for a token, then retry.")
+	case err != nil:
+		s.unavailable(w, r, err)
+	default:
+		w.WriteHeader(http.StatusAccepted)
+	}
+}
+
 // RecordMonitorRecords stores a batch of logs, errors and session records.
 func (s server) RecordMonitorRecords(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")

@@ -99,3 +99,9 @@ INSERT INTO monitor_ingest_daily (org_id, app_id, day, kind, outcome, n)
 SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sqlc.arg(day)::date, x.kind, x.outcome, x.n
 FROM jsonb_to_recordset(sqlc.arg(counts)::jsonb) AS x(kind text, outcome text, n bigint)
 ON CONFLICT (org_id, app_id, day, kind, outcome) DO UPDATE SET n = monitor_ingest_daily.n + EXCLUDED.n;
+
+-- RequestDeletion queues the deletion of one installation's stored records for the worker (ADR-0036 §27).
+-- name: RequestDeletion :exec
+INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(installation_hash), 'sdk')
+ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET requested_at = now(), source = excluded.source;

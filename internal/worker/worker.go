@@ -54,6 +54,10 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	river.AddWorker(workers, &contactRetentionWorker{pool: pool, log: log})
 	river.AddWorker(workers, &orgPurgeWorker{pool: pool, store: store, log: log})
 	river.AddWorker(workers, &appPurgeWorker{pool: pool, store: store, log: log})
+	mj := monitorJobs{pool: pool, log: log}
+	river.AddWorker(workers, &monitorInboxWorker{monitorJobs: mj})
+	river.AddWorker(workers, &monitorDeletionsWorker{monitorJobs: mj})
+	river.AddWorker(workers, &monitorRetentionWorker{monitorJobs: mj})
 	periodicJobs := []*river.PeriodicJob{
 		periodic(time.Minute, RollupArgs{}),
 		periodic(24*time.Hour, RetentionArgs{}),
@@ -63,6 +67,9 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 		periodic(24*time.Hour, ContactRetentionArgs{}),
 		periodic(24*time.Hour, OrgPurgeArgs{}),
 		periodic(24*time.Hour, AppPurgeArgs{}),
+		periodic(5*time.Second, MonitorInboxArgs{}),
+		periodic(time.Minute, MonitorDeletionsArgs{}),
+		periodic(24*time.Hour, MonitorRetentionArgs{}),
 	}
 	if hooks.Secrets != nil {
 		river.AddWorker(workers, &webhookDispatchWorker{pool: pool, hooks: hooks, log: log})
@@ -81,7 +88,8 @@ func New(pool *pgxpool.Pool, store *objstore.Store, pay *billing.Paddle, hooks W
 	if hooks.Secrets.Rotating() || stores.Keys.Rotating() {
 		periodicJobs = append(periodicJobs, periodic(time.Hour, ResealArgs{}))
 	}
-	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}, webhookQueue: {MaxWorkers: 1}}
+	// One monitoring worker at a time: new issue numbers are max+1 per app.
+	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}, webhookQueue: {MaxWorkers: 1}, monitorQueue: {MaxWorkers: 1}}
 	if stores.Keys != nil {
 		sj := storeJobs{pool: pool, store: stores, log: log}
 		river.AddWorker(workers, &storeVerifyWorker{storeJobs: sj})

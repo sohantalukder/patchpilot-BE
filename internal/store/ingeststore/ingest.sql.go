@@ -345,6 +345,24 @@ func (q *Queries) OrgPlan(ctx context.Context, orgID uuid.UUID) (OrgPlanRow, err
 	return i, err
 }
 
+const requestDeletion = `-- name: RequestDeletion :exec
+INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
+VALUES ($1, $2, $3, 'sdk')
+ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET requested_at = now(), source = excluded.source
+`
+
+type RequestDeletionParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+// RequestDeletion queues the deletion of one installation's stored records for the worker (ADR-0036 §27).
+func (q *Queries) RequestDeletion(ctx context.Context, arg RequestDeletionParams) error {
+	_, err := q.db.Exec(ctx, requestDeletion, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
+}
+
 const upsertSessions = `-- name: UpsertSessions :exec
 INSERT INTO app_sessions (org_id, app_id, started_day, id, started_at, installation_hash, platform, verified, foreground,
                           app_version, app_build, update_id, bundle_digest, dart_build_id, channel, debug, status, duration_ms)

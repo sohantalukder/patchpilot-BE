@@ -1572,5 +1572,866 @@
    "expect": "batch",
    "raw": "{\"protocol\": 1, \"batchId\": \"0193f1c2-ffff-7000-8000-000000000000\", \"organizationId\": \"0193f1c2-0000-7000-8000-000000000001\", \"appId\": \"0193f1c2-0000-7000-8000-000000000002\", \"platform\": \"android\", \"installationId\": \"install-0001\", \"sdk\": {\"name\": \"flutter\", \"version\": \"0.1.0\"}, \"sentAt\": 1798675200000, \"device\": {\"osVersion\": \"15\", \"model\": \"Pixel 8\"}, \"sessions\": [{\"id\": \"0193f1c2-0000-7000-8000-0000000000aa\", \"startedAt\": 1798675140000, \"foreground\": true, \"channel\": \"production\", \"code\": {\"appVersion\": \"4.2.0 (beta)\", \"appBuild\": \"412\"}}], \"records\": [{\"id\": \"0193f1c2-0001-7000-8000-000000000000\", \"kind\": \"log\", \"time\": 1798675199000, \"session\": 0, \"severity\": \"warning\", \"body\": \"Cart was empty\"}], \"protocol\": 1}"
   }
- ]
+ ],
+  "grouping": {
+    "rules": {
+      "anonymous": {
+        "javascript": [
+          "^(?:anonymous|<anonymous>|\\?anon_\\d+_.*)$"
+        ],
+        "dart": [
+          "<anonymous closure>|<fn>"
+        ],
+        "jvm": [
+          "lambda\\$[A-Za-z0-9_]+\\$\\d+|\\$lambda[$-]\\d+|\\$\\d+"
+        ]
+      },
+      "wrappers": {
+        "javascript": [
+          "__callFunction",
+          "__guard",
+          "__guardSafe",
+          "callFunctionReturnFlushedQueue",
+          "invokeCallbackAndReturnFlushedQueue",
+          "flushedQueue"
+        ],
+        "dart": [
+          "dart:async/",
+          "dart:isolate-patch/",
+          "dart:async-patch/"
+        ],
+        "jvm": [
+          "android.os.Handler.dispatchMessage",
+          "android.os.Handler.handleCallback",
+          "android.os.Looper.loop",
+          "android.os.Looper.loopOnce",
+          "android.app.ActivityThread.main",
+          "java.lang.reflect.Method.invoke",
+          "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run",
+          "com.android.internal.os.ZygoteInit.main",
+          "java.lang.Thread.run"
+        ]
+      }
+    },
+    "normalize": [
+      {
+        "in": "  User 4821 paid  $19.99 at 2026-12-31 10:00 from 10.0.0.12 ",
+        "out": "User <n> paid $<n> at <date> from <ip>"
+      },
+      {
+        "in": "Fetch https://api.shop.com/v1/cart?id=9 failed for [email] with [card]",
+        "out": "Fetch <url> failed for <v> with <v>"
+      },
+      {
+        "in": "id 01a2ab49-ddc0-75bb-8695-809aa1b7edf9 hash abababababababababababababababababababababababababababababababab at 0x7fff5a3c",
+        "out": "id <uuid> hash <hash> at <hex>"
+      },
+      {
+        "in": "Can't find key 'promo' in \"cart\" (2 of 3)",
+        "out": "Can't find key <s> in <s> (<n> of <n>)"
+      },
+      {
+        "in": "fe80::1ff:fe23:4567:890a refused",
+        "out": "<ip> refused"
+      },
+      {
+        "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ],
+    "hashes": [
+      {
+        "name": "javascript in-app stack",
+        "error": {
+          "exceptions": [
+            {
+              "type": "TypeError",
+              "message": "Cannot read property 'total' of undefined",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "CartPage.render",
+                  "file": "src/cart.tsx",
+                  "line": 40,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "useTotal",
+                  "file": "src/hooks.ts",
+                  "line": 9,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "renderWithHooks",
+                  "file": "node_modules/react/index.js",
+                  "line": 100,
+                  "column": 3,
+                  "inApp": false
+                },
+                {
+                  "function": "__callFunction",
+                  "file": "node_modules/react-native/MessageQueue.js",
+                  "line": 1,
+                  "column": 1,
+                  "inApp": false
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "jsGlobal"
+        },
+        "app": "fed2113cef7106790a2e2d71eaf241f7",
+        "system": "1f8a8a70412a675f3f6d49e0b906f71a",
+        "value": "ed085bc7137db0d57df2bdfa4fddd154",
+        "symbolicated": true
+      },
+      {
+        "name": "same stack, other lines and columns",
+        "error": {
+          "exceptions": [
+            {
+              "type": "TypeError",
+              "message": "Cannot read property 'total' of undefined",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "CartPage.render",
+                  "file": "src/cart.tsx",
+                  "line": 47,
+                  "column": 99,
+                  "inApp": true
+                },
+                {
+                  "function": "useTotal",
+                  "file": "src/hooks.ts",
+                  "line": 16,
+                  "column": 99,
+                  "inApp": true
+                },
+                {
+                  "function": "renderWithHooks",
+                  "file": "node_modules/react/index.js",
+                  "line": 107,
+                  "column": 99,
+                  "inApp": false
+                },
+                {
+                  "function": "__callFunction",
+                  "file": "node_modules/react-native/MessageQueue.js",
+                  "line": 8,
+                  "column": 99,
+                  "inApp": false
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "jsGlobal"
+        },
+        "app": "fed2113cef7106790a2e2d71eaf241f7",
+        "system": "1f8a8a70412a675f3f6d49e0b906f71a",
+        "value": "ed085bc7137db0d57df2bdfa4fddd154",
+        "symbolicated": true
+      },
+      {
+        "name": "hermes release frames are not symbolicated",
+        "error": {
+          "exceptions": [
+            {
+              "type": "TypeError",
+              "message": "undefined is not an object (evaluating 'a.total')",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "anonymous",
+                  "file": "index.android.bundle",
+                  "line": 1,
+                  "column": 88123,
+                  "inApp": true
+                },
+                {
+                  "function": "?anon_0_render",
+                  "file": "index.android.bundle",
+                  "line": 1,
+                  "column": 4512,
+                  "inApp": true
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "jsGlobal"
+        },
+        "app": "f16020dd8b77d329af71590876097cbe",
+        "system": "",
+        "value": "f16020dd8b77d329af71590876097cbe",
+        "symbolicated": false
+      },
+      {
+        "name": "dart closure and zone frames",
+        "error": {
+          "exceptions": [
+            {
+              "type": "StateError",
+              "message": "Bad state: No element",
+              "language": "dart",
+              "frames": [
+                {
+                  "function": "_CartState.build.<anonymous closure>",
+                  "file": "package:shop/cart.dart",
+                  "line": 31,
+                  "column": 7,
+                  "inApp": true
+                },
+                {
+                  "function": "_rootRun",
+                  "file": "dart:async/zone.dart",
+                  "line": 1399,
+                  "column": 13
+                },
+                {
+                  "function": "State.setState",
+                  "file": "package:flutter/src/widgets/framework.dart",
+                  "line": 1200,
+                  "column": 9
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "dartFlutter"
+        },
+        "app": "7bfef64f9d9722dc4f89f8bdcc82aa36",
+        "system": "8da48bfa3ded6b457c6d281d056b8ec2",
+        "value": "002adc54da37c86f888e957f3e24abcc",
+        "symbolicated": true
+      },
+      {
+        "name": "jvm lambdas, anonymous classes and looper frames",
+        "error": {
+          "exceptions": [
+            {
+              "type": "java.lang.IllegalStateException",
+              "message": "card 1234 declined",
+              "language": "jvm",
+              "frames": [
+                {
+                  "function": "invoke",
+                  "module": "com.shop.CartActivity$onCreate$1",
+                  "file": "CartActivity.kt",
+                  "line": 22,
+                  "inApp": true
+                },
+                {
+                  "function": "lambda$pay$0",
+                  "module": "com.shop.Pay",
+                  "file": "Pay.java",
+                  "line": 8,
+                  "inApp": true
+                },
+                {
+                  "function": "dispatchMessage",
+                  "module": "android.os.Handler",
+                  "file": "Handler.java",
+                  "line": 99
+                },
+                {
+                  "function": "loop",
+                  "module": "android.os.Looper",
+                  "file": "Looper.java",
+                  "line": 200
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "jvmUncaught"
+        },
+        "app": "57d049fc670f01ba34eadcb094342149",
+        "system": "57d049fc670f01ba34eadcb094342149",
+        "value": "128176651ec22802837ab27bc751b631",
+        "symbolicated": true
+      },
+      {
+        "name": "fingerprint around the default",
+        "error": {
+          "exceptions": [
+            {
+              "type": "TypeError",
+              "message": "x",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "CartPage.render",
+                  "file": "src/cart.tsx",
+                  "line": 40,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "useTotal",
+                  "file": "src/hooks.ts",
+                  "line": 9,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "renderWithHooks",
+                  "file": "node_modules/react/index.js",
+                  "line": 100,
+                  "column": 3,
+                  "inApp": false
+                },
+                {
+                  "function": "__callFunction",
+                  "file": "node_modules/react-native/MessageQueue.js",
+                  "line": 1,
+                  "column": 1,
+                  "inApp": false
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "jsGlobal",
+          "fingerprint": [
+            "{{default}}",
+            "checkout"
+          ]
+        },
+        "app": "ee92f50b114ce786afb66621f4263d5c",
+        "system": "1f8a8a70412a675f3f6d49e0b906f71a",
+        "value": "c7dbe677ce38c5393a95cd8ac6e13bf3",
+        "symbolicated": true
+      },
+      {
+        "name": "the test error's fingerprint",
+        "error": {
+          "exceptions": [
+            {
+              "type": "PatchPilotTestError",
+              "message": "This is a test error from PatchPilot",
+              "language": "javascript",
+              "frames": []
+            }
+          ],
+          "handled": false,
+          "mechanism": "captured",
+          "fingerprint": [
+            "patchpilot-test-error"
+          ]
+        },
+        "app": "981d735d0c98a60c6076330f96addca3",
+        "system": "",
+        "value": "1c54adc488186b7fa5f930517904dc38",
+        "symbolicated": false
+      },
+      {
+        "name": "recursion collapses",
+        "error": {
+          "exceptions": [
+            {
+              "type": "RangeError",
+              "message": "Maximum call stack size exceeded",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "walk",
+                  "file": "src/tree.ts",
+                  "line": 5,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "walk",
+                  "file": "src/tree.ts",
+                  "line": 5,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "walk",
+                  "file": "src/tree.ts",
+                  "line": 5,
+                  "column": 4,
+                  "inApp": true
+                },
+                {
+                  "function": "main",
+                  "file": "src/index.ts",
+                  "line": 1,
+                  "column": 2,
+                  "inApp": true
+                }
+              ]
+            }
+          ],
+          "handled": false,
+          "mechanism": "jsGlobal"
+        },
+        "app": "b9c923cb1064fb5960131adea72d8e29",
+        "system": "b9c923cb1064fb5960131adea72d8e29",
+        "value": "565ea455327ae268ee4697f50e5ff26a",
+        "symbolicated": true
+      },
+      {
+        "name": "no frames at all",
+        "error": {
+          "exceptions": [
+            {
+              "type": "Error",
+              "message": "Network request failed after 3 tries at 2026-12-31T10:00:00Z",
+              "language": "javascript",
+              "frames": []
+            }
+          ],
+          "handled": false,
+          "mechanism": "jsGlobal"
+        },
+        "app": "250a5cb66f4ef4de8a7e6182d6bb8cdd",
+        "system": "",
+        "value": "250a5cb66f4ef4de8a7e6182d6bb8cdd",
+        "symbolicated": false
+      },
+      {
+        "name": "the last exception with an in-app frame is used",
+        "error": {
+          "exceptions": [
+            {
+              "type": "Error",
+              "message": "checkout failed",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "pay",
+                  "file": "node_modules/sdk/pay.js",
+                  "line": 3,
+                  "column": 1,
+                  "inApp": false
+                }
+              ]
+            },
+            {
+              "type": "TypeError",
+              "message": "bad card",
+              "language": "javascript",
+              "frames": [
+                {
+                  "function": "validate",
+                  "file": "src/card.ts",
+                  "line": 14,
+                  "column": 4,
+                  "inApp": true
+                }
+              ]
+            },
+            {
+              "type": "Error",
+              "message": "root",
+              "language": "javascript",
+              "frames": []
+            }
+          ],
+          "handled": true,
+          "mechanism": "captured"
+        },
+        "app": "b91c7f1fedeae6786df8bd40c1232cce",
+        "system": "b91c7f1fedeae6786df8bd40c1232cce",
+        "value": "49f47002f1f98aa44e1f7113d439f57f",
+        "symbolicated": true
+      },
+      {
+        "name": "a frameless error uses the failing thread",
+        "error": {
+          "exceptions": [
+            {
+              "type": "ANR",
+              "message": "Input dispatching timed out",
+              "language": "jvm",
+              "frames": []
+            }
+          ],
+          "handled": false,
+          "mechanism": "jvmUncaught",
+          "threads": [
+            {
+              "name": "worker",
+              "failing": false,
+              "language": "jvm",
+              "frames": [
+                {
+                  "function": "run",
+                  "module": "com.shop.Sync",
+                  "inApp": true
+                }
+              ]
+            },
+            {
+              "name": "main",
+              "failing": true,
+              "language": "jvm",
+              "frames": [
+                {
+                  "function": "lock",
+                  "module": "com.shop.Db",
+                  "file": "Db.kt",
+                  "line": 4,
+                  "inApp": true
+                }
+              ]
+            }
+          ]
+        },
+        "app": "544d4241663dc415cda315ecff80414a",
+        "system": "544d4241663dc415cda315ecff80414a",
+        "value": "6cf1990ee2adb7f074597454cd0b9471",
+        "symbolicated": true
+      }
+    ],
+    "sequences": [
+      {
+        "name": "a symbolicated error claims the unsymbolicated issue of its value",
+        "errors": [
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "undefined is not an object (evaluating 'a.total')",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "anonymous",
+                    "file": "index.android.bundle",
+                    "line": 1,
+                    "column": 88123,
+                    "inApp": true
+                  },
+                  {
+                    "function": "?anon_0_render",
+                    "file": "index.android.bundle",
+                    "line": 1,
+                    "column": 4512,
+                    "inApp": true
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          },
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "undefined is not an object (evaluating 'b.total')",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "CartPage.render",
+                    "file": "src/cart.tsx",
+                    "line": 40,
+                    "column": 4,
+                    "inApp": true
+                  },
+                  {
+                    "function": "useTotal",
+                    "file": "src/hooks.ts",
+                    "line": 9,
+                    "column": 4,
+                    "inApp": true
+                  },
+                  {
+                    "function": "renderWithHooks",
+                    "file": "node_modules/react/index.js",
+                    "line": 100,
+                    "column": 3,
+                    "inApp": false
+                  },
+                  {
+                    "function": "__callFunction",
+                    "file": "node_modules/react-native/MessageQueue.js",
+                    "line": 1,
+                    "column": 1,
+                    "inApp": false
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          },
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "something else entirely",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "CartPage.render",
+                    "file": "src/cart.tsx",
+                    "line": 47,
+                    "column": 99,
+                    "inApp": true
+                  },
+                  {
+                    "function": "useTotal",
+                    "file": "src/hooks.ts",
+                    "line": 16,
+                    "column": 99,
+                    "inApp": true
+                  },
+                  {
+                    "function": "renderWithHooks",
+                    "file": "node_modules/react/index.js",
+                    "line": 107,
+                    "column": 99,
+                    "inApp": false
+                  },
+                  {
+                    "function": "__callFunction",
+                    "file": "node_modules/react-native/MessageQueue.js",
+                    "line": 8,
+                    "column": 99,
+                    "inApp": false
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          },
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "undefined is not an object (evaluating 'c.total')",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "anonymous",
+                    "file": "index.android.bundle",
+                    "line": 1,
+                    "column": 88123,
+                    "inApp": true
+                  },
+                  {
+                    "function": "?anon_0_render",
+                    "file": "index.android.bundle",
+                    "line": 1,
+                    "column": 4512,
+                    "inApp": true
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          }
+        ],
+        "issues": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "unsymbolicated": [
+          false
+        ]
+      },
+      {
+        "name": "different stacks split, different messages on one stack don't",
+        "errors": [
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "a",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "CartPage.render",
+                    "file": "src/cart.tsx",
+                    "line": 40,
+                    "column": 4,
+                    "inApp": true
+                  },
+                  {
+                    "function": "useTotal",
+                    "file": "src/hooks.ts",
+                    "line": 9,
+                    "column": 4,
+                    "inApp": true
+                  },
+                  {
+                    "function": "renderWithHooks",
+                    "file": "node_modules/react/index.js",
+                    "line": 100,
+                    "column": 3,
+                    "inApp": false
+                  },
+                  {
+                    "function": "__callFunction",
+                    "file": "node_modules/react-native/MessageQueue.js",
+                    "line": 1,
+                    "column": 1,
+                    "inApp": false
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          },
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "b",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "Other.render",
+                    "file": "src/other.tsx",
+                    "line": 3,
+                    "column": 4,
+                    "inApp": true
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          },
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "c",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "CartPage.render",
+                    "file": "src/cart.tsx",
+                    "line": 47,
+                    "column": 99,
+                    "inApp": true
+                  },
+                  {
+                    "function": "useTotal",
+                    "file": "src/hooks.ts",
+                    "line": 16,
+                    "column": 99,
+                    "inApp": true
+                  },
+                  {
+                    "function": "renderWithHooks",
+                    "file": "node_modules/react/index.js",
+                    "line": 107,
+                    "column": 99,
+                    "inApp": false
+                  },
+                  {
+                    "function": "__callFunction",
+                    "file": "node_modules/react-native/MessageQueue.js",
+                    "line": 8,
+                    "column": 99,
+                    "inApp": false
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          }
+        ],
+        "issues": [
+          0,
+          1,
+          0
+        ],
+        "unsymbolicated": [
+          false,
+          false
+        ]
+      },
+      {
+        "name": "a symbolicated issue's value hash is not claimed",
+        "errors": [
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "bad",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "CartPage.render",
+                    "file": "src/cart.tsx",
+                    "line": 40,
+                    "column": 4,
+                    "inApp": true
+                  },
+                  {
+                    "function": "useTotal",
+                    "file": "src/hooks.ts",
+                    "line": 9,
+                    "column": 4,
+                    "inApp": true
+                  },
+                  {
+                    "function": "renderWithHooks",
+                    "file": "node_modules/react/index.js",
+                    "line": 100,
+                    "column": 3,
+                    "inApp": false
+                  },
+                  {
+                    "function": "__callFunction",
+                    "file": "node_modules/react-native/MessageQueue.js",
+                    "line": 1,
+                    "column": 1,
+                    "inApp": false
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          },
+          {
+            "exceptions": [
+              {
+                "type": "TypeError",
+                "message": "bad",
+                "language": "javascript",
+                "frames": [
+                  {
+                    "function": "Other.render",
+                    "file": "src/other.tsx",
+                    "line": 3,
+                    "column": 4,
+                    "inApp": true
+                  }
+                ]
+              }
+            ],
+            "handled": false,
+            "mechanism": "jsGlobal"
+          }
+        ],
+        "issues": [
+          0,
+          1
+        ],
+        "unsymbolicated": [
+          false,
+          false
+        ]
+      }
+    ]
+  }
 }

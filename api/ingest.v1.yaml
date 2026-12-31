@@ -55,6 +55,39 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/monitor/delete:
+    post:
+      operationId: deleteMonitorData
+      summary: Delete an installation's stored records
+      description: |
+        At most 4,096 bytes: the config request's members, with the installation's token required. The server deletes
+        this installation's stored logs, sessions and kept error events within a day; counts already added to issues
+        stay. A missing token, or one not valid for this installation, is a 401: call config, then retry.
+      tags: [monitor]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MonitorConfigRequest"
+      responses:
+        "202":
+          description: Accepted. No body.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: No token, or the token isn't valid for this installation.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /v1/monitor/records:
     post:
       operationId: recordMonitorRecords

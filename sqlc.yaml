@@ -50,7 +50,7 @@ sql:
               type: NullUUID
   - engine: postgresql
     schema: db/migrations
-    queries: [db/queries/worker.sql, db/queries/webhooks_worker.sql, db/queries/store_worker.sql, db/queries/contact_worker.sql]
+    queries: [db/queries/worker.sql, db/queries/webhooks_worker.sql, db/queries/store_worker.sql, db/queries/contact_worker.sql, db/queries/monitor_worker.sql]
     gen:
       go:
         package: workerstore

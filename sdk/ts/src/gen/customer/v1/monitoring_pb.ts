@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/monitoring.proto.
  */
 export const file_customer_v1_monitoring: GenFile = /*@__PURE__*/
-  fileDesc("ChxjdXN0b21lci92MS9tb25pdG9yaW5nLnByb3RvEgtjdXN0b21lci52MSJEChlHZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAki2AEKD01vbml0b3JpbmdTZXR1cBISCgptb25pdG9yaW5nGAEgASgJEi8KC3VwZGF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIxCg1zZGtfc2Vlbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYChBmaXJzdF9yZWNvcmRfZGF5GAQgASgJEjMKD3Rlc3RfZXJyb3JfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZwoaR2V0TW9uaXRvcmluZ1NldHVwUmVzcG9uc2USKgoEZGF0YRgBIAEoCzIcLmN1c3RvbWVyLnYxLk1vbml0b3JpbmdTZXR1cBIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiUwoUU2V0TW9uaXRvcmluZ1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRISCgptb25pdG9yaW5nGAMgASgJImIKFVNldE1vbml0b3JpbmdSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuTW9uaXRvcmluZ1NldHVwEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTLLAQoKTW9uaXRvcmluZxJlChJHZXRNb25pdG9yaW5nU2V0dXASJi5jdXN0b21lci52MS5HZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0GicuY3VzdG9tZXIudjEuR2V0TW9uaXRvcmluZ1NldHVwUmVzcG9uc2USVgoNU2V0TW9uaXRvcmluZxIhLmN1c3RvbWVyLnYxLlNldE1vbml0b3JpbmdSZXF1ZXN0GiIuY3VzdG9tZXIudjEuU2V0TW9uaXRvcmluZ1Jlc3BvbnNlQrgBCg9jb20uY3VzdG9tZXIudjFCD01vbml0b3JpbmdQcm90b1ABWkdnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vY3VzdG9tZXIvdjE7Y3VzdG9tZXJ2MaICA0NYWKoCC0N1c3RvbWVyLlYxygILQ3VzdG9tZXJcVjHiAhdDdXN0b21lclxWMVxHUEJNZXRhZGF0YeoCDEN1c3RvbWVyOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChxjdXN0b21lci92MS9tb25pdG9yaW5nLnByb3RvEgtjdXN0b21lci52MSJEChlHZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAki2AEKD01vbml0b3JpbmdTZXR1cBISCgptb25pdG9yaW5nGAEgASgJEi8KC3VwZGF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIxCg1zZGtfc2Vlbl90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIYChBmaXJzdF9yZWNvcmRfZGF5GAQgASgJEjMKD3Rlc3RfZXJyb3JfdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZwoaR2V0TW9uaXRvcmluZ1NldHVwUmVzcG9uc2USKgoEZGF0YRgBIAEoCzIcLmN1c3RvbWVyLnYxLk1vbml0b3JpbmdTZXR1cBIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiUwoUU2V0TW9uaXRvcmluZ1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRISCgptb25pdG9yaW5nGAMgASgJImIKFVNldE1vbml0b3JpbmdSZXNwb25zZRIqCgRkYXRhGAEgASgLMhwuY3VzdG9tZXIudjEuTW9uaXRvcmluZ1NldHVwEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJaCgtJc3N1ZUZpbHRlchINCgVzdGF0ZRgBIAEoCRIQCghwbGF0Zm9ybRgCIAEoCRITCgthcHBfdmVyc2lvbhgDIAEoCRIVCg12ZXJpZmllZF9vbmx5GAQgASgIIpsBChFMaXN0SXNzdWVzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEgwKBGRheXMYAyABKAUSKAoGZmlsdGVyGAQgASgLMhguY3VzdG9tZXIudjEuSXNzdWVGaWx0ZXISEQoJcGFnZV9zaXplGAUgASgFEhIKCnBhZ2VfdG9rZW4YBiABKAkimgQKBUlzc3VlEg4KBm51bWJlchgBIAEoBRIMCgR0eXBlGAIgASgJEg8KB21lc3NhZ2UYAyABKAkSDwoHY3VscHJpdBgEIAEoCRIQCghsYW5ndWFnZRgFIAEoCRIRCgltZWNoYW5pc20YBiABKAkSDwoHaGFuZGxlZBgHIAEoCBIRCglwbGF0Zm9ybXMYCCADKAkSDQoFc3RhdGUYCSABKAkSFgoOdW5zeW1ib2xpY2F0ZWQYCiABKAgSEAoIb3ZlcmZsb3cYCyABKAgSMwoPZmlyc3Rfc2Vlbl90aW1lGAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5sYXN0X3NlZW5fdGltZRgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRZmlyc3RfYXBwX3ZlcnNpb24YDiABKAkSGAoQbGFzdF9hcHBfdmVyc2lvbhgPIAEoCRIyCg5yZWdyZXNzZWRfdGltZRgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoNcmVzb2x2ZWRfdGltZRgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGZXZlbnRzGBIgASgDEhUKDWluc3RhbGxhdGlvbnMYEyABKAMSDQoFZGFpbHkYFCADKAMSFAoMdG90YWxfZXZlbnRzGBUgASgDIk0KDkxpc3RJc3N1ZXNEYXRhEiIKBmlzc3VlcxgBIAMoCzISLmN1c3RvbWVyLnYxLklzc3VlEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJeChJMaXN0SXNzdWVzUmVzcG9uc2USKQoEZGF0YRgBIAEoCzIbLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZXNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJvCg9HZXRJc3N1ZVJlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIOCgZudW1iZXIYAyABKAUSDAoEZGF5cxgEIAEoBRIVCg12ZXJpZmllZF9vbmx5GAUgASgIIjMKDFZlcnNpb25Db3VudBITCgthcHBfdmVyc2lvbhgBIAEoCRIOCgZldmVudHMYAiABKAMiXgoMR2V0SXNzdWVEYXRhEiEKBWlzc3VlGAEgASgLMhIuY3VzdG9tZXIudjEuSXNzdWUSKwoIdmVyc2lvbnMYAiADKAsyGS5jdXN0b21lci52MS5WZXJzaW9uQ291bnQiWgoQR2V0SXNzdWVSZXNwb25zZRInCgRkYXRhGAEgASgLMhkuY3VzdG9tZXIudjEuR2V0SXNzdWVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKOAQoWTGlzdElzc3VlRXZlbnRzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEg4KBm51bWJlchgDIAEoBRIRCglwYWdlX3NpemUYBCABKAUSEgoKcGFnZV90b2tlbhgFIAEoCRIUCgxpbmNsdWRlX3VzZXIYBiABKAgiewoKU3RhY2tGcmFtZRIQCghmdW5jdGlvbhgBIAEoCRIMCgRmaWxlGAIgASgJEg4KBm1vZHVsZRgDIAEoCRIMCgRsaW5lGAQgASgDEg4KBmNvbHVtbhgFIAEoAxIOCgZpbl9hcHAYBiABKAgSDwoHYWRkcmVzcxgHIAEoCSJqCg5FcnJvckV4Y2VwdGlvbhIMCgR0eXBlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkSEAoIbGFuZ3VhZ2UYAyABKAkSJwoGZnJhbWVzGAQgAygLMhcuY3VzdG9tZXIudjEuU3RhY2tGcmFtZSJRCglFcnJvclN0ZXASKAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEdHlwZRgCIAEoCRIMCgR0ZXh0GAMgASgJIqsGCgpJc3N1ZUV2ZW50EgoKAmlkGAEgASgJEigKBHRpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCHBsYXRmb3JtGAMgASgJEhQKDGluc3RhbGxhdGlvbhgEIAEoCRIQCgh2ZXJpZmllZBgFIAEoCBIPCgdoYW5kbGVkGAYgASgIEhEKCW1lY2hhbmlzbRgHIAEoCRITCgthcHBfdmVyc2lvbhgIIAEoCRIRCglhcHBfYnVpbGQYCSABKAkSEQoJdXBkYXRlX2lkGAogASgJEg8KB2NoYW5uZWwYCyABKAkSCwoDc2RrGAwgASgJEi8KCmV4Y2VwdGlvbnMYDSADKAsyGy5jdXN0b21lci52MS5FcnJvckV4Y2VwdGlvbhIRCglyYXdfdHJhY2UYDiABKAkSJQoFc3RlcHMYDyADKAsyFi5jdXN0b21lci52MS5FcnJvclN0ZXASMwoGZGV2aWNlGBAgAygLMiMuY3VzdG9tZXIudjEuSXNzdWVFdmVudC5EZXZpY2VFbnRyeRIxCgVzdGF0ZRgRIAMoCzIiLmN1c3RvbWVyLnYxLklzc3VlRXZlbnQuU3RhdGVFbnRyeRIvCgR0YWdzGBIgAygLMiEuY3VzdG9tZXIudjEuSXNzdWVFdmVudC5UYWdzRW50cnkSMQoFZmxhZ3MYEyADKAsyIi5jdXN0b21lci52MS5Jc3N1ZUV2ZW50LkZsYWdzRW50cnkSFQoNZGF0YV9yZXZpc2lvbhgUIAEoCRIUCgxsYXVuY2hfY3Jhc2gYFSABKAgSFAoMdXNlcl9pZF9oYXNoGBYgASgJGi0KC0RldmljZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaLAoKU3RhdGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCVRhZ3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZsYWdzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJXChNMaXN0SXNzdWVFdmVudHNEYXRhEicKBmV2ZW50cxgBIAMoCzIXLmN1c3RvbWVyLnYxLklzc3VlRXZlbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJImgKF0xpc3RJc3N1ZUV2ZW50c1Jlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5MaXN0SXNzdWVFdmVudHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJfChRTZXRJc3N1ZVN0YXRlUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDgoGYXBwX2lkGAIgASgJEg8KB251bWJlcnMYAyADKAUSDQoFc3RhdGUYBCABKAkiJAoRU2V0SXNzdWVTdGF0ZURhdGESDwoHY2hhbmdlZBgBIAEoBSJkChVTZXRJc3N1ZVN0YXRlUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLlNldElzc3VlU3RhdGVEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJSChhGaW5kSW5zdGFsbGF0aW9uc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRINCgVxdWVyeRgDIAEoCSJ+ChVNb25pdG9yZWRJbnN0YWxsYXRpb24SCgoCaWQYASABKAkSEAoIcGxhdGZvcm0YAiABKAkSMgoObGFzdF9zZWVuX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC2FwcF92ZXJzaW9uGAQgASgJIlIKFUZpbmRJbnN0YWxsYXRpb25zRGF0YRI5Cg1pbnN0YWxsYXRpb25zGAEgAygLMiIuY3VzdG9tZXIudjEuTW9uaXRvcmVkSW5zdGFsbGF0aW9uImwKGUZpbmRJbnN0YWxsYXRpb25zUmVzcG9uc2USMAoEZGF0YRgBIAEoCzIiLmN1c3RvbWVyLnYxLkZpbmRJbnN0YWxsYXRpb25zRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiXgodR2V0SW5zdGFsbGF0aW9uUmVjb3Jkc1JlcXVlc3QSFwoPb3JnYW5pemF0aW9uX2lkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIUCgxpbnN0YWxsYXRpb24YAyABKAkiowEKDVRpbWVsaW5lRW50cnkSKAoEdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEa2luZBgCIAEoCRISCgpzZXNzaW9uX2lkGAMgASgJEg0KBXRpdGxlGAQgASgJEgwKBHRleHQYBSABKAkSFAoMaXNzdWVfbnVtYmVyGAYgASgFEhMKC2FwcF92ZXJzaW9uGAcgASgJIkkKGkdldEluc3RhbGxhdGlvblJlY29yZHNEYXRhEisKB2VudHJpZXMYASADKAsyGi5jdXN0b21lci52MS5UaW1lbGluZUVudHJ5InYKHkdldEluc3RhbGxhdGlvblJlY29yZHNSZXNwb25zZRI1CgRkYXRhGAEgASgLMicuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uUmVjb3Jkc0RhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhImEKIERlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFAoMaW5zdGFsbGF0aW9uGAMgASgJIjUKHURlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNEYXRhEhQKDGluc3RhbGxhdGlvbhgBIAEoCSJ8CiFEZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzUmVzcG9uc2USOAoEZGF0YRgBIAEoCzIqLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YTLsBgoKTW9uaXRvcmluZxJlChJHZXRNb25pdG9yaW5nU2V0dXASJi5jdXN0b21lci52MS5HZXRNb25pdG9yaW5nU2V0dXBSZXF1ZXN0GicuY3VzdG9tZXIudjEuR2V0TW9uaXRvcmluZ1NldHVwUmVzcG9uc2USVgoNU2V0TW9uaXRvcmluZxIhLmN1c3RvbWVyLnYxLlNldE1vbml0b3JpbmdSZXF1ZXN0GiIuY3VzdG9tZXIudjEuU2V0TW9uaXRvcmluZ1Jlc3BvbnNlEk0KCkxpc3RJc3N1ZXMSHi5jdXN0b21lci52MS5MaXN0SXNzdWVzUmVxdWVzdBofLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZXNSZXNwb25zZRJHCghHZXRJc3N1ZRIcLmN1c3RvbWVyLnYxLkdldElzc3VlUmVxdWVzdBodLmN1c3RvbWVyLnYxLkdldElzc3VlUmVzcG9uc2USXAoPTGlzdElzc3VlRXZlbnRzEiMuY3VzdG9tZXIudjEuTGlzdElzc3VlRXZlbnRzUmVxdWVzdBokLmN1c3RvbWVyLnYxLkxpc3RJc3N1ZUV2ZW50c1Jlc3BvbnNlElYKDVNldElzc3VlU3RhdGUSIS5jdXN0b21lci52MS5TZXRJc3N1ZVN0YXRlUmVxdWVzdBoiLmN1c3RvbWVyLnYxLlNldElzc3VlU3RhdGVSZXNwb25zZRJiChFGaW5kSW5zdGFsbGF0aW9ucxIlLmN1c3RvbWVyLnYxLkZpbmRJbnN0YWxsYXRpb25zUmVxdWVzdBomLmN1c3RvbWVyLnYxLkZpbmRJbnN0YWxsYXRpb25zUmVzcG9uc2UScQoWR2V0SW5zdGFsbGF0aW9uUmVjb3JkcxIqLmN1c3RvbWVyLnYxLkdldEluc3RhbGxhdGlvblJlY29yZHNSZXF1ZXN0GisuY3VzdG9tZXIudjEuR2V0SW5zdGFsbGF0aW9uUmVjb3Jkc1Jlc3BvbnNlEnoKGURlbGV0ZUluc3RhbGxhdGlvblJlY29yZHMSLS5jdXN0b21lci52MS5EZWxldGVJbnN0YWxsYXRpb25SZWNvcmRzUmVxdWVzdBouLmN1c3RvbWVyLnYxLkRlbGV0ZUluc3RhbGxhdGlvblJlY29yZHNSZXNwb25zZUK4AQoPY29tLmN1c3RvbWVyLnYxQg9Nb25pdG9yaW5nUHJvdG9QAVpHZ2l0aHViLmNvbS9zb2hhbnRhbHVrZGVyL3BhdGNocGlsb3QvaW50ZXJuYWwvZ2VuL2N1c3RvbWVyL3YxO2N1c3RvbWVydjGiAgNDWFiqAgtDdXN0b21lci5WMcoCC0N1c3RvbWVyXFYx4gIXQ3VzdG9tZXJcVjFcR1BCTWV0YWRhdGHqAgxDdXN0b21lcjo6VjFiBnByb3RvMw", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * GetMonitoringSetupRequest names the app.
@@ -190,11 +190,1297 @@ export const SetMonitoringResponseSchema: GenMessage<SetMonitoringResponse> = /*
   messageDesc(file_customer_v1_monitoring, 4);
 
 /**
- * Monitoring is an app's monitoring setup (ADR-0036, P14): whether the
- * ingest server takes its records, and the Setup screen's checklist. Reading
- * needs monitoring.read (every role but billing); turning monitoring on,
- * pausing or off needs apps.manage and is audited as monitoring.set_<state>.
- * API tokens can't call it.
+ * IssueFilter narrows ListIssues. Empty members don't filter.
+ *
+ * @generated from message customer.v1.IssueFilter
+ */
+export type IssueFilter = Message<"customer.v1.IssueFilter"> & {
+  /**
+   * state is "unresolved", "resolved" or "ignored".
+   *
+   * @generated from field: string state = 1;
+   */
+  state: string;
+
+  /**
+   * platform is "android" or "ios".
+   *
+   * @generated from field: string platform = 2;
+   */
+  platform: string;
+
+  /**
+   * app_version keeps issues with a kept event from this app version.
+   *
+   * @generated from field: string app_version = 3;
+   */
+  appVersion: string;
+
+  /**
+   * verified_only counts only events and installations with a valid installation token.
+   *
+   * @generated from field: bool verified_only = 4;
+   */
+  verifiedOnly: boolean;
+};
+
+/**
+ * Describes the message customer.v1.IssueFilter.
+ * Use `create(IssueFilterSchema)` to create a new message.
+ */
+export const IssueFilterSchema: GenMessage<IssueFilter> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 5);
+
+/**
+ * ListIssuesRequest names the app, the period and the filter.
+ *
+ * @generated from message customer.v1.ListIssuesRequest
+ */
+export type ListIssuesRequest = Message<"customer.v1.ListIssuesRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * days is the period, 1 to 90 (default 14), today included.
+   *
+   * @generated from field: int32 days = 3;
+   */
+  days: number;
+
+  /**
+   * filter narrows the list.
+   *
+   * @generated from field: customer.v1.IssueFilter filter = 4;
+   */
+  filter?: IssueFilter | undefined;
+
+  /**
+   * page_size is 1 to 200 (default 50).
+   *
+   * @generated from field: int32 page_size = 5;
+   */
+  pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token.
+   *
+   * @generated from field: string page_token = 6;
+   */
+  pageToken: string;
+};
+
+/**
+ * Describes the message customer.v1.ListIssuesRequest.
+ * Use `create(ListIssuesRequestSchema)` to create a new message.
+ */
+export const ListIssuesRequestSchema: GenMessage<ListIssuesRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 6);
+
+/**
+ * Issue is one group of errors. Its type, message and culprit come from its
+ * first error, redacted on the device and by the server; render them as text.
+ *
+ * @generated from message customer.v1.Issue
+ */
+export type Issue = Message<"customer.v1.Issue"> & {
+  /**
+   * number is the issue's number in the app, from 1.
+   *
+   * @generated from field: int32 number = 1;
+   */
+  number: number;
+
+  /**
+   * type is the error type, e.g. "TypeError".
+   *
+   * @generated from field: string type = 2;
+   */
+  type: string;
+
+  /**
+   * message is the first error's message.
+   *
+   * @generated from field: string message = 3;
+   */
+  message: string;
+
+  /**
+   * culprit is the top in-app frame, "function (file)", or empty.
+   *
+   * @generated from field: string culprit = 4;
+   */
+  culprit: string;
+
+  /**
+   * language is "javascript", "dart", "jvm" or "native".
+   *
+   * @generated from field: string language = 5;
+   */
+  language: string;
+
+  /**
+   * mechanism is how the first error was caught, e.g. "jsGlobal".
+   *
+   * @generated from field: string mechanism = 6;
+   */
+  mechanism: string;
+
+  /**
+   * handled says the first error was caught by the app.
+   *
+   * @generated from field: bool handled = 7;
+   */
+  handled: boolean;
+
+  /**
+   * platforms are "android" and "ios" as seen.
+   *
+   * @generated from field: repeated string platforms = 8;
+   */
+  platforms: string[];
+
+  /**
+   * state is "unresolved", "resolved" or "ignored".
+   *
+   * @generated from field: string state = 9;
+   */
+  state: string;
+
+  /**
+   * unsymbolicated says its frames had no names yet when it was grouped.
+   *
+   * @generated from field: bool unsymbolicated = 10;
+   */
+  unsymbolicated: boolean;
+
+  /**
+   * overflow marks the issue that counts errors past the hourly cap on new issues.
+   *
+   * @generated from field: bool overflow = 11;
+   */
+  overflow: boolean;
+
+  /**
+   * first_seen_time and last_seen_time bound every error counted.
+   *
+   * @generated from field: google.protobuf.Timestamp first_seen_time = 12;
+   */
+  firstSeenTime?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_seen_time = 13;
+   */
+  lastSeenTime?: Timestamp | undefined;
+
+  /**
+   * first_app_version and last_app_version are the app versions of those errors.
+   *
+   * @generated from field: string first_app_version = 14;
+   */
+  firstAppVersion: string;
+
+  /**
+   * @generated from field: string last_app_version = 15;
+   */
+  lastAppVersion: string;
+
+  /**
+   * regressed_time is when a resolved issue last came back; unset if never.
+   *
+   * @generated from field: google.protobuf.Timestamp regressed_time = 16;
+   */
+  regressedTime?: Timestamp | undefined;
+
+  /**
+   * resolved_time is when it was resolved; unset unless resolved.
+   *
+   * @generated from field: google.protobuf.Timestamp resolved_time = 17;
+   */
+  resolvedTime?: Timestamp | undefined;
+
+  /**
+   * events counts errors in the period (all time on GetIssue's total_events).
+   *
+   * @generated from field: int64 events = 18;
+   */
+  events: bigint;
+
+  /**
+   * installations counts distinct installations in the period.
+   *
+   * @generated from field: int64 installations = 19;
+   */
+  installations: bigint;
+
+  /**
+   * daily are the period's events per UTC day, oldest first, one per day.
+   *
+   * @generated from field: repeated int64 daily = 20;
+   */
+  daily: bigint[];
+
+  /**
+   * total_events counts every error since the issue opened.
+   *
+   * @generated from field: int64 total_events = 21;
+   */
+  totalEvents: bigint;
+};
+
+/**
+ * Describes the message customer.v1.Issue.
+ * Use `create(IssueSchema)` to create a new message.
+ */
+export const IssueSchema: GenMessage<Issue> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 7);
+
+/**
+ * ListIssuesData is ListIssues's result.
+ *
+ * @generated from message customer.v1.ListIssuesData
+ */
+export type ListIssuesData = Message<"customer.v1.ListIssuesData"> & {
+  /**
+   * issues are the page.
+   *
+   * @generated from field: repeated customer.v1.Issue issues = 1;
+   */
+  issues: Issue[];
+
+  /**
+   * next_page_token is empty on the last page.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message customer.v1.ListIssuesData.
+ * Use `create(ListIssuesDataSchema)` to create a new message.
+ */
+export const ListIssuesDataSchema: GenMessage<ListIssuesData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 8);
+
+/**
+ * ListIssuesResponse is ListIssues's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.ListIssuesResponse
+ */
+export type ListIssuesResponse = Message<"customer.v1.ListIssuesResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.ListIssuesData data = 1;
+   */
+  data?: ListIssuesData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ListIssuesResponse.
+ * Use `create(ListIssuesResponseSchema)` to create a new message.
+ */
+export const ListIssuesResponseSchema: GenMessage<ListIssuesResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 9);
+
+/**
+ * GetIssueRequest names the issue.
+ *
+ * @generated from message customer.v1.GetIssueRequest
+ */
+export type GetIssueRequest = Message<"customer.v1.GetIssueRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * number is the issue's number.
+   *
+   * @generated from field: int32 number = 3;
+   */
+  number: number;
+
+  /**
+   * days is the period for events, installations and daily, 1 to 90 (default 14).
+   *
+   * @generated from field: int32 days = 4;
+   */
+  days: number;
+
+  /**
+   * verified_only counts only verified events and installations.
+   *
+   * @generated from field: bool verified_only = 5;
+   */
+  verifiedOnly: boolean;
+};
+
+/**
+ * Describes the message customer.v1.GetIssueRequest.
+ * Use `create(GetIssueRequestSchema)` to create a new message.
+ */
+export const GetIssueRequestSchema: GenMessage<GetIssueRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 10);
+
+/**
+ * VersionCount is how many kept events came from one app version.
+ *
+ * @generated from message customer.v1.VersionCount
+ */
+export type VersionCount = Message<"customer.v1.VersionCount"> & {
+  /**
+   * app_version is the app version.
+   *
+   * @generated from field: string app_version = 1;
+   */
+  appVersion: string;
+
+  /**
+   * events counts the kept events.
+   *
+   * @generated from field: int64 events = 2;
+   */
+  events: bigint;
+};
+
+/**
+ * Describes the message customer.v1.VersionCount.
+ * Use `create(VersionCountSchema)` to create a new message.
+ */
+export const VersionCountSchema: GenMessage<VersionCount> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 11);
+
+/**
+ * GetIssueData is GetIssue's result.
+ *
+ * @generated from message customer.v1.GetIssueData
+ */
+export type GetIssueData = Message<"customer.v1.GetIssueData"> & {
+  /**
+   * issue is the issue.
+   *
+   * @generated from field: customer.v1.Issue issue = 1;
+   */
+  issue?: Issue | undefined;
+
+  /**
+   * versions are the app versions of its kept events in the period, most events first.
+   *
+   * @generated from field: repeated customer.v1.VersionCount versions = 2;
+   */
+  versions: VersionCount[];
+};
+
+/**
+ * Describes the message customer.v1.GetIssueData.
+ * Use `create(GetIssueDataSchema)` to create a new message.
+ */
+export const GetIssueDataSchema: GenMessage<GetIssueData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 12);
+
+/**
+ * GetIssueResponse is GetIssue's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.GetIssueResponse
+ */
+export type GetIssueResponse = Message<"customer.v1.GetIssueResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.GetIssueData data = 1;
+   */
+  data?: GetIssueData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.GetIssueResponse.
+ * Use `create(GetIssueResponseSchema)` to create a new message.
+ */
+export const GetIssueResponseSchema: GenMessage<GetIssueResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 13);
+
+/**
+ * ListIssueEventsRequest names the issue and the page.
+ *
+ * @generated from message customer.v1.ListIssueEventsRequest
+ */
+export type ListIssueEventsRequest = Message<"customer.v1.ListIssueEventsRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * number is the issue's number.
+   *
+   * @generated from field: int32 number = 3;
+   */
+  number: number;
+
+  /**
+   * page_size is 1 to 50 (default 1).
+   *
+   * @generated from field: int32 page_size = 4;
+   */
+  pageSize: number;
+
+  /**
+   * page_token is the previous page's next_page_token.
+   *
+   * @generated from field: string page_token = 5;
+   */
+  pageToken: string;
+
+  /**
+   * include_user adds each event's user ID hash; it needs monitoring.sensitive and is audited.
+   *
+   * @generated from field: bool include_user = 6;
+   */
+  includeUser: boolean;
+};
+
+/**
+ * Describes the message customer.v1.ListIssueEventsRequest.
+ * Use `create(ListIssueEventsRequestSchema)` to create a new message.
+ */
+export const ListIssueEventsRequestSchema: GenMessage<ListIssueEventsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 14);
+
+/**
+ * StackFrame is one stack frame. Every text member is device input; render as text.
+ *
+ * @generated from message customer.v1.StackFrame
+ */
+export type StackFrame = Message<"customer.v1.StackFrame"> & {
+  /**
+   * @generated from field: string function = 1;
+   */
+  function: string;
+
+  /**
+   * @generated from field: string file = 2;
+   */
+  file: string;
+
+  /**
+   * @generated from field: string module = 3;
+   */
+  module: string;
+
+  /**
+   * @generated from field: int64 line = 4;
+   */
+  line: bigint;
+
+  /**
+   * @generated from field: int64 column = 5;
+   */
+  column: bigint;
+
+  /**
+   * @generated from field: bool in_app = 6;
+   */
+  inApp: boolean;
+
+  /**
+   * @generated from field: string address = 7;
+   */
+  address: string;
+};
+
+/**
+ * Describes the message customer.v1.StackFrame.
+ * Use `create(StackFrameSchema)` to create a new message.
+ */
+export const StackFrameSchema: GenMessage<StackFrame> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 15);
+
+/**
+ * ErrorException is one error of a cause chain, the first thrown first.
+ *
+ * @generated from message customer.v1.ErrorException
+ */
+export type ErrorException = Message<"customer.v1.ErrorException"> & {
+  /**
+   * @generated from field: string type = 1;
+   */
+  type: string;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+
+  /**
+   * @generated from field: string language = 3;
+   */
+  language: string;
+
+  /**
+   * @generated from field: repeated customer.v1.StackFrame frames = 4;
+   */
+  frames: StackFrame[];
+};
+
+/**
+ * Describes the message customer.v1.ErrorException.
+ * Use `create(ErrorExceptionSchema)` to create a new message.
+ */
+export const ErrorExceptionSchema: GenMessage<ErrorException> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 16);
+
+/**
+ * ErrorStep is one entry of the timeline before an error.
+ *
+ * @generated from message customer.v1.ErrorStep
+ */
+export type ErrorStep = Message<"customer.v1.ErrorStep"> & {
+  /**
+   * time is when it happened.
+   *
+   * @generated from field: google.protobuf.Timestamp time = 1;
+   */
+  time?: Timestamp | undefined;
+
+  /**
+   * type is "screen", "lifecycle", "network", "http", "log", "step" or "tap".
+   *
+   * @generated from field: string type = 2;
+   */
+  type: string;
+
+  /**
+   * text is the step in a few words, built from its members.
+   *
+   * @generated from field: string text = 3;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message customer.v1.ErrorStep.
+ * Use `create(ErrorStepSchema)` to create a new message.
+ */
+export const ErrorStepSchema: GenMessage<ErrorStep> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 17);
+
+/**
+ * IssueEvent is one kept error.
+ *
+ * @generated from message customer.v1.IssueEvent
+ */
+export type IssueEvent = Message<"customer.v1.IssueEvent"> & {
+  /**
+   * id is the record's ID.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * time is when it happened.
+   *
+   * @generated from field: google.protobuf.Timestamp time = 2;
+   */
+  time?: Timestamp | undefined;
+
+  /**
+   * platform is "android" or "ios".
+   *
+   * @generated from field: string platform = 3;
+   */
+  platform: string;
+
+  /**
+   * installation is the installation's short ID: the first 16 hexadecimal characters of its keyed hash.
+   *
+   * @generated from field: string installation = 4;
+   */
+  installation: string;
+
+  /**
+   * verified says the batch carried a valid installation token.
+   *
+   * @generated from field: bool verified = 5;
+   */
+  verified: boolean;
+
+  /**
+   * handled and mechanism say how it was caught.
+   *
+   * @generated from field: bool handled = 6;
+   */
+  handled: boolean;
+
+  /**
+   * @generated from field: string mechanism = 7;
+   */
+  mechanism: string;
+
+  /**
+   * app_version, app_build, update_id and channel name the code that ran.
+   *
+   * @generated from field: string app_version = 8;
+   */
+  appVersion: string;
+
+  /**
+   * @generated from field: string app_build = 9;
+   */
+  appBuild: string;
+
+  /**
+   * @generated from field: string update_id = 10;
+   */
+  updateId: string;
+
+  /**
+   * @generated from field: string channel = 11;
+   */
+  channel: string;
+
+  /**
+   * sdk is "name version".
+   *
+   * @generated from field: string sdk = 12;
+   */
+  sdk: string;
+
+  /**
+   * exceptions are the cause chain.
+   *
+   * @generated from field: repeated customer.v1.ErrorException exceptions = 13;
+   */
+  exceptions: ErrorException[];
+
+  /**
+   * raw_trace is the platform trace, when sent.
+   *
+   * @generated from field: string raw_trace = 14;
+   */
+  rawTrace: string;
+
+  /**
+   * steps are the steps before the error, oldest first.
+   *
+   * @generated from field: repeated customer.v1.ErrorStep steps = 15;
+   */
+  steps: ErrorStep[];
+
+  /**
+   * device holds the coarse device details, e.g. "osVersion", "model".
+   *
+   * @generated from field: map<string, string> device = 16;
+   */
+  device: { [key: string]: string };
+
+  /**
+   * state holds the app's state at the error, e.g. "foreground", "battery".
+   *
+   * @generated from field: map<string, string> state = 17;
+   */
+  state: { [key: string]: string };
+
+  /**
+   * tags are the app's tags.
+   *
+   * @generated from field: map<string, string> tags = 18;
+   */
+  tags: { [key: string]: string };
+
+  /**
+   * flags are the Data SDK's flag values, each as JSON text.
+   *
+   * @generated from field: map<string, string> flags = 19;
+   */
+  flags: { [key: string]: string };
+
+  /**
+   * data_revision is the active data revision, or empty.
+   *
+   * @generated from field: string data_revision = 20;
+   */
+  dataRevision: string;
+
+  /**
+   * launch_crash says it ended the session within 5 seconds of start.
+   *
+   * @generated from field: bool launch_crash = 21;
+   */
+  launchCrash: boolean;
+
+  /**
+   * user_id_hash is set only with include_user.
+   *
+   * @generated from field: string user_id_hash = 22;
+   */
+  userIdHash: string;
+};
+
+/**
+ * Describes the message customer.v1.IssueEvent.
+ * Use `create(IssueEventSchema)` to create a new message.
+ */
+export const IssueEventSchema: GenMessage<IssueEvent> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 18);
+
+/**
+ * ListIssueEventsData is ListIssueEvents's result.
+ *
+ * @generated from message customer.v1.ListIssueEventsData
+ */
+export type ListIssueEventsData = Message<"customer.v1.ListIssueEventsData"> & {
+  /**
+   * events are the page.
+   *
+   * @generated from field: repeated customer.v1.IssueEvent events = 1;
+   */
+  events: IssueEvent[];
+
+  /**
+   * next_page_token is empty on the last page.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message customer.v1.ListIssueEventsData.
+ * Use `create(ListIssueEventsDataSchema)` to create a new message.
+ */
+export const ListIssueEventsDataSchema: GenMessage<ListIssueEventsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 19);
+
+/**
+ * ListIssueEventsResponse is ListIssueEvents's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.ListIssueEventsResponse
+ */
+export type ListIssueEventsResponse = Message<"customer.v1.ListIssueEventsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.ListIssueEventsData data = 1;
+   */
+  data?: ListIssueEventsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ListIssueEventsResponse.
+ * Use `create(ListIssueEventsResponseSchema)` to create a new message.
+ */
+export const ListIssueEventsResponseSchema: GenMessage<ListIssueEventsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 20);
+
+/**
+ * SetIssueStateRequest names the issues and their new state.
+ *
+ * @generated from message customer.v1.SetIssueStateRequest
+ */
+export type SetIssueStateRequest = Message<"customer.v1.SetIssueStateRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * numbers are 1 to 100 issue numbers.
+   *
+   * @generated from field: repeated int32 numbers = 3;
+   */
+  numbers: number[];
+
+  /**
+   * state is "unresolved", "resolved" or "ignored".
+   *
+   * @generated from field: string state = 4;
+   */
+  state: string;
+};
+
+/**
+ * Describes the message customer.v1.SetIssueStateRequest.
+ * Use `create(SetIssueStateRequestSchema)` to create a new message.
+ */
+export const SetIssueStateRequestSchema: GenMessage<SetIssueStateRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 21);
+
+/**
+ * SetIssueStateData is SetIssueState's result.
+ *
+ * @generated from message customer.v1.SetIssueStateData
+ */
+export type SetIssueStateData = Message<"customer.v1.SetIssueStateData"> & {
+  /**
+   * changed counts the issues whose state changed.
+   *
+   * @generated from field: int32 changed = 1;
+   */
+  changed: number;
+};
+
+/**
+ * Describes the message customer.v1.SetIssueStateData.
+ * Use `create(SetIssueStateDataSchema)` to create a new message.
+ */
+export const SetIssueStateDataSchema: GenMessage<SetIssueStateData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 22);
+
+/**
+ * SetIssueStateResponse is SetIssueState's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.SetIssueStateResponse
+ */
+export type SetIssueStateResponse = Message<"customer.v1.SetIssueStateResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.SetIssueStateData data = 1;
+   */
+  data?: SetIssueStateData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.SetIssueStateResponse.
+ * Use `create(SetIssueStateResponseSchema)` to create a new message.
+ */
+export const SetIssueStateResponseSchema: GenMessage<SetIssueStateResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 23);
+
+/**
+ * FindInstallationsRequest is a short ID prefix (8 to 32 hexadecimal
+ * characters) or a user ID hash as events show it.
+ *
+ * @generated from message customer.v1.FindInstallationsRequest
+ */
+export type FindInstallationsRequest = Message<"customer.v1.FindInstallationsRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * query is the short ID or user ID hash. A user ID hash needs monitoring.sensitive and is audited.
+   *
+   * @generated from field: string query = 3;
+   */
+  query: string;
+};
+
+/**
+ * Describes the message customer.v1.FindInstallationsRequest.
+ * Use `create(FindInstallationsRequestSchema)` to create a new message.
+ */
+export const FindInstallationsRequestSchema: GenMessage<FindInstallationsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 24);
+
+/**
+ * MonitoredInstallation is one installation the app's records came from.
+ *
+ * @generated from message customer.v1.MonitoredInstallation
+ */
+export type MonitoredInstallation = Message<"customer.v1.MonitoredInstallation"> & {
+  /**
+   * id is the installation's short ID.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * platform is "android" or "ios".
+   *
+   * @generated from field: string platform = 2;
+   */
+  platform: string;
+
+  /**
+   * last_seen_time is its newest stored record.
+   *
+   * @generated from field: google.protobuf.Timestamp last_seen_time = 3;
+   */
+  lastSeenTime?: Timestamp | undefined;
+
+  /**
+   * app_version is the app version of that record.
+   *
+   * @generated from field: string app_version = 4;
+   */
+  appVersion: string;
+};
+
+/**
+ * Describes the message customer.v1.MonitoredInstallation.
+ * Use `create(MonitoredInstallationSchema)` to create a new message.
+ */
+export const MonitoredInstallationSchema: GenMessage<MonitoredInstallation> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 25);
+
+/**
+ * FindInstallationsData is FindInstallations's result.
+ *
+ * @generated from message customer.v1.FindInstallationsData
+ */
+export type FindInstallationsData = Message<"customer.v1.FindInstallationsData"> & {
+  /**
+   * installations match the query, at most 20, most recently seen first.
+   *
+   * @generated from field: repeated customer.v1.MonitoredInstallation installations = 1;
+   */
+  installations: MonitoredInstallation[];
+};
+
+/**
+ * Describes the message customer.v1.FindInstallationsData.
+ * Use `create(FindInstallationsDataSchema)` to create a new message.
+ */
+export const FindInstallationsDataSchema: GenMessage<FindInstallationsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 26);
+
+/**
+ * FindInstallationsResponse is FindInstallations's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.FindInstallationsResponse
+ */
+export type FindInstallationsResponse = Message<"customer.v1.FindInstallationsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.FindInstallationsData data = 1;
+   */
+  data?: FindInstallationsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.FindInstallationsResponse.
+ * Use `create(FindInstallationsResponseSchema)` to create a new message.
+ */
+export const FindInstallationsResponseSchema: GenMessage<FindInstallationsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 27);
+
+/**
+ * GetInstallationRecordsRequest names the installation.
+ *
+ * @generated from message customer.v1.GetInstallationRecordsRequest
+ */
+export type GetInstallationRecordsRequest = Message<"customer.v1.GetInstallationRecordsRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * installation is its short ID (16 hexadecimal characters).
+   *
+   * @generated from field: string installation = 3;
+   */
+  installation: string;
+};
+
+/**
+ * Describes the message customer.v1.GetInstallationRecordsRequest.
+ * Use `create(GetInstallationRecordsRequestSchema)` to create a new message.
+ */
+export const GetInstallationRecordsRequestSchema: GenMessage<GetInstallationRecordsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 28);
+
+/**
+ * TimelineEntry is one session change, error or log line.
+ *
+ * @generated from message customer.v1.TimelineEntry
+ */
+export type TimelineEntry = Message<"customer.v1.TimelineEntry"> & {
+  /**
+   * time is when it happened.
+   *
+   * @generated from field: google.protobuf.Timestamp time = 1;
+   */
+  time?: Timestamp | undefined;
+
+  /**
+   * kind is "session", "error" or "log".
+   *
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * session_id is the session it belongs to.
+   *
+   * @generated from field: string session_id = 3;
+   */
+  sessionId: string;
+
+  /**
+   * title is a session's status, an error's type or a log's severity.
+   *
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * text is an error's message or a log's body. Device input; render as text.
+   *
+   * @generated from field: string text = 5;
+   */
+  text: string;
+
+  /**
+   * issue_number links an error to its issue; 0 otherwise.
+   *
+   * @generated from field: int32 issue_number = 6;
+   */
+  issueNumber: number;
+
+  /**
+   * app_version is the code's app version.
+   *
+   * @generated from field: string app_version = 7;
+   */
+  appVersion: string;
+};
+
+/**
+ * Describes the message customer.v1.TimelineEntry.
+ * Use `create(TimelineEntrySchema)` to create a new message.
+ */
+export const TimelineEntrySchema: GenMessage<TimelineEntry> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 29);
+
+/**
+ * GetInstallationRecordsData is GetInstallationRecords's result.
+ *
+ * @generated from message customer.v1.GetInstallationRecordsData
+ */
+export type GetInstallationRecordsData = Message<"customer.v1.GetInstallationRecordsData"> & {
+  /**
+   * entries are newest first, at most 300.
+   *
+   * @generated from field: repeated customer.v1.TimelineEntry entries = 1;
+   */
+  entries: TimelineEntry[];
+};
+
+/**
+ * Describes the message customer.v1.GetInstallationRecordsData.
+ * Use `create(GetInstallationRecordsDataSchema)` to create a new message.
+ */
+export const GetInstallationRecordsDataSchema: GenMessage<GetInstallationRecordsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 30);
+
+/**
+ * GetInstallationRecordsResponse is GetInstallationRecords's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.GetInstallationRecordsResponse
+ */
+export type GetInstallationRecordsResponse = Message<"customer.v1.GetInstallationRecordsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.GetInstallationRecordsData data = 1;
+   */
+  data?: GetInstallationRecordsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.GetInstallationRecordsResponse.
+ * Use `create(GetInstallationRecordsResponseSchema)` to create a new message.
+ */
+export const GetInstallationRecordsResponseSchema: GenMessage<GetInstallationRecordsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 31);
+
+/**
+ * DeleteInstallationRecordsRequest names the installation.
+ *
+ * @generated from message customer.v1.DeleteInstallationRecordsRequest
+ */
+export type DeleteInstallationRecordsRequest = Message<"customer.v1.DeleteInstallationRecordsRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * app_id is the app.
+   *
+   * @generated from field: string app_id = 2;
+   */
+  appId: string;
+
+  /**
+   * installation is its short ID (16 hexadecimal characters).
+   *
+   * @generated from field: string installation = 3;
+   */
+  installation: string;
+};
+
+/**
+ * Describes the message customer.v1.DeleteInstallationRecordsRequest.
+ * Use `create(DeleteInstallationRecordsRequestSchema)` to create a new message.
+ */
+export const DeleteInstallationRecordsRequestSchema: GenMessage<DeleteInstallationRecordsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 32);
+
+/**
+ * DeleteInstallationRecordsData is DeleteInstallationRecords's result.
+ *
+ * @generated from message customer.v1.DeleteInstallationRecordsData
+ */
+export type DeleteInstallationRecordsData = Message<"customer.v1.DeleteInstallationRecordsData"> & {
+  /**
+   * installation is the short ID whose records will be deleted.
+   *
+   * @generated from field: string installation = 1;
+   */
+  installation: string;
+};
+
+/**
+ * Describes the message customer.v1.DeleteInstallationRecordsData.
+ * Use `create(DeleteInstallationRecordsDataSchema)` to create a new message.
+ */
+export const DeleteInstallationRecordsDataSchema: GenMessage<DeleteInstallationRecordsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 33);
+
+/**
+ * DeleteInstallationRecordsResponse is DeleteInstallationRecords's data and the response meta (ADR-0018).
+ *
+ * @generated from message customer.v1.DeleteInstallationRecordsResponse
+ */
+export type DeleteInstallationRecordsResponse = Message<"customer.v1.DeleteInstallationRecordsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.DeleteInstallationRecordsData data = 1;
+   */
+  data?: DeleteInstallationRecordsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.DeleteInstallationRecordsResponse.
+ * Use `create(DeleteInstallationRecordsResponseSchema)` to create a new message.
+ */
+export const DeleteInstallationRecordsResponseSchema: GenMessage<DeleteInstallationRecordsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_monitoring, 34);
+
+/**
+ * Monitoring is an app's monitoring (ADR-0036, P14): its setup, its issues
+ * and their events, and its installations. Reading needs monitoring.read
+ * (every role but billing). Turning monitoring on, pausing or off and
+ * deleting an installation's records need apps.manage; issue states need
+ * issues.manage (owner, admin, developer, release manager); user ID hashes
+ * need monitoring.sensitive (owner, admin, developer) and each such read is
+ * audited. Changes are audited. API tokens can't call it.
  *
  * @generated from service customer.v1.Monitoring
  */
@@ -218,6 +1504,77 @@ export const Monitoring: GenService<{
     methodKind: "unary";
     input: typeof SetMonitoringRequestSchema;
     output: typeof SetMonitoringResponseSchema;
+  },
+  /**
+   * ListIssues lists the app's issues seen in the period, most recently seen first.
+   *
+   * @generated from rpc customer.v1.Monitoring.ListIssues
+   */
+  listIssues: {
+    methodKind: "unary";
+    input: typeof ListIssuesRequestSchema;
+    output: typeof ListIssuesResponseSchema;
+  },
+  /**
+   * GetIssue returns one issue by number, with its daily counts over the period.
+   *
+   * @generated from rpc customer.v1.Monitoring.GetIssue
+   */
+  getIssue: {
+    methodKind: "unary";
+    input: typeof GetIssueRequestSchema;
+    output: typeof GetIssueResponseSchema;
+  },
+  /**
+   * ListIssueEvents lists the events sampling kept for an issue, newest first.
+   *
+   * @generated from rpc customer.v1.Monitoring.ListIssueEvents
+   */
+  listIssueEvents: {
+    methodKind: "unary";
+    input: typeof ListIssueEventsRequestSchema;
+    output: typeof ListIssueEventsResponseSchema;
+  },
+  /**
+   * SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
+   *
+   * @generated from rpc customer.v1.Monitoring.SetIssueState
+   */
+  setIssueState: {
+    methodKind: "unary";
+    input: typeof SetIssueStateRequestSchema;
+    output: typeof SetIssueStateResponseSchema;
+  },
+  /**
+   * FindInstallations finds installations by short ID or user ID hash.
+   *
+   * @generated from rpc customer.v1.Monitoring.FindInstallations
+   */
+  findInstallations: {
+    methodKind: "unary";
+    input: typeof FindInstallationsRequestSchema;
+    output: typeof FindInstallationsResponseSchema;
+  },
+  /**
+   * GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
+   *
+   * @generated from rpc customer.v1.Monitoring.GetInstallationRecords
+   */
+  getInstallationRecords: {
+    methodKind: "unary";
+    input: typeof GetInstallationRecordsRequestSchema;
+    output: typeof GetInstallationRecordsResponseSchema;
+  },
+  /**
+   * DeleteInstallationRecords deletes one installation's stored records within a
+   * day; counts already added to issues stay. Audited as monitoring.installation_deleted.
+   *
+   * @generated from rpc customer.v1.Monitoring.DeleteInstallationRecords
+   */
+  deleteInstallationRecords: {
+    methodKind: "unary";
+    input: typeof DeleteInstallationRecordsRequestSchema;
+    output: typeof DeleteInstallationRecordsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_monitoring, 0);

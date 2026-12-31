@@ -43,6 +43,11 @@ type alertEvent struct {
 		Status          string  `json:"status"`
 		RolloutFraction float64 `json:"rolloutFraction"`
 	} `json:"storeRelease"`
+	Issue struct {
+		Number   int    `json:"number"`
+		Type     string `json:"type"`
+		Platform string `json:"platform"`
+	} `json:"issue"`
 	Actor   string `json:"actor"`
 	Month   string `json:"month"`
 	Percent int    `json:"percent"`
@@ -87,6 +92,13 @@ func alertFor(consoleURL string, orgID uuid.UUID, org, typ string, data []byte) 
 		a.Summary = "Updates keep reaching devices. Look at your usage and plan before the month runs out."
 		a.Details = [][2]string{{"Used", fmt.Sprintf("%s of %s", thousands(ev.Used), thousands(ev.Limit))}, {"Plan", ev.Plan}, {"Month", ev.Month}}
 		a.Link, a.LinkLabel = base+"/settings/billing", "View usage"
+	case typ == webhooks.IssueCreated:
+		i := ev.Issue
+		a.Heading = "New issue in " + ev.App.Name
+		a.Summary = "A new kind of error reached your users. The console shows its stack, the steps before it and the devices."
+		a.Details = [][2]string{{"App", ev.App.Name}, {"Issue", fmt.Sprintf("#%d", i.Number)}, {"Error type", i.Type}, {"Platform", platform(i.Platform)}}
+		a.Link, a.LinkLabel = fmt.Sprintf("%s/apps/%s/stability/issues/%d", base, url.PathEscape(ev.App.ID), i.Number), "View issue"
+		a.Subject = fmt.Sprintf("New issue #%d in %s: %s", i.Number, ev.App.Name, i.Type)
 	case strings.HasPrefix(typ, "store."):
 		r := ev.StoreRelease
 		a.Heading = storeText[typ]

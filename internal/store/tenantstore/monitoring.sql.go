@@ -12,6 +12,528 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const installationRecords = `-- name: InstallationRecords :many
+(SELECT s.started_at AS t, 'session'::text AS kind, s.id AS session_id, s.status AS title, ''::text AS body, 0::int AS issue_number, s.app_version
+ FROM app_sessions s WHERE s.org_id = $1 AND s.app_id = $2 AND s.installation_hash = $3
+ ORDER BY s.started_at DESC LIMIT 100)
+UNION ALL
+(SELECT e.occurred_at, 'error', e.session_id, coalesce(e.record->'exceptions'->0->>'type', ''), coalesce(e.record->'exceptions'->0->>'message', ''),
+        i.number, e.app_version
+ FROM app_error_events e JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
+ WHERE e.org_id = $1 AND e.app_id = $2 AND e.installation_hash = $3
+ ORDER BY e.occurred_at DESC LIMIT 100)
+UNION ALL
+(SELECT l.occurred_at, 'log', l.session_id, l.severity, l.body, 0, l.app_version
+ FROM app_log_records l WHERE l.org_id = $1 AND l.app_id = $2 AND l.installation_hash = $3
+ ORDER BY l.occurred_at DESC LIMIT 100)
+ORDER BY t DESC
+`
+
+type InstallationRecordsParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+type InstallationRecordsRow struct {
+	T           pgtype.Timestamptz
+	Kind        string
+	SessionID   uuid.UUID
+	Title       string
+	Body        string
+	IssueNumber int32
+	AppVersion  string
+}
+
+// InstallationRecords is one installation's newest sessions, kept errors and logs, at most 100 of each.
+func (q *Queries) InstallationRecords(ctx context.Context, arg InstallationRecordsParams) ([]InstallationRecordsRow, error) {
+	rows, err := q.db.Query(ctx, installationRecords, arg.OrgID, arg.AppID, arg.InstallationHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []InstallationRecordsRow
+	for rows.Next() {
+		var i InstallationRecordsRow
+		if err := rows.Scan(
+			&i.T,
+			&i.Kind,
+			&i.SessionID,
+			&i.Title,
+			&i.Body,
+			&i.IssueNumber,
+			&i.AppVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const installationsByPrefix = `-- name: InstallationsByPrefix :many
+SELECT x.installation_hash, x.platform, max(x.t)::timestamptz AS last_seen, (array_agg(x.app_version ORDER BY x.t DESC))[1]::text AS app_version
+FROM (SELECT s.installation_hash, s.platform, s.started_at AS t, s.app_version FROM app_sessions s
+      WHERE s.org_id = $1 AND s.app_id = $2 AND substr(s.installation_hash, 1, $3::int) = $4::bytea
+      UNION ALL
+      SELECT e.installation_hash, e.platform, e.occurred_at, e.app_version FROM app_error_events e
+      WHERE e.org_id = $1 AND e.app_id = $2 AND substr(e.installation_hash, 1, $3::int) = $4::bytea) x
+GROUP BY x.installation_hash, x.platform ORDER BY last_seen DESC LIMIT 20
+`
+
+type InstallationsByPrefixParams struct {
+	OrgID  uuid.UUID
+	AppID  uuid.UUID
+	N      int32
+	Prefix []byte
+}
+
+type InstallationsByPrefixRow struct {
+	InstallationHash []byte
+	Platform         string
+	LastSeen         pgtype.Timestamptz
+	AppVersion       string
+}
+
+// InstallationsByPrefix finds installations whose hash starts with prefix, by their newest session or kept event.
+func (q *Queries) InstallationsByPrefix(ctx context.Context, arg InstallationsByPrefixParams) ([]InstallationsByPrefixRow, error) {
+	rows, err := q.db.Query(ctx, installationsByPrefix,
+		arg.OrgID,
+		arg.AppID,
+		arg.N,
+		arg.Prefix,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []InstallationsByPrefixRow
+	for rows.Next() {
+		var i InstallationsByPrefixRow
+		if err := rows.Scan(
+			&i.InstallationHash,
+			&i.Platform,
+			&i.LastSeen,
+			&i.AppVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const installationsByUser = `-- name: InstallationsByUser :many
+SELECT installation_hash, platform, max(occurred_at)::timestamptz AS last_seen, (array_agg(app_version ORDER BY occurred_at DESC))[1]::text AS app_version
+FROM app_error_events
+WHERE org_id = $1 AND app_id = $2 AND record->'user'->>'idHash' = $3::text
+GROUP BY installation_hash, platform ORDER BY last_seen DESC LIMIT 20
+`
+
+type InstallationsByUserParams struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	UserHash string
+}
+
+type InstallationsByUserRow struct {
+	InstallationHash []byte
+	Platform         string
+	LastSeen         pgtype.Timestamptz
+	AppVersion       string
+}
+
+// InstallationsByUser finds installations whose kept events carry the user ID hash.
+func (q *Queries) InstallationsByUser(ctx context.Context, arg InstallationsByUserParams) ([]InstallationsByUserRow, error) {
+	rows, err := q.db.Query(ctx, installationsByUser, arg.OrgID, arg.AppID, arg.UserHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []InstallationsByUserRow
+	for rows.Next() {
+		var i InstallationsByUserRow
+		if err := rows.Scan(
+			&i.InstallationHash,
+			&i.Platform,
+			&i.LastSeen,
+			&i.AppVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const issueByNumber = `-- name: IssueByNumber :one
+SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
+       i.first_seen, i.last_seen, i.first_app_version, i.last_app_version, i.regressed_at, i.resolved_at, i.events AS total_events,
+       coalesce((SELECT sum(CASE WHEN $1::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
+                 WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= $2::timestamptz), 0)::bigint AS events,
+       (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
+        WHERE n.org_id = i.org_id AND n.app_id = i.app_id AND n.issue_id = i.id AND n.day >= $2::date
+          AND (NOT $1::boolean OR n.verified))::bigint AS installations
+FROM app_issues i
+WHERE i.org_id = $3 AND i.app_id = $4 AND i.number = $5
+`
+
+type IssueByNumberParams struct {
+	VerifiedOnly bool
+	Since        pgtype.Timestamptz
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	Number       int32
+}
+
+type IssueByNumberRow struct {
+	ID              uuid.UUID
+	Number          int32
+	Type            string
+	Message         string
+	Culprit         string
+	Language        string
+	Mechanism       string
+	Handled         bool
+	Platforms       []string
+	State           string
+	Unsymbolicated  bool
+	Overflow        bool
+	FirstSeen       pgtype.Timestamptz
+	LastSeen        pgtype.Timestamptz
+	FirstAppVersion string
+	LastAppVersion  string
+	RegressedAt     pgtype.Timestamptz
+	ResolvedAt      pgtype.Timestamptz
+	TotalEvents     int64
+	Events          int64
+	Installations   int64
+}
+
+// IssueByNumber is one issue with its period counts, as ListIssues gives them.
+func (q *Queries) IssueByNumber(ctx context.Context, arg IssueByNumberParams) (IssueByNumberRow, error) {
+	row := q.db.QueryRow(ctx, issueByNumber,
+		arg.VerifiedOnly,
+		arg.Since,
+		arg.OrgID,
+		arg.AppID,
+		arg.Number,
+	)
+	var i IssueByNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.Type,
+		&i.Message,
+		&i.Culprit,
+		&i.Language,
+		&i.Mechanism,
+		&i.Handled,
+		&i.Platforms,
+		&i.State,
+		&i.Unsymbolicated,
+		&i.Overflow,
+		&i.FirstSeen,
+		&i.LastSeen,
+		&i.FirstAppVersion,
+		&i.LastAppVersion,
+		&i.RegressedAt,
+		&i.ResolvedAt,
+		&i.TotalEvents,
+		&i.Events,
+		&i.Installations,
+	)
+	return i, err
+}
+
+const issueDaily = `-- name: IssueDaily :many
+SELECT h.issue_id, date_trunc('day', h.hour AT TIME ZONE 'UTC')::date AS day,
+       sum(CASE WHEN $1::boolean THEN h.verified ELSE h.events END)::bigint AS events
+FROM app_issue_hours h
+WHERE h.org_id = $2 AND h.app_id = $3 AND h.issue_id = ANY ($4::uuid[]) AND h.hour >= $5::timestamptz
+GROUP BY 1, 2
+`
+
+type IssueDailyParams struct {
+	VerifiedOnly bool
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	IssueIds     []uuid.UUID
+	Since        pgtype.Timestamptz
+}
+
+type IssueDailyRow struct {
+	IssueID uuid.UUID
+	Day     pgtype.Date
+	Events  int64
+}
+
+// IssueDaily is each issue's events per UTC day since since.
+func (q *Queries) IssueDaily(ctx context.Context, arg IssueDailyParams) ([]IssueDailyRow, error) {
+	rows, err := q.db.Query(ctx, issueDaily,
+		arg.VerifiedOnly,
+		arg.OrgID,
+		arg.AppID,
+		arg.IssueIds,
+		arg.Since,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueDailyRow
+	for rows.Next() {
+		var i IssueDailyRow
+		if err := rows.Scan(&i.IssueID, &i.Day, &i.Events); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const issueEvents = `-- name: IssueEvents :many
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+FROM app_error_events
+WHERE org_id = $1 AND app_id = $2 AND issue_id = $3
+  AND ($4::timestamptz IS NULL OR (occurred_at, id) < ($4::timestamptz, $5::uuid))
+ORDER BY occurred_at DESC, id DESC
+LIMIT $6::int
+`
+
+type IssueEventsParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	IssueID   uuid.UUID
+	AfterTime pgtype.Timestamptz
+	AfterID   uuid.NullUUID
+	MaxRows   int32
+}
+
+type IssueEventsRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	Platform         string
+	InstallationHash []byte
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	UpdateID         uuid.NullUUID
+	Channel          pgtype.Text
+	Session          []byte
+	Device           []byte
+	Record           []byte
+}
+
+func (q *Queries) IssueEvents(ctx context.Context, arg IssueEventsParams) ([]IssueEventsRow, error) {
+	rows, err := q.db.Query(ctx, issueEvents,
+		arg.OrgID,
+		arg.AppID,
+		arg.IssueID,
+		arg.AfterTime,
+		arg.AfterID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueEventsRow
+	for rows.Next() {
+		var i IssueEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.Platform,
+			&i.InstallationHash,
+			&i.Verified,
+			&i.SdkName,
+			&i.SdkVersion,
+			&i.AppVersion,
+			&i.UpdateID,
+			&i.Channel,
+			&i.Session,
+			&i.Device,
+			&i.Record,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const issueVersions = `-- name: IssueVersions :many
+SELECT app_version, count(*)::bigint AS events FROM app_error_events
+WHERE org_id = $1 AND app_id = $2 AND issue_id = $3 AND occurred_at >= $4::timestamptz
+GROUP BY app_version ORDER BY events DESC, app_version LIMIT 20
+`
+
+type IssueVersionsParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	IssueID uuid.UUID
+	Since   pgtype.Timestamptz
+}
+
+type IssueVersionsRow struct {
+	AppVersion string
+	Events     int64
+}
+
+// IssueVersions counts an issue's kept events by app version since since.
+func (q *Queries) IssueVersions(ctx context.Context, arg IssueVersionsParams) ([]IssueVersionsRow, error) {
+	rows, err := q.db.Query(ctx, issueVersions,
+		arg.OrgID,
+		arg.AppID,
+		arg.IssueID,
+		arg.Since,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueVersionsRow
+	for rows.Next() {
+		var i IssueVersionsRow
+		if err := rows.Scan(&i.AppVersion, &i.Events); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listIssues = `-- name: ListIssues :many
+SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
+       i.first_seen, i.last_seen, i.first_app_version, i.last_app_version, i.regressed_at, i.resolved_at, i.events AS total_events,
+       coalesce((SELECT sum(CASE WHEN $1::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
+                 WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= $2::timestamptz), 0)::bigint AS events,
+       (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
+        WHERE n.org_id = i.org_id AND n.app_id = i.app_id AND n.issue_id = i.id AND n.day >= $2::date
+          AND (NOT $1::boolean OR n.verified))::bigint AS installations
+FROM app_issues i
+WHERE i.org_id = $3 AND i.app_id = $4 AND i.last_seen >= $2::timestamptz
+  AND ($5::text = '' OR i.state = $5::text)
+  AND ($6::text = '' OR $6::text = ANY (i.platforms))
+  AND ($7::text = '' OR EXISTS (SELECT 1 FROM app_error_events e
+       WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.app_version = $7::text))
+  AND ($8::timestamptz IS NULL OR (i.last_seen, i.id) < ($8::timestamptz, $9::uuid))
+ORDER BY i.last_seen DESC, i.id DESC
+LIMIT $10::int
+`
+
+type ListIssuesParams struct {
+	VerifiedOnly bool
+	Since        pgtype.Timestamptz
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	State        string
+	Platform     string
+	AppVersion   string
+	AfterSeen    pgtype.Timestamptz
+	AfterID      uuid.NullUUID
+	MaxRows      int32
+}
+
+type ListIssuesRow struct {
+	ID              uuid.UUID
+	Number          int32
+	Type            string
+	Message         string
+	Culprit         string
+	Language        string
+	Mechanism       string
+	Handled         bool
+	Platforms       []string
+	State           string
+	Unsymbolicated  bool
+	Overflow        bool
+	FirstSeen       pgtype.Timestamptz
+	LastSeen        pgtype.Timestamptz
+	FirstAppVersion string
+	LastAppVersion  string
+	RegressedAt     pgtype.Timestamptz
+	ResolvedAt      pgtype.Timestamptz
+	TotalEvents     int64
+	Events          int64
+	Installations   int64
+}
+
+// ListIssues is a page of the app's issues seen since since, most recently
+// seen first, with their events and distinct installations in the period.
+func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListIssuesRow, error) {
+	rows, err := q.db.Query(ctx, listIssues,
+		arg.VerifiedOnly,
+		arg.Since,
+		arg.OrgID,
+		arg.AppID,
+		arg.State,
+		arg.Platform,
+		arg.AppVersion,
+		arg.AfterSeen,
+		arg.AfterID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListIssuesRow
+	for rows.Next() {
+		var i ListIssuesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Type,
+			&i.Message,
+			&i.Culprit,
+			&i.Language,
+			&i.Mechanism,
+			&i.Handled,
+			&i.Platforms,
+			&i.State,
+			&i.Unsymbolicated,
+			&i.Overflow,
+			&i.FirstSeen,
+			&i.LastSeen,
+			&i.FirstAppVersion,
+			&i.LastAppVersion,
+			&i.RegressedAt,
+			&i.ResolvedAt,
+			&i.TotalEvents,
+			&i.Events,
+			&i.Installations,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const monitoringSetup = `-- name: MonitoringSetup :one
 
 SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at,
@@ -47,6 +569,50 @@ func (q *Queries) MonitoringSetup(ctx context.Context, arg MonitoringSetupParams
 		&i.FirstRecordDay,
 	)
 	return i, err
+}
+
+const requestInstallationDeletion = `-- name: RequestInstallationDeletion :exec
+INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
+VALUES ($1, $2, $3, 'console')
+ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET requested_at = now(), source = excluded.source
+`
+
+type RequestInstallationDeletionParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+func (q *Queries) RequestInstallationDeletion(ctx context.Context, arg RequestInstallationDeletionParams) error {
+	_, err := q.db.Exec(ctx, requestInstallationDeletion, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
+}
+
+const setIssueState = `-- name: SetIssueState :execrows
+UPDATE app_issues SET state = $1::text, updated_at = now(),
+       resolved_at = CASE WHEN $1::text = 'resolved' THEN now() ELSE NULL END
+WHERE org_id = $2 AND app_id = $3 AND number = ANY ($4::int[]) AND state <> $1::text
+`
+
+type SetIssueStateParams struct {
+	State   string
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Numbers []int32
+}
+
+// SetIssueState changes the state of the named issues that aren't in it yet and returns how many changed.
+func (q *Queries) SetIssueState(ctx context.Context, arg SetIssueStateParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setIssueState,
+		arg.State,
+		arg.OrgID,
+		arg.AppID,
+		arg.Numbers,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setMonitoring = `-- name: SetMonitoring :exec

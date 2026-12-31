@@ -1,0 +1,120 @@
+-- The worker's app monitoring jobs (ADR-0036 §14, §17, §18, §27). Each runs
+-- in one organization's tenant transaction, except the two that find which
+-- organizations have work.
+
+-- name: InboxOrgs :many
+SELECT DISTINCT org_id FROM app_error_inbox LIMIT sqlc.arg(max_orgs)::int;
+
+-- ClaimInbox takes the organization's oldest waiting errors; a second worker skips them.
+-- name: ClaimInbox :many
+SELECT app_id, id, retention_days, received_at, occurred_at, installation_hash, session_id, platform, verified,
+       sdk_name, sdk_version, session, device, record
+FROM app_error_inbox WHERE org_id = sqlc.arg(org_id)
+ORDER BY received_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
+
+-- name: DeleteInboxRow :exec
+DELETE FROM app_error_inbox WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);
+
+-- IssueHashes is what each of an error's hashes points at.
+-- name: IssueHashes :many
+SELECT h.hash, h.issue_id, i.unsymbolicated
+FROM app_issue_hashes h JOIN app_issues i ON i.org_id = h.org_id AND i.app_id = h.app_id AND i.id = h.issue_id
+WHERE h.org_id = sqlc.arg(org_id) AND h.app_id = sqlc.arg(app_id) AND h.hash = ANY (sqlc.arg(hashes)::text[]);
+
+-- name: AddIssueHash :exec
+INSERT INTO app_issue_hashes (org_id, app_id, hash, kind, issue_id)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(hash), sqlc.arg(kind), sqlc.arg(issue_id)) ON CONFLICT DO NOTHING;
+
+-- NewIssuesThisHour counts the app's issues opened since the hour began, for the cap on new issues.
+-- name: NewIssuesThisHour :one
+SELECT count(*) FROM app_issues
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND NOT overflow AND created_at >= date_trunc('hour', now());
+
+-- name: CreateIssue :one
+INSERT INTO app_issues (org_id, app_id, id, number, type, message, culprit, language, mechanism, handled, platforms,
+                        unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, first_update_id, last_update_id)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(id),
+        (SELECT coalesce(max(number), 0) + 1 FROM app_issues WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)),
+        sqlc.arg(type), sqlc.arg(message), sqlc.arg(culprit), sqlc.arg(language), sqlc.arg(mechanism), sqlc.arg(handled),
+        ARRAY[sqlc.arg(platform)::text], sqlc.arg(unsymbolicated), sqlc.arg(overflow), sqlc.arg(seen), sqlc.arg(seen),
+        sqlc.arg(app_version), sqlc.arg(app_version), sqlc.narg(update_id), sqlc.narg(update_id))
+RETURNING number;
+
+-- name: OverflowIssue :one
+SELECT id FROM app_issues WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND overflow;
+
+-- AddIssueEvent counts one error on its issue. A resolved issue comes back as
+-- unresolved and regressed; an ignored one stays ignored.
+-- name: AddIssueEvent :one
+UPDATE app_issues SET
+    events = events + 1,
+    verified_events = verified_events + sqlc.arg(verified)::int,
+    last_seen = greatest(last_seen, sqlc.arg(seen)),
+    last_app_version = CASE WHEN sqlc.arg(seen) >= last_seen THEN sqlc.arg(app_version) ELSE last_app_version END,
+    last_update_id = CASE WHEN sqlc.arg(seen) >= last_seen THEN sqlc.narg(update_id) ELSE last_update_id END,
+    platforms = CASE WHEN sqlc.arg(platform)::text = ANY (platforms) THEN platforms ELSE platforms || sqlc.arg(platform)::text END,
+    unsymbolicated = unsymbolicated AND NOT sqlc.arg(clear_mark)::boolean,
+    regressed_at = CASE WHEN state = 'resolved' THEN now() ELSE regressed_at END,
+    resolved_at = CASE WHEN state = 'resolved' THEN NULL ELSE resolved_at END,
+    state = CASE WHEN state = 'resolved' THEN 'unresolved' ELSE state END,
+    updated_at = now()
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id)
+RETURNING number, type;
+
+-- AddIssueHour counts the error in its hour and returns how many events of
+-- the hour were already kept, for sampling.
+-- name: AddIssueHour :one
+INSERT INTO app_issue_hours (org_id, app_id, issue_id, hour, events, verified, kept)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(issue_id), sqlc.arg(hour), 1, sqlc.arg(verified)::int, 0)
+ON CONFLICT (org_id, app_id, issue_id, hour) DO UPDATE SET events = app_issue_hours.events + 1, verified = app_issue_hours.verified + excluded.verified
+RETURNING kept;
+
+-- name: KeepIssueHour :exec
+UPDATE app_issue_hours SET kept = kept + 1
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id) AND hour = sqlc.arg(hour);
+
+-- name: AddIssueInstallation :exec
+INSERT INTO app_issue_installations (org_id, app_id, day, issue_id, installation_hash, verified)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(day), sqlc.arg(issue_id), sqlc.arg(installation_hash), sqlc.arg(verified))
+ON CONFLICT DO NOTHING;
+
+-- name: InsertErrorEvent :exec
+INSERT INTO app_error_events (org_id, app_id, retention_days, day, id, issue_id, occurred_at, received_at, installation_hash, session_id,
+                              platform, verified, sdk_name, sdk_version, app_version, update_id, channel, os_version, session, device, record)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(retention_days), sqlc.arg(day), sqlc.arg(id), sqlc.arg(issue_id), sqlc.arg(occurred_at),
+        sqlc.arg(received_at), sqlc.arg(installation_hash), sqlc.arg(session_id), sqlc.arg(platform), sqlc.arg(verified), sqlc.arg(sdk_name),
+        sqlc.arg(sdk_version), sqlc.arg(app_version), sqlc.narg(update_id), sqlc.narg(channel), sqlc.narg(os_version), sqlc.arg(session),
+        sqlc.arg(device), sqlc.arg(record));
+
+-- name: EmitIssueCreated :exec
+SELECT monitor_issue_created(sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sqlc.arg(issue_id)::uuid, sqlc.arg(number)::int, sqlc.arg(type)::text, sqlc.arg(platform)::text);
+
+-- name: DeletionOrgs :many
+SELECT DISTINCT org_id FROM monitor_deletions LIMIT sqlc.arg(max_orgs)::int;
+
+-- name: PendingDeletions :many
+SELECT app_id, installation_hash FROM monitor_deletions WHERE org_id = sqlc.arg(org_id)
+ORDER BY requested_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
+
+-- The Delete* queries remove one installation's stored logs, sessions, kept
+-- events and waiting errors, then its request. Issue counts stay.
+-- name: DeleteInstallationLogs :exec
+DELETE FROM app_log_records WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: DeleteInstallationSessions :exec
+DELETE FROM app_sessions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: DeleteInstallationEvents :exec
+DELETE FROM app_error_events WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: DeleteInstallationInbox :exec
+DELETE FROM app_error_inbox WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: DeleteDeletionRequest :exec
+DELETE FROM monitor_deletions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: PruneIssueHours :execrows
+DELETE FROM app_issue_hours WHERE org_id = sqlc.arg(org_id) AND hour < sqlc.arg(before);
+
+-- name: IssueHourOrgs :many
+SELECT DISTINCT org_id FROM app_issues;

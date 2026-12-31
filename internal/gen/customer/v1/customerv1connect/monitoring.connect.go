@@ -39,6 +39,25 @@ const (
 	// MonitoringSetMonitoringProcedure is the fully-qualified name of the Monitoring's SetMonitoring
 	// RPC.
 	MonitoringSetMonitoringProcedure = "/customer.v1.Monitoring/SetMonitoring"
+	// MonitoringListIssuesProcedure is the fully-qualified name of the Monitoring's ListIssues RPC.
+	MonitoringListIssuesProcedure = "/customer.v1.Monitoring/ListIssues"
+	// MonitoringGetIssueProcedure is the fully-qualified name of the Monitoring's GetIssue RPC.
+	MonitoringGetIssueProcedure = "/customer.v1.Monitoring/GetIssue"
+	// MonitoringListIssueEventsProcedure is the fully-qualified name of the Monitoring's
+	// ListIssueEvents RPC.
+	MonitoringListIssueEventsProcedure = "/customer.v1.Monitoring/ListIssueEvents"
+	// MonitoringSetIssueStateProcedure is the fully-qualified name of the Monitoring's SetIssueState
+	// RPC.
+	MonitoringSetIssueStateProcedure = "/customer.v1.Monitoring/SetIssueState"
+	// MonitoringFindInstallationsProcedure is the fully-qualified name of the Monitoring's
+	// FindInstallations RPC.
+	MonitoringFindInstallationsProcedure = "/customer.v1.Monitoring/FindInstallations"
+	// MonitoringGetInstallationRecordsProcedure is the fully-qualified name of the Monitoring's
+	// GetInstallationRecords RPC.
+	MonitoringGetInstallationRecordsProcedure = "/customer.v1.Monitoring/GetInstallationRecords"
+	// MonitoringDeleteInstallationRecordsProcedure is the fully-qualified name of the Monitoring's
+	// DeleteInstallationRecords RPC.
+	MonitoringDeleteInstallationRecordsProcedure = "/customer.v1.Monitoring/DeleteInstallationRecords"
 )
 
 // MonitoringClient is a client for the customer.v1.Monitoring service.
@@ -47,6 +66,21 @@ type MonitoringClient interface {
 	GetMonitoringSetup(context.Context, *connect.Request[v1.GetMonitoringSetupRequest]) (*connect.Response[v1.GetMonitoringSetupResponse], error)
 	// SetMonitoring turns monitoring on, pauses it or turns it off.
 	SetMonitoring(context.Context, *connect.Request[v1.SetMonitoringRequest]) (*connect.Response[v1.SetMonitoringResponse], error)
+	// ListIssues lists the app's issues seen in the period, most recently seen first.
+	ListIssues(context.Context, *connect.Request[v1.ListIssuesRequest]) (*connect.Response[v1.ListIssuesResponse], error)
+	// GetIssue returns one issue by number, with its daily counts over the period.
+	GetIssue(context.Context, *connect.Request[v1.GetIssueRequest]) (*connect.Response[v1.GetIssueResponse], error)
+	// ListIssueEvents lists the events sampling kept for an issue, newest first.
+	ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error)
+	// SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
+	SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error)
+	// FindInstallations finds installations by short ID or user ID hash.
+	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
+	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
+	GetInstallationRecords(context.Context, *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error)
+	// DeleteInstallationRecords deletes one installation's stored records within a
+	// day; counts already added to issues stay. Audited as monitoring.installation_deleted.
+	DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error)
 }
 
 // NewMonitoringClient constructs a client for the customer.v1.Monitoring service. By default, it
@@ -72,13 +106,62 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("SetMonitoring")),
 			connect.WithClientOptions(opts...),
 		),
+		listIssues: connect.NewClient[v1.ListIssuesRequest, v1.ListIssuesResponse](
+			httpClient,
+			baseURL+MonitoringListIssuesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListIssues")),
+			connect.WithClientOptions(opts...),
+		),
+		getIssue: connect.NewClient[v1.GetIssueRequest, v1.GetIssueResponse](
+			httpClient,
+			baseURL+MonitoringGetIssueProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetIssue")),
+			connect.WithClientOptions(opts...),
+		),
+		listIssueEvents: connect.NewClient[v1.ListIssueEventsRequest, v1.ListIssueEventsResponse](
+			httpClient,
+			baseURL+MonitoringListIssueEventsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListIssueEvents")),
+			connect.WithClientOptions(opts...),
+		),
+		setIssueState: connect.NewClient[v1.SetIssueStateRequest, v1.SetIssueStateResponse](
+			httpClient,
+			baseURL+MonitoringSetIssueStateProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetIssueState")),
+			connect.WithClientOptions(opts...),
+		),
+		findInstallations: connect.NewClient[v1.FindInstallationsRequest, v1.FindInstallationsResponse](
+			httpClient,
+			baseURL+MonitoringFindInstallationsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("FindInstallations")),
+			connect.WithClientOptions(opts...),
+		),
+		getInstallationRecords: connect.NewClient[v1.GetInstallationRecordsRequest, v1.GetInstallationRecordsResponse](
+			httpClient,
+			baseURL+MonitoringGetInstallationRecordsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetInstallationRecords")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteInstallationRecords: connect.NewClient[v1.DeleteInstallationRecordsRequest, v1.DeleteInstallationRecordsResponse](
+			httpClient,
+			baseURL+MonitoringDeleteInstallationRecordsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("DeleteInstallationRecords")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // monitoringClient implements MonitoringClient.
 type monitoringClient struct {
-	getMonitoringSetup *connect.Client[v1.GetMonitoringSetupRequest, v1.GetMonitoringSetupResponse]
-	setMonitoring      *connect.Client[v1.SetMonitoringRequest, v1.SetMonitoringResponse]
+	getMonitoringSetup        *connect.Client[v1.GetMonitoringSetupRequest, v1.GetMonitoringSetupResponse]
+	setMonitoring             *connect.Client[v1.SetMonitoringRequest, v1.SetMonitoringResponse]
+	listIssues                *connect.Client[v1.ListIssuesRequest, v1.ListIssuesResponse]
+	getIssue                  *connect.Client[v1.GetIssueRequest, v1.GetIssueResponse]
+	listIssueEvents           *connect.Client[v1.ListIssueEventsRequest, v1.ListIssueEventsResponse]
+	setIssueState             *connect.Client[v1.SetIssueStateRequest, v1.SetIssueStateResponse]
+	findInstallations         *connect.Client[v1.FindInstallationsRequest, v1.FindInstallationsResponse]
+	getInstallationRecords    *connect.Client[v1.GetInstallationRecordsRequest, v1.GetInstallationRecordsResponse]
+	deleteInstallationRecords *connect.Client[v1.DeleteInstallationRecordsRequest, v1.DeleteInstallationRecordsResponse]
 }
 
 // GetMonitoringSetup calls customer.v1.Monitoring.GetMonitoringSetup.
@@ -91,12 +174,62 @@ func (c *monitoringClient) SetMonitoring(ctx context.Context, req *connect.Reque
 	return c.setMonitoring.CallUnary(ctx, req)
 }
 
+// ListIssues calls customer.v1.Monitoring.ListIssues.
+func (c *monitoringClient) ListIssues(ctx context.Context, req *connect.Request[v1.ListIssuesRequest]) (*connect.Response[v1.ListIssuesResponse], error) {
+	return c.listIssues.CallUnary(ctx, req)
+}
+
+// GetIssue calls customer.v1.Monitoring.GetIssue.
+func (c *monitoringClient) GetIssue(ctx context.Context, req *connect.Request[v1.GetIssueRequest]) (*connect.Response[v1.GetIssueResponse], error) {
+	return c.getIssue.CallUnary(ctx, req)
+}
+
+// ListIssueEvents calls customer.v1.Monitoring.ListIssueEvents.
+func (c *monitoringClient) ListIssueEvents(ctx context.Context, req *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error) {
+	return c.listIssueEvents.CallUnary(ctx, req)
+}
+
+// SetIssueState calls customer.v1.Monitoring.SetIssueState.
+func (c *monitoringClient) SetIssueState(ctx context.Context, req *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error) {
+	return c.setIssueState.CallUnary(ctx, req)
+}
+
+// FindInstallations calls customer.v1.Monitoring.FindInstallations.
+func (c *monitoringClient) FindInstallations(ctx context.Context, req *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error) {
+	return c.findInstallations.CallUnary(ctx, req)
+}
+
+// GetInstallationRecords calls customer.v1.Monitoring.GetInstallationRecords.
+func (c *monitoringClient) GetInstallationRecords(ctx context.Context, req *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error) {
+	return c.getInstallationRecords.CallUnary(ctx, req)
+}
+
+// DeleteInstallationRecords calls customer.v1.Monitoring.DeleteInstallationRecords.
+func (c *monitoringClient) DeleteInstallationRecords(ctx context.Context, req *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error) {
+	return c.deleteInstallationRecords.CallUnary(ctx, req)
+}
+
 // MonitoringHandler is an implementation of the customer.v1.Monitoring service.
 type MonitoringHandler interface {
 	// GetMonitoringSetup returns the app's state and how far its setup got.
 	GetMonitoringSetup(context.Context, *connect.Request[v1.GetMonitoringSetupRequest]) (*connect.Response[v1.GetMonitoringSetupResponse], error)
 	// SetMonitoring turns monitoring on, pauses it or turns it off.
 	SetMonitoring(context.Context, *connect.Request[v1.SetMonitoringRequest]) (*connect.Response[v1.SetMonitoringResponse], error)
+	// ListIssues lists the app's issues seen in the period, most recently seen first.
+	ListIssues(context.Context, *connect.Request[v1.ListIssuesRequest]) (*connect.Response[v1.ListIssuesResponse], error)
+	// GetIssue returns one issue by number, with its daily counts over the period.
+	GetIssue(context.Context, *connect.Request[v1.GetIssueRequest]) (*connect.Response[v1.GetIssueResponse], error)
+	// ListIssueEvents lists the events sampling kept for an issue, newest first.
+	ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error)
+	// SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
+	SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error)
+	// FindInstallations finds installations by short ID or user ID hash.
+	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
+	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
+	GetInstallationRecords(context.Context, *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error)
+	// DeleteInstallationRecords deletes one installation's stored records within a
+	// day; counts already added to issues stay. Audited as monitoring.installation_deleted.
+	DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error)
 }
 
 // NewMonitoringHandler builds an HTTP handler from the service implementation. It returns the path
@@ -118,12 +251,68 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("SetMonitoring")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringListIssuesHandler := connect.NewUnaryHandler(
+		MonitoringListIssuesProcedure,
+		svc.ListIssues,
+		connect.WithSchema(monitoringMethods.ByName("ListIssues")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetIssueHandler := connect.NewUnaryHandler(
+		MonitoringGetIssueProcedure,
+		svc.GetIssue,
+		connect.WithSchema(monitoringMethods.ByName("GetIssue")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListIssueEventsHandler := connect.NewUnaryHandler(
+		MonitoringListIssueEventsProcedure,
+		svc.ListIssueEvents,
+		connect.WithSchema(monitoringMethods.ByName("ListIssueEvents")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetIssueStateHandler := connect.NewUnaryHandler(
+		MonitoringSetIssueStateProcedure,
+		svc.SetIssueState,
+		connect.WithSchema(monitoringMethods.ByName("SetIssueState")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringFindInstallationsHandler := connect.NewUnaryHandler(
+		MonitoringFindInstallationsProcedure,
+		svc.FindInstallations,
+		connect.WithSchema(monitoringMethods.ByName("FindInstallations")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetInstallationRecordsHandler := connect.NewUnaryHandler(
+		MonitoringGetInstallationRecordsProcedure,
+		svc.GetInstallationRecords,
+		connect.WithSchema(monitoringMethods.ByName("GetInstallationRecords")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringDeleteInstallationRecordsHandler := connect.NewUnaryHandler(
+		MonitoringDeleteInstallationRecordsProcedure,
+		svc.DeleteInstallationRecords,
+		connect.WithSchema(monitoringMethods.ByName("DeleteInstallationRecords")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Monitoring/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MonitoringGetMonitoringSetupProcedure:
 			monitoringGetMonitoringSetupHandler.ServeHTTP(w, r)
 		case MonitoringSetMonitoringProcedure:
 			monitoringSetMonitoringHandler.ServeHTTP(w, r)
+		case MonitoringListIssuesProcedure:
+			monitoringListIssuesHandler.ServeHTTP(w, r)
+		case MonitoringGetIssueProcedure:
+			monitoringGetIssueHandler.ServeHTTP(w, r)
+		case MonitoringListIssueEventsProcedure:
+			monitoringListIssueEventsHandler.ServeHTTP(w, r)
+		case MonitoringSetIssueStateProcedure:
+			monitoringSetIssueStateHandler.ServeHTTP(w, r)
+		case MonitoringFindInstallationsProcedure:
+			monitoringFindInstallationsHandler.ServeHTTP(w, r)
+		case MonitoringGetInstallationRecordsProcedure:
+			monitoringGetInstallationRecordsHandler.ServeHTTP(w, r)
+		case MonitoringDeleteInstallationRecordsProcedure:
+			monitoringDeleteInstallationRecordsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -139,4 +328,32 @@ func (UnimplementedMonitoringHandler) GetMonitoringSetup(context.Context, *conne
 
 func (UnimplementedMonitoringHandler) SetMonitoring(context.Context, *connect.Request[v1.SetMonitoringRequest]) (*connect.Response[v1.SetMonitoringResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetMonitoring is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListIssues(context.Context, *connect.Request[v1.ListIssuesRequest]) (*connect.Response[v1.ListIssuesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListIssues is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetIssue(context.Context, *connect.Request[v1.GetIssueRequest]) (*connect.Response[v1.GetIssueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetIssue is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListIssueEvents is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssueState is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.FindInstallations is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetInstallationRecords(context.Context, *connect.Request[v1.GetInstallationRecordsRequest]) (*connect.Response[v1.GetInstallationRecordsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetInstallationRecords is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteInstallationRecords is not implemented"))
 }

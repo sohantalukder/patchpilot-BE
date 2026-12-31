@@ -2,7 +2,11 @@ package customer
 
 import (
 	"context"
+	"encoding/json/v2"
+	"fmt"
 	"log/slog"
+	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
@@ -10,6 +14,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/domain/tenancy"
 	customerv1 "github.com/sohantalukder/patchpilot/internal/gen/customer/v1"
 	"github.com/sohantalukder/patchpilot/internal/gen/customer/v1/customerv1connect"
+	"github.com/sohantalukder/patchpilot/internal/platform/paging"
 )
 
 // monitoringRPC implements customer.v1.Monitoring (ADR-0036, P14 A1).
@@ -59,4 +64,197 @@ func monitoringSetupToProto(s tenancy.MonitoringSetup) *customerv1.MonitoringSet
 		out.FirstRecordDay = day(s.FirstRecordDay)
 	}
 	return out
+}
+
+func (h monitoringRPC) ListIssues(ctx context.Context, r *connect.Request[customerv1.ListIssuesRequest]) (*connect.Response[customerv1.ListIssuesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListIssuesRequest) (*customerv1.ListIssuesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		f := m.GetFilter()
+		p, err := h.orgs.ListIssues(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()),
+			tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(), AppVersion: f.GetAppVersion(), VerifiedOnly: f.GetVerifiedOnly()},
+			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()})
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListIssuesData{NextPageToken: p.Next}
+		for _, i := range p.Issues {
+			out.Issues = append(out.Issues, issueToProto(i))
+		}
+		return &customerv1.ListIssuesResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) GetIssue(ctx context.Context, r *connect.Request[customerv1.GetIssueRequest]) (*connect.Response[customerv1.GetIssueResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetIssueRequest) (*customerv1.GetIssueResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		i, versions, err := h.orgs.GetIssue(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetNumber()), int(m.GetDays()), m.GetVerifiedOnly())
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.GetIssueData{Issue: issueToProto(i)}
+		for _, v := range versions {
+			out.Versions = append(out.Versions, &customerv1.VersionCount{AppVersion: v.AppVersion, Events: v.Events})
+		}
+		return &customerv1.GetIssueResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) ListIssueEvents(ctx context.Context, r *connect.Request[customerv1.ListIssueEventsRequest]) (*connect.Response[customerv1.ListIssueEventsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListIssueEventsRequest) (*customerv1.ListIssueEventsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		events, next, err := h.orgs.ListIssueEvents(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetNumber()),
+			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()}, m.GetIncludeUser())
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListIssueEventsData{NextPageToken: next}
+		for _, e := range events {
+			out.Events = append(out.Events, issueEventToProto(e))
+		}
+		return &customerv1.ListIssueEventsResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) SetIssueState(ctx context.Context, r *connect.Request[customerv1.SetIssueStateRequest]) (*connect.Response[customerv1.SetIssueStateResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetIssueStateRequest) (*customerv1.SetIssueStateResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		n, err := h.orgs.SetIssueState(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumbers(), m.GetState())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetIssueStateResponse{Data: &customerv1.SetIssueStateData{Changed: int32(n)}}, nil
+	})
+}
+
+func (h monitoringRPC) FindInstallations(ctx context.Context, r *connect.Request[customerv1.FindInstallationsRequest]) (*connect.Response[customerv1.FindInstallationsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.FindInstallationsRequest) (*customerv1.FindInstallationsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		found, err := h.orgs.FindInstallations(ctx, tenancy.IdentityActor(me), orgID, appID, strings.ToLower(strings.TrimSpace(m.GetQuery())))
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.FindInstallationsData{}
+		for _, i := range found {
+			out.Installations = append(out.Installations, &customerv1.MonitoredInstallation{Id: i.ID, Platform: i.Platform, AppVersion: i.AppVersion,
+				LastSeenTime: optTimestamp(i.LastSeen)})
+		}
+		return &customerv1.FindInstallationsResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) GetInstallationRecords(ctx context.Context, r *connect.Request[customerv1.GetInstallationRecordsRequest]) (*connect.Response[customerv1.GetInstallationRecordsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetInstallationRecordsRequest) (*customerv1.GetInstallationRecordsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		entries, err := h.orgs.InstallationRecords(ctx, tenancy.IdentityActor(me), orgID, appID, strings.ToLower(m.GetInstallation()))
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.GetInstallationRecordsData{}
+		for _, e := range entries {
+			out.Entries = append(out.Entries, &customerv1.TimelineEntry{Time: optTimestamp(e.Time), Kind: e.Kind, SessionId: e.SessionID.String(),
+				Title: e.Title, Text: e.Text, IssueNumber: int32(e.IssueNumber), AppVersion: e.AppVersion})
+		}
+		return &customerv1.GetInstallationRecordsResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) DeleteInstallationRecords(ctx context.Context, r *connect.Request[customerv1.DeleteInstallationRecordsRequest]) (*connect.Response[customerv1.DeleteInstallationRecordsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.DeleteInstallationRecordsRequest) (*customerv1.DeleteInstallationRecordsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.DeleteInstallationRecords(ctx, tenancy.IdentityActor(me), orgID, appID, strings.ToLower(m.GetInstallation())); err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteInstallationRecordsResponse{Data: &customerv1.DeleteInstallationRecordsData{Installation: strings.ToLower(m.GetInstallation())}}, nil
+	})
+}
+
+func issueToProto(i tenancy.Issue) *customerv1.Issue {
+	return &customerv1.Issue{Number: int32(i.Number), Type: i.Type, Message: i.Message, Culprit: i.Culprit, Language: i.Language, Mechanism: i.Mechanism,
+		Handled: i.Handled, Platforms: i.Platforms, State: i.State, Unsymbolicated: i.Unsymbolicated, Overflow: i.Overflow,
+		FirstSeenTime: optTimestamp(i.FirstSeen), LastSeenTime: optTimestamp(i.LastSeen), FirstAppVersion: i.FirstAppVersion, LastAppVersion: i.LastAppVersion,
+		RegressedTime: optTimestamp(i.RegressedAt), ResolvedTime: optTimestamp(i.ResolvedAt), Events: i.Events, Installations: i.Installations,
+		Daily: i.Daily, TotalEvents: i.TotalEvents}
+}
+
+func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
+	x := e.Error
+	out := &customerv1.IssueEvent{Id: e.ID.String(), Time: optTimestamp(e.Time), Platform: e.Platform, Installation: e.Installation, Verified: e.Verified,
+		Handled: x.Handled != nil && *x.Handled, Mechanism: x.Mechanism, AppVersion: e.AppVersion, AppBuild: e.AppBuild, UpdateId: e.UpdateID,
+		Channel: e.Channel, Sdk: e.SDK, RawTrace: x.RawTrace, Device: map[string]string{}, State: map[string]string{}, Tags: x.Tags,
+		Flags: map[string]string{}, LaunchCrash: x.LaunchCrash, UserIdHash: e.UserHash}
+	for _, ex := range x.Exceptions {
+		pe := &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language}
+		for _, f := range ex.Frames {
+			pe.Frames = append(pe.Frames, &customerv1.StackFrame{Function: f.Function, File: f.File, Module: f.Module, Line: f.Line, Column: f.Column,
+				InApp: f.InApp, Address: f.Address})
+		}
+		out.Exceptions = append(out.Exceptions, pe)
+	}
+	for _, raw := range x.Steps {
+		if s := stepToProto(raw); s != nil {
+			out.Steps = append(out.Steps, s)
+		}
+	}
+	for k, v := range e.Device {
+		out.Device[k] = fmt.Sprint(v)
+	}
+	for k, v := range x.State {
+		out.State[k] = strings.Trim(string(v), `"`)
+	}
+	for k, v := range x.Flags {
+		out.Flags[k] = string(v)
+	}
+	if x.DataRevision != nil {
+		out.DataRevision = x.DataRevision.String()
+	}
+	return out
+}
+
+// stepToProto describes one stored step in a few words; a step that isn't readable is left out.
+func stepToProto(raw []byte) *customerv1.ErrorStep {
+	var s struct {
+		Time       int64  `json:"time"`
+		Type       string `json:"type"`
+		Name       string `json:"name"`
+		Event      string `json:"event"`
+		State      string `json:"state"`
+		Method     string `json:"method"`
+		Host       string `json:"host"`
+		Path       string `json:"path"`
+		Status     int    `json:"status"`
+		DurationMs int64  `json:"durationMs"`
+		Severity   string `json:"severity"`
+		Body       string `json:"body"`
+		Target     string `json:"target"`
+	}
+	if json.Unmarshal(raw, &s) != nil {
+		return nil
+	}
+	text := map[string]string{
+		"screen": s.Name, "lifecycle": s.Event, "network": s.State, "log": strings.TrimSpace(s.Severity + ": " + s.Body),
+		"step": s.Body, "tap": s.Target,
+		"http": fmt.Sprintf("%s %s%s → %d in %d ms", s.Method, s.Host, s.Path, s.Status, s.DurationMs),
+	}[s.Type]
+	return &customerv1.ErrorStep{Time: optTimestamp(time.UnixMilli(s.Time)), Type: s.Type, Text: text}
 }
