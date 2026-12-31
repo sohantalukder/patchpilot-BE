@@ -10,6 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor/intake"
 	"github.com/sohantalukder/patchpilot/internal/platform/config"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 	"github.com/sohantalukder/patchpilot/internal/platform/service"
@@ -40,7 +41,7 @@ func main() {
 		rt.Metrics.Registry.MustRegister(fell, records, monitor.PartitionCollector(rt.Pool))
 		keys := monitor.NewKeys(key)
 		transport.Mount(r, transport.Deps{
-			Health: rt.Health, Monitor: monitor.NewService(rt.Pool, keys), Keys: keys,
+			Health: rt.Health, Monitor: intake.NewService(rt.Pool, keys), Keys: keys,
 			Limits: ratelimit.Fallback{Primary: primary, Local: ratelimit.NewLocal(), Fell: fell.Inc}, TrustedProxies: valkey.TrustedProxies,
 			Records: records,
 		})

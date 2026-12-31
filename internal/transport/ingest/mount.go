@@ -10,6 +10,7 @@ import (
 
 	"github.com/sohantalukder/patchpilot/api"
 	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor/intake"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
@@ -21,6 +22,8 @@ var (
 	AddressLimit        = ratelimit.Rule{Name: "monitor_address", Limit: 600, Window: time.Minute}
 	ConfigInstallLimit  = ratelimit.Rule{Name: "monitor_config_installation", Limit: 6, Window: time.Minute}
 	RecordsInstallLimit = ratelimit.Rule{Name: "monitor_records_installation", Limit: 20, Window: time.Minute}
+	// AttachmentInstallLimit: an installation keeps at most 5 screenshots waiting.
+	AttachmentInstallLimit = ratelimit.Rule{Name: "monitor_attachment_installation", Limit: 10, Window: time.Minute}
 )
 
 // maxInFlight bounds concurrent monitor calls; past it ingest sheds with 503
@@ -31,7 +34,7 @@ const maxInFlight = 32
 // nil only in the contract test, which serves health and docs.
 type Deps struct {
 	Health         httpx.Health
-	Monitor        *monitor.Service
+	Monitor        *intake.Service
 	Keys           monitor.Keys
 	Limits         ratelimit.Checker
 	TrustedProxies []netip.Prefix

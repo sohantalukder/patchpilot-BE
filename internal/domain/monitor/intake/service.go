@@ -1,4 +1,4 @@
-package monitor
+package intake
 
 import (
 	"cmp"
@@ -7,6 +7,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
 	"slices"
 	"time"
 
@@ -48,23 +49,23 @@ const (
 // Service answers ingest-api's two calls.
 type Service struct {
 	pool *pgxpool.Pool
-	keys Keys
+	keys monitor.Keys
 	now  func() time.Time
 }
 
 // NewService uses pool, which must connect as pp_ingest_api.
-func NewService(pool *pgxpool.Pool, keys Keys) *Service {
+func NewService(pool *pgxpool.Pool, keys monitor.Keys) *Service {
 	return &Service{pool: pool, keys: keys, now: time.Now}
 }
 
-// Capture is what the app's console settings allow the SDK to capture.
+// Capture is what the app's console settings allow the monitor.SDK to capture.
 type Capture struct {
 	Screenshot bool `json:"screenshot"`
 	Video      bool `json:"video"`
 	Taps       bool `json:"taps"`
 }
 
-// ConfigAnswer is the answer to a config call. Token is "" for an unknown app.
+// ConfigAnswer is the answer to a config call. monitor.Token is "" for an unknown app.
 type ConfigAnswer struct {
 	Monitoring        string
 	Capture           Capture
@@ -89,6 +90,11 @@ func load(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID, pla
 	if err != nil || !live {
 		return app{monitoring: Paused}, err
 	}
+	return settings(ctx, q, org, appID)
+}
+
+// settings reads a live app's monitoring settings and stops.
+func settings(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID) (app, error) {
 	a := app{known: true, monitoring: Paused, waitMs: 2000}
 	row, err := q.MonitoringSettings(ctx, ingeststore.MonitoringSettingsParams{OrgID: org, AppID: appID})
 	switch {
@@ -103,7 +109,7 @@ func load(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID, pla
 }
 
 // state is the app's monitoring state for code at appVersion on osVersion with sdk.
-func (a app) state(appVersion, osVersion string, sdk SDK) string {
+func (a app) state(appVersion, osVersion string, sdk monitor.SDK) string {
 	out := a.monitoring
 	for _, s := range a.stops {
 		match := (s.Dimension == "app_version" && s.Value == appVersion) || (s.Dimension == "os_version" && s.Value == osVersion) ||
@@ -117,7 +123,7 @@ func (a app) state(appVersion, osVersion string, sdk SDK) string {
 
 // Config answers a config call and issues the installation's token, keeping
 // the first-seen day of a valid token it was given.
-func (s *Service) Config(ctx context.Context, r ConfigRequest) (ConfigAnswer, error) {
+func (s *Service) Config(ctx context.Context, r monitor.ConfigRequest) (ConfigAnswer, error) {
 	now := s.now().UTC()
 	var a app
 	err := db.InTenantTx(ctx, s.pool, r.Org, func(tx pgx.Tx) error {
@@ -135,7 +141,7 @@ func (s *Service) Config(ctx context.Context, r ConfigRequest) (ConfigAnswer, er
 		return ConfigAnswer{Monitoring: Paused, ExpiresAt: now.Add(unknownExpiry)}, nil
 	}
 	today := now.Truncate(24 * time.Hour)
-	t := Token{Org: r.Org, App: r.App, Installation: r.Installation, FirstSeen: today, IssuedDay: today}
+	t := monitor.Token{Org: r.Org, App: r.App, Installation: r.Installation, FirstSeen: today, IssuedDay: today}
 	if old, ok := s.keys.Verify(r.Token, r.Org, r.App, r.Installation, now); ok {
 		t.FirstSeen = old.FirstSeen
 	}
@@ -151,7 +157,7 @@ var ErrNoToken = errors.New("monitor: no valid installation token")
 // Delete queues the deletion of an installation's stored records (ADR-0036
 // §27, monitor-v1 "delete"). It needs the installation's token, so nobody
 // else can erase it. An unknown app has nothing to delete.
-func (s *Service) Delete(ctx context.Context, r ConfigRequest) error {
+func (s *Service) Delete(ctx context.Context, r monitor.ConfigRequest) error {
 	if _, ok := s.keys.Verify(r.Token, r.Org, r.App, r.Installation, s.now().UTC()); !ok {
 		return ErrNoToken
 	}
@@ -182,7 +188,7 @@ func (c counts) add(kind, outcome string) { c[[2]string{kind, outcome}]++ }
 // Records stores a decoded batch (monitor-v1 "What the server does with a
 // batch", steps 3 to 9). An error means nothing was stored: answer 503 and
 // the device keeps the batch.
-func (s *Service) Records(ctx context.Context, b Batch) (Answer, error) {
+func (s *Service) Records(ctx context.Context, b monitor.Batch) (Answer, error) {
 	now := s.now().UTC()
 	var out Answer
 	err := db.InTenantTx(ctx, s.pool, b.Org, func(tx pgx.Tx) error {
@@ -196,7 +202,7 @@ func (s *Service) Records(ctx context.Context, b Batch) (Answer, error) {
 	return out, nil
 }
 
-func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, now time.Time) (Answer, error) {
+func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor.Batch, now time.Time) (Answer, error) {
 	a, err := load(ctx, q, b.Org, b.App, b.Platform)
 	if err != nil {
 		return Answer{}, err
@@ -245,8 +251,13 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 	if limit == 0 {
 		limit = dailyCaps[billing.FreePlan]
 	}
+	verified := false
+	if b.Token != "" {
+		_, verified = s.keys.Verify(b.Token, b.Org, b.App, b.Installation, now)
+	}
 	var logs []logRow
 	var errs []errorRow
+	var slots []slot
 	testError := false
 	sessions := map[int]*sessionRow{}
 	for _, r := range b.Records {
@@ -273,6 +284,12 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 		case "log":
 			logs = append(logs, newLogRow(r, sess))
 		case "error":
+			if r.Error.Screenshot != nil && (!a.capture.Screenshot || !verified) {
+				r.Error.Screenshot = nil
+			}
+			if sh := r.Error.Screenshot; sh != nil {
+				slots = append(slots, slot{ID: sh.ID, ErrorID: r.ID, Width: sh.Width, Height: sh.Height})
+			}
 			row, err := s.newErrorRow(r, sess, b.Org, a.capture.Taps)
 			if err != nil {
 				return Answer{}, err
@@ -282,10 +299,6 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 		case "session":
 			addSession(sessions, r, sess)
 		}
-	}
-	verified := false
-	if b.Token != "" {
-		_, verified = s.keys.Verify(b.Token, b.Org, b.App, b.Installation, now)
 	}
 	hash := s.keys.InstallationHash(b.Org, b.Installation)
 	device, err := json.Marshal(b.Device, json.Deterministic(true))
@@ -309,6 +322,15 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 			return Answer{}, err
 		}
 		if err := q.InsertErrors(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(slots) > 0 {
+		p := ingeststore.OpenAttachmentsParams{OrgID: b.Org, AppID: b.App, InstallationHash: hash}
+		if p.Slots, err = json.Marshal(slots); err != nil {
+			return Answer{}, err
+		}
+		if err := q.OpenAttachments(ctx, p); err != nil {
 			return Answer{}, err
 		}
 	}
@@ -388,7 +410,7 @@ type codeColumns struct {
 	Debug        bool      `json:"debug"`
 }
 
-func columnsOf(s Session) codeColumns {
+func columnsOf(s monitor.Session) codeColumns {
 	return codeColumns{AppVersion: s.Code.AppVersion, AppBuild: s.Code.AppBuild, UpdateID: s.Code.UpdateID,
 		BundleDigest: s.Code.BundleDigest, DartBuildID: s.Code.DartBuildID, Channel: s.Channel, Debug: s.Code.Debug}
 }
@@ -406,7 +428,7 @@ type logRow struct {
 	codeColumns
 }
 
-func newLogRow(r Record, s Session) logRow {
+func newLogRow(r monitor.Record, s monitor.Session) logRow {
 	l := r.Log
 	return logRow{ID: r.ID, OccurredAt: r.Time, SessionID: s.ID, Screen: l.Screen, Severity: l.Severity, Logger: l.Logger,
 		Body: l.Body, Attributes: l.Attributes, Truncated: l.Truncated, codeColumns: columnsOf(s)}
@@ -422,7 +444,7 @@ type errorRow struct {
 
 // newErrorRow removes what the app's options keep out (tap steps, location
 // until that option exists), hashes the user ID, and encodes the error for the inbox.
-func (s *Service) newErrorRow(r Record, sess Session, org uuid.UUID, taps bool) (errorRow, error) {
+func (s *Service) newErrorRow(r monitor.Record, sess monitor.Session, org uuid.UUID, taps bool) (errorRow, error) {
 	e := r.Error
 	e.Location = nil
 	if !taps {
@@ -434,7 +456,7 @@ func (s *Service) newErrorRow(r Record, sess Session, org uuid.UUID, taps bool) 
 		})
 	}
 	if e.User != nil {
-		e.User = &User{IDHash: s.keys.UserHash(org, e.User.ID)}
+		e.User = &monitor.User{IDHash: s.keys.UserHash(org, e.User.ID)}
 	}
 	e.Session, e.Time = nil, r.Time.UnixMilli()
 	rec, err := json.Marshal(e, json.Deterministic(true))
@@ -467,7 +489,7 @@ var statusRank = map[string]int{"started": 0, "ok": 1, "abnormal": 2, "crashed":
 
 // addSession folds a session record into the batch's row for its session: one
 // upsert can't touch a row twice, so records of one session merge here first.
-func addSession(rows map[int]*sessionRow, r Record, s Session) {
+func addSession(rows map[int]*sessionRow, r monitor.Record, s monitor.Session) {
 	row := rows[r.Session]
 	if row == nil {
 		row = &sessionRow{StartedDay: s.StartedAt.UTC().Format(time.DateOnly), ID: s.ID, StartedAt: s.StartedAt,

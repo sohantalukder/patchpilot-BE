@@ -19,6 +19,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor/intake"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/opslog"
@@ -37,7 +38,7 @@ func ingestServer(t *testing.T) *httptest.Server {
 	log := slog.New(opslog.Tee(slog.NewTextHandler(io.Discard, nil), sink, httpx.RequestID))
 	r := httpx.NewRouter(log, sink)
 	keys := monitor.NewKeys([]byte(testMonitorKey))
-	transport.Mount(r, transport.Deps{Health: httpx.Health{Log: log, Ready: p}, Monitor: monitor.NewService(p, keys), Keys: keys,
+	transport.Mount(r, transport.Deps{Health: httpx.Health{Log: log, Ready: p}, Monitor: intake.NewService(p, keys), Keys: keys,
 		Limits:  ratelimit.Fallback{Primary: testLimits(t), Local: ratelimit.NewLocal()},
 		Records: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "records"}, []string{"result"})})
 	srv := httptest.NewServer(r)
