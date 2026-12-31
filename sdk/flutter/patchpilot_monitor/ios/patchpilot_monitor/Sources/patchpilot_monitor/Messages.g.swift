@@ -340,6 +340,48 @@ struct ScreenshotMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// A frame captured in Dart: a PNG and how long before the error it was taken.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct FrameMessage: Hashable, CustomStringConvertible {
+  var png: FlutterStandardTypedData
+  var msBefore: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> FrameMessage? {
+    let png = pigeonVar_list[0] as! FlutterStandardTypedData
+    let msBefore = pigeonVar_list[1] as! Int64
+
+    return FrameMessage(
+      png: png,
+      msBefore: msBefore
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      png,
+      msBefore,
+    ]
+  }
+  static func == (lhs: FrameMessage, rhs: FrameMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.png, rhs.png) && MessagesPigeonInternal.deepEquals(lhs.msBefore, rhs.msBefore)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("FrameMessage")
+    MessagesPigeonInternal.deepHash(value: png, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: msBefore, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "FrameMessage(png: \(String(describing: png)), msBefore: \(String(describing: msBefore)))"
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -349,6 +391,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       return MaskMessage.fromList(self.readValue() as! [Any?])
     case 131:
       return ScreenshotMessage.fromList(self.readValue() as! [Any?])
+    case 132:
+      return FrameMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -365,6 +409,9 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? ScreenshotMessage {
       super.writeByte(131)
+      super.writeValue(value.toList())
+    } else if let value = value as? FrameMessage {
+      super.writeByte(132)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -402,11 +449,13 @@ protocol PatchPilotMonitorHostApi {
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
   /// [screenshot] is attached only when the core allows screenshots now.
-  func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool, screenshot: ScreenshotMessage?) throws
+  func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool, screenshot: ScreenshotMessage?, ring: [FrameMessage]?) throws
   /// Allows or stops screenshots for this process.
   func setCapture(on: Bool) throws
   /// Whether the build, the console setting, consent and [setCapture] all allow a screenshot now.
   func captureAllowed() throws -> Bool
+  /// Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground.
+  func framesAllowed() throws -> Bool
   func setUser(id: String?) throws
   func setCode(dartBuildId: String) throws
   func sendTestError() throws
@@ -519,8 +568,9 @@ class PatchPilotMonitorHostApiSetup {
         let rawTraceArg: String? = nilOrValue(args[5])
         let fatalArg = args[6] as! Bool
         let screenshotArg: ScreenshotMessage? = nilOrValue(args[7])
+        let ringArg: [FrameMessage]? = nilOrValue(args[8])
         do {
-          try api.captureError(type: typeArg, message: messageArg, frames: framesArg, handled: handledArg, mechanism: mechanismArg, rawTrace: rawTraceArg, fatal: fatalArg, screenshot: screenshotArg)
+          try api.captureError(type: typeArg, message: messageArg, frames: framesArg, handled: handledArg, mechanism: mechanismArg, rawTrace: rawTraceArg, fatal: fatalArg, screenshot: screenshotArg, ring: ringArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))
@@ -558,6 +608,20 @@ class PatchPilotMonitorHostApiSetup {
       }
     } else {
       captureAllowedChannel.setMessageHandler(nil)
+    }
+    /// Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground.
+    let framesAllowedChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.framesAllowed\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      framesAllowedChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.framesAllowed()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      framesAllowedChannel.setMessageHandler(nil)
     }
     let setUserChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setUser\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

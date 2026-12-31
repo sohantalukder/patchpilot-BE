@@ -52,6 +52,14 @@ class ScreenshotMessage {
   List<MaskMessage> masks;
 }
 
+/// A frame captured in Dart: a PNG and how long before the error it was taken.
+class FrameMessage {
+  FrameMessage({required this.png, required this.msBefore});
+
+  Uint8List png;
+  int msBefore;
+}
+
 /// Calls into the native monitor core; every call before a successful start does nothing there.
 @HostApi()
 abstract class PatchPilotMonitorHostApi {
@@ -79,6 +87,7 @@ abstract class PatchPilotMonitorHostApi {
     String? rawTrace,
     bool fatal,
     ScreenshotMessage? screenshot,
+    List<FrameMessage>? ring,
   );
 
   /// Allows or stops screenshots for this process.
@@ -86,6 +95,9 @@ abstract class PatchPilotMonitorHostApi {
 
   /// Whether the build, the console setting, consent and [setCapture] all allow a screenshot now.
   bool captureAllowed();
+
+  /// Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground.
+  bool framesAllowed();
   void setUser(String? id);
   void setCode(String dartBuildId);
   void sendTestError();

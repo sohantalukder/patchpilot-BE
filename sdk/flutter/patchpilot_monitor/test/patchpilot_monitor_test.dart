@@ -1,83 +1,24 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 import 'package:patchpilot_monitor/src/messages.g.dart';
+import 'package:patchpilot_monitor/src/frame_ring.dart';
 import 'package:patchpilot_monitor/src/screen.dart';
 
 const captureScreenForTests = captureScreen;
 
-final _onePixelPng = Uint8List.fromList(const [
-  0x89,
-  0x50,
-  0x4E,
-  0x47,
-  0x0D,
-  0x0A,
-  0x1A,
-  0x0A,
-  0x00,
-  0x00,
-  0x00,
-  0x0D,
-  0x49,
-  0x48,
-  0x44,
-  0x52, //
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x08,
-  0x06,
-  0x00,
-  0x00,
-  0x00,
-  0x1F,
-  0x15,
-  0xC4, //
-  0x89,
-  0x00,
-  0x00,
-  0x00,
-  0x0D,
-  0x49,
-  0x44,
-  0x41,
-  0x54,
-  0x78,
-  0x9C,
-  0x63,
-  0xF8,
-  0xCF,
-  0xC0,
-  0xF0, //
-  0x1F,
-  0x00,
-  0x05,
-  0x00,
-  0x01,
-  0xFF,
-  0x89,
-  0x99,
-  0x3D,
-  0x1D,
-  0x00,
-  0x00,
-  0x00,
-  0x00,
-  0x49,
-  0x45, //
-  0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
-]);
+final _onePixelPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+);
 
 class FakeHostApi extends PatchPilotMonitorHostApi {
   final calls = <List<Object?>>[];
   final screenshots = <ScreenshotMessage?>[];
+  final sentFrames = <List<FrameMessage>?>[];
+  bool framesOk = true;
   bool started = true;
   bool allowed = true;
 
@@ -114,8 +55,10 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
     String? rawTrace,
     bool fatal,
     ScreenshotMessage? screenshot,
+    List<FrameMessage>? ring,
   ) async {
     screenshots.add(screenshot);
+    sentFrames.add(ring);
     calls.add([
       'captureError',
       type,
@@ -133,6 +76,9 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
 
   @override
   Future<bool> captureAllowed() async => allowed;
+
+  @override
+  Future<bool> framesAllowed() async => framesOk;
 
   @override
   Future<void> setUser(String? id) async => calls.add(['setUser', id]);
@@ -299,7 +245,7 @@ void main() {
 
   test('screenshots go with errors only after startCapture and while the core allows them', () async {
     final shot = ScreenshotMessage(png: Uint8List(1), masks: []);
-    Monitor.captureScreenshot = () async => shot;
+    Monitor.captureScreenshot = ({int maxSide = 1280}) async => shot;
     addTearDown(() => Monitor.captureScreenshot = captureScreenForTests);
     await Monitor.captureError('before');
     await Monitor.startCapture();
@@ -314,6 +260,57 @@ void main() {
       ['setCapture', true],
       ['setCapture', false],
     ]);
+  });
+
+  test(
+    'the frame ring sends the frames before an error, then empties',
+    () async {
+      var n = 0;
+      Monitor.captureScreenshot = ({int maxSide = 1280}) async =>
+          ScreenshotMessage(png: Uint8List.fromList([n++ ~/ 2]), masks: []);
+      addTearDown(() => Monitor.captureScreenshot = captureScreenForTests);
+      await Monitor.startCapture();
+      addTearDown(Monitor.stopCapture);
+      for (var i = 0; i < 4; i++) {
+        await Monitor.tickFrame();
+      }
+      api.allowed = false;
+      await Monitor.captureError('first');
+      await Monitor.captureError('second');
+      expect(api.sentFrames.first?.length, 2);
+      expect(api.sentFrames.last, isNull);
+      api.framesOk = false;
+      await Monitor.tickFrame();
+      await Monitor.captureError('not allowed');
+      expect(api.sentFrames.last, isNull);
+    },
+  );
+
+  test('a tick that overlaps a slow capture is skipped', () async {
+    var captures = 0;
+    Monitor.captureScreenshot = ({int maxSide = 1280}) async {
+      captures++;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return ScreenshotMessage(png: Uint8List.fromList([captures]), masks: []);
+    };
+    addTearDown(() => Monitor.captureScreenshot = captureScreenForTests);
+    await Monitor.startCapture();
+    addTearDown(Monitor.stopCapture);
+    await Future.wait([Monitor.tickFrame(), Monitor.tickFrame()]);
+    expect(captures, 1);
+  });
+
+  test('FrameRing drops repeats and frames older than 30 seconds', () {
+    var now = DateTime(2027);
+    final ring = FrameRing(() => now);
+    ring
+      ..add(Uint8List.fromList([1]))
+      ..add(Uint8List.fromList([1]));
+    now = now.add(const Duration(seconds: 20));
+    ring.add(Uint8List.fromList([2]));
+    now = now.add(const Duration(seconds: 15));
+    expect([for (final f in ring.take()) f.msBefore], [15000]);
+    expect(ring.take(), isEmpty);
   });
 
   testWidgets(

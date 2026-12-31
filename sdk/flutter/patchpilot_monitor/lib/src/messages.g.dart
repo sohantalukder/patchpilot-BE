@@ -273,6 +273,52 @@ class ScreenshotMessage {
   }
 }
 
+/// A frame captured in Dart: a PNG and how long before the error it was taken.
+class FrameMessage {
+  FrameMessage({required this.png, required this.msBefore});
+
+  Uint8List png;
+
+  int msBefore;
+
+  List<Object?> _toList() {
+    return <Object?>[png, msBefore];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FrameMessage decode(Object result) {
+    result as List<Object?>;
+    return FrameMessage(
+      png: result[0]! as Uint8List,
+      msBefore: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FrameMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(png, other.png) && _deepEquals(msBefore, other.msBefore);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FrameMessage(png: $png, msBefore: $msBefore)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -289,6 +335,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is ScreenshotMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
+    } else if (value is FrameMessage) {
+      buffer.putUint8(132);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -303,6 +352,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return MaskMessage.decode(readValue(buffer)!);
       case 131:
         return ScreenshotMessage.decode(readValue(buffer)!);
+      case 132:
+        return FrameMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -443,6 +494,7 @@ class PatchPilotMonitorHostApi {
     String? rawTrace,
     bool fatal,
     ScreenshotMessage? screenshot,
+    List<FrameMessage>? ring,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureError$pigeonVar_messageChannelSuffix';
@@ -461,6 +513,7 @@ class PatchPilotMonitorHostApi {
         rawTrace,
         fatal,
         screenshot,
+        ring,
       ],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
@@ -495,6 +548,25 @@ class PatchPilotMonitorHostApi {
   Future<bool> captureAllowed() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureAllowed$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground.
+  Future<bool> framesAllowed() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.framesAllowed$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,

@@ -116,12 +116,15 @@ bool _sameMasks(List<MaskMessage> a, List<MaskMessage> b) {
   return true;
 }
 
-/// Captures [MonitorScreen] with its masks painted over, as a PNG.
+/// Captures [MonitorScreen] with its masks painted over, as a PNG at most
+/// [maxSide] pixels on its longer side.
 ///
 /// Waits for the current frame to end first, at most 500 ms. Null when there
 /// is no [MonitorScreen], when the masks changed while the pixels were read,
 /// or when anything failed.
-Future<ScreenshotMessage?> captureScreen() async {
+Future<ScreenshotMessage?> captureScreen({
+  int maxSide = maxScreenshotSide,
+}) async {
   try {
     await SchedulerBinding.instance.endOfFrame.timeout(
       const Duration(milliseconds: 500),
@@ -134,7 +137,7 @@ Future<ScreenshotMessage?> captureScreen() async {
     if (size.isEmpty) return null;
     final before = masksOf(root);
     final dpr = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
-    final ratio = math.min(dpr, maxScreenshotSide / size.longestSide);
+    final ratio = math.min(dpr, maxSide / size.longestSide);
     final image = await root.toImage(pixelRatio: ratio);
     if (!root.attached || !_sameMasks(before, masksOf(root))) {
       image.dispose();

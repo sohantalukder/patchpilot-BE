@@ -122,3 +122,5 @@ MaterialApp(
 ```
 
 Screenshots also need `patchpilot monitor embed --allow-screenshot`, the console setting and granted consent. Text, inputs and images are masked in Dart before the image leaves the widget tree; obscured fields, platform views and video always. Wrap a custom-painted view in `MonitorMask`, and use `MonitorUnmask` for text you want to see. Show your users that the screen may be captured.
+
+With frames turned on in the console (and `--allow-video` in the embedded file), `startCapture()` also keeps up to one masked frame a second from the last 30 seconds in Dart memory, and sends them with the next error.

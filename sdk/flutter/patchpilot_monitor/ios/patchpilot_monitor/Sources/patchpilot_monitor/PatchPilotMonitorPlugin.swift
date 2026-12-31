@@ -35,18 +35,23 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
     func addScreen(name: String) throws { PatchPilotMonitor.addScreen(name) }
 
     func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?,
-                      fatal: Bool, screenshot: ScreenshotMessage?) throws {
+                      fatal: Bool, screenshot: ScreenshotMessage?, ring: [FrameMessage]?) throws {
         let monitorFrames = frames.map { MonitorFrame(function: $0.function, file: $0.file, line: $0.line, column: $0.column, inApp: $0.inApp) }
         let shot = screenshot.flatMap { s in
             PatchPilotMonitor.screenshot(of: s.png.data, masks: s.masks.map { MonitorMask(x: Int($0.x), y: Int($0.y), w: Int($0.w), h: Int($0.h), kind: $0.kind) })
         }
         PatchPilotMonitor.captureException([MonitorException(type: type, message: message, language: "dart", frames: monitorFrames)],
-                                           handled: handled, mechanism: mechanism, rawTrace: rawTrace, fatal: fatal, screenshot: shot)
+                                           handled: handled, mechanism: mechanism, rawTrace: rawTrace, fatal: fatal, screenshot: shot,
+                                           frames: ring?.compactMap { f in
+                                               PatchPilotMonitor.screenshot(of: f.png.data, masks: [], maxSide: 480).map { CapturedFrame(msBefore: f.msBefore, image: $0) }
+                                           })
     }
 
     func setCapture(on: Bool) throws { on ? PatchPilotMonitor.startCapture() : PatchPilotMonitor.stopCapture() }
 
     func captureAllowed() throws -> Bool { PatchPilotMonitor.captureAllowed() }
+
+    func framesAllowed() throws -> Bool { PatchPilotMonitor.framesAllowed() }
 
     func setUser(id: String?) throws { PatchPilotMonitor.setUser(id) }
 

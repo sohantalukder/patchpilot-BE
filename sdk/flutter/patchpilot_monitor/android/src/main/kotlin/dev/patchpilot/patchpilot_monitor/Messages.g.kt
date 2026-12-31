@@ -348,6 +348,51 @@ data class ScreenshotMessage (
     return "ScreenshotMessage(png=${png.contentToString()}, masks=$masks)"
   }
 }
+
+/**
+ * A frame captured in Dart: a PNG and how long before the error it was taken.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FrameMessage (
+  val png: ByteArray,
+  val msBefore: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FrameMessage {
+      val png = pigeonVar_list[0] as ByteArray
+      val msBefore = pigeonVar_list[1] as Long
+      return FrameMessage(png, msBefore)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      png,
+      msBefore,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FrameMessage
+    return MessagesPigeonUtils.deepEquals(this.png, other.png) && MessagesPigeonUtils.deepEquals(this.msBefore, other.msBefore)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.png)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.msBefore)
+    return result
+  }
+  override fun toString(): String {
+    return "FrameMessage(png=${png.contentToString()}, msBefore=$msBefore)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -366,6 +411,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           ScreenshotMessage.fromList(it)
         }
       }
+      132.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FrameMessage.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -381,6 +431,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       is ScreenshotMessage -> {
         stream.write(131)
+        writeValue(stream, value.toList())
+      }
+      is FrameMessage -> {
+        stream.write(132)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -408,11 +462,13 @@ interface PatchPilotMonitorHostApi {
    * [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
    * [screenshot] is attached only when the core allows screenshots now.
    */
-  fun captureError(type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?, fatal: Boolean, screenshot: ScreenshotMessage?)
+  fun captureError(type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?, fatal: Boolean, screenshot: ScreenshotMessage?, ring: List<FrameMessage>?)
   /** Allows or stops screenshots for this process. */
   fun setCapture(on: Boolean)
   /** Whether the build, the console setting, consent and [setCapture] all allow a screenshot now. */
   fun captureAllowed(): Boolean
+  /** Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground. */
+  fun framesAllowed(): Boolean
   fun setUser(id: String?)
   fun setCode(dartBuildId: String)
   fun sendTestError()
@@ -535,8 +591,9 @@ interface PatchPilotMonitorHostApi {
             val rawTraceArg = args[5] as String?
             val fatalArg = args[6] as Boolean
             val screenshotArg = args[7] as ScreenshotMessage?
+            val ringArg = args[8] as List<FrameMessage>?
             val wrapped: List<Any?> = try {
-              api.captureError(typeArg, messageArg, framesArg, handledArg, mechanismArg, rawTraceArg, fatalArg, screenshotArg)
+              api.captureError(typeArg, messageArg, framesArg, handledArg, mechanismArg, rawTraceArg, fatalArg, screenshotArg, ringArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
@@ -571,6 +628,21 @@ interface PatchPilotMonitorHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.captureAllowed())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.framesAllowed$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.framesAllowed())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

@@ -11,6 +11,7 @@ import 'dart:developer' show NativeRuntime;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'src/frame_ring.dart';
 import 'src/frames.dart';
 import 'src/handlers.dart';
 import 'src/messages.g.dart';
@@ -54,10 +55,12 @@ abstract final class Monitor {
   static String? _appPackage;
   static bool _handlersInstalled = false;
   static bool _capturing = false;
+  static final _ring = FrameRing();
+  static Timer? _frameTimer;
 
   /// Captures the masked screen for an error; tests replace it.
   @visibleForTesting
-  static Future<ScreenshotMessage?> Function() captureScreenshot =
+  static Future<ScreenshotMessage?> Function({int maxSide}) captureScreenshot =
       captureScreen;
 
   /// Starts the native core once, reports the Dart build ID and installs the
@@ -123,6 +126,7 @@ abstract final class Monitor {
     final shot = _capturing && await api.captureAllowed()
         ? await captureScreenshot()
         : null;
+    final ring = _ring.take();
     await api.captureError(
       type,
       message,
@@ -132,7 +136,38 @@ abstract final class Monitor {
       frames.isEmpty ? trace : null,
       false,
       shot,
+      ring.isEmpty ? null : ring,
     );
+  }
+
+  /// One tick of the frame ring: a masked frame while the app is in the
+  /// foreground and the core allows frames.
+  @visibleForTesting
+  static Future<void> tickFrame() async {
+    if (_ticking) return;
+    _ticking = true;
+    try {
+      await _tick();
+    } finally {
+      _ticking = false;
+    }
+  }
+
+  /// A capture can take longer than a tick; the next one waits for it.
+  static bool _ticking = false;
+
+  static Future<void> _tick() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!_capturing || (state != null && state != AppLifecycleState.resumed)) {
+      _ring.clear();
+      return;
+    }
+    if (!await api.framesAllowed()) {
+      _ring.clear();
+      return;
+    }
+    final frame = await captureScreenshot(maxSide: maxFrameSide);
+    if (frame != null) _ring.add(frame.png);
   }
 
   /// Allows a masked screenshot with each error from now on, within what the
@@ -142,12 +177,19 @@ abstract final class Monitor {
   /// screen may be captured.
   static Future<void> startCapture() {
     _capturing = true;
+    _frameTimer ??= Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => tickFrame().ignore(),
+    );
     return api.setCapture(true);
   }
 
   /// Stops screenshots.
   static Future<void> stopCapture() {
     _capturing = false;
+    _frameTimer?.cancel();
+    _frameTimer = null;
+    _ring.clear();
     return api.setCapture(false);
   }
 

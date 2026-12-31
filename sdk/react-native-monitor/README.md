@@ -125,3 +125,5 @@ runs the JavaScript API against a fake native module with Node's test runner. Th
 ## Screenshots
 
 With screenshots allowed in the embedded file (`patchpilot monitor embed --allow-screenshot`) and turned on in the console, call `Monitor.startCapture()` to send the masked screen with each error, and `Monitor.stopCapture()` to stop. Nothing is captured before consent is granted. Text, inputs and images are masked on the device; secure fields, web views and video always. Show your users that the screen may be captured.
+
+With frames turned on in the console (and `--allow-video` in the embedded file), the same call also keeps up to one masked frame a second from the last 30 seconds, in memory, and sends them with the next error.

@@ -1,6 +1,7 @@
 package dev.patchpilot.patchpilot_monitor
 
 import android.content.Context
+import dev.patchpilot.monitor.CapturedFrame
 import dev.patchpilot.monitor.Consent
 import dev.patchpilot.monitor.MonitorException
 import dev.patchpilot.monitor.MonitorFrame
@@ -40,16 +41,23 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
 
     override fun captureError(
         type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?,
-        fatal: Boolean, screenshot: ScreenshotMessage?,
+        fatal: Boolean, screenshot: ScreenshotMessage?, ring: List<FrameMessage>?,
     ) = PatchPilotMonitor.captureException(
         listOf(MonitorException(type, message, "dart", frames.map { MonitorFrame(it.function, it.file, null, it.line, it.column, it.inApp) })),
         handled, mechanism, rawTrace, fatal,
         screenshot?.let { s -> PatchPilotMonitor.screenshotOf(s.png, s.masks.map { MonitorMask(it.x.toInt(), it.y.toInt(), it.w.toInt(), it.h.toInt(), it.kind) }) },
+        ring?.mapNotNull { f -> PatchPilotMonitor.screenshotOf(f.png, emptyList(), FRAME_SIDE)?.let { CapturedFrame(f.msBefore, it) } },
     )
 
     override fun setCapture(on: Boolean) = if (on) PatchPilotMonitor.startCapture() else PatchPilotMonitor.stopCapture()
 
     override fun captureAllowed(): Boolean = PatchPilotMonitor.captureAllowed()
+
+    override fun framesAllowed(): Boolean = PatchPilotMonitor.framesAllowed()
+
+    private companion object {
+        const val FRAME_SIDE = 480
+    }
 
     override fun setUser(id: String?) = PatchPilotMonitor.setUser(id)
 
