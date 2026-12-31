@@ -91,6 +91,8 @@ Screenshots (A4): Android capture needs Android 8 (API 26) or later and sends no
 
 Frames (A5): the native ring runs in native and React Native apps (Android 8 and later), the Dart ring in Flutter apps. After A5, Kotlin runs 36 core tests, Swift 33 (1 skipped), React Native 14 and Flutter 23. Both demo apps sent masked frames from the Android emulator on 2027-01-01.
 
+Exit records (B1): Android 11 (API 30) and later report ANRs and Java crashes the handler missed from the OS's exit reasons, and Android 12 (API 31) and later also native crashes with their tombstone. Native and React Native apps and the Flutter plugin get them with no new call. Readable Java and Kotlin needs the build's R8 mapping, native frames and obfuscated Dart need line tables (`patchpilot symbols upload --r8` and `--native`, `docs/sdk/symbols.md`). After B1, Kotlin runs 39 core tests. Both exit kinds came through from the Flutter demo on the Android emulator on 2027-01-01. iOS crashes are B2.
+
 ## What is tested where
 
 | SDK | Where | What runs | Command |

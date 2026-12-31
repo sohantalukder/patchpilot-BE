@@ -1693,3 +1693,124 @@ Not done or open:
 - Still owed from A1 to A4: as listed in those entries.
 
 Next: review of A5 and of Release 1 as a whole, the phone script, then Release 2 (B1, Android crashes).
+
+### P14 app monitoring, phase B1: Android crashes (2027-01-01)
+
+The founder asked to start the next phase after A5 was committed on 2027-01-01. B1 is Release 2's first phase: readable Java and Kotlin crashes, ANRs, and native crashes on Android 12 and later.
+
+Built:
+- Contract: "Exit records" in `monitor-v1` (the three exit reasons, the `report` member, report uploads as `application/vnd.patchpilot.anr` and `application/vnd.patchpilot.tombstone`, what the server keeps) and "Java and Kotlin, native code, obfuscated Dart" under "Symbol files", with seven decoder vectors. `api/ingest.v1.yaml` takes both report types.
+- Migration 00052: `app_attachments` takes kinds `anr` and `tombstone` with no image size; `symbol_files.bundle_sha256` becomes `debug_id`, whose form depends on the kind (`js_source_map`, `r8_mapping`, `native_lines`), with first-write-wins per kind and debug ID.
+- ingest-api opens a report slot for a verified exit record and accepts its upload whatever the capture options say, outside the attachment cap. The worker holds the error until its report arrives (checking every 15 seconds, at most 10 minutes), parses an ANR trace or a protobuf tombstone into threads, frames and images, deletes the report as it groups the error, then retraces JVM frames with the R8 mapping of the session's app build and reads native frames, and obfuscated Dart traces, with line tables by build ID.
+- Symbol files over REST: `debugId` and a `kind` query beside the old `bundleSha256` (still accepted and returned for source maps). CLI: `patchpilot symbols upload --r8 <mapping.txt> --app-build <versionCode>` and `--native <file>…`, which converts an unstripped `.so` or a Flutter `.symbols` file to a line table on the customer's machine with Go's `debug/elf` and `debug/dwarf` (`internal/nativelines`). No separate helper binary.
+- Kotlin core: `ProcessExit` and `MonitorEnvironment.exits`/`processSummary`; the session ID is written as the process state summary at every session start; at the next start exits of the saved session become `osAnr`/`osCrash` errors with their steps and a `crashed` or `abnormal` session status; a Java crash the handler saw is left out; reports wait in `attachments/` like screenshots. The Android glue reads `getHistoricalProcessExitReasons` on Android 11 and later. The Flutter plugin and the React Native module get this with no change.
+- `customer.v1.Monitoring`: `IssueEvent.threads` (`ErrorThread`) and `SymbolFileInfo.kind`/`debug_id`. RPC package 0.23.0.
+- patchpilot-FE: a Threads panel under the cause chain (each thread folded, the failing one marked, frames as in the cause chain), native frames shown as `module address`, and the symbol list with a Kind column and each file's debug ID.
+- Demos: "Freeze for 20 seconds (ANR)" and "Native crash (SIGSEGV)" in both demo apps, through a small platform hook in each (`MainActivity` in Flutter, a legacy `DemoExits` module in React Native).
+- ADR-0036 B1 notes (amending point 19: R8 keyed by app build, the CLI converts native files itself), the P14 security note (two new threat rows, "B1: what has run"), `docs/sdk/compatibility.md`, `docs/sdk/symbols.md`, both wrapper READMEs and the phone script.
+
+Found and fixed during the gate: the worker held an error for its whole 10 minutes when the report arrived a moment after the record; it now looks again every 15 seconds.
+
+Gate (2027-01-01), Android emulator API 36 against the local stack, Flutter debug build: a `SIGSEGV` produced a 391 KB tombstone that arrived, was parsed (40 threads, 13 images, 50 frames on the crashing thread) and deleted; a 20-second main-thread freeze killed as a background ANR came back with `MainActivity.kt:16` on the main thread, 26 threads and the session `abnormal`. The emulator showed no ANR dialog for a foreground freeze, so the ANR was produced by sending the frozen app to the background and timing out a broadcast to it. The React Native release build froze its main thread from the new module; its exits weren't recorded on this run.
+
+Checks (2027-01-01): full integration suite ok (238.6 s; migrations up/down/up through 00052; new `TestMonitorExits`); `go test ./...` ok (report parsers, R8 retrace, line tables on a real ELF, CLI uploads, seven new vectors); 30 seconds of Go fuzzing each on the ANR/tombstone parser, the R8 parser and the line-table decoder found nothing; `make lint`, `make api-lint`, `make proto-lint`, `make security` (no vulnerabilities, no leaks) ok; `make sdk-monitor-test` ok (Kotlin 39, Swift and the iOS Simulator build, React Native 14, Flutter 23, `flutter analyze`); patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+Not done or open:
+- No physical phone; the phone script has B1 rows. No foreground ANR answered through the dialog; no React Native exit record seen end to end.
+- R8 and native symbolication proven by tests and integration, not on a real minified app build. R8 outlines and `rewriteFrame`, inlined native frames and C++ demangling aren't handled; obfuscated Dart type names stay obfuscated.
+- A retraced JVM frame counts as the app's unless its class is under a known library package, because the server doesn't know the app's package.
+- The threads panel and symbol list were checked by component tests, not in a signed-in browser, and no layout preview was shown first (plan §7).
+- Still owed from A1 to A5: as listed in those entries.
+
+Next: review of B1, then B2 (iOS crashes).
+
+### Founder request: Sentry parity review (2027-01-01)
+
+The founder gave read access to a Sentry organization and asked for everything Sentry does that Stability lacks, with each issue page checked too. Read-only look at one Flutter app's issues, events, releases, replays, logs, spans, alerts and dashboards, all ten issue pages included; nothing from it was copied. The comparison and the phases are in `docs/plans/sentry-parity.md`: S1 issue triage, S2 release health (B3), S3 logs (C1), S4 alerts (C2, C3), S5 mobile vitals, S6 more context and message issues, S7 code links, S8 queries and dashboards, with B2 unchanged. Continuous replay, in-app feedback and AI explanations stay "not planned" until the founder decides again.
+
+### Sentry parity S1, slice 1: priority and sub-states (2027-01-01)
+
+Built:
+- Migration 00053: `app_issues.priority` (high, medium, low; existing test-error and overflow issues low) and `issue_substatus()`, which works out new (first seen in 7 days), regressed (in 7 days), escalating (at least 10 events in the current and previous hour and three times the 7-day two-hour average) and ongoing from the stored dates and hourly counts.
+- The worker opens an issue at high priority, low for the test error and the overflow issue. Sentry gives handled errors high priority too.
+- `customer.v1.Monitoring`: `Issue.priority` and `Issue.substatus`, `IssueFilter.priority` and `.substatus`, and `SetIssuePriority` (`issues.manage`, audited as `issue.priority_<priority>`). RPC package 0.24.0.
+- patchpilot-FE: a priority badge and a New, Escalating or Regressed badge on each open issue (the old Regressed badge now follows the sub-state, so it shows for 7 days), Priority and Lately filters, and a Priority control on the issue page for roles that manage issues.
+
+Checks (2027-01-01): new `TestIssueTriage` (default priorities, viewer refused, unknown value and missing issue, audit, both filters, all four sub-states, a busy week that keeps 12 events an hour from escalating) and `TestMonitorIssues` ok; `go test ./...` and `make lint` ok; patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+Not done: the badges and filters were checked by component tests only, not in a signed-in browser, and no layout preview was shown first. Sub-states are worked out when read, so a list filtered by sub-state reads hourly counts per issue; fine at today's sizes, unmeasured at large ones.
+
+Next: S1 slice 2, assignee, comments and the activity list.
+
+### Founder request: put every Sentry feature in the plan and build it (2027-01-01)
+
+"Add every thing in our md file then using this to complete app monitoring tool." `docs/plans/sentry-parity.md` now holds the full catalog (issues, event data, releases, performance, replay, logs, feedback, alerts, explore, AI, integrations and settings), what PatchPilot has for each, and fourteen phases (S1 to S13 and B2). Continuous replay, in-app feedback and AI root cause are back in as S10 to S12; replay's storage and price and the AI provider need the founder's decision before their slices start. Phases are built in order, each stopping at its gate.
+
+### Sentry parity S1, slice 2: assignee, comments and activity (2027-01-01)
+
+Built:
+- Migration 00054: `app_issues.assignee_id`, a member of the organization (foreign key to `memberships`, cleared when the membership ends), and `app_issue_activity` (comments and every state, priority and assignee change, with the actor), tenant row security like the other issue tables.
+- `customer.v1.Monitoring`: `SetIssueAssignee` (`issues.manage`, audited as `issue.assign`), `ListIssueActivity`, `AddIssueComment` (anyone who reads monitoring; 1 to 4,000 characters) and `DeleteIssueComment` (the author only); `Issue.assignee_id`/`assignee_name` and the `assignee` filter (`me`, `none` or a member). State and priority changes now write activity; a state change records only the issues that changed.
+- patchpilot-FE: an Assignee picker beside Priority on the issue page, "Assigned to …" on the list and an Assigned filter, and an Activity section (first seen, every change in words, comments as plain text, the last regression, a comment box, Delete on one's own comments). RPC package 0.24.0 now holds slices 1 and 2.
+
+Checks (2027-01-01): `TestIssueTriage` extended (a viewer can't assign; someone outside the organization can't be assigned; assigned-to-me and unassigned filters; a duplicated and a no-op state change record one entry; names on activity; comment trimming, empty and missing-issue refusals; deleting someone else's comment refused; another organization gets not found; leaving clears the assignee) ok with `TestMonitorIssues`; `go build`, `go vet` ok; patchpilot-FE `pnpm run ci` ok (20 tasks), with the activity component tests.
+
+Not done: no browser check of the issue page; no layout preview shown first.
+
+### Sentry parity S1, slice 3: resolve in the next release, ignore until a condition (2027-01-01)
+
+Built:
+- Migration 00055: `resolved_version`, `ignore_until`, `ignore_events_left` and `ignore_until_escalating` on `app_issues`, and `app_version_key()`, which orders app versions number by number ("4.10.0" after "4.9.2"; text such as "(hotfix)" is ignored).
+- The worker's per-event update: a resolved issue regresses only on a version newer than its `resolved_version` when one is set; an ignored issue comes back when its time has passed, on its last counted event, or when it is escalating. The sub-state now puts escalating before regressed, so an issue that regressed and then spikes reads escalating (00053 changed before release).
+- `SetIssueState` takes `next_release`, `ignore_hours` (up to 90 days), `ignore_events` (up to a million) and `ignore_until_escalating`, refused with the wrong state; `Issue` returns the conditions.
+- patchpilot-FE: a "With a condition" menu beside Resolve, Ignore and Reopen (resolve in the next release; ignore for an hour, a day, a week, 10 or 100 more events, or until it escalates), and the issue page says why a resolved or ignored issue will come back.
+
+Checks (2027-01-01): `TestIssueTriage` extended with each condition through real events from ingest to the worker (same version with a suffix stays resolved, a newer version regresses; ignored for 2 events comes back on the second; an expired hour; not escalating stays ignored, escalating comes back; a condition on the wrong state refused); `TestMonitorIssues`, `TestMonitorExits`, `TestMonitorSymbols` ok; patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+Not done: "until N more installations" (Sentry's "users") isn't offered, because per-issue installation counts are kept by day, not as a running total.
+
+### Sentry parity S1, slice 4: search, sort and bulk assignment (2027-01-01)
+
+Built: `IssueFilter.search` (type, message and culprit, case-insensitive with wildcards taken literally, or an issue number with or without "#") and `IssueFilter.sort` (last seen, first seen, most events or installations in the period, priority); last seen keeps keyset paging, the other sorts page by offset in the existing token format. `SetIssueAssignee` takes 1 to 100 `numbers` and returns how many changed, recording activity only for those. patchpilot-FE: a search box and a Sort select on the Issues list, and "Assign to…" in the bar for selected issues.
+
+Checks (2027-01-01): `TestIssueTriage` extended (search by text, by "#number", "100%_" matching nothing; most events in pages of two walking all five once; priority order; unknown sort and bad token refused; bulk assignment of three numbers, one missing, changing two) and `TestMonitorIssues` ok; patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+### Sentry parity S1, slice 5: where it happens, the events list, searchable steps (2027-01-01)
+
+Built: `ListIssueTags` (the top five values of app version, build, OS version, device, channel, platform and each custom tag over an issue's kept events in the period, with counts and totals). patchpilot-FE: a "Where it happens" section with each value's share, an Events table loaded on request (time, version and build, device, OS, installation, verified), and a type filter and text search on the steps when there are more than five. Older and newer event were already there.
+
+Checks (2027-01-01): `TestIssueTriage` extended (versions, device and a custom tag counted over real kept events; another organization gets not found); patchpilot-FE `pnpm run ci` ok (20 tasks) with tests for markup in tag names and values, shares, the empty state and the lazy events table.
+
+### Sentry parity S1, slice 6: merging issues (2027-01-01)
+
+Built: migration 00056 with `merge_issues()`, a security-definer function confined to the caller's tenant (it refuses any other organization, and every table it touches has forced row security), which moves the source issues' grouping hashes, kept events, hourly counts, daily installations and activity to the target, adds their counts and dates, records a `merge` activity entry and deletes the sources; `app_issue_merges` keeps their numbers, and `GetIssue` answers an old number with the issue it joined. The overflow issue can't take part. `MergeIssues` RPC (`issues.manage`, audited as `issue.merge`). patchpilot-FE: Merge in the selection bar (into the selected issue with the most events, after a confirmation), the merge in the activity, and an old number opens the merged issue.
+
+Checks (2027-01-01): `TestIssueTriage` extended (merging into itself and from another organization refused; three numbers, one missing, merge two; the sum of events and the earliest first seen; the old number answers with the target; a new event of a merged issue's type joins the target through its moved hash; the activity names both numbers; one audit event); migrations up/down/up with 00056; patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+Not done: unmerge. Sentry splits an issue back by grouping hash; here a merge is final.
+
+### Sentry parity S1, slice 7a: bookmarks and saved searches (2027-01-01)
+
+Built: migration 00057 (`app_issue_bookmarks`, `app_saved_searches`, both one member's own and deleted when they leave). `Issue.bookmarked` and the `bookmarked_only` filter for the caller; `SetIssueBookmark`; `ListSavedSearches`, `SaveSearch` (a name and any Issues filter with its period, checked like a list request, "me" kept as "me"; at most 20 per member and app) and `DeleteSavedSearch` (the owner only). patchpilot-FE: Bookmark on the issue page, "My bookmarks" on the list, and saved searches (apply, save under a name, delete).
+
+Checks (2027-01-01): `TestIssueTriage` extended (a bookmark is one member's; bookmarking no issue refused; removing it; saving trims the name and keeps "me"; an unknown sort refused; the 21st refused; another member sees none and can't delete one); patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+### Sentry parity S1, slice 7b: grouping rules (2027-01-01)
+
+Built: `monitor.ParseRules`/`ApplyRules`, a line syntax of PatchPilot's own: `type:` and `message:` globs with `-> fingerprint` (1 to 8 parts, `{{default}}` allowed) give matching errors a fingerprint unless the app sent one; `module:`, `function:` and `file:` globs with `+app` or `-app` mark frames as the app's code or not, later rules winning. At most 100 rules and 8 KiB. Migration 00058 keeps the text on `app_monitoring_settings.grouping_rules`; the worker applies it to each new error before grouping (a text that no longer parses is skipped and logged). `GetGroupingRules` (anyone who reads monitoring) and `SetGroupingRules` (owners and admins, audited, refused with the line number). patchpilot-FE: a Grouping rules section on the Stability page.
+
+Checks (2027-01-01): `TestRules` and `TestParseRulesRefuses` (globs, later frame rules winning, an app fingerprint kept, case, every refusal with its line); `TestIssueTriage` extended (a developer refused, a bad line named, two timeout types sharing one issue after a rule); patchpilot-FE `pnpm run ci` ok (20 tasks).
+
+### Sentry parity S1, slice 7c: similar issues; S1 gate (2027-01-01)
+
+Built: `ListSimilarIssues` (up to ten issues with the same type and the same culprit or message, saying which), and a Similar issues section on the issue page with "Merge into this issue" for roles that manage issues. ADR-0041 records S1's decisions; the P14 security note has an S1 section.
+
+Not built: the public link to one event, left for the founder (see the security note). Without it, S1's issue triage list in `docs/plans/sentry-parity.md` is done.
+
+S1 gate checks (2027-01-01): full integration suite ok (224.0 s; migrations up/down/up through 00058; the app-table check found `app_issue_merges` without its app lock policy, added to 00056); `go test ./...`, `make lint`, `make api-lint`, `make proto-lint`, `make security` (no vulnerabilities, no leaks) ok; patchpilot-FE `pnpm run ci` ok (20 tasks). Not run: a signed-in browser pass over the new Issues list and issue page, and no layout preview was shown first (plan §7). Next: the founder's review of S1 and B1, the public-link decision, then S2 (release health).
+
+### Founder request: Sentry-style screens (2027-01-01)
+
+Asked: the issue page and Issues list "exact same like Sentry" (breadcrumbs, stack trace, logs, trace preview, tags, contexts, packages, SDK, event grouping, list fields), and Explore, Dashboards and Monitors too. `docs/plans/sentry-ui-parity.md` maps every part of those screens to what PatchPilot has and what must be collected, in phases U1 to U8. Proposed for the founder's yes: Sentry's layout and controls, PatchPilot's own brand.
+
+Also done the same day, at the founder's request: every native `<select>` in the customer console, the admin console and the public contact form replaced with the house select (a new `MenuSelect` in `@patchpilot/ui` for toolbars, `SelectField` for forms, which now takes empty values, a form name and an error state); the Issues toolbar rebuilt as one row (search taking the free width, a state switch, a Filters panel with chips for what is set, a Saved panel, period and sort). patchpilot-FE `pnpm run ci` ok (20 tasks). Not checked in a signed-in browser by me; the founder's screenshots drove the changes.

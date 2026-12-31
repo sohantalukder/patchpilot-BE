@@ -70,3 +70,30 @@ fi
 ```
 
 Xcode runs build phases with a short `PATH`, so use the full path to `patchpilot` if it isn't found, and set `PATCHPILOT_API_URL` and `PATCHPILOT_TOKEN` in the CI environment. With user script sandboxing on, list the bundle and the map as the phase's input files.
+
+## Android: Java, Kotlin, native code and obfuscated Dart
+
+Android crashes and ANRs (phase B1) can carry three more kinds of frame. Each needs its own file, uploaded with the same token scope. Unlike a source map, a missing file never delays an error: errors that arrive before the upload stay unreadable, and later ones are read.
+
+### R8 mappings
+
+A minified release build renames classes and methods. Upload R8's mapping for each build, named by the build's `versionCode`, which every session reports:
+
+```sh
+patchpilot symbols upload --r8 android/app/build/outputs/mapping/release/mapping.txt --app-build 412 [--app-version 1.4.0]
+```
+
+Upload after every release build with a new `versionCode`. Two different builds sharing one `versionCode` (two flavors, say) can't both have their mapping; the first one uploaded wins.
+
+### Native code and Flutter's split debug info
+
+Native frames in tombstones and ANR traces carry the library's GNU build ID. Upload the unstripped library, before stripping, or Flutter's `--split-debug-info` output:
+
+```sh
+patchpilot symbols upload --native app/build/intermediates/merged_native_libs/release/out/lib/arm64-v8a/libmyapp.so
+patchpilot symbols upload --native build/debug-info/app.android-arm64.symbols --native build/debug-info/app.android-arm.symbols
+```
+
+The CLI reads the file on your machine and uploads only a line table: function names, source files and line numbers by address. The library itself never leaves your machine. A file without a GNU build ID (link with `--build-id`, the NDK's default) or without symbols and DWARF is refused before anything is sent.
+
+For a Flutter app built with `--obfuscate --split-debug-info`, the same upload makes Dart stack traces readable again: function, file and line. Type names in error messages stay obfuscated.
