@@ -40,9 +40,15 @@ service Monitoring {
   // GetScreenshot returns one stored screenshot's JPEG bytes
   // (monitoring.sensitive). Audited as monitoring.sensitive_read.
   rpc GetScreenshot(GetScreenshotRequest) returns (GetScreenshotResponse);
-  // PurgeScreenshots deletes all of the app's screenshots (apps.manage).
+  // PurgeScreenshots deletes all of the app's screenshots and frames (apps.manage).
   // Audited as monitoring.screenshots_purged.
   rpc PurgeScreenshots(PurgeScreenshotsRequest) returns (PurgeScreenshotsResponse);
+  // SetVideoCapture allows or stops the frames of the 30 seconds before an
+  // error (apps.manage). Audited as monitoring.video_on or _off.
+  rpc SetVideoCapture(SetVideoCaptureRequest) returns (SetVideoCaptureResponse);
+  // GetFrames returns one stored frames bundle's JPEGs, oldest first
+  // (monitoring.sensitive). Audited as monitoring.sensitive_read.
+  rpc GetFrames(GetFramesRequest) returns (GetFramesResponse);
 }
 
 // GetMonitoringSetupRequest names the app.
@@ -77,6 +83,8 @@ message MonitoringSetup {
   string newest_bundle_map = 8;
   // capture_screenshot says whether devices may send masked screenshots with errors.
   bool capture_screenshot = 9;
+  // capture_video says whether devices may send the frames of the 30 seconds before each error.
+  bool capture_video = 10;
 }
 
 // GetMonitoringSetupResponse is the setup and the response meta (ADR-0018).
@@ -339,6 +347,27 @@ message IssueEvent {
   string bundle_sha256 = 24;
   // screenshot is the masked screen at the error; set only with include_sensitive.
   Screenshot screenshot = 25;
+  // frames are the masked frames of the 30 seconds before the error; set only with include_sensitive.
+  Frames frames = 26;
+}
+
+// Frames describes an event's frames. GetFrames returns their bytes.
+message Frames {
+  // id names them for GetFrames.
+  string id = 1;
+  // state is "waiting", "ready", "rejected" or "deleted", as for a screenshot.
+  string state = 2;
+  // items are the frames, oldest first.
+  repeated FrameInfo items = 3;
+}
+
+// FrameInfo is one frame.
+message FrameInfo {
+  // ms_before is how many milliseconds before the error it was taken.
+  int32 ms_before = 1;
+  // width and height are its size in pixels.
+  int32 width = 2;
+  int32 height = 3;
 }
 
 // Screenshot describes an event's masked screenshot. GetScreenshot returns its bytes.
@@ -614,6 +643,48 @@ message PurgeScreenshotsData {
 message PurgeScreenshotsResponse {
   // data is the result.
   PurgeScreenshotsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetVideoCaptureRequest is the app's new video setting.
+message SetVideoCaptureRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // enabled allows frames; devices still need the build's flag, consent and the app's startCapture call.
+  bool enabled = 3;
+}
+
+// SetVideoCaptureResponse is the setup after the change and the response meta (ADR-0018).
+message SetVideoCaptureResponse {
+  // data is the result.
+  MonitoringSetup data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetFramesRequest names one frames bundle.
+message GetFramesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the frames' ID from an event.
+  string id = 3;
+}
+
+// GetFramesData is GetFrames' result.
+message GetFramesData {
+  // jpegs are the stored frames, drawn again by the server, oldest first.
+  repeated bytes jpegs = 1;
+}
+
+// GetFramesResponse is GetFrames' data and the response meta (ADR-0018).
+message GetFramesResponse {
+  // data is the result.
+  GetFramesData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

@@ -70,6 +70,11 @@ const (
 	// MonitoringPurgeScreenshotsProcedure is the fully-qualified name of the Monitoring's
 	// PurgeScreenshots RPC.
 	MonitoringPurgeScreenshotsProcedure = "/customer.v1.Monitoring/PurgeScreenshots"
+	// MonitoringSetVideoCaptureProcedure is the fully-qualified name of the Monitoring's
+	// SetVideoCapture RPC.
+	MonitoringSetVideoCaptureProcedure = "/customer.v1.Monitoring/SetVideoCapture"
+	// MonitoringGetFramesProcedure is the fully-qualified name of the Monitoring's GetFrames RPC.
+	MonitoringGetFramesProcedure = "/customer.v1.Monitoring/GetFrames"
 )
 
 // MonitoringClient is a client for the customer.v1.Monitoring service.
@@ -101,9 +106,15 @@ type MonitoringClient interface {
 	// GetScreenshot returns one stored screenshot's JPEG bytes
 	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
 	GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error)
-	// PurgeScreenshots deletes all of the app's screenshots (apps.manage).
+	// PurgeScreenshots deletes all of the app's screenshots and frames (apps.manage).
 	// Audited as monitoring.screenshots_purged.
 	PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error)
+	// SetVideoCapture allows or stops the frames of the 30 seconds before an
+	// error (apps.manage). Audited as monitoring.video_on or _off.
+	SetVideoCapture(context.Context, *connect.Request[v1.SetVideoCaptureRequest]) (*connect.Response[v1.SetVideoCaptureResponse], error)
+	// GetFrames returns one stored frames bundle's JPEGs, oldest first
+	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
+	GetFrames(context.Context, *connect.Request[v1.GetFramesRequest]) (*connect.Response[v1.GetFramesResponse], error)
 }
 
 // NewMonitoringClient constructs a client for the customer.v1.Monitoring service. By default, it
@@ -195,6 +206,18 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("PurgeScreenshots")),
 			connect.WithClientOptions(opts...),
 		),
+		setVideoCapture: connect.NewClient[v1.SetVideoCaptureRequest, v1.SetVideoCaptureResponse](
+			httpClient,
+			baseURL+MonitoringSetVideoCaptureProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetVideoCapture")),
+			connect.WithClientOptions(opts...),
+		),
+		getFrames: connect.NewClient[v1.GetFramesRequest, v1.GetFramesResponse](
+			httpClient,
+			baseURL+MonitoringGetFramesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetFrames")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -213,6 +236,8 @@ type monitoringClient struct {
 	setScreenshotCapture      *connect.Client[v1.SetScreenshotCaptureRequest, v1.SetScreenshotCaptureResponse]
 	getScreenshot             *connect.Client[v1.GetScreenshotRequest, v1.GetScreenshotResponse]
 	purgeScreenshots          *connect.Client[v1.PurgeScreenshotsRequest, v1.PurgeScreenshotsResponse]
+	setVideoCapture           *connect.Client[v1.SetVideoCaptureRequest, v1.SetVideoCaptureResponse]
+	getFrames                 *connect.Client[v1.GetFramesRequest, v1.GetFramesResponse]
 }
 
 // GetMonitoringSetup calls customer.v1.Monitoring.GetMonitoringSetup.
@@ -280,6 +305,16 @@ func (c *monitoringClient) PurgeScreenshots(ctx context.Context, req *connect.Re
 	return c.purgeScreenshots.CallUnary(ctx, req)
 }
 
+// SetVideoCapture calls customer.v1.Monitoring.SetVideoCapture.
+func (c *monitoringClient) SetVideoCapture(ctx context.Context, req *connect.Request[v1.SetVideoCaptureRequest]) (*connect.Response[v1.SetVideoCaptureResponse], error) {
+	return c.setVideoCapture.CallUnary(ctx, req)
+}
+
+// GetFrames calls customer.v1.Monitoring.GetFrames.
+func (c *monitoringClient) GetFrames(ctx context.Context, req *connect.Request[v1.GetFramesRequest]) (*connect.Response[v1.GetFramesResponse], error) {
+	return c.getFrames.CallUnary(ctx, req)
+}
+
 // MonitoringHandler is an implementation of the customer.v1.Monitoring service.
 type MonitoringHandler interface {
 	// GetMonitoringSetup returns the app's state and how far its setup got.
@@ -309,9 +344,15 @@ type MonitoringHandler interface {
 	// GetScreenshot returns one stored screenshot's JPEG bytes
 	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
 	GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error)
-	// PurgeScreenshots deletes all of the app's screenshots (apps.manage).
+	// PurgeScreenshots deletes all of the app's screenshots and frames (apps.manage).
 	// Audited as monitoring.screenshots_purged.
 	PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error)
+	// SetVideoCapture allows or stops the frames of the 30 seconds before an
+	// error (apps.manage). Audited as monitoring.video_on or _off.
+	SetVideoCapture(context.Context, *connect.Request[v1.SetVideoCaptureRequest]) (*connect.Response[v1.SetVideoCaptureResponse], error)
+	// GetFrames returns one stored frames bundle's JPEGs, oldest first
+	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
+	GetFrames(context.Context, *connect.Request[v1.GetFramesRequest]) (*connect.Response[v1.GetFramesResponse], error)
 }
 
 // NewMonitoringHandler builds an HTTP handler from the service implementation. It returns the path
@@ -399,6 +440,18 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("PurgeScreenshots")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringSetVideoCaptureHandler := connect.NewUnaryHandler(
+		MonitoringSetVideoCaptureProcedure,
+		svc.SetVideoCapture,
+		connect.WithSchema(monitoringMethods.ByName("SetVideoCapture")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetFramesHandler := connect.NewUnaryHandler(
+		MonitoringGetFramesProcedure,
+		svc.GetFrames,
+		connect.WithSchema(monitoringMethods.ByName("GetFrames")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Monitoring/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MonitoringGetMonitoringSetupProcedure:
@@ -427,6 +480,10 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringGetScreenshotHandler.ServeHTTP(w, r)
 		case MonitoringPurgeScreenshotsProcedure:
 			monitoringPurgeScreenshotsHandler.ServeHTTP(w, r)
+		case MonitoringSetVideoCaptureProcedure:
+			monitoringSetVideoCaptureHandler.ServeHTTP(w, r)
+		case MonitoringGetFramesProcedure:
+			monitoringGetFramesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -486,4 +543,12 @@ func (UnimplementedMonitoringHandler) GetScreenshot(context.Context, *connect.Re
 
 func (UnimplementedMonitoringHandler) PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.PurgeScreenshots is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetVideoCapture(context.Context, *connect.Request[v1.SetVideoCaptureRequest]) (*connect.Response[v1.SetVideoCaptureResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetVideoCapture is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetFrames(context.Context, *connect.Request[v1.GetFramesRequest]) (*connect.Response[v1.GetFramesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetFrames is not implemented"))
 }

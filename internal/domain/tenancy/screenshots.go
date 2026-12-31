@@ -27,11 +27,11 @@ func screenshotState(state string) string {
 	return "deleted"
 }
 
-// eventScreenshots returns the state of each kept error's screenshot by screenshot ID.
+// eventScreenshots returns the state of each kept error's screenshot and frames by their IDs.
 func eventScreenshots(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, events []IssueEvent) (map[uuid.UUID]string, error) {
 	var ids []uuid.UUID
 	for _, ev := range events {
-		if ev.Error.Screenshot != nil {
+		if ev.Error.Screenshot != nil || ev.Error.Frames != nil {
 			ids = append(ids, ev.ID)
 		}
 	}
@@ -70,30 +70,63 @@ func (s *Service) SetScreenshotCapture(ctx context.Context, a Actor, orgID, appI
 // GetScreenshot returns a stored screenshot's JPEG. It needs
 // monitoring.sensitive and is audited.
 func (s *Service) GetScreenshot(ctx context.Context, a Actor, orgID, appID, id uuid.UUID) ([]byte, error) {
+	return s.readAttachment(ctx, a, orgID, appID, id, monitor.KindScreenshot, monitor.MaxAttachmentBody)
+}
+
+// GetFrames returns a stored frames bundle's JPEGs, oldest first. It needs
+// monitoring.sensitive and is audited.
+func (s *Service) GetFrames(ctx context.Context, a Actor, orgID, appID, id uuid.UUID) ([][]byte, error) {
+	b, err := s.readAttachment(ctx, a, orgID, appID, id, monitor.KindFrames, 2*monitor.MaxFramesBody)
+	if err != nil {
+		return nil, err
+	}
+	return monitor.SplitFrames(b)
+}
+
+// readAttachment checks the caller may see a ready attachment of kind, audits the read, then reads it from the bucket.
+func (s *Service) readAttachment(ctx context.Context, a Actor, orgID, appID, id uuid.UUID, kind string, limit int64) ([]byte, error) {
 	if s.monitor == nil {
 		return nil, ErrNotConfigured
 	}
 	err := s.as(ctx, a, orgID, needMonitoringSecret, "monitoring.sensitive_read", func(q *tenantstore.Queries, m member) error {
 		row, err := q.ScreenshotByID(ctx, tenantstore.ScreenshotByIDParams{OrgID: orgID, AppID: appID, ID: id})
 		if err != nil {
-			return notFound(err, "screenshot")
+			return notFound(err, kind)
 		}
-		if row.State != "ready" {
-			return fmt.Errorf("%w: screenshot", ErrNotFound)
+		if row.State != "ready" || row.Kind != kind {
+			return fmt.Errorf("%w: %s", ErrNotFound, kind)
 		}
 		return audit(ctx, q, m, "monitoring.sensitive_read", "success", "app", appID)
 	})
 	if err != nil {
 		return nil, err
 	}
-	img, err := s.monitor.ReadMonitor(ctx, monitor.AttachmentKey(orgID, appID, id), monitor.MaxAttachmentBody)
+	b, err := s.monitor.ReadMonitor(ctx, monitor.AttachmentKey(orgID, appID, id, kind), limit)
 	if errors.Is(err, objstore.ErrNotFound) {
-		return nil, fmt.Errorf("%w: screenshot", ErrNotFound)
+		return nil, fmt.Errorf("%w: %s", ErrNotFound, kind)
 	}
-	return img, err
+	return b, err
 }
 
-// PurgeScreenshots marks all of an app's screenshots for deletion and
+// SetVideoCapture allows or stops the frames of the 30 seconds before an
+// error for an app's devices. Owners and admins; audited.
+func (s *Service) SetVideoCapture(ctx context.Context, a Actor, orgID, appID uuid.UUID, enabled bool) error {
+	action := "monitoring.video_off"
+	if enabled {
+		action = "monitoring.video_on"
+	}
+	return s.as(ctx, a, orgID, needAppsManage, action, func(q *tenantstore.Queries, m member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		if err := q.SetVideoCapture(ctx, tenantstore.SetVideoCaptureParams{OrgID: orgID, AppID: appID, CaptureVideo: enabled}); err != nil {
+			return fmt.Errorf("set video capture: %w", err)
+		}
+		return audit(ctx, q, m, action, "success", "app", appID)
+	})
+}
+
+// PurgeScreenshots marks all of an app's screenshots and frames for deletion and
 // returns how many; the worker deletes them within a minute. Owners and admins; audited.
 func (s *Service) PurgeScreenshots(ctx context.Context, a Actor, orgID, appID uuid.UUID) (int64, error) {
 	var n int64

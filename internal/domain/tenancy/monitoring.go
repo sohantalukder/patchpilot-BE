@@ -27,6 +27,8 @@ type MonitoringSetup struct {
 	NewestBundle, NewestBundleVersion, NewestBundleMap string
 	// CaptureScreenshot says whether devices may send masked screenshots.
 	CaptureScreenshot bool
+	// CaptureVideo says whether devices may send the frames before an error.
+	CaptureVideo bool
 }
 
 var needMonitoringRead = need{perm: authz.MonitoringRead}
@@ -46,7 +48,7 @@ func (s *Service) GetMonitoringSetup(ctx context.Context, a Actor, orgID, appID 
 			return fmt.Errorf("monitoring setup: %w", err)
 		}
 		out = MonitoringSetup{Monitoring: row.Monitoring, UpdatedAt: row.UpdatedAt.Time, SDKSeenAt: row.SdkSeenAt.Time,
-			FirstRecordDay: row.FirstRecordDay.Time, TestErrorAt: row.TestErrorAt.Time, CaptureScreenshot: row.CaptureScreenshot}
+			FirstRecordDay: row.FirstRecordDay.Time, TestErrorAt: row.TestErrorAt.Time, CaptureScreenshot: row.CaptureScreenshot, CaptureVideo: row.CaptureVideo}
 		b, err := q.NewestBundle(ctx, tenantstore.NewestBundleParams{OrgID: orgID, AppID: appID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

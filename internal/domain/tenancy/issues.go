@@ -70,6 +70,8 @@ type IssueEvent struct {
 	// ScreenshotState is "waiting", "ready", "rejected" or "deleted" when
 	// Error.Screenshot is set, which happens only with sensitive reads.
 	ScreenshotState string
+	// FramesState is the same for Error.Frames.
+	FramesState string
 }
 
 // MonitoredInstallation is one installation records came from, by short ID.
@@ -256,7 +258,7 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 			}
 			ev.Error.User = nil
 			if !includeUser {
-				ev.Error.Screenshot = nil
+				ev.Error.Screenshot, ev.Error.Frames = nil, nil
 				for i := range ev.Error.Exceptions {
 					for j := range ev.Error.Exceptions[i].Frames {
 						ev.Error.Exceptions[i].Frames[j].Context = nil
@@ -275,6 +277,9 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 		for i := range out {
 			if sh := out[i].Error.Screenshot; sh != nil {
 				out[i].ScreenshotState = screenshotState(states[sh.ID])
+			}
+			if f := out[i].Error.Frames; f != nil {
+				out[i].FramesState = screenshotState(states[f.ID])
 			}
 		}
 		return audit(ctx, q, m, "monitoring.sensitive_read", "success", "app", appID)

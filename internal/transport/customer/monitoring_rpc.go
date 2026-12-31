@@ -61,7 +61,7 @@ func monitoringSetupToProto(s tenancy.MonitoringSetup) *customerv1.MonitoringSet
 	out := &customerv1.MonitoringSetup{Monitoring: s.Monitoring, UpdateTime: optTimestamp(s.UpdatedAt),
 		SdkSeenTime: optTimestamp(s.SDKSeenAt), TestErrorTime: optTimestamp(s.TestErrorAt),
 		NewestBundleSha256: s.NewestBundle, NewestBundleAppVersion: s.NewestBundleVersion, NewestBundleMap: s.NewestBundleMap,
-		CaptureScreenshot: s.CaptureScreenshot}
+		CaptureScreenshot: s.CaptureScreenshot, CaptureVideo: s.CaptureVideo}
 	if !s.FirstRecordDay.IsZero() {
 		out.FirstRecordDay = day(s.FirstRecordDay)
 	}
@@ -242,7 +242,49 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 			out.Screenshot.Masks = append(out.Screenshot.Masks, &customerv1.ScreenshotMask{X: int32(m.X), Y: int32(m.Y), W: int32(m.W), H: int32(m.H), Kind: m.Kind})
 		}
 	}
+	if f := x.Frames; f != nil {
+		out.Frames = &customerv1.Frames{Id: f.ID.String(), State: e.FramesState}
+		for _, it := range f.Items {
+			out.Frames.Items = append(out.Frames.Items, &customerv1.FrameInfo{MsBefore: int32(it.T), Width: int32(it.Width), Height: int32(it.Height)})
+		}
+	}
 	return out
+}
+
+func (h monitoringRPC) SetVideoCapture(ctx context.Context, r *connect.Request[customerv1.SetVideoCaptureRequest]) (*connect.Response[customerv1.SetVideoCaptureResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetVideoCaptureRequest) (*customerv1.SetVideoCaptureResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		actor := tenancy.IdentityActor(me)
+		if err := h.orgs.SetVideoCapture(ctx, actor, orgID, appID, m.GetEnabled()); err != nil {
+			return nil, err
+		}
+		s, err := h.orgs.GetMonitoringSetup(ctx, actor, orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetVideoCaptureResponse{Data: monitoringSetupToProto(s)}, nil
+	})
+}
+
+func (h monitoringRPC) GetFrames(ctx context.Context, r *connect.Request[customerv1.GetFramesRequest]) (*connect.Response[customerv1.GetFramesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetFramesRequest) (*customerv1.GetFramesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := uuid.Parse(m.GetId())
+		if err != nil {
+			return nil, fmt.Errorf("%w: id must be a UUID", tenancy.ErrInvalidArgument)
+		}
+		frames, err := h.orgs.GetFrames(ctx, tenancy.IdentityActor(me), orgID, appID, id)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.GetFramesResponse{Data: &customerv1.GetFramesData{Jpegs: frames}}, nil
+	})
 }
 
 func (h monitoringRPC) SetScreenshotCapture(ctx context.Context, r *connect.Request[customerv1.SetScreenshotCaptureRequest]) (*connect.Response[customerv1.SetScreenshotCaptureResponse], error) {

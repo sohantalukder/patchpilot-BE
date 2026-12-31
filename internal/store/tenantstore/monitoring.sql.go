@@ -665,7 +665,7 @@ func (q *Queries) ListSymbolFiles(ctx context.Context, arg ListSymbolFilesParams
 
 const monitoringSetup = `-- name: MonitoringSetup :one
 
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = $1 AND s.app_id = $2
@@ -682,6 +682,7 @@ type MonitoringSetupRow struct {
 	TestErrorAt       pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
 	CaptureScreenshot bool
+	CaptureVideo      bool
 	FirstRecordDay    pgtype.Date
 }
 
@@ -697,6 +698,7 @@ func (q *Queries) MonitoringSetup(ctx context.Context, arg MonitoringSetupParams
 		&i.TestErrorAt,
 		&i.UpdatedAt,
 		&i.CaptureScreenshot,
+		&i.CaptureVideo,
 		&i.FirstRecordDay,
 	)
 	return i, err
@@ -764,7 +766,7 @@ func (q *Queries) RequestInstallationDeletion(ctx context.Context, arg RequestIn
 }
 
 const screenshotByID = `-- name: ScreenshotByID :one
-SELECT error_id, state FROM app_attachments WHERE org_id = $1 AND app_id = $2 AND id = $3
+SELECT error_id, kind, state FROM app_attachments WHERE org_id = $1 AND app_id = $2 AND id = $3
 `
 
 type ScreenshotByIDParams struct {
@@ -775,13 +777,14 @@ type ScreenshotByIDParams struct {
 
 type ScreenshotByIDRow struct {
 	ErrorID uuid.UUID
+	Kind    string
 	State   string
 }
 
 func (q *Queries) ScreenshotByID(ctx context.Context, arg ScreenshotByIDParams) (ScreenshotByIDRow, error) {
 	row := q.db.QueryRow(ctx, screenshotByID, arg.OrgID, arg.AppID, arg.ID)
 	var i ScreenshotByIDRow
-	err := row.Scan(&i.ErrorID, &i.State)
+	err := row.Scan(&i.ErrorID, &i.Kind, &i.State)
 	return i, err
 }
 
@@ -841,6 +844,22 @@ type SetScreenshotCaptureParams struct {
 
 func (q *Queries) SetScreenshotCapture(ctx context.Context, arg SetScreenshotCaptureParams) error {
 	_, err := q.db.Exec(ctx, setScreenshotCapture, arg.OrgID, arg.AppID, arg.CaptureScreenshot)
+	return err
+}
+
+const setVideoCapture = `-- name: SetVideoCapture :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, capture_video) VALUES ($1, $2, $3)
+ON CONFLICT (org_id, app_id) DO UPDATE SET capture_video = excluded.capture_video, updated_at = now()
+`
+
+type SetVideoCaptureParams struct {
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	CaptureVideo bool
+}
+
+func (q *Queries) SetVideoCapture(ctx context.Context, arg SetVideoCaptureParams) error {
+	_, err := q.db.Exec(ctx, setVideoCapture, arg.OrgID, arg.AppID, arg.CaptureVideo)
 	return err
 }
 
