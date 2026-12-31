@@ -120,6 +120,61 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/monitor/attachments/{attachmentId}:
+    post:
+      operationId: uploadMonitorAttachment
+      summary: Upload an error's screenshot
+      description: |
+        At most 1,048,576 bytes of JPEG, for a screenshot an accepted error record named. The installation token names
+        the organization, app and installation. A slot takes one upload within 7 days; the worker draws the image again
+        before it is stored. Rate limited to 10 calls a minute per installation.
+      tags: [monitor]
+      security:
+        - installationToken: []
+      parameters:
+        - name: attachmentId
+          in: path
+          required: true
+          description: The screenshot's ID from the error record.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "202":
+          description: Stored for processing. No body.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: No token, or the token isn't valid. Keep the file, call config, retry later.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: No open slot for this ID and installation. The device deletes the file.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: Refused; screenshots or monitoring are off for the app, or its attachment cap is spent. The device deletes the file.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /healthz:
     get:
       operationId: getHealthz
@@ -175,6 +230,11 @@ paths:
               schema:
                 type: string
 components:
+  securitySchemes:
+    installationToken:
+      type: http
+      scheme: bearer
+      description: The installation token (ppmt_...) from the config answer. It names the organization, app and installation it was issued for.
   schemas:
     Platform:
       type: string

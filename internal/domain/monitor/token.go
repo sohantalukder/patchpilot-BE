@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"strings"
 	"time"
 
@@ -74,6 +75,17 @@ func (k Keys) Issue(t Token) string {
 // Verify returns the token's contents when s carries a valid MAC, names org,
 // app and installation, and was issued no more than TokenLifetime before now.
 func (k Keys) Verify(s string, org, app uuid.UUID, installation string, now time.Time) (Token, bool) {
+	t, ok := k.Parse(s, now)
+	if !ok || t.Org != org || t.App != app || t.Installation != installation {
+		return Token{}, false
+	}
+	return t, true
+}
+
+// Parse returns the token's contents when s carries a valid MAC and was
+// issued no more than TokenLifetime before now. The MAC covers the
+// organization, app and installation, so a caller may trust them.
+func (k Keys) Parse(s string, now time.Time) (Token, bool) {
 	body, ok := strings.CutPrefix(s, tokenPrefix)
 	if !ok {
 		return Token{}, false
@@ -89,13 +101,15 @@ func (k Keys) Verify(s string, org, app uuid.UUID, installation string, now time
 		return Token{}, false
 	}
 	f := strings.Split(string(payload), "|")
-	if len(f) != 5 || f[0] != org.String() || f[1] != app.String() || f[2] != installation {
+	if len(f) != 5 {
 		return Token{}, false
 	}
-	first, err1 := time.Parse(day, f[3])
-	issued, err2 := time.Parse(day, f[4])
-	if err1 != nil || err2 != nil || now.After(issued.Add(TokenLifetime)) {
+	org, err1 := uuid.Parse(f[0])
+	app, err2 := uuid.Parse(f[1])
+	first, err3 := time.Parse(day, f[3])
+	issued, err4 := time.Parse(day, f[4])
+	if errors.Join(err1, err2, err3, err4) != nil || now.After(issued.Add(TokenLifetime)) {
 		return Token{}, false
 	}
-	return Token{Org: org, App: app, Installation: installation, FirstSeen: first, IssuedDay: issued}, true
+	return Token{Org: org, App: app, Installation: f[2], FirstSeen: first, IssuedDay: issued}, true
 }

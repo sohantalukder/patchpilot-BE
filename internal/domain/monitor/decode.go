@@ -242,9 +242,48 @@ type Error struct {
 		Lat float64 `json:"lat"`
 		Lon float64 `json:"lon"`
 	} `json:"location,omitzero"`
-	LaunchCrash bool `json:"launchCrash,omitzero"`
+	LaunchCrash bool        `json:"launchCrash,omitzero"`
+	Screenshot  *Screenshot `json:"screenshot,omitzero"`
 	// Symbolication is what the worker found for the error's frames; a device can't send it.
 	Symbolication *Symbolication `json:"symbolication,omitzero"`
+}
+
+// Screenshot names the masked screen captured with an error (monitor-v1
+// "Screenshots"); the image follows in its own upload.
+type Screenshot struct {
+	ID     uuid.UUID      `json:"id"`
+	Width  int            `json:"width"`
+	Height int            `json:"height"`
+	Masks  []Mask         `json:"masks"`
+	Extra  jsontext.Value `json:",embed"`
+}
+
+// Mask is a box the SDK painted over, in image pixels.
+type Mask struct {
+	X     int            `json:"x"`
+	Y     int            `json:"y"`
+	W     int            `json:"w"`
+	H     int            `json:"h"`
+	Kind  string         `json:"kind"`
+	Extra jsontext.Value `json:",embed"`
+}
+
+// MaxScreenshotSide is the largest width or height of a screenshot, in pixels.
+const MaxScreenshotSide = 1280
+
+var maskKinds = map[string]bool{"text": true, "image": true, "input": true, "secure": true, "web": true, "video": true, "custom": true, "window": true}
+
+func (s *Screenshot) valid() bool {
+	if s.Extra != nil || s.ID.Version() != 7 || s.Width < 1 || s.Width > MaxScreenshotSide || s.Height < 1 || s.Height > MaxScreenshotSide ||
+		s.Masks == nil || len(s.Masks) > 256 {
+		return false
+	}
+	for _, m := range s.Masks {
+		if m.Extra != nil || !maskKinds[m.Kind] || m.X < 0 || m.Y < 0 || m.W < 1 || m.H < 1 || m.X+m.W > s.Width || m.Y+m.H > s.Height {
+			return false
+		}
+	}
+	return true
 }
 
 // Symbolication says whether an error's JavaScript frames were read with a
@@ -416,7 +455,7 @@ func textValue(key, v string, max int) string {
 func (e *Error) check(platform string, at func(int64) time.Time) bool {
 	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
-		len(e.Tags) > 16 || len(e.Flags) > 32 {
+		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) {
 		return false
 	}
 	for i := range e.Images {

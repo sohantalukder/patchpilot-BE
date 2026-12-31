@@ -40,6 +40,12 @@ func TestToken(t *testing.T) {
 	if _, ok := k.Verify(tok, uuid.New(), app, "install-0001", now); ok {
 		t.Error("another organization's token verified")
 	}
+	if p, ok := k.Parse(tok, now); !ok || p.Org != org || p.App != app || p.Installation != "install-0001" {
+		t.Errorf("Parse = %+v, %v; want the token's organization, app and installation", p, ok)
+	}
+	if _, ok := k.Parse(strings.Replace(tok, "ppmt_", "ppmt_A", 1), now); ok {
+		t.Error("Parse accepted a tampered token")
+	}
 	if string(k.InstallationHash(org, "install-0001")) == string(k.InstallationHash(uuid.New(), "install-0001")) {
 		t.Error("installation hash doesn't depend on the organization")
 	}

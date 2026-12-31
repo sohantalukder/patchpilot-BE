@@ -2,7 +2,7 @@
 
 Status: draft, third version, ADR-0036, phase A0 (2026-12-29). No reference implementation yet. The Go decoder and redactor come in A1 and the grouping in A2, each with shared vectors in `docs/spec/vectors/monitor-v1.json` that the Kotlin and Swift cores must also pass. Where this text and a later vector disagree, the vector wins and this text is fixed.
 
-The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are three calls in this version: `config`, `records` and `delete`. Attachment upload is specified with phase A4, OS crash report upload with B1.
+The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are four calls in this version: `config`, `records`, `delete` and, since A4, `attachments`. OS crash report upload comes with B1.
 
 ## Common rules
 
@@ -166,6 +166,7 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `dataRevision` | Optional UUID of the active data revision. |
 | `location` | Optional. `{ "lat", "lon" }`. Dropped unless the app's location option is on. |
 | `launchCrash` | Optional boolean. The session ended before the app's first frame was shown or within 5 seconds of start. |
+| `screenshot` | Optional, since A4. The masked screen at the moment of the error; see "Screenshots". |
 
 An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
 
@@ -327,6 +328,59 @@ The worker reads every JavaScript frame whose file ends in `.bundle`, `.jsbundle
 
 An error whose map is missing waits up to 10 minutes after it arrived when its bundle was first reported in the last 24 hours, then is grouped as sent.
 
+## Screenshots
+
+Added in A4 (2026-12-31). An error can carry one masked screenshot of the app's screen at the moment it happened. The record names it; the image follows in its own call once the record is accepted.
+
+### On the record
+
+```json
+"screenshot": { "id": "0194…", "width": 590, "height": 1280,
+  "masks": [ { "x": 24, "y": 310, "w": 542, "h": 40, "kind": "text" } ] }
+```
+
+| Member | Rule |
+|---|---|
+| `id` | UUIDv7 made on the device. Not the record's ID. |
+| `width`, `height` | The image's size in pixels, 1 to 1,280 each. |
+| `masks` | 0 to 256 boxes the SDK painted over, in image pixels: `x`, `y` from 0, `w`, `h` from 1, the box inside the image. `kind` is `text`, `image`, `input`, `secure`, `web`, `video`, `custom` or `window`. The console draws them as the view outline. |
+
+A record with a malformed `screenshot` is invalid. The server removes the member (and keeps the record) when the app's screenshot option is off or the batch has no valid token.
+
+### On the device
+
+- The image is a JPEG, its longer side at most 1,280 pixels, at most 1 MiB.
+- The SDK captures only when the embedded file and the saved config answer allow `screenshot`, consent is `granted`, and the app has called `startCapture()`. `stopCapture()` stops it. Nothing is captured for an error recorded while consent is `pending`.
+- Masking happens on the captured pixels before anything is written. Text, inputs and images are masked by default; secure inputs, web views, video and camera surfaces always. A view the app passed to `mask` is masked whole; `unmask` lifts the default for a view and what it contains, never for the always-masked kinds. An Android window with `FLAG_SECURE` gives one `window` mask over the whole image.
+- The masks are found from the view tree before and after the pixels are read. If they differ, or anything fails, the error is recorded without a screenshot.
+- Native capture serves native and React Native apps: Android reads the window with `PixelCopy` (Android 8 and later), iOS draws the key window's hierarchy. Flutter captures in Dart from the `MonitorScreen` widget and hands the masked image to the core, and the native capture is off in Flutter apps.
+- The image waits in `attachments/` as `<time>-<id>-<recordId>.jpg`, at most 5 files: a sixth replaces the oldest. It is sent after its record was accepted, and deleted on any final answer, after 7 days, on `refused` consent, on `off`, and by `deleteData()`.
+
+### attachments
+
+`POST /v1/monitor/attachments/{id}`, at most 1,048,576 bytes, `Content-Type: image/jpeg`, `Authorization: Bearer <installation token>`. The token names the organization, app and installation; no other identity is sent.
+
+| Answer | Meaning |
+|---|---|
+| `202` | Stored for processing. The device deletes the file. |
+| `400` | Not a JPEG, or malformed. Delete. |
+| `401` | No valid token. Keep the file, call `config`, retry later. |
+| `404` | No open slot for this ID and installation: the record was never accepted with it, the image was already sent, the error was not kept, or the slot expired. Delete. |
+| `409` | Refused: the app's screenshot option or monitoring is off, or its attachment cap is spent. Delete. |
+| `413` | Over the size limit. Delete. |
+| `429` | Nothing is sent before `Retry-After`. |
+| Anything else | Try later, with the records backoff. |
+
+The server:
+
+1. Applies the address limit before the body is read and 10 calls a minute per installation after.
+2. Opens a slot when it accepts an error record whose `screenshot` it keeps; a slot lasts 7 days and takes one upload.
+3. Checks the token, the JPEG signature, the app's state and its cap (1 GiB of stored screenshots over 14 days), and fills the slot in the same statement that checks it is open.
+4. The worker decodes the image with limits (at most 1,280 by 1,280 pixels, and the size the record declared), draws it again as a new JPEG with no metadata, and stores it in the monitoring bucket. An image that fails is rejected and never stored.
+5. A slot whose error the worker didn't keep is deleted. A stored screenshot is deleted after 14 days, with its installation's data, by the app's purge, and with the app or organization.
+
+The console shows a screenshot to members with `monitoring.sensitive`; each read is audited. It is sent to the browser as bytes inside an RPC answer, never as a page the browser could open.
+
 ## Device SDK
 
 Added in A1 slice 3 (2026-12-30). The Kotlin core (`sdk/kotlin/monitor`, Android and the JVM) and the Swift core (`sdk/swift`, target `PatchPilotMonitor`) follow these rules; the React Native and Flutter wrappers call them.
@@ -354,6 +408,7 @@ Everything lives in one directory the platform leaves out of backups: Android's 
 - `session.json`: the current session entry, saved when the session starts and whenever its code changes, so a crash right after start still names the code that ran.
 - `queue/`: one file per record, named by its time and ID, holding the record and its session entry.
 - `timeline`: the last steps, one line each with a CRC-32 in front, appended in batches; at most 200 lines before it is rewritten with the last 100.
+- `attachments/`: screenshots waiting to be sent (A4, see "Screenshots").
 
 The installation ID is 16 random bytes in base64url without padding. It lasts until the app's data is cleared or a delete is accepted.
 
@@ -384,17 +439,19 @@ The same names in Kotlin and Swift; the wrappers mirror them.
 
 | Call | Does |
 |---|---|
-| `start(options)` | Reads the embedded file and saved state, applies the saved answer, installs the handlers. Options: `sendDebug`, `appPackage` (Kotlin, for `inApp`). |
+| `start(options)` | Reads the embedded file and saved state, applies the saved answer, installs the handlers. Options: `sendDebug`, `appPackage` (Kotlin, for `inApp`), `nativeScreenshots` (default true; the Flutter wrapper sets false). |
 | `setConsent(pending \| granted \| refused)` | As above. |
 | `log(severity, body, attributes)` | A log record, and a `log` step. |
 | `addStep(body)`, `addScreen(name)` | A `step` or `screen` step. |
 | `captureError(error)` | A handled error from a Throwable (Kotlin) or Error (Swift), with its causes. |
-| `captureException(exceptions, handled, mechanism, rawTrace, fatal)` | For wrappers: an error already in protocol form. `fatal` also records `crashed` and returns only once both are written. |
+| `captureException(exceptions, handled, mechanism, rawTrace, fatal, screenshot)` | For wrappers: an error already in protocol form. `fatal` also records `crashed` and returns only once both are written. `screenshot` (since A4) is an image the wrapper captured and masked, with its masks; the core re-encodes it. |
 | `setUser(id)` | Errors carry `user.id` until it is set to null. |
 | `setCode(updateId, bundleDigest, dartBuildId)` | Updates the current session's code. |
 | `sendTestError()` | A handled error of type `PatchPilotTestError` with the fingerprint `patchpilot-test-error`, sent at once. The console's setup checklist looks for it. |
 | `deleteData()` | Deletes what the device holds and asks the server to delete this installation's data (see "Queue and sending"). Works in every consent and monitoring state. |
 | `flush()` | Sends now. |
+| `startCapture()`, `stopCapture()` | Since A4. Allows or stops screenshots for this process, within what the build, the console and consent allow. Off at start. |
+| `mask(view)`, `unmask(view)` | Since A4, Kotlin and Swift. Masks a view whole, or lifts the default masking for it and its children. Flutter has the `MonitorMask` and `MonitorUnmask` widgets. |
 
 ## Vector classes
 
