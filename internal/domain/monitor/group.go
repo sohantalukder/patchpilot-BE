@@ -16,6 +16,42 @@ type Hashes struct {
 	App, System, Value string
 	// Symbolicated says a frame of the chosen exception has real names.
 	Symbolicated bool
+	// AppLines, SystemLines and ValueLines are what each hash was computed from, for the issue page.
+	AppLines, SystemLines, ValueLines []string
+}
+
+// Grouping says how an error joined its issue, kept on the stored event for
+// the issue page: the hash that matched (app, system or value; app for a new
+// issue) and each hash with the lines it was computed from.
+type Grouping struct {
+	Version int           `json:"version"`
+	Used    string        `json:"used"`
+	Hashes  []GroupingKey `json:"hashes"`
+}
+
+// GroupingKey is one grouping hash and its input lines.
+type GroupingKey struct {
+	Kind  string   `json:"kind"`
+	Hash  string   `json:"hash"`
+	Lines []string `json:"lines"`
+}
+
+// Explain describes how h joined an issue, given what its hashes pointed at before.
+func Explain(h Hashes, found map[string]IssueRef) *Grouping {
+	used := "app"
+	switch _, app := found[h.App]; {
+	case app:
+	case h.System != "" && found[h.System].Issue != "":
+		used = "system"
+	case found[h.Value].Issue != "" && h.Symbolicated && found[h.Value].Unsymbolicated:
+		used = "value"
+	}
+	g := &Grouping{Version: 1, Used: used, Hashes: []GroupingKey{{Kind: "app", Hash: h.App, Lines: h.AppLines}}}
+	if h.System != "" {
+		g.Hashes = append(g.Hashes, GroupingKey{Kind: "system", Hash: h.System, Lines: h.SystemLines})
+	}
+	g.Hashes = append(g.Hashes, GroupingKey{Kind: "value", Hash: h.Value, Lines: h.ValueLines})
+	return g
 }
 
 // Unsymbolicated says the error groups by its value only, so a later
@@ -167,24 +203,27 @@ func Group(e *Error) Hashes {
 			}
 		}
 	}
-	h := Hashes{Value: digest([]string{"value", x.Type, NormalizeMessage(x.Message)}), Symbolicated: len(all) > 0}
-	def := h.Value
+	valueLines := []string{"value", x.Type, NormalizeMessage(x.Message)}
+	h := Hashes{Value: digest(valueLines), ValueLines: valueLines, Symbolicated: len(all) > 0}
+	def, defLines := h.Value, valueLines
 	switch {
 	case len(inApp) > 0:
-		def = digest(stackLines(x.Type, inApp))
+		defLines = stackLines(x.Type, inApp)
 	case len(all) > 0:
-		def = digest(stackLines(x.Type, all))
+		defLines = stackLines(x.Type, all)
 	}
 	if len(all) > 0 {
-		h.System = digest(stackLines(x.Type, all))
+		def = digest(defLines)
+		h.SystemLines = stackLines(x.Type, all)
+		h.System = digest(h.SystemLines)
 	}
-	h.App = def
+	h.App, h.AppLines = def, defLines
 	if len(e.Fingerprint) > 0 {
 		lines := []string{"custom"}
 		for _, p := range e.Fingerprint {
 			lines = append(lines, strings.ReplaceAll(p, "{{default}}", def))
 		}
-		h.App = digest(lines)
+		h.App, h.AppLines = digest(lines), lines
 	}
 	return h
 }

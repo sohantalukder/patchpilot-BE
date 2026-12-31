@@ -248,6 +248,8 @@ type Error struct {
 	Report      *Report     `json:"report,omitzero"`
 	// Symbolication is what the worker found for the error's frames; a device can't send it.
 	Symbolication *Symbolication `json:"symbolication,omitzero"`
+	// Grouping is how the worker grouped the error; a device can't send it.
+	Grouping *Grouping `json:"grouping,omitzero"`
 }
 
 // Screenshot names the masked screen captured with an error (monitor-v1
@@ -492,7 +494,7 @@ func textValue(key, v string, max int) string {
 }
 
 func (e *Error) check(platform string, at func(int64) time.Time) bool {
-	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil ||
+	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil || e.Grouping != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
 		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) ||
 		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) {

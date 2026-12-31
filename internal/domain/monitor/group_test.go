@@ -75,9 +75,13 @@ func TestGroupingVectors(t *testing.T) {
 		}
 	}
 	for _, c := range v.Hashes {
-		got := Group(&c.Error)
+		h := Group(&c.Error)
+		got := Hashes{App: h.App, System: h.System, Value: h.Value, Symbolicated: h.Symbolicated}
 		want := Hashes{App: c.App, System: c.System, Value: c.Value, Symbolicated: c.Symbolicated}
-		if got != want {
+		if digest(h.AppLines) != h.App || digest(h.ValueLines) != h.Value || (h.System != "" && digest(h.SystemLines) != h.System) {
+			t.Errorf("%s: a hash isn't the digest of its lines", c.Name)
+		}
+		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: Group = %+v, want %+v", c.Name, got, want)
 		}
 	}

@@ -197,9 +197,6 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 			return err
 		}
 	}
-	if r.Record, err = json.Marshal(e, json.Deterministic(true)); err != nil {
-		return err
-	}
 	h := monitor.Group(&e)
 	hashes := []string{h.App, h.Value}
 	if h.System != "" {
@@ -214,6 +211,10 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 		found[f.Hash] = monitor.IssueRef{Issue: f.IssueID.String(), Unsymbolicated: f.Unsymbolicated}
 	}
 	joined, clearMark := monitor.Join(h, found)
+	e.Grouping = monitor.Explain(h, found)
+	if r.Record, err = json.Marshal(e, json.Deterministic(true)); err != nil {
+		return err
+	}
 	update := uuid.NullUUID{}
 	if sess.UpdateID != nil {
 		update = uuid.NullUUID{UUID: *sess.UpdateID, Valid: true}
