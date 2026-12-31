@@ -18,6 +18,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
+	"github.com/sohantalukder/patchpilot/internal/nativelines"
 	"github.com/sohantalukder/patchpilot/internal/platform/objstore"
 	"github.com/sohantalukder/patchpilot/internal/store/workerstore"
 )
@@ -33,22 +34,24 @@ const (
 	lookupCacheSize = 8
 )
 
-// Lookups loads bundles' parsed source maps from the monitoring bucket and
-// keeps the most recently used few in memory.
+// Lookups loads parsed symbol files from the monitoring bucket and keeps the
+// most recently used few in memory.
 type Lookups struct {
 	store *objstore.Store
 	mu    sync.Mutex
 	order []string
-	byKey map[string]*monitor.SourceLookup
+	byKey map[string]any
 }
 
 // NewLookups reads from store, opened with the monitoring bucket's credential.
 func NewLookups(store *objstore.Store) *Lookups {
-	return &Lookups{store: store, byKey: map[string]*monitor.SourceLookup{}}
+	return &Lookups{store: store, byKey: map[string]any{}}
 }
 
-func (l *Lookups) get(ctx context.Context, org, app uuid.UUID, bundle string) (*monitor.SourceLookup, error) {
-	key := monitor.LookupKey(org, app, bundle)
+// get is a symbol file's parsed lookup: a *monitor.SourceLookup, a
+// *monitor.R8Map or a nativelines.Table, by kind.
+func (l *Lookups) get(ctx context.Context, org, app uuid.UUID, kind, debugID string) (any, error) {
+	key := monitor.LookupKey(org, app, kind, debugID)
 	l.mu.Lock()
 	if v, ok := l.byKey[key]; ok {
 		l.mu.Unlock()
@@ -59,7 +62,15 @@ func (l *Lookups) get(ctx context.Context, org, app uuid.UUID, bundle string) (*
 	if err != nil {
 		return nil, err
 	}
-	v, err := monitor.DecodeLookup(data)
+	var v any
+	switch kind {
+	case monitor.SymbolR8:
+		v, err = monitor.DecodeR8(data)
+	case monitor.SymbolNative:
+		v, err = nativelines.Decode(data)
+	default:
+		v, err = monitor.DecodeLookup(data)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("lookup %s: %w", key, err)
 	}
@@ -104,7 +115,7 @@ func symbolicate(ctx context.Context, q *workerstore.Queries, l *Lookups, org uu
 		e.Symbolication = &monitor.Symbolication{Status: "no_digest"}
 		return time.Time{}, nil
 	}
-	_, err = q.ReadySymbolFile(ctx, workerstore.ReadySymbolFileParams{OrgID: org, AppID: r.AppID, BundleSha256: bundle})
+	_, err = q.ReadySymbolFile(ctx, workerstore.ReadySymbolFileParams{OrgID: org, AppID: r.AppID, Kind: monitor.SymbolJS, DebugID: bundle})
 	if errors.Is(err, pgx.ErrNoRows) {
 		first, err := q.BundleFirstSeen(ctx, workerstore.BundleFirstSeenParams{OrgID: org, AppID: r.AppID, BundleDigest: pgtype.Text{String: bundle, Valid: true}})
 		if err != nil {
@@ -120,10 +131,11 @@ func symbolicate(ctx context.Context, q *workerstore.Queries, l *Lookups, org uu
 	if err != nil {
 		return time.Time{}, err
 	}
-	lookup, err := l.get(ctx, org, r.AppID, bundle)
+	v, err := l.get(ctx, org, r.AppID, monitor.SymbolJS, bundle)
 	if err != nil {
 		return time.Time{}, err
 	}
+	lookup := v.(*monitor.SourceLookup)
 	for i := range e.Exceptions {
 		x := &e.Exceptions[i]
 		if x.Language != "javascript" {
@@ -159,9 +171,10 @@ func (w *symbolWorker) Work(ctx context.Context, job *river.Job[monitor.SymbolAr
 	return ProcessSymbolFile(ctx, w.pool, w.staging, w.monitor, job.Args.OrgID, job.Args.ID)
 }
 
-// ProcessSymbolFile parses an uploaded source map into its lookup (ADR-0036
-// §19): length and SHA-256 must match what the CLI declared, the map must
-// parse within the limits, and the lookup goes to the monitoring bucket. A
+// ProcessSymbolFile parses an uploaded symbol file into its lookup (ADR-0036
+// §19): length and SHA-256 must match what the CLI declared, the file must
+// parse within the limits (a line table must also name its debug ID), and
+// the lookup goes to the monitoring bucket. A
 // failure the uploader can fix rejects the file with a reason; storage
 // failures are retried.
 func ProcessSymbolFile(ctx context.Context, pool *pgxpool.Pool, staging, mon *objstore.Store, org, id uuid.UUID) error {
@@ -195,15 +208,14 @@ func ProcessSymbolFile(ctx context.Context, pool *pgxpool.Pool, staging, mon *ob
 		}
 	}
 	if reason == "" {
-		lookup, err := monitor.ParseSourceMap(buf.Bytes())
-		if err != nil {
-			reason = strings.TrimPrefix(err.Error(), "source map: ")
-		} else {
-			data, err := lookup.Encode()
-			if err != nil {
-				return err
-			}
-			if err := mon.PutMonitor(ctx, monitor.LookupKey(org, f.AppID, f.BundleSha256), data); err != nil {
+		data, why, err := parseSymbolFile(f.Kind, f.DebugID, buf.Bytes())
+		switch {
+		case err != nil:
+			return err
+		case why != "":
+			reason = why
+		default:
+			if err := mon.PutMonitor(ctx, monitor.LookupKey(org, f.AppID, f.Kind, f.DebugID), data); err != nil {
 				return err
 			}
 		}
@@ -220,6 +232,36 @@ func ProcessSymbolFile(ctx context.Context, pool *pgxpool.Pool, staging, mon *ob
 	return staging.DeleteStaged(ctx, key)
 }
 
+// parseSymbolFile turns an uploaded file of kind into the lookup the
+// monitoring bucket keeps, or says why the file is refused.
+func parseSymbolFile(kind, debugID string, raw []byte) (data []byte, reason string, err error) {
+	switch kind {
+	case monitor.SymbolR8:
+		m, perr := monitor.ParseR8(raw)
+		if perr != nil {
+			return nil, strings.TrimPrefix(perr.Error(), "R8 mapping: "), nil
+		}
+		data, err = m.Encode()
+		return data, "", err
+	case monitor.SymbolNative:
+		t, perr := nativelines.Decode(raw)
+		switch {
+		case perr != nil:
+			return nil, "not a line table: " + perr.Error(), nil
+		case t.BuildID != debugID:
+			return nil, "the line table is for build ID " + t.BuildID + ", not " + debugID, nil
+		}
+		return raw, "", nil
+	default:
+		lookup, perr := monitor.ParseSourceMap(raw)
+		if perr != nil {
+			return nil, strings.TrimPrefix(perr.Error(), "source map: "), nil
+		}
+		data, err = lookup.Encode()
+		return data, "", err
+	}
+}
+
 // purgeSymbolFiles deletes the staged uploads and stored lookups of an
 // organization's source maps, or one app's when app is set, before their
 // rows are purged. Missing files are fine.
@@ -234,7 +276,7 @@ func purgeSymbolFiles(ctx context.Context, pool *pgxpool.Pool, staging, mon *obj
 	}
 	for _, r := range rows {
 		if err := errors.Join(staging.DeleteStaged(ctx, monitor.SymbolStagingKey(org, r.AppID, r.ID)),
-			mon.DeleteMonitor(ctx, monitor.LookupKey(org, r.AppID, r.BundleSha256))); err != nil {
+			mon.DeleteMonitor(ctx, monitor.LookupKey(org, r.AppID, r.Kind, r.DebugID))); err != nil {
 			return err
 		}
 	}

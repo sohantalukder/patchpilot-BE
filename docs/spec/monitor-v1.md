@@ -2,7 +2,7 @@
 
 Status: draft, third version, ADR-0036, phase A0 (2026-12-29). No reference implementation yet. The Go decoder and redactor come in A1 and the grouping in A2, each with shared vectors in `docs/spec/vectors/monitor-v1.json` that the Kotlin and Swift cores must also pass. Where this text and a later vector disagree, the vector wins and this text is fixed.
 
-The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are four calls in this version: `config`, `records`, `delete` and, since A4, `attachments`. OS crash report upload comes with B1.
+The monitor SDK talks to `ingest-api`, a service separate from the delivery API. Every request is untrusted input. There are four calls in this version: `config`, `records`, `delete` and, since A4, `attachments`. Since B1 the `attachments` call also carries Android's own crash and ANR reports.
 
 ## Common rules
 
@@ -168,6 +168,7 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `launchCrash` | Optional boolean. The session ended before the app's first frame was shown or within 5 seconds of start. |
 | `screenshot` | Optional, since A4. The masked screen at the moment of the error; see "Screenshots". |
 | `frames` | Optional, since A5. The masked screen over the 30 seconds before the error; see "Frames". |
+| `report` | Optional, since B1. The OS report of an exit record; see "Exit records". |
 
 An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
 
@@ -329,6 +330,24 @@ The worker reads every JavaScript frame whose file ends in `.bundle`, `.jsbundle
 
 An error whose map is missing waits up to 10 minutes after it arrived when its bundle was first reported in the last 24 hours, then is grouped as sent.
 
+### Java and Kotlin, native code, obfuscated Dart
+
+Added in B1 (2027-01-01). Two more kinds of symbol file, each named by a debug ID instead of a bundle digest:
+
+| Kind | Debug ID | Uploaded from |
+|---|---|---|
+| `r8_mapping` | The app build (Android `versionCode`) the mapping belongs to | R8's `mapping.txt` |
+| `native_lines` | The file's GNU build ID, lowercase hexadecimal | An unstripped `.so`, or Flutter's `app.android-*.symbols` from `--split-debug-info`. The CLI converts it to a line table on the customer's machine and uploads only that. |
+
+A line table is gzip of UTF-8 lines: first `native-lines 1 <build ID>`, then one function per line `F\t<start hex>\t<end hex>\t<name>`, then one row per line `L\t<address hex>\t<file index>\t<line>` sorted by address, where files are listed as `S\t<path>` before the first `L` that names them, counting from 0. Addresses are offsets in the file's virtual address space, as a tombstone's `rel_pc` and a Dart trace's `virt` are.
+
+The worker applies them after a report is parsed and before grouping:
+
+- A `jvm` frame whose class and method the `r8_mapping` of the session's `appBuild` names is rewritten to the original class, method, file and line. A line range R8 inlined into one method becomes several frames, innermost first. Frames R8 marked synthesized are removed.
+- A `native` frame with an image whose build ID has a ready `native_lines` file takes the function, file and line of its address.
+- A `dart` exception with no frames whose `rawTrace` is a `--split-debug-info` trace (`build_id: '…'` and `#NN abs … virt …` lines) gets one frame per `virt` line from the `native_lines` of that build ID. Obfuscated type names stay as they are.
+- `symbolication` stays about JavaScript. A file that is missing doesn't hold the error; the error is grouped from what it has, and a later file only helps later errors.
+
 ## Screenshots
 
 Added in A4 (2026-12-31). An error can carry one masked screenshot of the app's screen at the moment it happened. The record names it; the image follows in its own call once the record is accepted.
@@ -411,6 +430,46 @@ A malformed `frames` member makes the record invalid. The server removes it (and
 The same `attachments` call, with `Content-Type: application/vnd.patchpilot.frames` and at most 2,097,152 bytes. The body is each frame in order, every one a 4-byte big-endian length followed by that many bytes of JPEG. The answers are those of a screenshot; a body that doesn't split into exactly the frames the record named is still `202`, and the worker rejects it.
 
 The worker checks the count and each frame's size against the record, draws every frame again, and stores the bundle in the same format. Frames are kept, purged and deleted with screenshots, and count against the same cap.
+
+## Exit records
+
+Added in B1 (2027-01-01). Android 11 and later keep a reason for each of an app's recent process deaths (`ApplicationExitInfo`). The Kotlin core reads them at the next start and turns three of them into error records for the session the dead process ran:
+
+| Reason | `mechanism` | Exception sent | Report |
+|---|---|---|---|
+| `REASON_ANR` (Android 11 and later) | `osAnr` | type `ApplicationNotResponding`, language `jvm` | `anr`: the trace text of every thread |
+| `REASON_CRASH_NATIVE` (Android 12 and later) | `osCrash` | type `NativeCrash`, language `native` | `tombstone`: the OS tombstone, protobuf |
+| `REASON_CRASH` | `osCrash` | type `JavaCrash`, language `jvm` | none |
+
+The exception carries the exit's description as its `message` and no frames; the server fills the frames in from the report. The record's `time` is the exit's time, its session the dead process's session, and it carries that session's steps. A `crashed` session record (`abnormal` for an ANR) follows it.
+
+### On the device
+
+- At each session start the core writes the session's ID (36 bytes) as the process state summary (`setProcessStateSummary`). At the next start it reads the newest 16 exits, and takes an exit only when it is newer than the last exit it handled and its summary names the session saved in `session.json`. The last exit's time is saved in `state.json` as `exitSeen`, so each exit is taken once.
+- `REASON_CRASH` is skipped when the core already wrote a fatal error for that session: the JVM handler or a wrapper saw the crash. This is the de-duplication rule in "Grouping", applied on the device.
+- The report is read from `getTraceInputStream()`: at most 2,097,152 bytes, cut at that size for an ANR trace (the main thread comes first), and dropped when a tombstone is longer. It waits in `attachments/` as `<time>-<id>-<recordId>.anr` or `.tombstone` and is sent like a screenshot, after its record was accepted. Reports count toward the 5-file limit but never wait for `startCapture()` or a capture option: they are the crash itself.
+- Exits are read only while consent isn't `refused` and monitoring is on.
+
+### On the record
+
+```json
+"report": { "id": "0194…", "kind": "tombstone" }
+```
+
+`id` is a UUIDv7 made on the device, `kind` is `anr` with `osAnr` or `tombstone` with `osCrash`. Any other combination, or `report` from a platform other than `android`, makes the record invalid. The server removes the member (and keeps the record) when the batch has no valid token.
+
+### The upload
+
+The `attachments` call with `Content-Type: application/vnd.patchpilot.anr` or `application/vnd.patchpilot.tombstone`, at most 2,097,152 bytes. The answers are those of a screenshot, except that a report is accepted whatever the app's capture options say, and doesn't count against the attachment cap.
+
+### On the server
+
+The error waits in the inbox until its report has arrived, at most 10 minutes after the error did. The worker then parses the report under size limits and deletes it. Only what is described here is kept; registers, memory near them, open files, the log buffer and every other part of a report are never stored.
+
+- `anr`: each thread block of the trace (`"name" prio=… tid=… State`) becomes a thread with its Java frames (`at class.method(File.java:12)`) and native frames (`native: #00 pc 0000… /path/lib.so (function+12) (BuildId: …)`), at most 64 threads of 50 frames. The thread named `main` is failing, and its frames become the exception's.
+- `tombstone`: each thread becomes a thread of native frames; the crashing thread is failing and its frames become the exception's. The exception's type becomes the signal's name (`SIGSEGV`) and its message the signal code, the fault address when there is one, and the abort message.
+- A native frame has `address` (the absolute program counter) and `image`, an index into `images` built from the frames' files and build IDs, with `base` the address minus the frame's offset in its file. `inApp` is true for a file under `/data/app/`.
+- A report that doesn't parse leaves the error as the device sent it. So does a report that never arrives.
 
 ## Device SDK
 

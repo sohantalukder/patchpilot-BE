@@ -123,11 +123,11 @@ paths:
   /v1/monitor/attachments/{attachmentId}:
     post:
       operationId: uploadMonitorAttachment
-      summary: Upload an error's screenshot or frames
+      summary: Upload an error's screenshot, frames or OS report
       description: |
-        At most 1,048,576 bytes of JPEG for a screenshot, or 2,097,152 bytes of frames, that an accepted error record named. The installation token names
-        the organization, app and installation. A slot takes one upload within 7 days; the worker draws the image again
-        before it is stored. Rate limited to 10 calls a minute per installation.
+        At most 1,048,576 bytes of JPEG for a screenshot, or 2,097,152 bytes of frames or of an Android OS report, that an accepted error record named.
+        The installation token names the organization, app and installation. A slot takes one upload within 7 days; the worker draws images again
+        before they are stored, and parses a report into the error's threads and deletes it. Rate limited to 10 calls a minute per installation.
       tags: [monitor]
       security:
         - installationToken: []
@@ -135,7 +135,7 @@ paths:
         - name: attachmentId
           in: path
           required: true
-          description: The screenshot's ID from the error record.
+          description: The screenshot's, frames' or report's ID from the error record.
           schema:
             type: string
             format: uuid
@@ -151,6 +151,16 @@ paths:
               type: string
               format: binary
               description: Each frame in order as a 4-byte big-endian length and that many bytes of JPEG (monitor-v1 "Frames"). At most 2,097,152 bytes.
+          application/vnd.patchpilot.anr:
+            schema:
+              type: string
+              format: binary
+              description: The ANR trace Android kept for an exit record (monitor-v1 "Exit records"), cut at 2,097,152 bytes.
+          application/vnd.patchpilot.tombstone:
+            schema:
+              type: string
+              format: binary
+              description: The protobuf tombstone Android 12 and later kept for a native crash. At most 2,097,152 bytes.
       responses:
         "202":
           description: Stored for processing. No body.
@@ -169,7 +179,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "409":
-          description: Refused; screenshots or monitoring are off for the app, or its attachment cap is spent. The device deletes the file.
+          description: Refused; monitoring or the capture option is off for the app, or its attachment cap is spent (reports need only monitoring on). The device deletes the file.
           content:
             application/problem+json:
               schema:

@@ -16,14 +16,15 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/store/ingeststore"
 )
 
-// slot is an upload slot opened for an accepted error's screenshot or frames.
-// A frames slot's size is its largest frame's, and FrameSizes names each frame.
+// slot is an upload slot opened for an accepted error's screenshot, frames
+// or OS report. A frames slot's size is its largest frame's, and FrameSizes
+// names each frame; a report slot has no size.
 type slot struct {
 	ID         uuid.UUID `json:"id"`
 	ErrorID    uuid.UUID `json:"error_id"`
 	Kind       string    `json:"kind"`
-	Width      int       `json:"width"`
-	Height     int       `json:"height"`
+	Width      int       `json:"width,omitzero"`
+	Height     int       `json:"height,omitzero"`
 	FrameSizes [][2]int  `json:"frame_sizes,omitzero"`
 }
 
@@ -46,15 +47,18 @@ var (
 // jpegMagic starts every JPEG file (SOI and the first marker's prefix).
 var jpegMagic = []byte{0xFF, 0xD8, 0xFF}
 
-// Attach fills the open slot of kind (monitor.KindScreenshot or KindFrames)
-// for attachment id of the installation that token names with body. The
-// worker draws every image again before it is stored.
+// Attach fills the open slot of kind (monitor.KindScreenshot, KindFrames,
+// KindANR or KindTombstone) for attachment id of the installation that token
+// names with body. The worker draws every image again before it is stored,
+// and parses a report while it groups the report's error. A report is taken
+// whatever the capture options say and doesn't count against the cap.
 func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, kind string, body []byte) error {
 	now := s.now().UTC()
 	t, ok := s.keys.Parse(token, now)
 	if !ok {
 		return ErrNoToken
 	}
+	report := kind == monitor.KindANR || kind == monitor.KindTombstone
 	first := body
 	if kind == monitor.KindFrames {
 		if len(body) < 4 {
@@ -62,7 +66,10 @@ func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, kind s
 		}
 		first = body[4:]
 	}
-	if !bytes.HasPrefix(first, jpegMagic) {
+	if !report && !bytes.HasPrefix(first, jpegMagic) {
+		return ErrNotJPEG
+	}
+	if len(body) == 0 {
 		return ErrNotJPEG
 	}
 	err := db.InTenantTx(ctx, s.pool, t.Org, func(tx pgx.Tx) error {
@@ -76,16 +83,18 @@ func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, kind s
 			return err
 		}
 		allowed := map[string]bool{monitor.KindScreenshot: a.capture.Screenshot, monitor.KindFrames: a.capture.Video}
-		if a.monitoring != On || !allowed[kind] {
+		if a.monitoring != On || (!report && !allowed[kind]) {
 			return ErrAttachRefused
 		}
-		used, err := q.AttachmentBytesSince(ctx, ingeststore.AttachmentBytesSinceParams{OrgID: t.Org, AppID: t.App,
-			Since: pgtype.Timestamptz{Time: now.Add(-monitor.AttachmentWindow), Valid: true}})
-		if err != nil {
-			return err
-		}
-		if used+int64(len(body)) > monitor.AttachmentCap {
-			return ErrAttachRefused
+		if !report {
+			used, err := q.AttachmentBytesSince(ctx, ingeststore.AttachmentBytesSinceParams{OrgID: t.Org, AppID: t.App,
+				Since: pgtype.Timestamptz{Time: now.Add(-monitor.AttachmentWindow), Valid: true}})
+			if err != nil {
+				return err
+			}
+			if used+int64(len(body)) > monitor.AttachmentCap {
+				return ErrAttachRefused
+			}
 		}
 		_, err = q.FillAttachment(ctx, ingeststore.FillAttachmentParams{Raw: body, OrgID: t.Org, AppID: t.App, ID: id, Kind: kind,
 			InstallationHash: s.keys.InstallationHash(t.Org, t.Installation)})

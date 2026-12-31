@@ -109,7 +109,7 @@ func (s server) RecordMonitorRecords(w http.ResponseWriter, r *http.Request) {
 		Protocols: monitor.Protocols, Monitoring: MonitoringState(a.Monitoring)})
 }
 
-// UploadMonitorAttachment stores an error's screenshot in the slot its record opened.
+// UploadMonitorAttachment stores an error's screenshot, frames or OS report in the slot its record opened.
 func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.Header().Set("Cache-Control", "no-store")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -122,8 +122,14 @@ func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	kind, limit := monitor.KindScreenshot, int64(monitor.MaxAttachmentBody)
-	if ct, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";"); strings.TrimSpace(ct) == monitor.FramesType {
+	ct, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";")
+	switch strings.TrimSpace(ct) {
+	case monitor.FramesType:
 		kind, limit = monitor.KindFrames, monitor.MaxFramesBody
+	case monitor.ANRType:
+		kind, limit = monitor.KindANR, monitor.MaxReportBody
+	case monitor.TombstoneType:
+		kind, limit = monitor.KindTombstone, monitor.MaxReportBody
 	}
 	body, ok := readBody(w, r, limit)
 	if !ok {
@@ -133,11 +139,11 @@ func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, 
 	case errors.Is(err, intake.ErrNoToken):
 		httpx.WriteProblem(w, r, http.StatusUnauthorized, "invalid_token", "Call config for a token, then retry.")
 	case errors.Is(err, intake.ErrNotJPEG):
-		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a JPEG image, or a frames bundle of JPEGs.")
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a JPEG image, a frames bundle of JPEGs, or a non-empty OS report.")
 	case errors.Is(err, intake.ErrNoSlot):
-		httpx.WriteProblem(w, r, http.StatusNotFound, "no_slot", "No accepted error named this screenshot, or it was already sent.")
+		httpx.WriteProblem(w, r, http.StatusNotFound, "no_slot", "No accepted error named this attachment, or it was already sent.")
 	case errors.Is(err, intake.ErrAttachRefused):
-		httpx.WriteProblem(w, r, http.StatusConflict, "refused", "Screenshots are off for this app, or its attachment cap is spent.")
+		httpx.WriteProblem(w, r, http.StatusConflict, "refused", "Monitoring or this kind of capture is off for this app, or its attachment cap is spent.")
 	case err != nil:
 		s.unavailable(w, r, err)
 	default:

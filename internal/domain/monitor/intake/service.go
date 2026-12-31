@@ -296,6 +296,12 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 			if f := r.Error.Frames; f != nil {
 				slots = append(slots, framesSlot(r.ID, f))
 			}
+			if r.Error.Report != nil && !verified {
+				r.Error.Report = nil
+			}
+			if rep := r.Error.Report; rep != nil {
+				slots = append(slots, slot{ID: rep.ID, ErrorID: r.ID, Kind: rep.Kind})
+			}
 			row, err := s.newErrorRow(r, sess, b.Org, a.capture.Taps)
 			if err != nil {
 				return Answer{}, err

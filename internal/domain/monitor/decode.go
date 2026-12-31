@@ -245,6 +245,7 @@ type Error struct {
 	LaunchCrash bool        `json:"launchCrash,omitzero"`
 	Screenshot  *Screenshot `json:"screenshot,omitzero"`
 	Frames      *Frames     `json:"frames,omitzero"`
+	Report      *Report     `json:"report,omitzero"`
 	// Symbolication is what the worker found for the error's frames; a device can't send it.
 	Symbolication *Symbolication `json:"symbolication,omitzero"`
 }
@@ -494,7 +495,7 @@ func (e *Error) check(platform string, at func(int64) time.Time) bool {
 	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
 		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) ||
-		(e.Frames != nil && !e.Frames.valid()) {
+		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) {
 		return false
 	}
 	for i := range e.Images {
