@@ -13,6 +13,15 @@ SELECT EXISTS (
 SELECT monitoring, capture_screenshot, capture_video, capture_taps, launch_crash_wait_ms
 FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id);
 
+-- MarkSDKSeen notes for the Setup screen that the app's SDK called config, at most once an hour.
+-- name: MarkSDKSeen :exec
+UPDATE app_monitoring_settings SET sdk_seen_at = now()
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND (sdk_seen_at IS NULL OR sdk_seen_at < now() - interval '1 hour');
+
+-- MarkTestError notes for the Setup screen that a test error (sendTestError) was accepted.
+-- name: MarkTestError :exec
+UPDATE app_monitoring_settings SET test_error_at = now() WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id);
+
 -- name: MonitoringStops :many
 SELECT dimension, value, monitoring FROM app_monitoring_stops WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id);
 

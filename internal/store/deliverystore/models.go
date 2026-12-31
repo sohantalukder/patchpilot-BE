@@ -233,6 +233,8 @@ type AppMonitoringSetting struct {
 	CaptureTaps       bool
 	LaunchCrashWaitMs int32
 	UpdatedAt         pgtype.Timestamptz
+	SdkSeenAt         pgtype.Timestamptz
+	TestErrorAt       pgtype.Timestamptz
 }
 
 type AppMonitoringStop struct {

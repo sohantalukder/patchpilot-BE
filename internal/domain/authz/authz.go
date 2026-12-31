@@ -58,16 +58,18 @@ const (
 	StoreConnect Permission = "store.connect"
 	// StoreApprove approves or rejects production store actions (P10.1, ADR-0031).
 	StoreApprove Permission = "store.approve"
+	// MonitoringRead shows an app's monitoring setup, issues and logs (P14, ADR-0036 §24).
+	MonitoringRead Permission = "monitoring.read"
 )
 
 var matrix = map[Role][]Permission{
-	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite, StoreRead, StoreManage, StoreConnect, StoreApprove},
-	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite, StoreRead, StoreManage, StoreConnect, StoreApprove},
-	Developer:      {OrgRead, MembersRead, AppsRead, DataRead, DataWrite, StoreRead},
-	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage, DataRead, StoreRead, StoreManage},
-	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove, DataRead, StoreRead, StoreApprove},
-	QA:             {OrgRead, MembersRead, AppsRead, DataRead, StoreRead},
-	Viewer:         {OrgRead, MembersRead, AppsRead, DataRead, StoreRead},
+	Owner:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, BillingManage, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite, StoreRead, StoreManage, StoreConnect, StoreApprove, MonitoringRead},
+	Admin:          {OrgRead, OrgUpdate, MembersRead, MembersManage, InvitationsManage, APITokensManage, AuditRead, AppsRead, AppsManage, DeploymentsManage, DeploymentsApprove, BillingRead, SupportGrants, OrgExport, WebhooksManage, DataRead, DataWrite, StoreRead, StoreManage, StoreConnect, StoreApprove, MonitoringRead},
+	Developer:      {OrgRead, MembersRead, AppsRead, DataRead, DataWrite, StoreRead, MonitoringRead},
+	ReleaseManager: {OrgRead, MembersRead, AppsRead, DeploymentsManage, DataRead, StoreRead, StoreManage, MonitoringRead},
+	Approver:       {OrgRead, MembersRead, AppsRead, DeploymentsApprove, DataRead, StoreRead, StoreApprove, MonitoringRead},
+	QA:             {OrgRead, MembersRead, AppsRead, DataRead, StoreRead, MonitoringRead},
+	Viewer:         {OrgRead, MembersRead, AppsRead, DataRead, StoreRead, MonitoringRead},
 	Billing:        {OrgRead, MembersRead, AppsRead, BillingRead, BillingManage, DataRead, StoreRead},
 }
 

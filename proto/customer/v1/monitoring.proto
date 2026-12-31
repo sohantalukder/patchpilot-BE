@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package customer.v1;
+
+import "common/v1/meta.proto";
+import "google/protobuf/timestamp.proto";
+
+// Monitoring is an app's monitoring setup (ADR-0036, P14): whether the
+// ingest server takes its records, and the Setup screen's checklist. Reading
+// needs monitoring.read (every role but billing); turning monitoring on,
+// pausing or off needs apps.manage and is audited as monitoring.set_<state>.
+// API tokens can't call it.
+service Monitoring {
+  // GetMonitoringSetup returns the app's state and how far its setup got.
+  rpc GetMonitoringSetup(GetMonitoringSetupRequest) returns (GetMonitoringSetupResponse);
+  // SetMonitoring turns monitoring on, pauses it or turns it off.
+  rpc SetMonitoring(SetMonitoringRequest) returns (SetMonitoringResponse);
+}
+
+// GetMonitoringSetupRequest names the app.
+message GetMonitoringSetupRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+
+// MonitoringSetup is an app's monitoring state and setup steps. An unset
+// time means the step hasn't happened yet.
+message MonitoringSetup {
+  // monitoring is "on", "paused" or "off". An app never turned on is paused.
+  string monitoring = 1;
+  // update_time is when monitoring was last changed; unset if never.
+  google.protobuf.Timestamp update_time = 2;
+  // sdk_seen_time is the last time, to the hour, an installation's SDK
+  // asked for its settings since monitoring was first turned on.
+  google.protobuf.Timestamp sdk_seen_time = 3;
+  // first_record_day is the first UTC date (YYYY-MM-DD) a record was stored.
+  // Devices send only with consent, so this means consent was granted on at
+  // least one. Empty if none yet.
+  string first_record_day = 4;
+  // test_error_time is when a test error from sendTestError last arrived.
+  google.protobuf.Timestamp test_error_time = 5;
+}
+
+// GetMonitoringSetupResponse is the setup and the response meta (ADR-0018).
+message GetMonitoringSetupResponse {
+  // data is the result.
+  MonitoringSetup data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// SetMonitoringRequest is the app's new state.
+message SetMonitoringRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // monitoring is "on", "paused" (devices keep what they hold) or "off"
+  // (devices delete it). Anything else is INVALID_ARGUMENT.
+  string monitoring = 3;
+}
+
+// SetMonitoringResponse is the setup after the change and the response meta (ADR-0018).
+message SetMonitoringResponse {
+  // data is the result.
+  MonitoringSetup data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}

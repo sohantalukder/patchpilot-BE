@@ -29,6 +29,9 @@ const (
 
 var stateRank = map[string]int{On: 0, Paused: 1, Off: 2}
 
+// TestErrorFingerprint marks the error sendTestError sends; the Setup screen waits for one.
+const TestErrorFingerprint = "patchpilot-test-error"
+
 // dailyCaps are records per app per UTC day by plan code (ADR-0036 §16); an
 // unknown code gets the free cap. Logs may use logShare of a cap, so errors
 // and sessions always have the rest.
@@ -119,8 +122,11 @@ func (s *Service) Config(ctx context.Context, r ConfigRequest) (ConfigAnswer, er
 	var a app
 	err := db.InTenantTx(ctx, s.pool, r.Org, func(tx pgx.Tx) error {
 		var err error
-		a, err = load(ctx, ingeststore.New(tx), r.Org, r.App, r.Platform)
-		return err
+		q := ingeststore.New(tx)
+		if a, err = load(ctx, q, r.Org, r.App, r.Platform); err != nil || !a.known {
+			return err
+		}
+		return q.MarkSDKSeen(ctx, ingeststore.MarkSDKSeenParams{OrgID: r.Org, AppID: r.App})
 	})
 	if err != nil {
 		return ConfigAnswer{}, fmt.Errorf("monitor config: %w", err)
@@ -218,6 +224,7 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 	}
 	var logs []logRow
 	var errs []errorRow
+	testError := false
 	sessions := map[int]*sessionRow{}
 	for _, r := range b.Records {
 		if r.Invalid {
@@ -248,6 +255,7 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 				return Answer{}, err
 			}
 			errs = append(errs, row)
+			testError = testError || slices.Contains(r.Error.Fingerprint, TestErrorFingerprint)
 		case "session":
 			addSession(sessions, r, sess)
 		}
@@ -278,6 +286,11 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b Batch, 
 			return Answer{}, err
 		}
 		if err := q.InsertErrors(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if testError {
+		if err := q.MarkTestError(ctx, ingeststore.MarkTestErrorParams{OrgID: b.Org, AppID: b.App}); err != nil {
 			return Answer{}, err
 		}
 	}

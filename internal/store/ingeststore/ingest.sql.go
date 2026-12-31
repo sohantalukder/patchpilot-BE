@@ -223,6 +223,37 @@ func (q *Queries) InsertLogs(ctx context.Context, arg InsertLogsParams) error {
 	return err
 }
 
+const markSDKSeen = `-- name: MarkSDKSeen :exec
+UPDATE app_monitoring_settings SET sdk_seen_at = now()
+WHERE org_id = $1 AND app_id = $2 AND (sdk_seen_at IS NULL OR sdk_seen_at < now() - interval '1 hour')
+`
+
+type MarkSDKSeenParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// MarkSDKSeen notes for the Setup screen that the app's SDK called config, at most once an hour.
+func (q *Queries) MarkSDKSeen(ctx context.Context, arg MarkSDKSeenParams) error {
+	_, err := q.db.Exec(ctx, markSDKSeen, arg.OrgID, arg.AppID)
+	return err
+}
+
+const markTestError = `-- name: MarkTestError :exec
+UPDATE app_monitoring_settings SET test_error_at = now() WHERE org_id = $1 AND app_id = $2
+`
+
+type MarkTestErrorParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// MarkTestError notes for the Setup screen that a test error (sendTestError) was accepted.
+func (q *Queries) MarkTestError(ctx context.Context, arg MarkTestErrorParams) error {
+	_, err := q.db.Exec(ctx, markTestError, arg.OrgID, arg.AppID)
+	return err
+}
+
 const monitoringSettings = `-- name: MonitoringSettings :one
 SELECT monitoring, capture_screenshot, capture_video, capture_taps, launch_crash_wait_ms
 FROM app_monitoring_settings WHERE org_id = $1 AND app_id = $2
