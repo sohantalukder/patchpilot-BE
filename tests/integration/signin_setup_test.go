@@ -71,6 +71,7 @@ func customerServerWith(t *testing.T, limits ratelimit.Checker, opts ...func(*id
 	orgs.SetMailer(notify.Log{Logger: log})
 	orgs.SetWebhooks(testSealer(t), testWebhookGuard(t))
 	orgs.SetStoreKeys(testStoreKeys(t))
+	orgs.SetMonitorStore(testMonitorReadStore(t))
 	customer.Mount(r, customer.Deps{Ops: sink, Health: httpx.Health{Log: log, Ready: p}, Auth: auth, Orgs: orgs, Paddle: testPaddle(t), PublicOrigin: customerOrigin, Limits: limits})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)

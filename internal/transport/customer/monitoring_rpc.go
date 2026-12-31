@@ -60,7 +60,8 @@ func (h monitoringRPC) SetMonitoring(ctx context.Context, r *connect.Request[cus
 func monitoringSetupToProto(s tenancy.MonitoringSetup) *customerv1.MonitoringSetup {
 	out := &customerv1.MonitoringSetup{Monitoring: s.Monitoring, UpdateTime: optTimestamp(s.UpdatedAt),
 		SdkSeenTime: optTimestamp(s.SDKSeenAt), TestErrorTime: optTimestamp(s.TestErrorAt),
-		NewestBundleSha256: s.NewestBundle, NewestBundleAppVersion: s.NewestBundleVersion, NewestBundleMap: s.NewestBundleMap}
+		NewestBundleSha256: s.NewestBundle, NewestBundleAppVersion: s.NewestBundleVersion, NewestBundleMap: s.NewestBundleMap,
+		CaptureScreenshot: s.CaptureScreenshot}
 	if !s.FirstRecordDay.IsZero() {
 		out.FirstRecordDay = day(s.FirstRecordDay)
 	}
@@ -235,7 +236,63 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 	if s := x.Symbolication; s != nil {
 		out.Symbolication, out.BundleSha256 = s.Status, s.BundleSHA256
 	}
+	if sh := x.Screenshot; sh != nil {
+		out.Screenshot = &customerv1.Screenshot{Id: sh.ID.String(), Width: int32(sh.Width), Height: int32(sh.Height), State: e.ScreenshotState}
+		for _, m := range sh.Masks {
+			out.Screenshot.Masks = append(out.Screenshot.Masks, &customerv1.ScreenshotMask{X: int32(m.X), Y: int32(m.Y), W: int32(m.W), H: int32(m.H), Kind: m.Kind})
+		}
+	}
 	return out
+}
+
+func (h monitoringRPC) SetScreenshotCapture(ctx context.Context, r *connect.Request[customerv1.SetScreenshotCaptureRequest]) (*connect.Response[customerv1.SetScreenshotCaptureResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetScreenshotCaptureRequest) (*customerv1.SetScreenshotCaptureResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		actor := tenancy.IdentityActor(me)
+		if err := h.orgs.SetScreenshotCapture(ctx, actor, orgID, appID, m.GetEnabled()); err != nil {
+			return nil, err
+		}
+		s, err := h.orgs.GetMonitoringSetup(ctx, actor, orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SetScreenshotCaptureResponse{Data: monitoringSetupToProto(s)}, nil
+	})
+}
+
+func (h monitoringRPC) GetScreenshot(ctx context.Context, r *connect.Request[customerv1.GetScreenshotRequest]) (*connect.Response[customerv1.GetScreenshotResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetScreenshotRequest) (*customerv1.GetScreenshotResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := uuid.Parse(m.GetId())
+		if err != nil {
+			return nil, fmt.Errorf("%w: id must be a UUID", tenancy.ErrInvalidArgument)
+		}
+		img, err := h.orgs.GetScreenshot(ctx, tenancy.IdentityActor(me), orgID, appID, id)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.GetScreenshotResponse{Data: &customerv1.GetScreenshotData{Jpeg: img}}, nil
+	})
+}
+
+func (h monitoringRPC) PurgeScreenshots(ctx context.Context, r *connect.Request[customerv1.PurgeScreenshotsRequest]) (*connect.Response[customerv1.PurgeScreenshotsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.PurgeScreenshotsRequest) (*customerv1.PurgeScreenshotsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		n, err := h.orgs.PurgeScreenshots(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.PurgeScreenshotsResponse{Data: &customerv1.PurgeScreenshotsData{Purged: n}}, nil
+	})
 }
 
 // stepToProto describes one stored step in a few words; a step that isn't readable is left out.

@@ -67,6 +67,9 @@ type IssueEvent struct {
 	Device                    map[string]any
 	// UserHash is set only when the caller asked for it and may see it.
 	UserHash string
+	// ScreenshotState is "waiting", "ready", "rejected" or "deleted" when
+	// Error.Screenshot is set, which happens only with sensitive reads.
+	ScreenshotState string
 }
 
 // MonitoredInstallation is one installation records came from, by short ID.
@@ -253,6 +256,7 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 			}
 			ev.Error.User = nil
 			if !includeUser {
+				ev.Error.Screenshot = nil
 				for i := range ev.Error.Exceptions {
 					for j := range ev.Error.Exceptions[i].Frames {
 						ev.Error.Exceptions[i].Frames[j].Context = nil
@@ -261,10 +265,19 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 			}
 			out = append(out, ev)
 		}
-		if includeUser {
-			return audit(ctx, q, m, "monitoring.sensitive_read", "success", "app", appID)
+		if !includeUser {
+			return nil
 		}
-		return nil
+		states, err := eventScreenshots(ctx, q, orgID, appID, out)
+		if err != nil {
+			return err
+		}
+		for i := range out {
+			if sh := out[i].Error.Screenshot; sh != nil {
+				out[i].ScreenshotState = screenshotState(states[sh.ID])
+			}
+		}
+		return audit(ctx, q, m, "monitoring.sensitive_read", "success", "app", appID)
 	})
 	return out, next, err
 }

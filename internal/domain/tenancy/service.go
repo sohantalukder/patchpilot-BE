@@ -24,6 +24,8 @@ import (
 type Service struct {
 	pool    *pgxpool.Pool
 	staging *objstore.Store
+	// monitor reads stored screenshots (read-only credential); nil means off.
+	monitor *objstore.Store
 	jobs    *river.Client[pgx.Tx]
 	pay     *billing.Paddle
 	mail    notify.Mailer

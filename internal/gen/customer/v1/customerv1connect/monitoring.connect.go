@@ -61,6 +61,15 @@ const (
 	// MonitoringDeleteInstallationRecordsProcedure is the fully-qualified name of the Monitoring's
 	// DeleteInstallationRecords RPC.
 	MonitoringDeleteInstallationRecordsProcedure = "/customer.v1.Monitoring/DeleteInstallationRecords"
+	// MonitoringSetScreenshotCaptureProcedure is the fully-qualified name of the Monitoring's
+	// SetScreenshotCapture RPC.
+	MonitoringSetScreenshotCaptureProcedure = "/customer.v1.Monitoring/SetScreenshotCapture"
+	// MonitoringGetScreenshotProcedure is the fully-qualified name of the Monitoring's GetScreenshot
+	// RPC.
+	MonitoringGetScreenshotProcedure = "/customer.v1.Monitoring/GetScreenshot"
+	// MonitoringPurgeScreenshotsProcedure is the fully-qualified name of the Monitoring's
+	// PurgeScreenshots RPC.
+	MonitoringPurgeScreenshotsProcedure = "/customer.v1.Monitoring/PurgeScreenshots"
 )
 
 // MonitoringClient is a client for the customer.v1.Monitoring service.
@@ -86,6 +95,15 @@ type MonitoringClient interface {
 	// DeleteInstallationRecords deletes one installation's stored records within a
 	// day; counts already added to issues stay. Audited as monitoring.installation_deleted.
 	DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error)
+	// SetScreenshotCapture allows or stops masked screenshots for the app's
+	// devices (apps.manage). Audited as monitoring.screenshots_on or _off.
+	SetScreenshotCapture(context.Context, *connect.Request[v1.SetScreenshotCaptureRequest]) (*connect.Response[v1.SetScreenshotCaptureResponse], error)
+	// GetScreenshot returns one stored screenshot's JPEG bytes
+	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
+	GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error)
+	// PurgeScreenshots deletes all of the app's screenshots (apps.manage).
+	// Audited as monitoring.screenshots_purged.
+	PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error)
 }
 
 // NewMonitoringClient constructs a client for the customer.v1.Monitoring service. By default, it
@@ -159,6 +177,24 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("DeleteInstallationRecords")),
 			connect.WithClientOptions(opts...),
 		),
+		setScreenshotCapture: connect.NewClient[v1.SetScreenshotCaptureRequest, v1.SetScreenshotCaptureResponse](
+			httpClient,
+			baseURL+MonitoringSetScreenshotCaptureProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetScreenshotCapture")),
+			connect.WithClientOptions(opts...),
+		),
+		getScreenshot: connect.NewClient[v1.GetScreenshotRequest, v1.GetScreenshotResponse](
+			httpClient,
+			baseURL+MonitoringGetScreenshotProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetScreenshot")),
+			connect.WithClientOptions(opts...),
+		),
+		purgeScreenshots: connect.NewClient[v1.PurgeScreenshotsRequest, v1.PurgeScreenshotsResponse](
+			httpClient,
+			baseURL+MonitoringPurgeScreenshotsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("PurgeScreenshots")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -174,6 +210,9 @@ type monitoringClient struct {
 	getInstallationRecords    *connect.Client[v1.GetInstallationRecordsRequest, v1.GetInstallationRecordsResponse]
 	listSymbolFiles           *connect.Client[v1.ListSymbolFilesRequest, v1.ListSymbolFilesResponse]
 	deleteInstallationRecords *connect.Client[v1.DeleteInstallationRecordsRequest, v1.DeleteInstallationRecordsResponse]
+	setScreenshotCapture      *connect.Client[v1.SetScreenshotCaptureRequest, v1.SetScreenshotCaptureResponse]
+	getScreenshot             *connect.Client[v1.GetScreenshotRequest, v1.GetScreenshotResponse]
+	purgeScreenshots          *connect.Client[v1.PurgeScreenshotsRequest, v1.PurgeScreenshotsResponse]
 }
 
 // GetMonitoringSetup calls customer.v1.Monitoring.GetMonitoringSetup.
@@ -226,6 +265,21 @@ func (c *monitoringClient) DeleteInstallationRecords(ctx context.Context, req *c
 	return c.deleteInstallationRecords.CallUnary(ctx, req)
 }
 
+// SetScreenshotCapture calls customer.v1.Monitoring.SetScreenshotCapture.
+func (c *monitoringClient) SetScreenshotCapture(ctx context.Context, req *connect.Request[v1.SetScreenshotCaptureRequest]) (*connect.Response[v1.SetScreenshotCaptureResponse], error) {
+	return c.setScreenshotCapture.CallUnary(ctx, req)
+}
+
+// GetScreenshot calls customer.v1.Monitoring.GetScreenshot.
+func (c *monitoringClient) GetScreenshot(ctx context.Context, req *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error) {
+	return c.getScreenshot.CallUnary(ctx, req)
+}
+
+// PurgeScreenshots calls customer.v1.Monitoring.PurgeScreenshots.
+func (c *monitoringClient) PurgeScreenshots(ctx context.Context, req *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error) {
+	return c.purgeScreenshots.CallUnary(ctx, req)
+}
+
 // MonitoringHandler is an implementation of the customer.v1.Monitoring service.
 type MonitoringHandler interface {
 	// GetMonitoringSetup returns the app's state and how far its setup got.
@@ -249,6 +303,15 @@ type MonitoringHandler interface {
 	// DeleteInstallationRecords deletes one installation's stored records within a
 	// day; counts already added to issues stay. Audited as monitoring.installation_deleted.
 	DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error)
+	// SetScreenshotCapture allows or stops masked screenshots for the app's
+	// devices (apps.manage). Audited as monitoring.screenshots_on or _off.
+	SetScreenshotCapture(context.Context, *connect.Request[v1.SetScreenshotCaptureRequest]) (*connect.Response[v1.SetScreenshotCaptureResponse], error)
+	// GetScreenshot returns one stored screenshot's JPEG bytes
+	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
+	GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error)
+	// PurgeScreenshots deletes all of the app's screenshots (apps.manage).
+	// Audited as monitoring.screenshots_purged.
+	PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error)
 }
 
 // NewMonitoringHandler builds an HTTP handler from the service implementation. It returns the path
@@ -318,6 +381,24 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("DeleteInstallationRecords")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringSetScreenshotCaptureHandler := connect.NewUnaryHandler(
+		MonitoringSetScreenshotCaptureProcedure,
+		svc.SetScreenshotCapture,
+		connect.WithSchema(monitoringMethods.ByName("SetScreenshotCapture")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetScreenshotHandler := connect.NewUnaryHandler(
+		MonitoringGetScreenshotProcedure,
+		svc.GetScreenshot,
+		connect.WithSchema(monitoringMethods.ByName("GetScreenshot")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringPurgeScreenshotsHandler := connect.NewUnaryHandler(
+		MonitoringPurgeScreenshotsProcedure,
+		svc.PurgeScreenshots,
+		connect.WithSchema(monitoringMethods.ByName("PurgeScreenshots")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Monitoring/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MonitoringGetMonitoringSetupProcedure:
@@ -340,6 +421,12 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringListSymbolFilesHandler.ServeHTTP(w, r)
 		case MonitoringDeleteInstallationRecordsProcedure:
 			monitoringDeleteInstallationRecordsHandler.ServeHTTP(w, r)
+		case MonitoringSetScreenshotCaptureProcedure:
+			monitoringSetScreenshotCaptureHandler.ServeHTTP(w, r)
+		case MonitoringGetScreenshotProcedure:
+			monitoringGetScreenshotHandler.ServeHTTP(w, r)
+		case MonitoringPurgeScreenshotsProcedure:
+			monitoringPurgeScreenshotsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -387,4 +474,16 @@ func (UnimplementedMonitoringHandler) ListSymbolFiles(context.Context, *connect.
 
 func (UnimplementedMonitoringHandler) DeleteInstallationRecords(context.Context, *connect.Request[v1.DeleteInstallationRecordsRequest]) (*connect.Response[v1.DeleteInstallationRecordsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteInstallationRecords is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetScreenshotCapture(context.Context, *connect.Request[v1.SetScreenshotCaptureRequest]) (*connect.Response[v1.SetScreenshotCaptureResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetScreenshotCapture is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetScreenshot is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.PurgeScreenshots is not implemented"))
 }

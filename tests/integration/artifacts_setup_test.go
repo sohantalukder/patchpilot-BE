@@ -55,6 +55,13 @@ func testMonitorStore(t *testing.T) *objstore.Store {
 	return objstore.Open(c)
 }
 
+// testMonitorReadStore is customer-api's read-only view of the monitoring bucket (attachments/ only).
+func testMonitorReadStore(t *testing.T) *objstore.Store {
+	c := storageFor(t, "pp-monitor-read")
+	c.StagingBucket, c.VerifiedBucket, c.MonitorBucket = "", "", "pp-monitor"
+	return objstore.Open(c)
+}
+
 // rawS3 is a plain S3 client with one identity, for checks objstore doesn't offer.
 func rawS3(t *testing.T, identity string) *s3.Client {
 	c := storageFor(t, identity)

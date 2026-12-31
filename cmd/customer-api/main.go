@@ -82,6 +82,14 @@ func mount(r chi.Router, rt service.Runtime) error {
 	}
 	orgs := tenancy.NewService(rt.Pool, objstore.Open(storage), inserter, pay)
 	orgs.SetMailer(notify.Log{Logger: rt.Health.Log})
+	// Optional: screenshots in the console, with a credential that can only read attachments/ (ADR-0036 §20).
+	if rt.Getenv("S3_MONITOR_BUCKET") != "" {
+		mon, err := config.LoadMonitorStorage(rt.Getenv, rt.Config.Env)
+		if err != nil {
+			return fmt.Errorf("invalid monitoring storage configuration: %w", err)
+		}
+		orgs.SetMonitorStore(objstore.Open(mon))
+	}
 	hooks, err := config.LoadWebhooks(rt.Getenv, rt.Config.Env)
 	if err != nil {
 		return fmt.Errorf("invalid webhook configuration: %w", err)

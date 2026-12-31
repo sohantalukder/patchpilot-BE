@@ -34,6 +34,15 @@ service Monitoring {
   // DeleteInstallationRecords deletes one installation's stored records within a
   // day; counts already added to issues stay. Audited as monitoring.installation_deleted.
   rpc DeleteInstallationRecords(DeleteInstallationRecordsRequest) returns (DeleteInstallationRecordsResponse);
+  // SetScreenshotCapture allows or stops masked screenshots for the app's
+  // devices (apps.manage). Audited as monitoring.screenshots_on or _off.
+  rpc SetScreenshotCapture(SetScreenshotCaptureRequest) returns (SetScreenshotCaptureResponse);
+  // GetScreenshot returns one stored screenshot's JPEG bytes
+  // (monitoring.sensitive). Audited as monitoring.sensitive_read.
+  rpc GetScreenshot(GetScreenshotRequest) returns (GetScreenshotResponse);
+  // PurgeScreenshots deletes all of the app's screenshots (apps.manage).
+  // Audited as monitoring.screenshots_purged.
+  rpc PurgeScreenshots(PurgeScreenshotsRequest) returns (PurgeScreenshotsResponse);
 }
 
 // GetMonitoringSetupRequest names the app.
@@ -66,6 +75,8 @@ message MonitoringSetup {
   string newest_bundle_app_version = 7;
   // newest_bundle_map is its source map's status: "ready", "processing", "rejected", "expired", "awaiting_upload", or empty when none was uploaded.
   string newest_bundle_map = 8;
+  // capture_screenshot says whether devices may send masked screenshots with errors.
+  bool capture_screenshot = 9;
 }
 
 // GetMonitoringSetupResponse is the setup and the response meta (ADR-0018).
@@ -326,6 +337,33 @@ message IssueEvent {
   string symbolication = 23;
   // bundle_sha256 is the bundle the app ran, when it said.
   string bundle_sha256 = 24;
+  // screenshot is the masked screen at the error; set only with include_sensitive.
+  Screenshot screenshot = 25;
+}
+
+// Screenshot describes an event's masked screenshot. GetScreenshot returns its bytes.
+message Screenshot {
+  // id names it for GetScreenshot.
+  string id = 1;
+  // width and height are its size in pixels.
+  int32 width = 2;
+  int32 height = 3;
+  // state is "waiting" (the device hasn't sent it, or the worker hasn't
+  // stored it yet), "ready", "rejected" (it wasn't a valid image) or
+  // "deleted" (expired, purged or never sent).
+  string state = 4;
+  // masks are the boxes the SDK painted over: the view outline.
+  repeated ScreenshotMask masks = 5;
+}
+
+// ScreenshotMask is one masked box, in image pixels.
+message ScreenshotMask {
+  int32 x = 1;
+  int32 y = 2;
+  int32 w = 3;
+  int32 h = 4;
+  // kind is "text", "image", "input", "secure", "web", "video", "custom" or "window".
+  string kind = 5;
 }
 
 // ListIssueEventsData is ListIssueEvents's result.
@@ -515,3 +553,67 @@ message ListSymbolFilesResponse {
   common.v1.Meta meta = 2;
 }
 
+
+// SetScreenshotCaptureRequest is the app's new screenshot setting.
+message SetScreenshotCaptureRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // enabled allows screenshots; devices still need the build's flag, consent and the app's startCapture call.
+  bool enabled = 3;
+}
+
+// SetScreenshotCaptureResponse is the setup after the change and the response meta (ADR-0018).
+message SetScreenshotCaptureResponse {
+  // data is the result.
+  MonitoringSetup data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// GetScreenshotRequest names one screenshot.
+message GetScreenshotRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the screenshot's ID from an event.
+  string id = 3;
+}
+
+// GetScreenshotData is GetScreenshot's result.
+message GetScreenshotData {
+  // jpeg is the stored image, drawn again by the server; at most 1 MiB.
+  bytes jpeg = 1;
+}
+
+// GetScreenshotResponse is GetScreenshot's data and the response meta (ADR-0018).
+message GetScreenshotResponse {
+  // data is the result.
+  GetScreenshotData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// PurgeScreenshotsRequest names the app.
+message PurgeScreenshotsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+
+// PurgeScreenshotsData is PurgeScreenshots' result.
+message PurgeScreenshotsData {
+  // purged is how many screenshots will be deleted, within a minute.
+  int64 purged = 1;
+}
+
+// PurgeScreenshotsResponse is PurgeScreenshots' data and the response meta (ADR-0018).
+message PurgeScreenshotsResponse {
+  // data is the result.
+  PurgeScreenshotsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
