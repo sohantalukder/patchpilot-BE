@@ -324,8 +324,8 @@ class _MonitorSectionState extends State<MonitorSection> {
           title: const Text('Screenshots with errors'),
           subtitle: _capturing
               ? const Text(
-                  'Screen capture is on: errors send this screen with text '
-                  'and images masked.',
+                  'Screen capture is on: errors send this screen and the 30 '
+                  'seconds before, with text and images masked.',
                 )
               : null,
           value: _capturing,

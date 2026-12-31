@@ -267,7 +267,7 @@ function MonitorCard({ c }: { c: typeof light }) {
         <Text style={[styles.rowName, { color: c.muted }]}>Screenshots with errors</Text>
         <Switch value={capturing} onValueChange={screenshots} trackColor={{ true: c.brand }} accessibilityLabel="Screenshots with errors" />
       </View>
-      {capturing ? <Text style={[styles.note, { color: c.muted }]}>Screen capture is on: errors send this screen with text and images masked.</Text> : null}
+      {capturing ? <Text style={[styles.note, { color: c.muted }]}>Screen capture is on: errors send this screen, and the 30 seconds before, with text and images masked.</Text> : null}
       <TextInput
         value={pin}
         onChangeText={setPin}
