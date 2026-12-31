@@ -92,15 +92,19 @@ internal class Store(private val dir: File) {
         return n
     }
 
-    /** Keeps a screenshot as `<time>-<id>-<recordId>.jpg`, at most [MAX_ATTACHMENTS]: a new one replaces the oldest. */
-    fun addAttachment(time: Long, id: String, recordId: String, jpeg: ByteArray) {
+    /**
+     * Keeps a screenshot (`ext` "jpg") or frames bundle ("frames") as `<time>-<id>-<recordId>.<ext>`, at most
+     * [MAX_ATTACHMENTS] of both: a new one replaces the oldest.
+     */
+    fun addAttachment(time: Long, id: String, recordId: String, bytes: ByteArray, ext: String = "jpg") {
         attachDir.mkdirs()
         attachmentNames().dropLast(MAX_ATTACHMENTS - 1).forEach { removeAttachment(it) }
-        atomic(File(attachDir, "%013d-%s-%s.jpg".format(time, id, recordId)), jpeg)
+        atomic(File(attachDir, "%013d-%s-%s.%s".format(time, id, recordId, ext)), bytes)
     }
 
-    /** Waiting screenshots, oldest first. */
-    fun attachmentNames(): List<String> = attachDir.listFiles()?.map { it.name }?.filter { it.endsWith(".jpg") }?.sorted().orEmpty()
+    /** Waiting screenshots and frame bundles, oldest first. */
+    fun attachmentNames(): List<String> =
+        attachDir.listFiles()?.map { it.name }?.filter { it.endsWith(".jpg") || it.endsWith(".frames") }?.sorted().orEmpty()
 
     fun readAttachment(name: String): ByteArray? = try {
         File(attachDir, name).readBytes()

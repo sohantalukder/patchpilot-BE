@@ -23,9 +23,9 @@ extension PatchPilotMonitor {
 
     /// Turns an image a wrapper captured and masked itself (Flutter's PNG) into the core's form: a JPEG at most
     /// 1,280 pixels on its longer side, with its masks scaled to match. Nil when the bytes aren't an image.
-    public static func screenshot(of image: Data, masks: [MonitorMask]) -> MonitorScreenshot? {
+    public static func screenshot(of image: Data, masks: [MonitorMask], maxSide: Int = 1_280) -> MonitorScreenshot? {
         guard let img = UIImage(data: image) else { return nil }
-        return UIKitScreens.encode(img, masks)
+        return UIKitScreens.encode(img, masks, maxSide: maxSide)
     }
 }
 
@@ -38,23 +38,23 @@ struct UIKitScreens: ScreenCapture {
     /// React Native draws text in its own views, not UILabel.
     private static let rnText: Set<String> = ["RCTTextView", "RCTParagraphComponentView", "RCTParagraphTextView"]
 
-    func capture() -> MonitorScreenshot? {
-        if Thread.isMainThread { return MainActor.assumeIsolated { Self.captureOnMain() } }
+    func capture(maxSide: Int) -> MonitorScreenshot? {
+        if Thread.isMainThread { return MainActor.assumeIsolated { Self.captureOnMain(maxSide) } }
         let done = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var out: MonitorScreenshot?
         DispatchQueue.main.async {
-            out = MainActor.assumeIsolated { Self.captureOnMain() }
+            out = MainActor.assumeIsolated { Self.captureOnMain(maxSide) }
             done.signal()
         }
         return done.wait(timeout: .now() + 0.5) == .success ? out : nil
     }
 
     @MainActor
-    private static func captureOnMain() -> MonitorScreenshot? {
+    private static func captureOnMain(_ maxSide: Int) -> MonitorScreenshot? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow), window.bounds.width > 0 else { return nil }
         let before = masks(window)
-        let scale = min(window.screen.scale, CGFloat(Screenshots.maxSide) / max(window.bounds.width, window.bounds.height))
+        let scale = min(window.screen.scale, CGFloat(maxSide) / max(window.bounds.width, window.bounds.height))
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = true
@@ -67,14 +67,17 @@ struct UIKitScreens: ScreenCapture {
         guard drawn, masks(window) == before else { return nil }
         let px = before.map { MonitorMask(x: Int(CGFloat($0.x) * scale), y: Int(CGFloat($0.y) * scale),
                                           w: max(1, Int(CGFloat($0.w) * scale)), h: max(1, Int(CGFloat($0.h) * scale)), kind: $0.kind) }
-        guard let jpeg = image.jpegData(compressionQuality: 0.7), let cg = image.cgImage else { return nil }
+        guard let jpeg = image.jpegData(compressionQuality: quality(maxSide)), let cg = image.cgImage else { return nil }
         return MonitorScreenshot(jpeg: jpeg, width: cg.width, height: cg.height, masks: px)
     }
 
-    /// Paints `masks` (image pixels) over `image`, scales it to at most 1,280 pixels and encodes it as JPEG.
-    static func encode(_ image: UIImage, _ masks: [MonitorMask]) -> MonitorScreenshot? {
+    /// JPEG quality: 0.7 for a screenshot, 0.5 for a frame.
+    private static func quality(_ maxSide: Int) -> CGFloat { maxSide <= FrameRing.maxSide ? 0.5 : 0.7 }
+
+    /// Paints `masks` (image pixels) over `image`, scales it to at most `maxSide` pixels and encodes it as JPEG.
+    static func encode(_ image: UIImage, _ masks: [MonitorMask], maxSide: Int) -> MonitorScreenshot? {
         guard let cg = image.cgImage, cg.width > 0, cg.height > 0 else { return nil }
-        let scale = min(1, CGFloat(Screenshots.maxSide) / CGFloat(max(cg.width, cg.height)))
+        let scale = min(1, CGFloat(maxSide) / CGFloat(max(cg.width, cg.height)))
         let size = CGSize(width: max(1, Int(CGFloat(cg.width) * scale)), height: max(1, Int(CGFloat(cg.height) * scale)))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -86,7 +89,7 @@ struct UIKitScreens: ScreenCapture {
             maskColor.setFill()
             for m in scaled { ctx.fill(CGRect(x: m.x, y: m.y, width: m.w, height: m.h)) }
         }
-        guard let jpeg = out.jpegData(compressionQuality: 0.7) else { return nil }
+        guard let jpeg = out.jpegData(compressionQuality: quality(maxSide)) else { return nil }
         return MonitorScreenshot(jpeg: jpeg, width: Int(size.width), height: Int(size.height), masks: scaled)
     }
 

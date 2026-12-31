@@ -56,12 +56,12 @@ public struct HTTPAnswer: Sendable {
 /// How the core reaches ingest. Throws when there is no answer. It runs on the core's own queue, so it may block.
 public protocol MonitorHTTP: Sendable {
     func post(_ url: String, body: Data) throws -> HTTPAnswer
-    /// Uploads a screenshot's JPEG with the installation token (monitor-v1, "attachments").
-    func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer
+    /// Uploads a screenshot's JPEG or a frames bundle with the installation token (monitor-v1, "attachments").
+    func upload(_ url: String, body: Data, token: String, contentType: String) throws -> HTTPAnswer
 }
 
 extension MonitorHTTP {
-    public func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer { try post(url, body: jpeg) }
+    public func upload(_ url: String, body: Data, token: String, contentType: String) throws -> HTTPAnswer { try post(url, body: body) }
 }
 
 /// URLSession with 30 second timeouts, no cache, no cookies and no redirects (a redirect target never passed the
@@ -83,7 +83,7 @@ final class URLSessionMonitorHTTP: NSObject, MonitorHTTP, URLSessionTaskDelegate
 
     func post(_ url: String, body: Data) throws -> HTTPAnswer { try send(url, body, "application/json", nil) }
 
-    func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer { try send(url, jpeg, "image/jpeg", token) }
+    func upload(_ url: String, body: Data, token: String, contentType: String) throws -> HTTPAnswer { try send(url, body, contentType, token) }
 
     private func send(_ url: String, _ body: Data, _ contentType: String, _ token: String?) throws -> HTTPAnswer {
         guard let u = URL(string: url) else { throw URLError(.badURL) }
@@ -187,16 +187,17 @@ final class Store {
         return n
     }
 
-    /// Keeps a screenshot as `<time>-<id>-<recordId>.jpg`, at most `maxAttachments`: a new one replaces the oldest.
-    func addAttachment(time: Int64, id: String, recordId: String, jpeg: Data) {
+    /// Keeps a screenshot (`ext` "jpg") or frames bundle ("frames") as `<time>-<id>-<recordId>.<ext>`, at most
+    /// `maxAttachments` of both: a new one replaces the oldest.
+    func addAttachment(time: Int64, id: String, recordId: String, data: Data, ext: String = "jpg") {
         try? FileManager.default.createDirectory(at: attachDir, withIntermediateDirectories: true)
         attachmentNames().dropLast(Store.maxAttachments - 1).forEach(removeAttachment)
-        atomic(attachDir.appendingPathComponent(String(format: "%013lld-%@-%@.jpg", time, id, recordId)), jpeg)
+        atomic(attachDir.appendingPathComponent(String(format: "%013lld-%@-%@.%@", time, id, recordId, ext)), data)
     }
 
-    /// Waiting screenshots, oldest first.
+    /// Waiting screenshots and frame bundles, oldest first.
     func attachmentNames() -> [String] {
-        ((try? FileManager.default.contentsOfDirectory(atPath: attachDir.path)) ?? []).filter { $0.hasSuffix(".jpg") }.sorted()
+        ((try? FileManager.default.contentsOfDirectory(atPath: attachDir.path)) ?? []).filter { $0.hasSuffix(".jpg") || $0.hasSuffix(".frames") }.sorted()
     }
 
     func readAttachment(_ name: String) -> Data? { try? Data(contentsOf: attachDir.appendingPathComponent(name)) }

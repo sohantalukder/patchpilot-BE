@@ -2,6 +2,7 @@ package dev.patchpilot.monitor
 
 import java.io.File
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** What the platform glue knows about the app and device. */
@@ -14,8 +15,10 @@ public class MonitorEnvironment(
     public val device: Map<String, String> = emptyMap(),
     public val debugBuild: Boolean = false,
     public val foregroundAtStart: Boolean = false,
-    /** Captures and masks the screen for an error's screenshot; null where the platform has none. */
+    /** Captures and masks the screen for an error's screenshot and frames; null where the platform has none. */
     public val screenCapture: ScreenCapture? = null,
+    /** How often the frame ring captures; 0 runs no timer (tests and wrappers that keep their own ring). */
+    public val frameIntervalMs: Long = 0,
 )
 
 /** What the app chooses at start (monitor-v1, "API"). Wrappers set [sdkName] and [sdkVersion]. */
@@ -61,12 +64,17 @@ internal class Core(
     private var epoch = 0
     /** The host app allowed screenshots for this process (monitor-v1, "Screenshots"). */
     @Volatile private var capturing = false
+    private val ring = FrameRing(clock)
 
     val active: Boolean get() = synchronized(lock) { !disabled }
 
     // ---- start ----
 
     fun start() {
+        if (env.frameIntervalMs > 0 && env.screenCapture != null) {
+            Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "patchpilot-monitor-frames").apply { isDaemon = true } }
+                .scheduleWithFixedDelay({ runCatching { tickFrame() } }, env.frameIntervalMs, env.frameIntervalMs, TimeUnit.MILLISECONDS)
+        }
         synchronized(lock) {
             if (state["installationId"] !is String) state["installationId"] = Store.installationId()
             val version = "${env.appVersion} (${env.appBuild})"
@@ -144,6 +152,7 @@ internal class Core(
     private fun wipe() {
         store.clearQueue()
         store.clearAttachments()
+        ring.clear()
         store.clearTimeline()
         steps.clear()
         pendingTimeline.clear()
@@ -169,6 +178,7 @@ internal class Core(
             if (c == Consent.REFUSED) {
                 drop("consentRefused", store.clearQueue())
                 store.clearAttachments()
+                ring.clear()
                 state.remove("pendingCrash")
             }
             saveState()
@@ -208,13 +218,27 @@ internal class Core(
     /** Set once a wrapper reported a fatal error, which React Native then rethrows as [REACT_JS_EXCEPTION]. */
     @Volatile private var wrapperFatal = false
 
-    fun captureException(input: Records.ErrorInput, fatal: Boolean, screenshot: MonitorScreenshot? = null) {
+    fun captureException(input: Records.ErrorInput, fatal: Boolean, screenshot: MonitorScreenshot? = null, frames: List<CapturedFrame>? = null) {
         if (fatal) wrapperFatal = true
-        capture(input, fatal, screenshot)
+        capture(input, fatal, screenshot, frames)
     }
 
     fun setCapturing(on: Boolean) {
         capturing = on
+        if (!on) ring.clear()
+    }
+
+    /** Whether the frame ring may run now: as for a screenshot, with the video option, and in the foreground. */
+    @Suppress("UNCHECKED_CAST")
+    fun framesAllowed(): Boolean = synchronized(lock) {
+        capturing && collecting() && consent() == Consent.GRANTED && sessionStarted && backgroundAt == null &&
+            (answer()?.get("capture") as? Map<String, Any?>)?.get("video") == true
+    }
+
+    /** One tick of the frame ring: a masked frame when frames are allowed. The timer and tests call it. */
+    fun tickFrame() {
+        if (!framesAllowed()) return
+        env.screenCapture?.let { s -> runCatching { s.capture(FrameRing.MAX_SIDE) }.getOrNull() }?.let { ring.add(it) }
     }
 
     /** Whether an error may carry a screenshot now: the build, the saved answer, consent and the app all allow it. */
@@ -294,6 +318,7 @@ internal class Core(
             if (disabled) return
             backgroundAt = clock()
         }
+        ring.clear()
         addStep(Records.step(clock(), "lifecycle", mapOf("event" to "background")))
         flush()
     }
@@ -350,9 +375,10 @@ internal class Core(
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun capture(input: Records.ErrorInput, fatal: Boolean, given: MonitorScreenshot? = null) {
+    private fun capture(input: Records.ErrorInput, fatal: Boolean, given: MonitorScreenshot? = null, givenFrames: List<CapturedFrame>? = null) {
         // Outside the lock: native capture waits for the main thread.
-        val shot = if (screenshotAllowed()) given ?: env.screenCapture?.let { runCatching { it.capture() }.getOrNull() } else null
+        val shot = if (screenshotAllowed()) given ?: env.screenCapture?.let { runCatching { it.capture(Screenshots.MAX_SIDE) }.getOrNull() } else null
+        val frames = if (framesAllowed()) givenFrames ?: ring.take() else emptyList<CapturedFrame>().also { ring.clear() }
         synchronized(lock) {
             if (!collecting()) return
             val now = clock()
@@ -363,7 +389,13 @@ internal class Core(
             val shotId = Store.uuid7(now)
             val member = shot?.let { Screenshots.member(shotId, it) }
             if (member != null) r = LinkedHashMap(r).also { it["screenshot"] = member }
-            val attach = { if (member != null) store.addAttachment(now, shotId, id, shot.jpeg) }
+            val framesId = Store.uuid7(now)
+            val bundle = FrameRing.member(framesId, frames)
+            if (bundle != null) r = LinkedHashMap(r).also { it["frames"] = bundle.first }
+            val attach = {
+                if (member != null) store.addAttachment(now, shotId, id, shot.jpeg)
+                if (bundle != null) store.addAttachment(now, framesId, id, bundle.second, "frames")
+            }
             if (fatal) {
                 record(r)
                 attach()
@@ -567,7 +599,8 @@ internal class Core(
      */
     private fun sendAttachments() {
         for (name in synchronized(lock) { store.attachmentNames() }) {
-            val (time, id, recordId) = name.removeSuffix(".jpg").split("-", limit = 2).let { p ->
+            val frames = name.endsWith(".frames")
+            val (time, id, recordId) = name.substringBeforeLast('.').split("-", limit = 2).let { p ->
                 val rest = p.getOrNull(1) ?: ""
                 Triple(p[0].toLongOrNull() ?: 0L, rest.take(36), rest.drop(37))
             }
@@ -584,7 +617,7 @@ internal class Core(
             } ?: continue
             val jpeg = store.readAttachment(name)
             val answer = if (jpeg == null) null else try {
-                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token)
+                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token, if (frames) FRAMES_TYPE else "image/jpeg")
             } catch (e: Exception) {
                 null
             }
@@ -723,3 +756,6 @@ internal class Core(
  * already reported the JavaScript error, so the JVM handler leaves it out (monitor-v1 "Grouping", the duplicate rule).
  */
 internal const val REACT_JS_EXCEPTION = "com.facebook.react.common.JavascriptException"
+
+/** The content type of a frames bundle upload (monitor-v1, "Frames"). */
+internal const val FRAMES_TYPE = "application/vnd.patchpilot.frames"

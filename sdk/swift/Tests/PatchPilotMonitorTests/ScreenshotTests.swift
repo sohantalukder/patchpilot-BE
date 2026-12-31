@@ -5,6 +5,8 @@ import XCTest
 /// A fake ingest that also takes screenshot uploads.
 final class ShotIngest: MonitorHTTP, @unchecked Sendable {
     var allowed = true
+    var video = true
+    var types: [String] = []
     var uploadStatus = 202
     var now: Int64 = 0
     var records: [MJSON] = []
@@ -13,23 +15,28 @@ final class ShotIngest: MonitorHTTP, @unchecked Sendable {
     func post(_ url: String, body: Data) throws -> HTTPAnswer {
         if url.hasSuffix("/config") {
             return HTTPAnswer(status: 200, body: Data("""
-            {"protocols":[1],"monitoring":"on","capture":{"screenshot":\(allowed),"video":false,"taps":false},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":\(now + 86_400_000)}
+            {"protocols":[1],"monitoring":"on","capture":{"screenshot":\(allowed),"video":\(video),"taps":false},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":\(now + 86_400_000)}
             """.utf8), retryAfterSeconds: nil)
         }
         records += (try MJSON.parse(body))["records"]?.array ?? []
         return HTTPAnswer(status: 202, body: Data(#"{"accepted":1,"duplicate":0,"invalid":0,"refused":0,"protocols":[1],"monitoring":"on"}"#.utf8), retryAfterSeconds: nil)
     }
 
-    func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer {
-        uploads.append((String(url.split(separator: "/").last!), jpeg, token))
+    func upload(_ url: String, body: Data, token: String, contentType: String) throws -> HTTPAnswer {
+        uploads.append((String(url.split(separator: "/").last!), body, token))
+        types.append(contentType)
         return HTTPAnswer(status: uploadStatus, body: Data(), retryAfterSeconds: uploadStatus == 429 ? 60 : nil)
     }
 }
 
 final class FakeScreen: ScreenCapture, @unchecked Sendable {
     var captures = 0
+    var frame = 0
     let jpeg = Data([0xFF, 0xD8, 0xFF, 1, 2, 3])
-    func capture() -> MonitorScreenshot? {
+    func capture(maxSide: Int) -> MonitorScreenshot? {
+        if maxSide == FrameRing.maxSide {
+            return MonitorScreenshot(jpeg: Data([0xFF, 0xD8, UInt8(frame / 2)]), width: 216, height: 480, masks: [])
+        }
         captures += 1
         return MonitorScreenshot(jpeg: jpeg, width: 590, height: 1280,
                                  masks: [MonitorMask(x: 24, y: 310, w: 542, h: 40, kind: "text"), MonitorMask(x: 500, y: 1270, w: 200, h: 40, kind: "image")])
@@ -44,7 +51,7 @@ final class ScreenshotTests: XCTestCase {
     private var screen: FakeScreen!
 
     private let embedded = Embedded.parse(Data("""
-    {"format":1,"ingestUrl":"https://ingest.example.com","organizationId":"0193f1c2-0000-7000-8000-000000000001","appId":"0193f1c2-0000-7000-8000-000000000002","platform":"ios","channel":"production","capture":{"screenshot":true,"video":false,"taps":false}}
+    {"format":1,"ingestUrl":"https://ingest.example.com","organizationId":"0193f1c2-0000-7000-8000-000000000001","appId":"0193f1c2-0000-7000-8000-000000000002","platform":"ios","channel":"production","capture":{"screenshot":true,"video":true,"taps":false}}
     """.utf8))!
 
     override func setUp() {
@@ -128,6 +135,53 @@ final class ScreenshotTests: XCTestCase {
         c.setConsent(.refused)
         c.drain()
         XCTAssertEqual(waiting(), 0)
+    }
+
+    private func tick(_ c: Core, _ n: Int = 10) {
+        for _ in 0..<n {
+            now += 1_000
+            screen.frame += 1
+            c.tickFrame()
+        }
+    }
+
+    func testAnErrorCarriesTheFramesOfTheLast30SecondsAsABundle() throws {
+        let c = started()
+        tick(c)
+        boom(c)
+        let f = try XCTUnwrap(ingest.records.first { $0["kind"] == .string("error") }?["frames"])
+        XCTAssertEqual(f["items"]?.array?.compactMap { $0["t"]?.int }, [9_000, 8_000, 6_000, 4_000, 2_000, 0], "identical frames are skipped, oldest first")
+        let bundle = try XCTUnwrap(ingest.uploads.first { $0.id == f["id"]?.string }?.jpeg)
+        XCTAssertEqual(bundle.count, 6 * (4 + 3))
+        XCTAssertEqual(Array(bundle.prefix(4)), [0, 0, 0, 3])
+        XCTAssertEqual(Set(ingest.types), ["image/jpeg", "application/vnd.patchpilot.frames"], "both uploads, in either order")
+    }
+
+    func testNoFramesWithoutTheVideoOptionOrInTheBackground() {
+        ingest.video = false
+        let c = started()
+        tick(c)
+        boom(c)
+        tearDown()
+        ingest.records = []
+        ingest.video = true
+        let d = started()
+        d.onBackground()
+        tick(d)
+        d.onForeground()
+        boom(d)
+        XCTAssertTrue(ingest.records.allSatisfy { $0["frames"] == nil })
+    }
+
+    func testAWrappersFramesAreUsedAndBadOnesLeftOut() throws {
+        let img = MonitorScreenshot(jpeg: screen.jpeg, width: 100, height: 200, masks: [])
+        let (member, bundle) = try XCTUnwrap(FrameRing.member("id", [
+            CapturedFrame(msBefore: 31_000, image: img), CapturedFrame(msBefore: 4_000, image: img), CapturedFrame(msBefore: 4_000, image: img),
+            CapturedFrame(msBefore: 1_000, image: MonitorScreenshot(jpeg: screen.jpeg, width: 481, height: 10, masks: [])), CapturedFrame(msBefore: 0, image: img),
+        ]))
+        XCTAssertEqual(member["items"]?.array?.compactMap { $0["t"]?.int }, [4_000, 0])
+        XCTAssertEqual(bundle.count, 2 * (4 + screen.jpeg.count))
+        XCTAssertNil(FrameRing.member("id", []))
     }
 
     func testAScreenshotOverTheLimitsIsLeftOut() {

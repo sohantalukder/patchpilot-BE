@@ -53,8 +53,8 @@ public object PatchPilotMonitor {
     @JvmOverloads
     public fun captureException(
         exceptions: List<MonitorException>, handled: Boolean, mechanism: String, rawTrace: String? = null, fatal: Boolean = false,
-        screenshot: MonitorScreenshot? = null,
-    ): Unit = core?.captureException(Records.ErrorInput(exceptions, handled, mechanism, rawTrace), fatal, screenshot) ?: Unit
+        screenshot: MonitorScreenshot? = null, frames: List<CapturedFrame>? = null,
+    ): Unit = core?.captureException(Records.ErrorInput(exceptions, handled, mechanism, rawTrace), fatal, screenshot, frames) ?: Unit
 
     /**
      * Allows a masked screenshot with each error from now on, within what the build, the console and consent allow
@@ -66,6 +66,9 @@ public object PatchPilotMonitor {
 
     /** For wrappers that capture themselves: whether an error may carry a screenshot now. */
     @JvmStatic public fun captureAllowed(): Boolean = core?.screenshotAllowed() ?: false
+
+    /** For wrappers that keep their own frame ring: whether it may run now. */
+    @JvmStatic public fun framesAllowed(): Boolean = core?.framesAllowed() ?: false
 
     /** Errors carry this ID (stored hashed by the server) until it is set to null. */
     @JvmStatic public fun setUser(id: String?): Unit = core?.setUser(id) ?: Unit

@@ -8,14 +8,16 @@ public struct MonitorEnvironment: Sendable {
     public var device: [String: String]
     public var debugBuild: Bool
     public var foregroundAtStart: Bool
-    /// Captures and masks the screen for an error's screenshot; nil where the platform has none.
+    /// Captures and masks the screen for an error's screenshot and frames; nil where the platform has none.
     public var screenCapture: ScreenCapture?
+    /// How often the frame ring captures; 0 runs no timer (tests and wrappers that keep their own ring).
+    public var frameIntervalMs: Int
 
     public init(dir: URL, embeddedJSON: Data?, appVersion: String, appBuild: String, osVersion: String, device: [String: String] = [:],
-                debugBuild: Bool = false, foregroundAtStart: Bool = false, screenCapture: ScreenCapture? = nil) {
+                debugBuild: Bool = false, foregroundAtStart: Bool = false, screenCapture: ScreenCapture? = nil, frameIntervalMs: Int = 0) {
         self.dir = dir; self.embeddedJSON = embeddedJSON; self.appVersion = appVersion; self.appBuild = appBuild
         self.osVersion = osVersion; self.device = device; self.debugBuild = debugBuild; self.foregroundAtStart = foregroundAtStart
-        self.screenCapture = screenCapture
+        self.screenCapture = screenCapture; self.frameIntervalMs = frameIntervalMs
     }
 }
 
@@ -62,6 +64,8 @@ final class Core: @unchecked Sendable {
     private var epoch = 0
     /// The host app allowed screenshots for this process (monitor-v1, "Screenshots").
     private var capturing = false
+    private lazy var ring = FrameRing(clock: clock)
+    private var frameTimer: DispatchSourceTimer?
 
     init(env: MonitorEnvironment, embedded: Embedded, options: MonitorOptions, http: MonitorHTTP,
          clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
@@ -83,6 +87,13 @@ final class Core: @unchecked Sendable {
     // MARK: start
 
     func start() {
+        if env.frameIntervalMs > 0, env.screenCapture != nil {
+            let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "dev.patchpilot.monitor.frames"))
+            t.schedule(deadline: .now() + .milliseconds(env.frameIntervalMs), repeating: .milliseconds(env.frameIntervalMs))
+            t.setEventHandler { [weak self] in self?.tickFrame() }
+            t.resume()
+            frameTimer = t
+        }
         let go: Bool = locked {
             if state["installationId"]?.string == nil { state["installationId"] = .string(Store.installationId()) }
             let version = "\(env.appVersion) (\(env.appBuild))"
@@ -154,6 +165,7 @@ final class Core: @unchecked Sendable {
     private func wipe() {
         store.clearQueue()
         store.clearAttachments()
+        ring.clear()
         store.clearTimeline()
         steps = []
         pendingTimeline = []
@@ -178,6 +190,7 @@ final class Core: @unchecked Sendable {
             if c == .refused {
                 drop("consentRefused", store.clearQueue())
                 store.clearAttachments()
+                ring.clear()
                 state["pendingCrash"] = nil
             }
             saveState()
@@ -220,11 +233,28 @@ final class Core: @unchecked Sendable {
         capture(Records.ErrorInput(exceptions: [MonitorException(type: type, message: message, language: "native")], handled: true, mechanism: "captured"), fatal: false)
     }
 
-    func captureException(_ input: Records.ErrorInput, fatal: Bool, screenshot: MonitorScreenshot? = nil) {
-        capture(input, fatal: fatal, given: screenshot)
+    func captureException(_ input: Records.ErrorInput, fatal: Bool, screenshot: MonitorScreenshot? = nil, frames: [CapturedFrame]? = nil) {
+        capture(input, fatal: fatal, given: screenshot, givenFrames: frames)
     }
 
-    func setCapturing(_ on: Bool) { locked { capturing = on } }
+    func setCapturing(_ on: Bool) {
+        locked { capturing = on }
+        if !on { ring.clear() }
+    }
+
+    /// Whether the frame ring may run now: as for a screenshot, with the video option, and in the foreground.
+    func framesAllowed() -> Bool {
+        locked {
+            capturing && collecting() && consent() == .granted && sessionStarted && backgroundAt == nil
+                && answer()?["capture"]?["video"] == .bool(true)
+        }
+    }
+
+    /// One tick of the frame ring: a masked frame when frames are allowed. The timer and tests call it.
+    func tickFrame() {
+        guard framesAllowed(), let f = env.screenCapture?.capture(maxSide: FrameRing.maxSide) else { return }
+        ring.add(f)
+    }
 
     /// Whether an error may carry a screenshot now: the build, the saved answer, consent and the app all allow it.
     func screenshotAllowed() -> Bool {
@@ -298,6 +328,7 @@ final class Core: @unchecked Sendable {
             return true
         }
         guard ok else { return }
+        ring.clear()
         addStep(Records.step(clock(), "lifecycle", ["event": "background"]))
         flush()
     }
@@ -354,9 +385,16 @@ final class Core: @unchecked Sendable {
         drop("queueFull", store.enqueue(time: r["time"]?.int ?? 0, id: r["id"]?.string ?? "", kind: r["kind"]?.string ?? "", entry: entry))
     }
 
-    private func capture(_ input: Records.ErrorInput, fatal: Bool, given: MonitorScreenshot? = nil) {
+    private func capture(_ input: Records.ErrorInput, fatal: Bool, given: MonitorScreenshot? = nil, givenFrames: [CapturedFrame]? = nil) {
         // Outside the lock: native capture waits for the main thread.
-        let shot = screenshotAllowed() ? (given ?? env.screenCapture?.capture()) : nil
+        let shot = screenshotAllowed() ? (given ?? env.screenCapture?.capture(maxSide: Screenshots.maxSide)) : nil
+        let frames: [CapturedFrame]
+        if framesAllowed() {
+            frames = givenFrames ?? ring.take()
+        } else {
+            frames = []
+            ring.clear()
+        }
         locked {
             guard collecting() else { return }
             let now = clock()
@@ -371,7 +409,16 @@ final class Core: @unchecked Sendable {
                 o["screenshot"] = member
                 r = .object(o)
             }
-            let attach = { if member != nil, let shot { self.store.addAttachment(time: now, id: shotId, recordId: id, jpeg: shot.jpeg) } }
+            let framesId = Store.uuid7(now)
+            let bundle = FrameRing.member(framesId, frames)
+            if let bundle, case .object(var o) = r {
+                o["frames"] = bundle.0
+                r = .object(o)
+            }
+            let attach = {
+                if member != nil, let shot { self.store.addAttachment(time: now, id: shotId, recordId: id, data: shot.jpeg) }
+                if let bundle { self.store.addAttachment(time: now, id: framesId, recordId: id, data: bundle.1, ext: "frames") }
+            }
             if fatal {
                 record(r)
                 attach()
@@ -547,7 +594,8 @@ final class Core: @unchecked Sendable {
     /// deletes the file; a 401 asks config for a token; anything else waits for the next send.
     private func sendAttachments() {
         for name in locked({ store.attachmentNames() }) {
-            let parts = name.replacingOccurrences(of: ".jpg", with: "").split(separator: "-", maxSplits: 1).map(String.init)
+            let isFrames = name.hasSuffix(".frames")
+            let parts = String(name.prefix(upTo: name.lastIndex(of: ".") ?? name.endIndex)).split(separator: "-", maxSplits: 1).map(String.init)
             guard parts.count == 2, parts[1].count == 73 else {
                 locked { store.removeAttachment(name) }
                 continue
@@ -569,7 +617,10 @@ final class Core: @unchecked Sendable {
                 continue
             }
             let jpeg = store.readAttachment(name)
-            let answer = jpeg.flatMap { try? http.upload(embedded.ingestUrl + "/v1/monitor/attachments/" + id, jpeg: $0, token: token) }
+            let answer = jpeg.flatMap {
+                try? http.upload(embedded.ingestUrl + "/v1/monitor/attachments/" + id, body: $0, token: token,
+                                 contentType: isFrames ? "application/vnd.patchpilot.frames" : "image/jpeg")
+            }
             let goOn: Bool = locked {
                 switch jpeg == nil ? 400 : (answer?.status ?? 0) {
                 case 202, 400, 404, 409, 413:

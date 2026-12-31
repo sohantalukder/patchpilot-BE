@@ -18,6 +18,9 @@ class ScreenshotTest {
     private var allowed = true
     private var uploadStatus = 202
     private var captures = 0
+    private var video = true
+    private val types = ArrayList<String>()
+    private var frame = 0
 
     private val http = object : MonitorHttp {
         override fun post(url: String, body: ByteArray): HttpAnswer {
@@ -25,7 +28,7 @@ class ScreenshotTest {
             return when (url.substringAfter("/v1/monitor/")) {
                 "config" -> HttpAnswer(
                     200,
-                    """{"protocols":[1],"monitoring":"on","capture":{"screenshot":$allowed,"video":false,"taps":false},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":${now + 86_400_000}}""".toByteArray(),
+                    """{"protocols":[1],"monitoring":"on","capture":{"screenshot":$allowed,"video":$video,"taps":false},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":${now + 86_400_000}}""".toByteArray(),
                     null,
                 )
                 else -> {
@@ -35,20 +38,25 @@ class ScreenshotTest {
             }
         }
 
-        override fun upload(url: String, jpeg: ByteArray, token: String): HttpAnswer {
-            uploads.add(Triple(url.substringAfter("/v1/monitor/attachments/"), jpeg, token))
+        override fun upload(url: String, body: ByteArray, token: String, contentType: String): HttpAnswer {
+            uploads.add(Triple(url.substringAfter("/v1/monitor/attachments/"), body, token))
+            types.add(contentType)
             return HttpAnswer(uploadStatus, ByteArray(0), if (uploadStatus == 429) 60 else null)
         }
     }
 
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3)
-    private val screen = ScreenCapture {
-        captures++
-        MonitorScreenshot(jpeg, 590, 1280, listOf(MonitorMask(24, 310, 542, 40, "text"), MonitorMask(500, 1270, 200, 40, "image")))
+    private val screen = ScreenCapture { maxSide ->
+        if (maxSide == FrameRing.MAX_SIDE) {
+            MonitorScreenshot(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), (frame / 2).toByte()), 216, 480, emptyList())
+        } else {
+            captures++
+            MonitorScreenshot(jpeg, 590, 1280, listOf(MonitorMask(24, 310, 542, 40, "text"), MonitorMask(500, 1270, 200, 40, "image")))
+        }
     }
 
     private val embedded = Embedded.parse(
-        """{"format":1,"ingestUrl":"https://ingest.example.com","organizationId":"0193f1c2-0000-7000-8000-000000000001","appId":"0193f1c2-0000-7000-8000-000000000002","platform":"android","channel":"production","capture":{"screenshot":true,"video":false,"taps":false}}""",
+        """{"format":1,"ingestUrl":"https://ingest.example.com","organizationId":"0193f1c2-0000-7000-8000-000000000001","appId":"0193f1c2-0000-7000-8000-000000000002","platform":"android","channel":"production","capture":{"screenshot":true,"video":true,"taps":false}}""",
     )!!
 
     private fun started(capture: Boolean = true, consent: Consent = Consent.GRANTED): Core {
@@ -137,6 +145,66 @@ class ScreenshotTest {
         c.setConsent(Consent.REFUSED)
         c.drain()
         assertEquals(0, waiting())
+    }
+
+    /** Ticks a second apart; the frame's bytes change every second tick, so a repeat is skipped. */
+    private fun tick(c: Core, n: Int = 10) = repeat(n) {
+        now += 1_000
+        frame++
+        c.tickFrame()
+    }
+
+    @Test
+    fun anErrorCarriesTheFramesOfTheLast30SecondsAsABundle() {
+        val c = started()
+        tick(c)
+        boom(c)
+        val f = records.single { it["kind"] == "error" }["frames"] as Map<String, Any?>
+        val items = f["items"] as List<Map<String, Any?>>
+        assertEquals(listOf(9_000L, 8_000L, 6_000L, 4_000L, 2_000L, 0L), items.map { it["t"] }, "identical frames are skipped, oldest first")
+        val bundle = uploads.single { it.first == f["id"] }.second
+        assertEquals(6 * (4 + 3), bundle.size)
+        assertEquals(listOf(0, 0, 0, 3), bundle.take(4).map { it.toInt() and 0xff })
+        assertEquals(setOf("image/jpeg", FRAMES_TYPE), types.toSet(), "both uploads, in either order")
+    }
+
+    @Test
+    fun theRingForgetsFramesOlderThan30SecondsAndEmptiesAtEachError() {
+        val c = started()
+        tick(c, 50)
+        boom(c)
+        val first = (records.single { it["kind"] == "error" }["frames"] as Map<String, Any?>)["items"] as List<Map<String, Any?>>
+        assertTrue(first.all { (it["t"] as Long) <= 30_000 })
+        boom(c)
+        assertNull(records.filter { it["kind"] == "error" }[1]["frames"], "the ring was emptied by the first error")
+    }
+
+    @Test
+    fun noFramesWithoutTheVideoOptionOrInTheBackground() {
+        video = false
+        val c = started()
+        tick(c)
+        boom(c)
+        cleanup()
+        records.clear()
+        video = true
+        val d = started()
+        d.onBackground()
+        tick(d)
+        d.onForeground()
+        boom(d)
+        assertTrue(records.none { it.containsKey("frames") })
+    }
+
+    @Test
+    fun aWrappersFramesAreUsedAndBadOnesLeftOut() {
+        val img = MonitorScreenshot(jpeg, 100, 200, emptyList())
+        val (member, bundle) = FrameRing.member("id", listOf(
+            CapturedFrame(31_000, img), CapturedFrame(4_000, img), CapturedFrame(4_000, img), CapturedFrame(1_000, MonitorScreenshot(jpeg, 481, 10, emptyList())), CapturedFrame(0, img),
+        ))!!
+        assertEquals(listOf(4_000L, 0L), (member["items"] as List<Map<String, Any?>>).map { it["t"] })
+        assertEquals(2 * (4 + jpeg.size), bundle.size)
+        assertNull(FrameRing.member("id", emptyList()))
     }
 
     @Test

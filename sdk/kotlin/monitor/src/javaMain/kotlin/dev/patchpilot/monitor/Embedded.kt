@@ -59,9 +59,9 @@ public fun interface MonitorHttp {
     @Throws(IOException::class)
     public fun post(url: String, body: ByteArray): HttpAnswer
 
-    /** Uploads a screenshot's JPEG with the installation token (monitor-v1, "attachments"). */
+    /** Uploads a screenshot's JPEG or a frames bundle with the installation token (monitor-v1, "attachments"). */
     @Throws(IOException::class)
-    public fun upload(url: String, jpeg: ByteArray, token: String): HttpAnswer = post(url, jpeg)
+    public fun upload(url: String, body: ByteArray, token: String, contentType: String): HttpAnswer = post(url, body)
 }
 
 /**
@@ -71,7 +71,7 @@ public fun interface MonitorHttp {
 internal object UrlConnectionHttp : MonitorHttp {
     override fun post(url: String, body: ByteArray): HttpAnswer = send(url, body, "application/json", null)
 
-    override fun upload(url: String, jpeg: ByteArray, token: String): HttpAnswer = send(url, jpeg, "image/jpeg", token)
+    override fun upload(url: String, body: ByteArray, token: String, contentType: String): HttpAnswer = send(url, body, contentType, token)
 
     private fun send(url: String, body: ByteArray, contentType: String, token: String?): HttpAnswer {
         val c = URL(url).openConnection() as HttpURLConnection

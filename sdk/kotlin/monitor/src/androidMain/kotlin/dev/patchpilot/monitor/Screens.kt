@@ -53,9 +53,10 @@ public fun PatchPilotMonitor.setActivity(activity: Activity) = AndroidScreens.re
  * Turns an image a wrapper captured and masked itself (Flutter's PNG) into the core's form: a JPEG at most 1,280
  * pixels on its longer side, with its masks scaled to match. Null when the bytes aren't an image.
  */
-public fun PatchPilotMonitor.screenshotOf(image: ByteArray, masks: List<MonitorMask>): MonitorScreenshot? {
+@JvmOverloads
+public fun PatchPilotMonitor.screenshotOf(image: ByteArray, masks: List<MonitorMask>, maxSide: Int = 1_280): MonitorScreenshot? {
     val bitmap = BitmapFactory.decodeByteArray(image, 0, image.size) ?: return null
-    return AndroidScreens.encode(bitmap, masks)
+    return AndroidScreens.encode(bitmap, masks, maxSide)
 }
 
 /**
@@ -82,7 +83,7 @@ internal object AndroidScreens : ScreenCapture {
     private val main = Handler(Looper.getMainLooper())
     private val copies by lazy { Handler(HandlerThread("patchpilot-monitor-capture").apply { start() }.looper) }
 
-    override fun capture(): MonitorScreenshot? {
+    override fun capture(maxSide: Int): MonitorScreenshot? {
         if (Build.VERSION.SDK_INT < 26) return null
         val activity = resumed?.get() ?: return null
         val window = activity.window ?: return null
@@ -92,7 +93,7 @@ internal object AndroidScreens : ScreenCapture {
         val h = root.height
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         if (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
-            return encode(bitmap, listOf(MonitorMask(0, 0, w, h, "window")))
+            return encode(bitmap, listOf(MonitorMask(0, 0, w, h, "window")), maxSide)
         }
         val result = AtomicInteger(-1)
         val done = CountDownLatch(1)
@@ -104,20 +105,23 @@ internal object AndroidScreens : ScreenCapture {
         if (!done.await(WAIT_MS, TimeUnit.MILLISECONDS) || result.get() != PixelCopy.SUCCESS) return null
         val after = onMain { if (root.width == w && root.height == h) masks(root) else null } ?: return null
         if (!same(before, after)) return null
-        return encode(bitmap, before)
+        return encode(bitmap, before, maxSide)
     }
 
-    /** Paints [masks] over [bitmap], scales it to at most 1,280 pixels on its longer side and encodes it as JPEG. */
-    fun encode(bitmap: Bitmap, masks: List<MonitorMask>): MonitorScreenshot? {
+    /**
+     * Paints [masks] over [bitmap], scales it to at most [maxSide] pixels on its longer side and encodes it as JPEG:
+     * quality 70 for a screenshot, 50 for a frame.
+     */
+    fun encode(bitmap: Bitmap, masks: List<MonitorMask>, maxSide: Int): MonitorScreenshot? {
         val mutable = if (bitmap.isMutable) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, true) ?: return null
         val canvas = Canvas(mutable)
         val paint = Paint().apply { color = MASK_COLOR }
         for (m in masks) canvas.drawRect(Rect(m.x, m.y, m.x + m.w, m.y + m.h), paint)
-        val scale = minOf(1f, Screenshots.MAX_SIDE.toFloat() / maxOf(mutable.width, mutable.height))
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(mutable.width, mutable.height))
         val w = maxOf(1, (mutable.width * scale).toInt())
         val h = maxOf(1, (mutable.height * scale).toInt())
         val out = if (scale < 1f) Bitmap.createScaledBitmap(mutable, w, h, true) else mutable
-        val jpeg = ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, 70, it) }.toByteArray()
+        val jpeg = ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, if (maxSide <= FrameRing.MAX_SIDE) 50 else 70, it) }.toByteArray()
         val scaled = masks.map { MonitorMask((it.x * scale).toInt(), (it.y * scale).toInt(), maxOf(1, (it.w * scale).toInt()), maxOf(1, (it.h * scale).toInt()), it.kind) }
         return MonitorScreenshot(jpeg, w, h, scaled)
     }

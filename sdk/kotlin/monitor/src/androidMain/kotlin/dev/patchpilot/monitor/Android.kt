@@ -36,6 +36,7 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
         debugBuild = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         foregroundAtStart = process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
         screenCapture = if (options.nativeScreenshots) AndroidScreens else null,
+        frameIntervalMs = if (options.nativeScreenshots) 1_000 else 0,
     )
     if (!start(env, options)) return false
     app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {

@@ -19,9 +19,10 @@ public struct MonitorScreenshot: Sendable {
     }
 }
 
-/// Platform glue that captures and masks the screen. Nil when there is nothing safe to send.
+/// Platform glue that captures and masks the screen, at most `maxSide` pixels on its longer side. Nil when there is
+/// nothing safe to send.
 public protocol ScreenCapture: Sendable {
-    func capture() -> MonitorScreenshot?
+    func capture(maxSide: Int) -> MonitorScreenshot?
 }
 
 enum Screenshots {

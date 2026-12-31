@@ -6,9 +6,9 @@ public class MonitorMask(public val x: Int, public val y: Int, public val w: Int
 /** A masked screenshot: a JPEG at most 1,280 pixels on its longer side, and the boxes painted over it. */
 public class MonitorScreenshot(public val jpeg: ByteArray, public val width: Int, public val height: Int, public val masks: List<MonitorMask>)
 
-/** Platform glue that captures and masks the screen. Null when there is nothing safe to send. */
+/** Platform glue that captures and masks the screen, at most [maxSide] pixels on its longer side. Null when there is nothing safe to send. */
 public fun interface ScreenCapture {
-    public fun capture(): MonitorScreenshot?
+    public fun capture(maxSide: Int): MonitorScreenshot?
 }
 
 internal object Screenshots {
