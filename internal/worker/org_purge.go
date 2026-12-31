@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -49,7 +50,8 @@ func PurgeOrganizations(ctx context.Context, pool *pgxpool.Pool, store, monitorS
 		if err := purgeFiles(ctx, pool, store, org); err != nil {
 			return i, err
 		}
-		if err := purgeSymbolFiles(ctx, pool, store, monitorStore, org, uuid.NullUUID{}); err != nil {
+		if err := errors.Join(purgeSymbolFiles(ctx, pool, store, monitorStore, org, uuid.NullUUID{}),
+			purgeScreenshots(ctx, pool, monitorStore, org, uuid.NullUUID{})); err != nil {
 			return i, err
 		}
 		if err := db.InTenantTx(ctx, pool, org, func(tx pgx.Tx) error {

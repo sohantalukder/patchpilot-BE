@@ -5,18 +5,22 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor/intake"
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 	"github.com/sohantalukder/patchpilot/internal/platform/ratelimit"
 )
 
 type server struct {
 	httpx.Handlers
-	monitor *monitor.Service
+	monitor *intake.Service
 	keys    monitor.Keys
 	limits  ratelimit.Checker
 	records *prometheus.CounterVec
@@ -69,7 +73,7 @@ func (s server) DeleteMonitorData(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch err := s.monitor.Delete(r.Context(), c); {
-	case errors.Is(err, monitor.ErrNoToken):
+	case errors.Is(err, intake.ErrNoToken):
 		httpx.WriteProblem(w, r, http.StatusUnauthorized, "invalid_token", "Call config for a token, then retry.")
 	case err != nil:
 		s.unavailable(w, r, err)
@@ -103,6 +107,38 @@ func (s server) RecordMonitorRecords(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusAccepted, RecordsAnswer{Accepted: a.Accepted, Duplicate: a.Duplicate, Invalid: a.Invalid, Refused: a.Refused,
 		Protocols: monitor.Protocols, Monitoring: MonitoringState(a.Monitoring)})
+}
+
+// UploadMonitorAttachment stores an error's screenshot in the slot its record opened.
+func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	w.Header().Set("Cache-Control", "no-store")
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	t, ok := s.keys.Parse(token, time.Now())
+	if !ok {
+		httpx.WriteProblem(w, r, http.StatusUnauthorized, "invalid_token", "Call config for a token, then retry.")
+		return
+	}
+	if !s.allow(w, r, AttachmentInstallLimit, t.App.String()+":"+t.Installation) {
+		return
+	}
+	body, ok := readBody(w, r, monitor.MaxAttachmentBody)
+	if !ok {
+		return
+	}
+	switch err := s.monitor.Attach(r.Context(), token, id, body); {
+	case errors.Is(err, intake.ErrNoToken):
+		httpx.WriteProblem(w, r, http.StatusUnauthorized, "invalid_token", "Call config for a token, then retry.")
+	case errors.Is(err, intake.ErrNotJPEG):
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a JPEG image.")
+	case errors.Is(err, intake.ErrNoSlot):
+		httpx.WriteProblem(w, r, http.StatusNotFound, "no_slot", "No accepted error named this screenshot, or it was already sent.")
+	case errors.Is(err, intake.ErrAttachRefused):
+		httpx.WriteProblem(w, r, http.StatusConflict, "refused", "Screenshots are off for this app, or its attachment cap is spent.")
+	case err != nil:
+		s.unavailable(w, r, err)
+	default:
+		w.WriteHeader(http.StatusAccepted)
+	}
 }
 
 // readBody reads at most limit bytes, answering 413 past it.

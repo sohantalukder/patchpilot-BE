@@ -47,6 +47,44 @@ func (q *Queries) CreateSymbolFile(ctx context.Context, arg CreateSymbolFilePara
 	return err
 }
 
+const eventScreenshots = `-- name: EventScreenshots :many
+SELECT error_id, id, state FROM app_attachments
+WHERE org_id = $1 AND app_id = $2 AND error_id = ANY ($3::uuid[])
+`
+
+type EventScreenshotsParams struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	ErrorIds []uuid.UUID
+}
+
+type EventScreenshotsRow struct {
+	ErrorID uuid.UUID
+	ID      uuid.UUID
+	State   string
+}
+
+// EventScreenshots is the state of the screenshots of the given kept errors.
+func (q *Queries) EventScreenshots(ctx context.Context, arg EventScreenshotsParams) ([]EventScreenshotsRow, error) {
+	rows, err := q.db.Query(ctx, eventScreenshots, arg.OrgID, arg.AppID, arg.ErrorIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EventScreenshotsRow
+	for rows.Next() {
+		var i EventScreenshotsRow
+		if err := rows.Scan(&i.ErrorID, &i.ID, &i.State); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const installationRecords = `-- name: InstallationRecords :many
 (SELECT s.started_at AS t, 'session'::text AS kind, s.id AS session_id, s.status AS title, ''::text AS body, 0::int AS issue_number, s.app_version
  FROM app_sessions s WHERE s.org_id = $1 AND s.app_id = $2 AND s.installation_hash = $3
@@ -627,7 +665,7 @@ func (q *Queries) ListSymbolFiles(ctx context.Context, arg ListSymbolFilesParams
 
 const monitoringSetup = `-- name: MonitoringSetup :one
 
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = $1 AND s.app_id = $2
@@ -639,11 +677,12 @@ type MonitoringSetupParams struct {
 }
 
 type MonitoringSetupRow struct {
-	Monitoring     string
-	SdkSeenAt      pgtype.Timestamptz
-	TestErrorAt    pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
-	FirstRecordDay pgtype.Date
+	Monitoring        string
+	SdkSeenAt         pgtype.Timestamptz
+	TestErrorAt       pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	CaptureScreenshot bool
+	FirstRecordDay    pgtype.Date
 }
 
 // customer-api: an app's monitoring setup (ADR-0036, P14 A1).
@@ -657,6 +696,7 @@ func (q *Queries) MonitoringSetup(ctx context.Context, arg MonitoringSetupParams
 		&i.SdkSeenAt,
 		&i.TestErrorAt,
 		&i.UpdatedAt,
+		&i.CaptureScreenshot,
 		&i.FirstRecordDay,
 	)
 	return i, err
@@ -687,6 +727,25 @@ func (q *Queries) NewestBundle(ctx context.Context, arg NewestBundleParams) (New
 	return i, err
 }
 
+const purgeScreenshots = `-- name: PurgeScreenshots :execrows
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = $1 AND app_id = $2 AND state <> 'purging'
+`
+
+type PurgeScreenshotsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// PurgeScreenshots marks all of an app's screenshots for the worker to delete, and returns how many.
+func (q *Queries) PurgeScreenshots(ctx context.Context, arg PurgeScreenshotsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeScreenshots, arg.OrgID, arg.AppID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const requestInstallationDeletion = `-- name: RequestInstallationDeletion :exec
 INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
 VALUES ($1, $2, $3, 'console')
@@ -702,6 +761,28 @@ type RequestInstallationDeletionParams struct {
 func (q *Queries) RequestInstallationDeletion(ctx context.Context, arg RequestInstallationDeletionParams) error {
 	_, err := q.db.Exec(ctx, requestInstallationDeletion, arg.OrgID, arg.AppID, arg.InstallationHash)
 	return err
+}
+
+const screenshotByID = `-- name: ScreenshotByID :one
+SELECT error_id, state FROM app_attachments WHERE org_id = $1 AND app_id = $2 AND id = $3
+`
+
+type ScreenshotByIDParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+type ScreenshotByIDRow struct {
+	ErrorID uuid.UUID
+	State   string
+}
+
+func (q *Queries) ScreenshotByID(ctx context.Context, arg ScreenshotByIDParams) (ScreenshotByIDRow, error) {
+	row := q.db.QueryRow(ctx, screenshotByID, arg.OrgID, arg.AppID, arg.ID)
+	var i ScreenshotByIDRow
+	err := row.Scan(&i.ErrorID, &i.State)
+	return i, err
 }
 
 const setIssueState = `-- name: SetIssueState :execrows
@@ -744,6 +825,22 @@ type SetMonitoringParams struct {
 
 func (q *Queries) SetMonitoring(ctx context.Context, arg SetMonitoringParams) error {
 	_, err := q.db.Exec(ctx, setMonitoring, arg.OrgID, arg.AppID, arg.Monitoring)
+	return err
+}
+
+const setScreenshotCapture = `-- name: SetScreenshotCapture :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, capture_screenshot) VALUES ($1, $2, $3)
+ON CONFLICT (org_id, app_id) DO UPDATE SET capture_screenshot = excluded.capture_screenshot, updated_at = now()
+`
+
+type SetScreenshotCaptureParams struct {
+	OrgID             uuid.UUID
+	AppID             uuid.UUID
+	CaptureScreenshot bool
+}
+
+func (q *Queries) SetScreenshotCapture(ctx context.Context, arg SetScreenshotCaptureParams) error {
+	_, err := q.db.Exec(ctx, setScreenshotCapture, arg.OrgID, arg.AppID, arg.CaptureScreenshot)
 	return err
 }
 

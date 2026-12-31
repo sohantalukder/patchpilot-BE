@@ -23,6 +23,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/sohantalukder/patchpilot/internal/domain/billing"
+	"github.com/sohantalukder/patchpilot/internal/domain/monitor"
 	"github.com/sohantalukder/patchpilot/internal/domain/storerelease"
 	"github.com/sohantalukder/patchpilot/internal/platform/db"
 	"github.com/sohantalukder/patchpilot/internal/platform/jobs"
@@ -59,6 +60,7 @@ func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.P
 	river.AddWorker(workers, &monitorInboxWorker{monitorJobs: mj})
 	river.AddWorker(workers, &monitorDeletionsWorker{monitorJobs: mj})
 	river.AddWorker(workers, &monitorRetentionWorker{monitorJobs: mj})
+	river.AddWorker(workers, &screenshotWorker{pool: pool, monitor: monitorStore, log: log})
 	periodicJobs := []*river.PeriodicJob{
 		periodic(time.Minute, RollupArgs{}),
 		periodic(24*time.Hour, RetentionArgs{}),
@@ -71,6 +73,7 @@ func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.P
 		periodic(5*time.Second, MonitorInboxArgs{}),
 		periodic(time.Minute, MonitorDeletionsArgs{}),
 		periodic(24*time.Hour, MonitorRetentionArgs{}),
+		periodic(10*time.Second, monitor.ScreenshotsArgs{}),
 	}
 	if hooks.Secrets != nil {
 		river.AddWorker(workers, &webhookDispatchWorker{pool: pool, hooks: hooks, log: log})

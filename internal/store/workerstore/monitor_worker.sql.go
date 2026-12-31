@@ -146,6 +146,67 @@ func (q *Queries) AddIssueInstallation(ctx context.Context, arg AddIssueInstalla
 	return err
 }
 
+const attachmentKeys = `-- name: AttachmentKeys :many
+SELECT app_id, id FROM app_attachments
+WHERE org_id = $1 AND ($2::uuid IS NULL OR app_id = $2::uuid)
+`
+
+type AttachmentKeysParams struct {
+	OrgID uuid.UUID
+	AppID uuid.NullUUID
+}
+
+type AttachmentKeysRow struct {
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+// AttachmentKeys names an app's screenshots (all apps when app_id is null), for purges.
+func (q *Queries) AttachmentKeys(ctx context.Context, arg AttachmentKeysParams) ([]AttachmentKeysRow, error) {
+	rows, err := q.db.Query(ctx, attachmentKeys, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AttachmentKeysRow
+	for rows.Next() {
+		var i AttachmentKeysRow
+		if err := rows.Scan(&i.AppID, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const attachmentOrgs = `-- name: AttachmentOrgs :many
+SELECT DISTINCT org_id FROM app_attachments WHERE state IN ('uploaded', 'purging') LIMIT $1::int
+`
+
+// AttachmentOrgs are the organizations with screenshots to store or delete.
+func (q *Queries) AttachmentOrgs(ctx context.Context, maxOrgs int32) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, attachmentOrgs, maxOrgs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var org_id uuid.UUID
+		if err := rows.Scan(&org_id); err != nil {
+			return nil, err
+		}
+		items = append(items, org_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const bundleFirstSeen = `-- name: BundleFirstSeen :one
 SELECT min(started_at)::timestamptz FROM app_sessions
 WHERE org_id = $1 AND app_id = $2 AND bundle_digest = $3
@@ -163,6 +224,54 @@ func (q *Queries) BundleFirstSeen(ctx context.Context, arg BundleFirstSeenParams
 	var column_1 pgtype.Timestamptz
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const claimAttachments = `-- name: ClaimAttachments :many
+SELECT app_id, id, state, width, height, raw FROM app_attachments
+WHERE org_id = $1 AND state IN ('uploaded', 'purging')
+ORDER BY created_at LIMIT $2::int FOR UPDATE SKIP LOCKED
+`
+
+type ClaimAttachmentsParams struct {
+	OrgID   uuid.UUID
+	MaxRows int32
+}
+
+type ClaimAttachmentsRow struct {
+	AppID  uuid.UUID
+	ID     uuid.UUID
+	State  string
+	Width  int32
+	Height int32
+	Raw    []byte
+}
+
+// ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
+func (q *Queries) ClaimAttachments(ctx context.Context, arg ClaimAttachmentsParams) ([]ClaimAttachmentsRow, error) {
+	rows, err := q.db.Query(ctx, claimAttachments, arg.OrgID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimAttachmentsRow
+	for rows.Next() {
+		var i ClaimAttachmentsRow
+		if err := rows.Scan(
+			&i.AppID,
+			&i.ID,
+			&i.State,
+			&i.Width,
+			&i.Height,
+			&i.Raw,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const claimInbox = `-- name: ClaimInbox :many
@@ -280,6 +389,21 @@ func (q *Queries) CreateIssue(ctx context.Context, arg CreateIssueParams) (int32
 	var number int32
 	err := row.Scan(&number)
 	return number, err
+}
+
+const deleteAttachment = `-- name: DeleteAttachment :exec
+DELETE FROM app_attachments WHERE org_id = $1 AND app_id = $2 AND id = $3 AND state = 'purging'
+`
+
+type DeleteAttachmentParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+func (q *Queries) DeleteAttachment(ctx context.Context, arg DeleteAttachmentParams) error {
+	_, err := q.db.Exec(ctx, deleteAttachment, arg.OrgID, arg.AppID, arg.ID)
+	return err
 }
 
 const deleteDeletionRequest = `-- name: DeleteDeletionRequest :exec
@@ -419,6 +543,59 @@ func (q *Queries) EmitIssueCreated(ctx context.Context, arg EmitIssueCreatedPara
 		arg.Number,
 		arg.Type,
 		arg.Platform,
+	)
+	return err
+}
+
+const expiredAttachmentOrgs = `-- name: ExpiredAttachmentOrgs :many
+SELECT DISTINCT org_id FROM app_attachments
+WHERE state <> 'purging' AND (created_at < now() - interval '14 days' OR (state = 'expected' AND expires_at < now()))
+`
+
+// ExpiredAttachmentOrgs are the organizations with screenshots past 14 days or slots past their 7.
+func (q *Queries) ExpiredAttachmentOrgs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, expiredAttachmentOrgs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var org_id uuid.UUID
+		if err := rows.Scan(&org_id); err != nil {
+			return nil, err
+		}
+		items = append(items, org_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const finishAttachment = `-- name: FinishAttachment :exec
+UPDATE app_attachments SET state = $1, raw = NULL, size_bytes = $2,
+       reject_reason = $3, ready_at = CASE WHEN $1::text = 'ready' THEN now() END
+WHERE org_id = $4 AND app_id = $5 AND id = $6 AND state = 'uploaded'
+`
+
+type FinishAttachmentParams struct {
+	State        string
+	SizeBytes    int32
+	RejectReason pgtype.Text
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	ID           uuid.UUID
+}
+
+func (q *Queries) FinishAttachment(ctx context.Context, arg FinishAttachmentParams) error {
+	_, err := q.db.Exec(ctx, finishAttachment,
+		arg.State,
+		arg.SizeBytes,
+		arg.RejectReason,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
 	)
 	return err
 }
@@ -726,6 +903,53 @@ func (q *Queries) PruneIssueHours(ctx context.Context, arg PruneIssueHoursParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const purgeErrorAttachments = `-- name: PurgeErrorAttachments :exec
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = $1 AND app_id = $2 AND error_id = $3
+`
+
+type PurgeErrorAttachmentsParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	ErrorID uuid.UUID
+}
+
+// PurgeErrorAttachments marks the screenshot of an error the worker didn't keep for deletion.
+func (q *Queries) PurgeErrorAttachments(ctx context.Context, arg PurgeErrorAttachmentsParams) error {
+	_, err := q.db.Exec(ctx, purgeErrorAttachments, arg.OrgID, arg.AppID, arg.ErrorID)
+	return err
+}
+
+const purgeExpiredAttachments = `-- name: PurgeExpiredAttachments :execrows
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = $1 AND state <> 'purging'
+  AND (created_at < now() - interval '14 days' OR (state = 'expected' AND expires_at < now()))
+`
+
+func (q *Queries) PurgeExpiredAttachments(ctx context.Context, orgID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeExpiredAttachments, orgID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const purgeInstallationAttachments = `-- name: PurgeInstallationAttachments :exec
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
+`
+
+type PurgeInstallationAttachmentsParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+func (q *Queries) PurgeInstallationAttachments(ctx context.Context, arg PurgeInstallationAttachmentsParams) error {
+	_, err := q.db.Exec(ctx, purgeInstallationAttachments, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
 }
 
 const readySymbolFile = `-- name: ReadySymbolFile :one

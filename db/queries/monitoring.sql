@@ -3,7 +3,7 @@
 -- MonitoringSetup is the app's settings row and the first UTC day a record
 -- was accepted, which only happens once a device has consent.
 -- name: MonitoringSetup :one
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = sqlc.arg(org_id) AND s.app_id = sqlc.arg(app_id);
@@ -139,3 +139,20 @@ SELECT bundle_digest, app_version, started_at FROM app_sessions
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND bundle_digest IS NOT NULL
 ORDER BY started_at DESC LIMIT 1;
 
+
+-- name: SetScreenshotCapture :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, capture_screenshot) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(capture_screenshot))
+ON CONFLICT (org_id, app_id) DO UPDATE SET capture_screenshot = excluded.capture_screenshot, updated_at = now();
+
+-- EventScreenshots is the state of the screenshots of the given kept errors.
+-- name: EventScreenshots :many
+SELECT error_id, id, state FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND error_id = ANY (sqlc.arg(error_ids)::uuid[]);
+
+-- name: ScreenshotByID :one
+SELECT error_id, state FROM app_attachments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id);
+
+-- PurgeScreenshots marks all of an app's screenshots for the worker to delete, and returns how many.
+-- name: PurgeScreenshots :execrows
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND state <> 'purging';

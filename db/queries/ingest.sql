@@ -9,6 +9,10 @@ SELECT EXISTS (
     WHERE p.org_id = sqlc.arg(org_id) AND p.app_id = sqlc.arg(app_id) AND p.platform = sqlc.arg(platform) AND a.delete_after IS NULL
 );
 
+-- AppNotDeleted reports whether the app exists and isn't being deleted, on any platform.
+-- name: AppNotDeleted :one
+SELECT EXISTS (SELECT 1 FROM apps WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id) AND delete_after IS NULL);
+
 -- name: MonitoringSettings :one
 SELECT monitoring, capture_screenshot, capture_video, capture_taps, launch_crash_wait_ms
 FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id);
@@ -105,3 +109,26 @@ ON CONFLICT (org_id, app_id, day, kind, outcome) DO UPDATE SET n = monitor_inges
 INSERT INTO monitor_deletions (org_id, app_id, installation_hash, source)
 VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(installation_hash), 'sdk')
 ON CONFLICT (org_id, app_id, installation_hash) DO UPDATE SET requested_at = now(), source = excluded.source;
+
+-- OpenAttachments opens one upload slot per kept screenshot of an accepted
+-- error (monitor-v1 "Screenshots"). A slot takes one upload within 7 days.
+-- name: OpenAttachments :exec
+INSERT INTO app_attachments (org_id, app_id, id, error_id, installation_hash, width, height, expires_at)
+SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, x.id, x.error_id, sqlc.arg(installation_hash)::bytea, x.width, x.height,
+       now() + interval '7 days'
+FROM jsonb_to_recordset(sqlc.arg(slots)::jsonb) AS x(id uuid, error_id uuid, width integer, height integer)
+ON CONFLICT DO NOTHING;
+
+-- AttachmentBytesSince is what an app's screenshots take since a time, for its cap.
+-- name: AttachmentBytesSince :one
+SELECT COALESCE(sum(size_bytes), 0)::bigint FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND created_at >= sqlc.arg(since) AND state <> 'rejected';
+
+-- FillAttachment stores an upload in its slot when the slot is open for this
+-- installation; no row means there is none. Checking and filling in one
+-- statement makes the slot single-use.
+-- name: FillAttachment :one
+UPDATE app_attachments SET state = 'uploaded', raw = sqlc.arg(raw)::bytea, size_bytes = octet_length(sqlc.arg(raw)::bytea)
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id)
+  AND installation_hash = sqlc.arg(installation_hash) AND state = 'expected' AND expires_at > now()
+RETURNING id;

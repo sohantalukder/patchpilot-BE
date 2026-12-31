@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/google/uuid"
 	"log/slog"
@@ -63,7 +64,9 @@ func PurgeApps(ctx context.Context, pool *pgxpool.Pool, store, monitorStore *obj
 				}
 			}
 		}
-		if err := purgeSymbolFiles(ctx, pool, store, monitorStore, app.OrgID, uuid.NullUUID{UUID: app.ID, Valid: true}); err != nil {
+		one := uuid.NullUUID{UUID: app.ID, Valid: true}
+		if err := errors.Join(purgeSymbolFiles(ctx, pool, store, monitorStore, app.OrgID, one),
+			purgeScreenshots(ctx, pool, monitorStore, app.OrgID, one)); err != nil {
 			return i, err
 		}
 		if err := db.InTenantTx(ctx, pool, app.OrgID, func(tx pgx.Tx) error {

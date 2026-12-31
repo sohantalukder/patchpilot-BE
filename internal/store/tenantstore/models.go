@@ -86,6 +86,24 @@ type App struct {
 	DeleteAfter   pgtype.Timestamptz
 }
 
+type AppAttachment struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	ID               uuid.UUID
+	ErrorID          uuid.UUID
+	InstallationHash []byte
+	Kind             string
+	Width            int32
+	Height           int32
+	State            string
+	Raw              []byte
+	SizeBytes        int32
+	RejectReason     pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+	ExpiresAt        pgtype.Timestamptz
+	ReadyAt          pgtype.Timestamptz
+}
+
 type AppErrorEvent struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID

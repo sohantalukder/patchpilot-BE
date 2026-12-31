@@ -51,7 +51,7 @@ func (MonitorDeletionsArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{Queue: monitorQueue}
 }
 
-// MonitorRetentionArgs drops hourly issue counts past 90 days.
+// MonitorRetentionArgs drops hourly issue counts past 90 days and marks expired screenshots for deletion.
 type MonitorRetentionArgs struct{}
 
 // Kind names the job.
@@ -96,6 +96,9 @@ type monitorRetentionWorker struct {
 func (w *monitorRetentionWorker) Work(ctx context.Context, _ *river.Job[MonitorRetentionArgs]) error {
 	orgs, err := workerstore.New(w.pool).IssueHourOrgs(ctx)
 	if err != nil {
+		return err
+	}
+	if err := expireScreenshots(ctx, w.pool); err != nil {
 		return err
 	}
 	before := pgtype.Timestamptz{Time: time.Now().AddDate(0, 0, -issueHourDays), Valid: true}
@@ -268,6 +271,10 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 		if err := q.KeepIssueHour(ctx, workerstore.KeepIssueHourParams{OrgID: org, AppID: r.AppID, IssueID: issue, Hour: hour}); err != nil {
 			return err
 		}
+	} else if e.Screenshot != nil {
+		if err := q.PurgeErrorAttachments(ctx, workerstore.PurgeErrorAttachmentsParams{OrgID: org, AppID: r.AppID, ErrorID: r.ID}); err != nil {
+			return err
+		}
 	}
 	if err := q.DeleteInboxRow(ctx, del); err != nil {
 		return err
@@ -298,6 +305,7 @@ func DeleteInstallations(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 					q.DeleteInstallationSessions(ctx, workerstore.DeleteInstallationSessionsParams(logs)),
 					q.DeleteInstallationEvents(ctx, workerstore.DeleteInstallationEventsParams(logs)),
 					q.DeleteInstallationInbox(ctx, workerstore.DeleteInstallationInboxParams(logs)),
+					q.PurgeInstallationAttachments(ctx, workerstore.PurgeInstallationAttachmentsParams(logs)),
 					q.DeleteDeletionRequest(ctx, workerstore.DeleteDeletionRequestParams(logs))); err != nil {
 					return err
 				}

@@ -148,3 +148,45 @@ WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(id) AND status = 'processing';
 SELECT app_id, id, bundle_sha256 FROM symbol_files
 WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id = sqlc.narg(app_id)::uuid);
 
+
+-- AttachmentOrgs are the organizations with screenshots to store or delete.
+-- name: AttachmentOrgs :many
+SELECT DISTINCT org_id FROM app_attachments WHERE state IN ('uploaded', 'purging') LIMIT sqlc.arg(max_orgs)::int;
+
+-- ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
+-- name: ClaimAttachments :many
+SELECT app_id, id, state, width, height, raw FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND state IN ('uploaded', 'purging')
+ORDER BY created_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
+
+-- name: FinishAttachment :exec
+UPDATE app_attachments SET state = sqlc.arg(state), raw = NULL, size_bytes = sqlc.arg(size_bytes),
+       reject_reason = sqlc.narg(reject_reason), ready_at = CASE WHEN sqlc.arg(state)::text = 'ready' THEN now() END
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND state = 'uploaded';
+
+-- name: DeleteAttachment :exec
+DELETE FROM app_attachments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND state = 'purging';
+
+-- PurgeErrorAttachments marks the screenshot of an error the worker didn't keep for deletion.
+-- name: PurgeErrorAttachments :exec
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND error_id = sqlc.arg(error_id);
+
+-- name: PurgeInstallationAttachments :exec
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- ExpiredAttachmentOrgs are the organizations with screenshots past 14 days or slots past their 7.
+-- name: ExpiredAttachmentOrgs :many
+SELECT DISTINCT org_id FROM app_attachments
+WHERE state <> 'purging' AND (created_at < now() - interval '14 days' OR (state = 'expected' AND expires_at < now()));
+
+-- name: PurgeExpiredAttachments :execrows
+UPDATE app_attachments SET state = 'purging', raw = NULL
+WHERE org_id = sqlc.arg(org_id) AND state <> 'purging'
+  AND (created_at < now() - interval '14 days' OR (state = 'expected' AND expires_at < now()));
+
+-- AttachmentKeys names an app's screenshots (all apps when app_id is null), for purges.
+-- name: AttachmentKeys :many
+SELECT app_id, id FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id = sqlc.narg(app_id)::uuid);

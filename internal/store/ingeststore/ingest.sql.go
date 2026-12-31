@@ -83,6 +83,42 @@ func (q *Queries) AppLive(ctx context.Context, arg AppLiveParams) (bool, error) 
 	return exists, err
 }
 
+const appNotDeleted = `-- name: AppNotDeleted :one
+SELECT EXISTS (SELECT 1 FROM apps WHERE org_id = $1 AND id = $2 AND delete_after IS NULL)
+`
+
+type AppNotDeletedParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// AppNotDeleted reports whether the app exists and isn't being deleted, on any platform.
+func (q *Queries) AppNotDeleted(ctx context.Context, arg AppNotDeletedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, appNotDeleted, arg.OrgID, arg.AppID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const attachmentBytesSince = `-- name: AttachmentBytesSince :one
+SELECT COALESCE(sum(size_bytes), 0)::bigint FROM app_attachments
+WHERE org_id = $1 AND app_id = $2 AND created_at >= $3 AND state <> 'rejected'
+`
+
+type AttachmentBytesSinceParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Timestamptz
+}
+
+// AttachmentBytesSince is what an app's screenshots take since a time, for its cap.
+func (q *Queries) AttachmentBytesSince(ctx context.Context, arg AttachmentBytesSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, attachmentBytesSince, arg.OrgID, arg.AppID, arg.Since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const claimIDs = `-- name: ClaimIDs :many
 INSERT INTO monitor_record_ids (org_id, app_id, day, id)
 SELECT $1::uuid, $2::uuid, $3::date, x
@@ -128,6 +164,37 @@ func (q *Queries) ClaimIDs(ctx context.Context, arg ClaimIDsParams) ([]uuid.UUID
 		return nil, err
 	}
 	return items, nil
+}
+
+const fillAttachment = `-- name: FillAttachment :one
+UPDATE app_attachments SET state = 'uploaded', raw = $1::bytea, size_bytes = octet_length($1::bytea)
+WHERE org_id = $2 AND app_id = $3 AND id = $4
+  AND installation_hash = $5 AND state = 'expected' AND expires_at > now()
+RETURNING id
+`
+
+type FillAttachmentParams struct {
+	Raw              []byte
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	ID               uuid.UUID
+	InstallationHash []byte
+}
+
+// FillAttachment stores an upload in its slot when the slot is open for this
+// installation; no row means there is none. Checking and filling in one
+// statement makes the slot single-use.
+func (q *Queries) FillAttachment(ctx context.Context, arg FillAttachmentParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, fillAttachment,
+		arg.Raw,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
+		arg.InstallationHash,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const freePlanRetention = `-- name: FreePlanRetention :one
@@ -318,6 +385,33 @@ func (q *Queries) MonitoringStops(ctx context.Context, arg MonitoringStopsParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const openAttachments = `-- name: OpenAttachments :exec
+INSERT INTO app_attachments (org_id, app_id, id, error_id, installation_hash, width, height, expires_at)
+SELECT $1::uuid, $2::uuid, x.id, x.error_id, $3::bytea, x.width, x.height,
+       now() + interval '7 days'
+FROM jsonb_to_recordset($4::jsonb) AS x(id uuid, error_id uuid, width integer, height integer)
+ON CONFLICT DO NOTHING
+`
+
+type OpenAttachmentsParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+	Slots            []byte
+}
+
+// OpenAttachments opens one upload slot per kept screenshot of an accepted
+// error (monitor-v1 "Screenshots"). A slot takes one upload within 7 days.
+func (q *Queries) OpenAttachments(ctx context.Context, arg OpenAttachmentsParams) error {
+	_, err := q.db.Exec(ctx, openAttachments,
+		arg.OrgID,
+		arg.AppID,
+		arg.InstallationHash,
+		arg.Slots,
+	)
+	return err
 }
 
 const orgPlan = `-- name: OrgPlan :one
