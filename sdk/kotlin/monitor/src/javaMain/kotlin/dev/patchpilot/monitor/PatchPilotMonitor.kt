@@ -53,7 +53,19 @@ public object PatchPilotMonitor {
     @JvmOverloads
     public fun captureException(
         exceptions: List<MonitorException>, handled: Boolean, mechanism: String, rawTrace: String? = null, fatal: Boolean = false,
-    ): Unit = core?.captureException(Records.ErrorInput(exceptions, handled, mechanism, rawTrace), fatal) ?: Unit
+        screenshot: MonitorScreenshot? = null,
+    ): Unit = core?.captureException(Records.ErrorInput(exceptions, handled, mechanism, rawTrace), fatal, screenshot) ?: Unit
+
+    /**
+     * Allows a masked screenshot with each error from now on, within what the build, the console and consent allow
+     * (monitor-v1, "Screenshots"). Off at start. Show the user that the screen may be captured.
+     */
+    @JvmStatic public fun startCapture(): Unit = core?.setCapturing(true) ?: Unit
+
+    @JvmStatic public fun stopCapture(): Unit = core?.setCapturing(false) ?: Unit
+
+    /** For wrappers that capture themselves: whether an error may carry a screenshot now. */
+    @JvmStatic public fun captureAllowed(): Boolean = core?.screenshotAllowed() ?: false
 
     /** Errors carry this ID (stored hashed by the server) until it is set to null. */
     @JvmStatic public fun setUser(id: String?): Unit = core?.setUser(id) ?: Unit

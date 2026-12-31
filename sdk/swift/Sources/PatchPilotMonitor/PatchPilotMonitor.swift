@@ -59,9 +59,19 @@ public enum PatchPilotMonitor {
     /// For wrappers: an error already in protocol form. With `fatal` the error and a `crashed` session record are
     /// on disk when this returns.
     public static func captureException(_ exceptions: [MonitorException], handled: Bool, mechanism: String, rawTrace: String? = nil,
-                                        fatal: Bool = false) {
-        current?.captureException(Records.ErrorInput(exceptions: exceptions, handled: handled, mechanism: mechanism, rawTrace: rawTrace), fatal: fatal)
+                                        fatal: Bool = false, screenshot: MonitorScreenshot? = nil) {
+        current?.captureException(Records.ErrorInput(exceptions: exceptions, handled: handled, mechanism: mechanism, rawTrace: rawTrace),
+                                  fatal: fatal, screenshot: screenshot)
     }
+
+    /// Allows a masked screenshot with each error from now on, within what the build, the console and consent
+    /// allow (monitor-v1, "Screenshots"). Off at start. Show the user that the screen may be captured.
+    public static func startCapture() { current?.setCapturing(true) }
+
+    public static func stopCapture() { current?.setCapturing(false) }
+
+    /// For wrappers that capture themselves: whether an error may carry a screenshot now.
+    public static func captureAllowed() -> Bool { current?.screenshotAllowed() ?? false }
 
     /// Errors carry this ID (stored hashed by the server) until it is set to nil.
     public static func setUser(_ id: String?) { current?.setUser(id) }
@@ -126,7 +136,8 @@ extension PatchPilotMonitor {
             osVersion: UIDevice.current.systemVersion,
             device: ["manufacturer": "Apple", "model": model, "arch": "arm64"],
             debugBuild: options.debugBuild,
-            foregroundAtStart: app.applicationState == .active
+            foregroundAtStart: app.applicationState == .active,
+            screenCapture: options.nativeScreenshots ? UIKitScreens() : nil
         )
         guard start(env, options: options) else { return false }
         let center = NotificationCenter.default

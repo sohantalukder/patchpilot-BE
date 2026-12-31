@@ -58,6 +58,10 @@ public class HttpAnswer(public val status: Int, public val body: ByteArray, publ
 public fun interface MonitorHttp {
     @Throws(IOException::class)
     public fun post(url: String, body: ByteArray): HttpAnswer
+
+    /** Uploads a screenshot's JPEG with the installation token (monitor-v1, "attachments"). */
+    @Throws(IOException::class)
+    public fun upload(url: String, jpeg: ByteArray, token: String): HttpAnswer = post(url, jpeg)
 }
 
 /**
@@ -65,7 +69,11 @@ public fun interface MonitorHttp {
  * Certificate validation is the platform's; nothing here relaxes it.
  */
 internal object UrlConnectionHttp : MonitorHttp {
-    override fun post(url: String, body: ByteArray): HttpAnswer {
+    override fun post(url: String, body: ByteArray): HttpAnswer = send(url, body, "application/json", null)
+
+    override fun upload(url: String, jpeg: ByteArray, token: String): HttpAnswer = send(url, jpeg, "image/jpeg", token)
+
+    private fun send(url: String, body: ByteArray, contentType: String, token: String?): HttpAnswer {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 30_000
@@ -74,7 +82,8 @@ internal object UrlConnectionHttp : MonitorHttp {
             c.useCaches = false
             c.requestMethod = "POST"
             c.doOutput = true
-            c.setRequestProperty("Content-Type", "application/json")
+            c.setRequestProperty("Content-Type", contentType)
+            token?.let { c.setRequestProperty("Authorization", "Bearer $it") }
             c.outputStream.use { it.write(body) }
             val status = c.responseCode
             val stream = if (status >= 400) c.errorStream else c.inputStream

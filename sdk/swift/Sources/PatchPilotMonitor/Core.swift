@@ -8,11 +8,14 @@ public struct MonitorEnvironment: Sendable {
     public var device: [String: String]
     public var debugBuild: Bool
     public var foregroundAtStart: Bool
+    /// Captures and masks the screen for an error's screenshot; nil where the platform has none.
+    public var screenCapture: ScreenCapture?
 
     public init(dir: URL, embeddedJSON: Data?, appVersion: String, appBuild: String, osVersion: String, device: [String: String] = [:],
-                debugBuild: Bool = false, foregroundAtStart: Bool = false) {
+                debugBuild: Bool = false, foregroundAtStart: Bool = false, screenCapture: ScreenCapture? = nil) {
         self.dir = dir; self.embeddedJSON = embeddedJSON; self.appVersion = appVersion; self.appBuild = appBuild
         self.osVersion = osVersion; self.device = device; self.debugBuild = debugBuild; self.foregroundAtStart = foregroundAtStart
+        self.screenCapture = screenCapture
     }
 }
 
@@ -21,9 +24,13 @@ public struct MonitorEnvironment: Sendable {
 public struct MonitorOptions: Sendable {
     public var sendDebug: Bool, debugBuild: Bool
     public var sdkName: String, sdkVersion: String
+    /// Native screen capture for screenshots. The Flutter wrapper turns it off and captures in Dart.
+    public var nativeScreenshots: Bool
 
-    public init(sendDebug: Bool = false, debugBuild: Bool = false, sdkName: String = "ios", sdkVersion: String = PatchPilotMonitor.version) {
+    public init(sendDebug: Bool = false, debugBuild: Bool = false, sdkName: String = "ios", sdkVersion: String = PatchPilotMonitor.version,
+                nativeScreenshots: Bool = true) {
         self.sendDebug = sendDebug; self.debugBuild = debugBuild; self.sdkName = sdkName; self.sdkVersion = sdkVersion
+        self.nativeScreenshots = nativeScreenshots
     }
 }
 
@@ -53,6 +60,8 @@ final class Core: @unchecked Sendable {
     private var sinceSend = 0
     /// Bumped by `deleteData()`; a write queued on `io` before it is skipped.
     private var epoch = 0
+    /// The host app allowed screenshots for this process (monitor-v1, "Screenshots").
+    private var capturing = false
 
     init(env: MonitorEnvironment, embedded: Embedded, options: MonitorOptions, http: MonitorHTTP,
          clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
@@ -144,6 +153,7 @@ final class Core: @unchecked Sendable {
 
     private func wipe() {
         store.clearQueue()
+        store.clearAttachments()
         store.clearTimeline()
         steps = []
         pendingTimeline = []
@@ -167,6 +177,7 @@ final class Core: @unchecked Sendable {
             state["consent"] = .string(c.rawValue)
             if c == .refused {
                 drop("consentRefused", store.clearQueue())
+                store.clearAttachments()
                 state["pendingCrash"] = nil
             }
             saveState()
@@ -209,7 +220,16 @@ final class Core: @unchecked Sendable {
         capture(Records.ErrorInput(exceptions: [MonitorException(type: type, message: message, language: "native")], handled: true, mechanism: "captured"), fatal: false)
     }
 
-    func captureException(_ input: Records.ErrorInput, fatal: Bool) { capture(input, fatal: fatal) }
+    func captureException(_ input: Records.ErrorInput, fatal: Bool, screenshot: MonitorScreenshot? = nil) {
+        capture(input, fatal: fatal, given: screenshot)
+    }
+
+    func setCapturing(_ on: Bool) { locked { capturing = on } }
+
+    /// Whether an error may carry a screenshot now: the build, the saved answer, consent and the app all allow it.
+    func screenshotAllowed() -> Bool {
+        locked { capturing && collecting() && consent() == .granted && answer()?["capture"]?["screenshot"] == .bool(true) }
+    }
 
     func sendTestError() {
         let frames = Thread.callStackReturnAddresses.prefix(50).map { MonitorFrame(address: String(format: "0x%llx", $0.uint64Value)) }
@@ -334,16 +354,27 @@ final class Core: @unchecked Sendable {
         drop("queueFull", store.enqueue(time: r["time"]?.int ?? 0, id: r["id"]?.string ?? "", kind: r["kind"]?.string ?? "", entry: entry))
     }
 
-    private func capture(_ input: Records.ErrorInput, fatal: Bool) {
+    private func capture(_ input: Records.ErrorInput, fatal: Bool, given: MonitorScreenshot? = nil) {
+        // Outside the lock: native capture waits for the main thread.
+        let shot = screenshotAllowed() ? (given ?? env.screenCapture?.capture()) : nil
         locked {
             guard collecting() else { return }
             let now = clock()
             let stepValues = steps.compactMap { try? MJSON.parse($0) }
             let st: [String: MJSON] = ["foreground": .bool(sessionStarted && backgroundAt == nil), "uptimeMs": .int(now - startedAt)]
-            let r = Records.error(Store.uuid7(now), now, input, steps: stepValues, state: st, user: user, screen: screen,
+            let id = Store.uuid7(now)
+            var r = Records.error(id, now, input, steps: stepValues, state: st, user: user, screen: screen,
                                   launchCrash: now - startedAt < 5_000)
+            let shotId = Store.uuid7(now)
+            let member = shot.flatMap { Screenshots.member(shotId, $0) }
+            if let member, case .object(var o) = r {
+                o["screenshot"] = member
+                r = .object(o)
+            }
+            let attach = { if member != nil, let shot { self.store.addAttachment(time: now, id: shotId, recordId: id, jpeg: shot.jpeg) } }
             if fatal {
                 record(r)
+                attach()
                 record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"]?.int ?? now)))
                 state["pendingCrash"] = .bool(true)
                 saveState()
@@ -355,7 +386,12 @@ final class Core: @unchecked Sendable {
             let entry: [String: MJSON] = ["session": .object(session), "record": r]
             let e = epoch
             io.async {
-                self.locked { if e == self.epoch { self.write(r, entry) } }
+                self.locked {
+                    if e == self.epoch {
+                        self.write(r, entry)
+                        attach()
+                    }
+                }
                 self.send()
             }
         }
@@ -483,17 +519,72 @@ final class Core: @unchecked Sendable {
         apply()
     }
 
-    /// Sends batches until the queue is empty or a send fails; a pending delete goes first.
+    /// Sends batches until the queue is empty or a send fails, then waiting screenshots; a pending delete goes first.
     private func send() {
         guard sendDelete() else { return }
+        if sendRecords() { sendAttachments() }
+    }
+
+    /// True when the queue was emptied.
+    private func sendRecords() -> Bool {
         for _ in 0..<20 {
+            var empty = false
             let batch: Batch? = locked {
                 sinceSend = 0
-                return canSend() ? build() : nil
+                guard canSend() else { return nil }
+                let b = build()
+                empty = b == nil
+                return b
             }
-            guard let batch else { return }
+            guard let batch else { return empty }
             let answer = try? http.post(embedded.ingestUrl + "/v1/monitor/records", body: batch.body)
-            guard locked({ settle(batch, answer) }) else { return }
+            guard locked({ settle(batch, answer) }) else { return false }
+        }
+        return false
+    }
+
+    /// Uploads screenshots whose records were accepted (monitor-v1, "attachments"), oldest first. A final answer
+    /// deletes the file; a 401 asks config for a token; anything else waits for the next send.
+    private func sendAttachments() {
+        for name in locked({ store.attachmentNames() }) {
+            let parts = name.replacingOccurrences(of: ".jpg", with: "").split(separator: "-", maxSplits: 1).map(String.init)
+            guard parts.count == 2, parts[1].count == 73 else {
+                locked { store.removeAttachment(name) }
+                continue
+            }
+            let time = Int64(parts[0]) ?? 0, id = String(parts[1].prefix(36)), recordId = String(parts[1].suffix(36))
+            enum Next { case stop, skip, send(String) }
+            let next: Next = locked {
+                guard canSend() else { return .stop }
+                if time < clock() - 7 * 86_400_000 {
+                    store.removeAttachment(name)
+                    return .skip
+                }
+                if store.queueNames().contains(where: { $0.contains(recordId) }) { return .skip }
+                guard let t = token().string else { return .stop }
+                return .send(t)
+            }
+            guard case .send(let token) = next else {
+                if case .stop = next { return }
+                continue
+            }
+            let jpeg = store.readAttachment(name)
+            let answer = jpeg.flatMap { try? http.upload(embedded.ingestUrl + "/v1/monitor/attachments/" + id, jpeg: $0, token: token) }
+            let goOn: Bool = locked {
+                switch jpeg == nil ? 400 : (answer?.status ?? 0) {
+                case 202, 400, 404, 409, 413:
+                    store.removeAttachment(name)
+                    return true
+                case 401:
+                    io.async { self.refreshConfig(force: true) }
+                    return false
+                default:
+                    backoff(answer)
+                    saveState()
+                    return false
+                }
+            }
+            if !goOn { return }
         }
     }
 

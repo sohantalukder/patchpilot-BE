@@ -35,6 +35,7 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
         device = mapOf("manufacturer" to Build.MANUFACTURER, "model" to Build.MODEL, "arch" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "")),
         debugBuild = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         foregroundAtStart = process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
+        screenCapture = if (options.nativeScreenshots) AndroidScreens else null,
     )
     if (!start(env, options)) return false
     app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -48,8 +49,8 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
             if (started == 0 && !activity.isChangingConfigurations) onBackground()
         }
         override fun onActivityCreated(activity: Activity, state: Bundle?) {}
-        override fun onActivityResumed(activity: Activity) {}
-        override fun onActivityPaused(activity: Activity) {}
+        override fun onActivityResumed(activity: Activity) = AndroidScreens.resumed(activity)
+        override fun onActivityPaused(activity: Activity) = AndroidScreens.paused(activity)
         override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
         override fun onActivityDestroyed(activity: Activity) {}
     })

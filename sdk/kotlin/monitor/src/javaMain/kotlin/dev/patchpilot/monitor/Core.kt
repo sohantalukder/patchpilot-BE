@@ -14,6 +14,8 @@ public class MonitorEnvironment(
     public val device: Map<String, String> = emptyMap(),
     public val debugBuild: Boolean = false,
     public val foregroundAtStart: Boolean = false,
+    /** Captures and masks the screen for an error's screenshot; null where the platform has none. */
+    public val screenCapture: ScreenCapture? = null,
 )
 
 /** What the app chooses at start (monitor-v1, "API"). Wrappers set [sdkName] and [sdkVersion]. */
@@ -22,6 +24,8 @@ public class MonitorOptions(
     public val appPackage: String? = null,
     public val sdkName: String = "android",
     public val sdkVersion: String = PatchPilotMonitor.VERSION,
+    /** Native screen capture for screenshots. The Flutter wrapper turns it off and captures in Dart. */
+    public val nativeScreenshots: Boolean = true,
 )
 
 /**
@@ -55,6 +59,8 @@ internal class Core(
     private var sinceSend = 0
     /** Bumped by [deleteData]; a write queued on [io] before it is skipped. */
     private var epoch = 0
+    /** The host app allowed screenshots for this process (monitor-v1, "Screenshots"). */
+    @Volatile private var capturing = false
 
     val active: Boolean get() = synchronized(lock) { !disabled }
 
@@ -137,6 +143,7 @@ internal class Core(
 
     private fun wipe() {
         store.clearQueue()
+        store.clearAttachments()
         store.clearTimeline()
         steps.clear()
         pendingTimeline.clear()
@@ -161,6 +168,7 @@ internal class Core(
             state["consent"] = c.wire
             if (c == Consent.REFUSED) {
                 drop("consentRefused", store.clearQueue())
+                store.clearAttachments()
                 state.remove("pendingCrash")
             }
             saveState()
@@ -200,9 +208,19 @@ internal class Core(
     /** Set once a wrapper reported a fatal error, which React Native then rethrows as [REACT_JS_EXCEPTION]. */
     @Volatile private var wrapperFatal = false
 
-    fun captureException(input: Records.ErrorInput, fatal: Boolean) {
+    fun captureException(input: Records.ErrorInput, fatal: Boolean, screenshot: MonitorScreenshot? = null) {
         if (fatal) wrapperFatal = true
-        capture(input, fatal)
+        capture(input, fatal, screenshot)
+    }
+
+    fun setCapturing(on: Boolean) {
+        capturing = on
+    }
+
+    /** Whether an error may carry a screenshot now: the build, the saved answer, consent and the app all allow it. */
+    @Suppress("UNCHECKED_CAST")
+    fun screenshotAllowed(): Boolean = synchronized(lock) {
+        capturing && collecting() && consent() == Consent.GRANTED && (answer()?.get("capture") as? Map<String, Any?>)?.get("screenshot") == true
     }
 
     fun sendTestError() {
@@ -332,15 +350,23 @@ internal class Core(
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun capture(input: Records.ErrorInput, fatal: Boolean) {
+    private fun capture(input: Records.ErrorInput, fatal: Boolean, given: MonitorScreenshot? = null) {
+        // Outside the lock: native capture waits for the main thread.
+        val shot = if (screenshotAllowed()) given ?: env.screenCapture?.let { runCatching { it.capture() }.getOrNull() } else null
         synchronized(lock) {
             if (!collecting()) return
             val now = clock()
             val steps = this.steps.map { Json.parse(it) as Map<String, Any?> }
             val state = mapOf("foreground" to (sessionStarted && backgroundAt == null), "uptimeMs" to now - startedAt)
-            val r = Records.error(Store.uuid7(now), now, input, steps, state, user, screen, now - startedAt < 5_000)
+            val id = Store.uuid7(now)
+            var r = Records.error(id, now, input, steps, state, user, screen, now - startedAt < 5_000)
+            val shotId = Store.uuid7(now)
+            val member = shot?.let { Screenshots.member(shotId, it) }
+            if (member != null) r = LinkedHashMap(r).also { it["screenshot"] = member }
+            val attach = { if (member != null) store.addAttachment(now, shotId, id, shot.jpeg) }
             if (fatal) {
                 record(r)
+                attach()
                 record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"] as Long)))
                 this.state["pendingCrash"] = true
                 saveState()
@@ -351,7 +377,12 @@ internal class Core(
             flushTimeline()
             val e = epoch
             io.execute {
-                synchronized(lock) { if (e == epoch) write(r, mapOf("session" to LinkedHashMap(session), "record" to r)) }
+                synchronized(lock) {
+                    if (e == epoch) {
+                        write(r, mapOf("session" to LinkedHashMap(session), "record" to r))
+                        attach()
+                    }
+                }
                 send()
             }
         }
@@ -505,15 +536,19 @@ internal class Core(
         apply()
     }
 
-    /** Sends batches until the queue is empty or a send fails; a pending delete goes first. */
-    @Suppress("UNCHECKED_CAST")
+    /** Sends batches until the queue is empty or a send fails, then waiting screenshots; a pending delete goes first. */
     private fun send() {
         if (!sendDelete()) return
+        if (sendRecords()) sendAttachments()
+    }
+
+    /** True when the queue was emptied. */
+    private fun sendRecords(): Boolean {
         repeat(20) {
             val batch = synchronized(lock) {
                 sinceSend = 0
-                if (!canSend()) return
-                build() ?: return
+                if (!canSend()) return false
+                build() ?: return true
             }
             val answer = try {
                 http.post("${embedded.ingestUrl}/v1/monitor/records", batch.body)
@@ -521,7 +556,52 @@ internal class Core(
                 null
             }
             val again = synchronized(lock) { settle(batch, answer) }
-            if (!again) return
+            if (!again) return false
+        }
+        return false
+    }
+
+    /**
+     * Uploads screenshots whose records were accepted (monitor-v1, "attachments"), oldest first. A final answer
+     * deletes the file; a 401 asks config for a token; anything else waits for the next send.
+     */
+    private fun sendAttachments() {
+        for (name in synchronized(lock) { store.attachmentNames() }) {
+            val (time, id, recordId) = name.removeSuffix(".jpg").split("-", limit = 2).let { p ->
+                val rest = p.getOrNull(1) ?: ""
+                Triple(p[0].toLongOrNull() ?: 0L, rest.take(36), rest.drop(37))
+            }
+            val token = synchronized(lock) {
+                if (!canSend()) return
+                if (time < clock() - 7 * 86_400_000L) {
+                    store.removeAttachment(name)
+                    null
+                } else if (store.queueNames().any { it.contains(recordId) }) {
+                    null
+                } else {
+                    token() ?: return
+                }
+            } ?: continue
+            val jpeg = store.readAttachment(name)
+            val answer = if (jpeg == null) null else try {
+                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token)
+            } catch (e: Exception) {
+                null
+            }
+            synchronized(lock) {
+                when (if (jpeg == null) 400 else answer?.status ?: 0) {
+                    202, 400, 404, 409, 413 -> store.removeAttachment(name)
+                    401 -> {
+                        io.execute { refreshConfig(true) }
+                        return
+                    }
+                    else -> {
+                        backoff(answer)
+                        saveState()
+                        return
+                    }
+                }
+            }
         }
     }
 

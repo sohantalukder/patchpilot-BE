@@ -56,6 +56,12 @@ public struct HTTPAnswer: Sendable {
 /// How the core reaches ingest. Throws when there is no answer. It runs on the core's own queue, so it may block.
 public protocol MonitorHTTP: Sendable {
     func post(_ url: String, body: Data) throws -> HTTPAnswer
+    /// Uploads a screenshot's JPEG with the installation token (monitor-v1, "attachments").
+    func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer
+}
+
+extension MonitorHTTP {
+    public func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer { try post(url, body: jpeg) }
 }
 
 /// URLSession with 30 second timeouts, no cache, no cookies and no redirects (a redirect target never passed the
@@ -75,12 +81,17 @@ final class URLSessionMonitorHTTP: NSObject, MonitorHTTP, URLSessionTaskDelegate
         completionHandler(nil)
     }
 
-    func post(_ url: String, body: Data) throws -> HTTPAnswer {
+    func post(_ url: String, body: Data) throws -> HTTPAnswer { try send(url, body, "application/json", nil) }
+
+    func upload(_ url: String, jpeg: Data, token: String) throws -> HTTPAnswer { try send(url, jpeg, "image/jpeg", token) }
+
+    private func send(_ url: String, _ body: Data, _ contentType: String, _ token: String?) throws -> HTTPAnswer {
         guard let u = URL(string: url) else { throw URLError(.badURL) }
         var req = URLRequest(url: u)
         req.httpMethod = "POST"
         req.httpBody = body
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let done = DispatchSemaphore(value: 0)
         var result: Result<HTTPAnswer, Error> = .failure(URLError(.unknown))
         session.dataTask(with: req) { data, response, error in
@@ -102,10 +113,12 @@ final class URLSessionMonitorHTTP: NSObject, MonitorHTTP, URLSessionTaskDelegate
 final class Store {
     static let maxQueue = 1_000
     static let maxQueueBytes = 4 << 20
+    static let maxAttachments = 5
 
     private let dir: URL
     private let queueDir: URL
     private let timeline: URL
+    private let attachDir: URL
     private var queue: [String: Int] = [:]
     private(set) var queueBytes = 0
     private var sequence = 0
@@ -115,6 +128,7 @@ final class Store {
         self.dir = dir
         queueDir = dir.appendingPathComponent("queue")
         timeline = dir.appendingPathComponent("timeline")
+        attachDir = dir.appendingPathComponent("attachments")
         try? FileManager.default.createDirectory(at: queueDir, withIntermediateDirectories: true)
         for name in (try? FileManager.default.contentsOfDirectory(atPath: queueDir.path)) ?? [] {
             let f = queueDir.appendingPathComponent(name)
@@ -172,6 +186,24 @@ final class Store {
         queueNames().forEach(remove)
         return n
     }
+
+    /// Keeps a screenshot as `<time>-<id>-<recordId>.jpg`, at most `maxAttachments`: a new one replaces the oldest.
+    func addAttachment(time: Int64, id: String, recordId: String, jpeg: Data) {
+        try? FileManager.default.createDirectory(at: attachDir, withIntermediateDirectories: true)
+        attachmentNames().dropLast(Store.maxAttachments - 1).forEach(removeAttachment)
+        atomic(attachDir.appendingPathComponent(String(format: "%013lld-%@-%@.jpg", time, id, recordId)), jpeg)
+    }
+
+    /// Waiting screenshots, oldest first.
+    func attachmentNames() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: attachDir.path)) ?? []).filter { $0.hasSuffix(".jpg") }.sorted()
+    }
+
+    func readAttachment(_ name: String) -> Data? { try? Data(contentsOf: attachDir.appendingPathComponent(name)) }
+
+    func removeAttachment(_ name: String) { try? FileManager.default.removeItem(at: attachDir.appendingPathComponent(name)) }
+
+    func clearAttachments() { attachmentNames().forEach(removeAttachment) }
 
     private static func crc(_ s: String) -> UInt32 {
         let d = Array(s.utf8)

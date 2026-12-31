@@ -11,6 +11,7 @@ import java.util.zip.CRC32
 internal class Store(private val dir: File) {
     private val queueDir = File(dir, "queue")
     private val timelineFile = File(dir, "timeline")
+    private val attachDir = File(dir, "attachments")
 
     /** Queue file name to its size, oldest first: `<time>-<sequence>-<id>-<kind initial>.json`. */
     private val queue = TreeMap<String, Long>()
@@ -91,6 +92,28 @@ internal class Store(private val dir: File) {
         return n
     }
 
+    /** Keeps a screenshot as `<time>-<id>-<recordId>.jpg`, at most [MAX_ATTACHMENTS]: a new one replaces the oldest. */
+    fun addAttachment(time: Long, id: String, recordId: String, jpeg: ByteArray) {
+        attachDir.mkdirs()
+        attachmentNames().dropLast(MAX_ATTACHMENTS - 1).forEach { removeAttachment(it) }
+        atomic(File(attachDir, "%013d-%s-%s.jpg".format(time, id, recordId)), jpeg)
+    }
+
+    /** Waiting screenshots, oldest first. */
+    fun attachmentNames(): List<String> = attachDir.listFiles()?.map { it.name }?.filter { it.endsWith(".jpg") }?.sorted().orEmpty()
+
+    fun readAttachment(name: String): ByteArray? = try {
+        File(attachDir, name).readBytes()
+    } catch (e: Exception) {
+        null
+    }
+
+    fun removeAttachment(name: String) {
+        File(attachDir, name).delete()
+    }
+
+    fun clearAttachments() = attachDir.listFiles()?.forEach { it.delete() }
+
     /** Appends timeline lines, each `<crc32 hex> <json>`. */
     fun appendTimeline(lines: List<String>) {
         if (lines.isEmpty()) return
@@ -122,6 +145,7 @@ internal class Store(private val dir: File) {
     companion object {
         const val MAX_QUEUE = 1_000
         const val MAX_QUEUE_BYTES = 4L shl 20
+        const val MAX_ATTACHMENTS = 5
         private val random = SecureRandom()
 
         fun randomBytes(n: Int) = ByteArray(n).also { random.nextBytes(it) }
