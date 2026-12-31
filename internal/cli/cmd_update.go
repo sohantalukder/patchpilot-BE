@@ -163,7 +163,7 @@ func uploadBundleMap(ctx context.Context, env Env, c *apiClient, appID uuid.UUID
 	}
 	m, err := readSourceMap(path)
 	if err == nil {
-		err = uploadSymbols(ctx, env, c, appID, platform, bundleSum, m, "")
+		err = uploadSymbols(ctx, env, c, appID, platform, apiclient.JsSourceMap, bundleSum, m, "")
 	}
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "warning: %v; the update still ships, but its stack traces stay unreadable\n", err)

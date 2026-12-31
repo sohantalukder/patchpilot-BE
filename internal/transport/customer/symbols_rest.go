@@ -10,7 +10,7 @@ import (
 	"github.com/sohantalukder/patchpilot/internal/platform/httpx"
 )
 
-// CreateSymbolUpload opens a source map upload for a bundle and presigns it (symbols:write).
+// CreateSymbolUpload opens a symbol file upload for a debug ID and presigns it (symbols:write).
 func (s server) CreateSymbolUpload(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID) {
 	p, ok := s.token(w, r)
 	if !ok {
@@ -23,8 +23,16 @@ func (s server) CreateSymbolUpload(w http.ResponseWriter, r *http.Request, appID
 		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a CreateSymbolUploadRequest JSON object with no unknown fields.")
 		return
 	}
-	in := tenancy.NewSymbolFile{Kind: string(body.Kind), Platform: string(body.Platform), BundleSHA256: body.BundleSha256, MapSHA256: body.MapSha256,
-		SizeBytes: body.SizeBytes}
+	in := tenancy.NewSymbolFile{Kind: string(body.Kind), Platform: string(body.Platform), MapSHA256: body.MapSha256, SizeBytes: body.SizeBytes}
+	switch {
+	case body.DebugId != nil && body.BundleSha256 != nil && *body.DebugId != *body.BundleSha256:
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "debugId and bundleSha256 differ; give one of the two.")
+		return
+	case body.DebugId != nil:
+		in.DebugID = *body.DebugId
+	case body.BundleSha256 != nil && body.Kind == JsSourceMap:
+		in.DebugID = *body.BundleSha256
+	}
 	if body.AppVersion != nil {
 		in.AppVersion = *body.AppVersion
 	}
@@ -36,35 +44,46 @@ func (s server) CreateSymbolUpload(w http.ResponseWriter, r *http.Request, appID
 		Upload: PresignedUpload{Method: "PUT", Url: out.Upload.URL, Headers: out.Upload.Headers, ExpireTime: utc(out.Upload.ExpiresAt)}})
 }
 
-// CompleteSymbolUpload hands an uploaded map to the worker (symbols:write).
-func (s server) CompleteSymbolUpload(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID, bundle string) {
+// CompleteSymbolUpload hands an uploaded symbol file to the worker (symbols:write).
+func (s server) CompleteSymbolUpload(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID, debugID string, params CompleteSymbolUploadParams) {
 	p, ok := s.token(w, r)
 	if !ok {
 		return
 	}
-	f, err := s.orgs.CompleteSymbolUpload(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, bundle)
+	f, err := s.orgs.CompleteSymbolUpload(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, symbolKind(params.Kind), debugID)
 	if s.artifactError(w, r, err) {
 		return
 	}
 	writeJSON(w, r, http.StatusOK, symbolJSON(f))
 }
 
-// GetSymbolFile returns a bundle's source map status (apps:read).
-func (s server) GetSymbolFile(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID, bundle string) {
+// GetSymbolFile returns a symbol file's status (apps:read).
+func (s server) GetSymbolFile(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID, debugID string, params GetSymbolFileParams) {
 	p, ok := s.token(w, r)
 	if !ok {
 		return
 	}
-	f, err := s.orgs.GetSymbolFile(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, bundle)
+	f, err := s.orgs.GetSymbolFile(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, symbolKind(params.Kind), debugID)
 	if s.artifactError(w, r, err) {
 		return
 	}
 	writeJSON(w, r, http.StatusOK, symbolJSON(f))
+}
+
+// symbolKind is the kind a status call asks about; js_source_map when absent.
+func symbolKind(k *SymbolFileKind) string {
+	if k == nil {
+		return string(JsSourceMap)
+	}
+	return string(*k)
 }
 
 func symbolJSON(f tenancy.SymbolFile) SymbolFile {
-	out := SymbolFile{BundleSha256: f.BundleSHA256, Kind: SymbolFileKind(f.Kind), Platform: Platform(f.Platform), MapSha256: f.MapSHA256, SizeBytes: f.SizeBytes,
+	out := SymbolFile{DebugId: f.DebugID, Kind: SymbolFileKind(f.Kind), Platform: Platform(f.Platform), MapSha256: f.MapSHA256, SizeBytes: f.SizeBytes,
 		Status: SymbolFileStatus(f.Status), CreateTime: utc(f.CreatedAt)}
+	if f.Kind == string(JsSourceMap) {
+		out.BundleSha256 = &f.DebugID
+	}
 	if f.AppVersion != "" {
 		out.AppVersion = &f.AppVersion
 	}

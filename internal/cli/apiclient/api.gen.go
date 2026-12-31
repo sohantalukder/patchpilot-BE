@@ -169,21 +169,6 @@ func (e ContactFormTopic) Valid() bool {
 	}
 }
 
-// Defines values for CreateSymbolUploadRequestKind.
-const (
-	CreateSymbolUploadRequestKindJsSourceMap CreateSymbolUploadRequestKind = "js_source_map"
-)
-
-// Valid indicates whether the value is a known member of the CreateSymbolUploadRequestKind enum.
-func (e CreateSymbolUploadRequestKind) Valid() bool {
-	switch e {
-	case CreateSymbolUploadRequestKindJsSourceMap:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for DataKeyType.
 const (
 	Bool   DataKeyType = "bool"
@@ -805,21 +790,6 @@ func (e StoreReleaseStatus) Valid() bool {
 	}
 }
 
-// Defines values for SymbolFileKind.
-const (
-	SymbolFileKindJsSourceMap SymbolFileKind = "js_source_map"
-)
-
-// Valid indicates whether the value is a known member of the SymbolFileKind enum.
-func (e SymbolFileKind) Valid() bool {
-	switch e {
-	case SymbolFileKindJsSourceMap:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for SymbolFileStatus.
 const (
 	SymbolFileStatusAwaitingUpload SymbolFileStatus = "awaiting_upload"
@@ -841,6 +811,27 @@ func (e SymbolFileStatus) Valid() bool {
 	case SymbolFileStatusReady:
 		return true
 	case SymbolFileStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SymbolFileKind.
+const (
+	JsSourceMap SymbolFileKind = "js_source_map"
+	NativeLines SymbolFileKind = "native_lines"
+	R8Mapping   SymbolFileKind = "r8_mapping"
+)
+
+// Valid indicates whether the value is a known member of the SymbolFileKind enum.
+func (e SymbolFileKind) Valid() bool {
+	switch e {
+	case JsSourceMap:
+		return true
+	case NativeLines:
+		return true
+	case R8Mapping:
 		return true
 	default:
 		return false
@@ -1189,18 +1180,20 @@ type CreateSymbolUploadRequest struct {
 	// AppVersion The store version the bundle shipped in, shown in the console; any text, at most 64 characters.
 	AppVersion *string `json:"appVersion,omitempty"`
 
-	// BundleSha256 The SHA-256 of the bundle the map describes, as the device reports it.
-	BundleSha256 string `json:"bundleSha256"`
+	// BundleSha256 For js_source_map, the same as debugId; kept for older CLIs. Give one of the two.
+	BundleSha256 *string `json:"bundleSha256,omitempty"`
 
-	// Kind A JavaScript source map; for Hermes, the map composed from Metro's and hermesc's.
-	Kind      CreateSymbolUploadRequestKind `json:"kind"`
-	MapSha256 string                        `json:"mapSha256"`
-	Platform  Platform                      `json:"platform"`
-	SizeBytes int64                         `json:"sizeBytes"`
+	// DebugId What the file belongs to. js_source_map, the SHA-256 of the bundle as the device reports it; r8_mapping,
+	// the Android app build (versionCode); native_lines, the GNU build ID in lowercase hexadecimal.
+	DebugId *string `json:"debugId,omitempty"`
+
+	// Kind js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
+	// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+	Kind      SymbolFileKind `json:"kind"`
+	MapSha256 string         `json:"mapSha256"`
+	Platform  Platform       `json:"platform"`
+	SizeBytes int64          `json:"sizeBytes"`
 }
-
-// CreateSymbolUploadRequestKind A JavaScript source map; for Hermes, the map composed from Metro's and hermesc's.
-type CreateSymbolUploadRequestKind string
 
 // DataKey One config key of a schema. min and max are for int and double keys, enum for int and string keys, maxLength (UTF-8 bytes) for string keys.
 type DataKey struct {
@@ -1877,9 +1870,15 @@ type StoreReleaseStatus string
 
 // SymbolFile defines model for SymbolFile.
 type SymbolFile struct {
-	AppVersion   *string          `json:"appVersion,omitempty"`
-	BundleSha256 string           `json:"bundleSha256"`
-	CreateTime   time.Time        `json:"createTime"`
+	AppVersion *string `json:"appVersion,omitempty"`
+
+	// BundleSha256 The debugId of a js_source_map; absent for other kinds.
+	BundleSha256 *string   `json:"bundleSha256,omitempty"`
+	CreateTime   time.Time `json:"createTime"`
+	DebugId      string    `json:"debugId"`
+
+	// Kind js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
+	// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
 	Kind         SymbolFileKind   `json:"kind"`
 	MapSha256    string           `json:"mapSha256"`
 	Platform     Platform         `json:"platform"`
@@ -1888,9 +1887,6 @@ type SymbolFile struct {
 	SizeBytes    int64            `json:"sizeBytes"`
 	Status       SymbolFileStatus `json:"status"`
 }
-
-// SymbolFileKind defines model for SymbolFile.Kind.
-type SymbolFileKind string
 
 // SymbolFileStatus defines model for SymbolFile.Status.
 type SymbolFileStatus string
@@ -1902,6 +1898,10 @@ type SymbolFileEnvelope struct {
 	// Meta Describes a response (ADR-0018).
 	Meta Meta `json:"meta"`
 }
+
+// SymbolFileKind js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
+// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+type SymbolFileKind string
 
 // SymbolFileUpload defines model for SymbolFileUpload.
 type SymbolFileUpload struct {
@@ -2133,6 +2133,18 @@ type Unauthenticated = Problem
 
 // Unavailable RFC 9457 problem details. Never contains internal error text.
 type Unavailable = Problem
+
+// GetSymbolFileParams defines parameters for GetSymbolFile.
+type GetSymbolFileParams struct {
+	// Kind The symbol file's kind; js_source_map when absent.
+	Kind *SymbolFileKind `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
+// CompleteSymbolUploadParams defines parameters for CompleteSymbolUpload.
+type CompleteSymbolUploadParams struct {
+	// Kind The symbol file's kind; js_source_map when absent.
+	Kind *SymbolFileKind `form:"kind,omitempty" json:"kind,omitempty"`
+}
 
 // GetUpdateProblemsParams defines parameters for GetUpdateProblems.
 type GetUpdateProblemsParams struct {
@@ -2843,45 +2855,45 @@ type ClientInterface interface {
 	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
 	ReportStoreRelease(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateSymbolUploadWithBody Start uploading a JavaScript source map
+	// CreateSymbolUploadWithBody Start uploading a symbol file
 	//
-	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-	// already ready or processing for that bundle. Audited.
+	// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+	// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+	// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+	// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
 	CreateSymbolUploadWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateSymbolUpload Start uploading a JavaScript source map
+	// CreateSymbolUpload Start uploading a symbol file
 	//
-	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-	// already ready or processing for that bundle. Audited.
+	// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+	// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+	// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+	// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
 	CreateSymbolUpload(ctx context.Context, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetSymbolFile Get the source map status for one bundle
+	// GetSymbolFile Get the status of one symbol file
 	//
-	// Needs apps:read. 404 when no map was uploaded for this bundle.
+	// Needs apps:read. 404 when no file of this kind was uploaded for the debug ID.
 	//
-	// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
-	GetSymbolFile(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /v1/apps/{appId}/symbols/{debugId} (the `GetSymbolFile` operationId).
+	GetSymbolFile(ctx context.Context, appId openapi_types.UUID, debugId string, params *GetSymbolFileParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CompleteSymbolUpload Hand an uploaded source map to the worker
+	// CompleteSymbolUpload Hand an uploaded symbol file to the worker
 	//
-	// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+	// Needs symbols:write. The worker checks the file's length and SHA-256, parses it with size limits and keeps a
 	// compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
 	// upload expired or was rejected; start a new one.
 	//
-	// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
-	CompleteSymbolUpload(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with POST /v1/apps/{appId}/symbols/{debugId}/complete (the `CompleteSymbolUpload` operationId).
+	CompleteSymbolUpload(ctx context.Context, appId openapi_types.UUID, debugId string, params *CompleteSymbolUploadParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUpdates List an app's updates
 	//
@@ -4176,12 +4188,12 @@ func (c *Client) ReportStoreRelease(ctx context.Context, appId openapi_types.UUI
 	return c.Client.Do(req)
 }
 
-// CreateSymbolUploadWithBody Start uploading a JavaScript source map
+// CreateSymbolUploadWithBody Start uploading a symbol file
 //
-// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-// already ready or processing for that bundle. Audited.
+// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 //
 // Takes any type of body and a specified content type.
 //
@@ -4198,12 +4210,12 @@ func (c *Client) CreateSymbolUploadWithBody(ctx context.Context, appId openapi_t
 	return c.Client.Do(req)
 }
 
-// CreateSymbolUpload Start uploading a JavaScript source map
+// CreateSymbolUpload Start uploading a symbol file
 //
-// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-// already ready or processing for that bundle. Audited.
+// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -4220,13 +4232,13 @@ func (c *Client) CreateSymbolUpload(ctx context.Context, appId openapi_types.UUI
 	return c.Client.Do(req)
 }
 
-// GetSymbolFile Get the source map status for one bundle
+// GetSymbolFile Get the status of one symbol file
 //
-// Needs apps:read. 404 when no map was uploaded for this bundle.
+// Needs apps:read. 404 when no file of this kind was uploaded for the debug ID.
 //
-// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
-func (c *Client) GetSymbolFile(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetSymbolFileRequest(c.Server, appId, bundleSha256)
+// Corresponds with GET /v1/apps/{appId}/symbols/{debugId} (the `GetSymbolFile` operationId).
+func (c *Client) GetSymbolFile(ctx context.Context, appId openapi_types.UUID, debugId string, params *GetSymbolFileParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSymbolFileRequest(c.Server, appId, debugId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4237,15 +4249,15 @@ func (c *Client) GetSymbolFile(ctx context.Context, appId openapi_types.UUID, bu
 	return c.Client.Do(req)
 }
 
-// CompleteSymbolUpload Hand an uploaded source map to the worker
+// CompleteSymbolUpload Hand an uploaded symbol file to the worker
 //
-// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+// Needs symbols:write. The worker checks the file's length and SHA-256, parses it with size limits and keeps a
 // compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
 // upload expired or was rejected; start a new one.
 //
-// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
-func (c *Client) CompleteSymbolUpload(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCompleteSymbolUploadRequest(c.Server, appId, bundleSha256)
+// Corresponds with POST /v1/apps/{appId}/symbols/{debugId}/complete (the `CompleteSymbolUpload` operationId).
+func (c *Client) CompleteSymbolUpload(ctx context.Context, appId openapi_types.UUID, debugId string, params *CompleteSymbolUploadParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteSymbolUploadRequest(c.Server, appId, debugId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -6399,7 +6411,7 @@ func NewCreateSymbolUploadRequestWithBody(server string, appId openapi_types.UUI
 }
 
 // NewGetSymbolFileRequest constructs an http.Request for the GetSymbolFile method
-func NewGetSymbolFileRequest(server string, appId openapi_types.UUID, bundleSha256 string) (*http.Request, error) {
+func NewGetSymbolFileRequest(server string, appId openapi_types.UUID, debugId string, params *GetSymbolFileParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6411,7 +6423,7 @@ func NewGetSymbolFileRequest(server string, appId openapi_types.UUID, bundleSha2
 
 	var pathParam1 string
 
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "bundleSha256", bundleSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "debugId", debugId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
 	if err != nil {
 		return nil, err
 	}
@@ -6431,6 +6443,33 @@ func NewGetSymbolFileRequest(server string, appId openapi_types.UUID, bundleSha2
 		return nil, err
 	}
 
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -6440,7 +6479,7 @@ func NewGetSymbolFileRequest(server string, appId openapi_types.UUID, bundleSha2
 }
 
 // NewCompleteSymbolUploadRequest constructs an http.Request for the CompleteSymbolUpload method
-func NewCompleteSymbolUploadRequest(server string, appId openapi_types.UUID, bundleSha256 string) (*http.Request, error) {
+func NewCompleteSymbolUploadRequest(server string, appId openapi_types.UUID, debugId string, params *CompleteSymbolUploadParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6452,7 +6491,7 @@ func NewCompleteSymbolUploadRequest(server string, appId openapi_types.UUID, bun
 
 	var pathParam1 string
 
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "bundleSha256", bundleSha256, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "debugId", debugId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
 	if err != nil {
 		return nil, err
 	}
@@ -6470,6 +6509,33 @@ func NewCompleteSymbolUploadRequest(server string, appId openapi_types.UUID, bun
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
@@ -7979,49 +8045,49 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/apps/{appId}/store/releases (the `ReportStoreRelease` operationId).
 	ReportStoreReleaseWithResponse(ctx context.Context, appId openapi_types.UUID, body ReportStoreReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportStoreReleaseResponse, error)
 
-	// CreateSymbolUploadWithBodyWithResponse Start uploading a JavaScript source map
+	// CreateSymbolUploadWithBodyWithResponse Start uploading a symbol file
 	//
-	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-	// already ready or processing for that bundle. Audited.
+	// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+	// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+	// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+	// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
 	CreateSymbolUploadWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSymbolUploadResponse, error)
 
-	// CreateSymbolUploadWithResponse Start uploading a JavaScript source map
+	// CreateSymbolUploadWithResponse Start uploading a symbol file
 	//
-	// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-	// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-	// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-	// already ready or processing for that bundle. Audited.
+	// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+	// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+	// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+	// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /v1/apps/{appId}/symbols (the `CreateSymbolUpload` operationId).
 	CreateSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, body CreateSymbolUploadJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSymbolUploadResponse, error)
 
-	// GetSymbolFileWithResponse Get the source map status for one bundle
+	// GetSymbolFileWithResponse Get the status of one symbol file
 	//
-	// Needs apps:read. 404 when no map was uploaded for this bundle.
+	// Needs apps:read. 404 when no file of this kind was uploaded for the debug ID.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
-	GetSymbolFileWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*GetSymbolFileResponse, error)
+	// Corresponds with GET /v1/apps/{appId}/symbols/{debugId} (the `GetSymbolFile` operationId).
+	GetSymbolFileWithResponse(ctx context.Context, appId openapi_types.UUID, debugId string, params *GetSymbolFileParams, reqEditors ...RequestEditorFn) (*GetSymbolFileResponse, error)
 
-	// CompleteSymbolUploadWithResponse Hand an uploaded source map to the worker
+	// CompleteSymbolUploadWithResponse Hand an uploaded symbol file to the worker
 	//
-	// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+	// Needs symbols:write. The worker checks the file's length and SHA-256, parses it with size limits and keeps a
 	// compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
 	// upload expired or was rejected; start a new one.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
-	CompleteSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*CompleteSymbolUploadResponse, error)
+	// Corresponds with POST /v1/apps/{appId}/symbols/{debugId}/complete (the `CompleteSymbolUpload` operationId).
+	CompleteSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, debugId string, params *CompleteSymbolUploadParams, reqEditors ...RequestEditorFn) (*CompleteSymbolUploadResponse, error)
 
 	// ListUpdatesWithResponse List an app's updates
 	//
@@ -14593,12 +14659,12 @@ func (c *ClientWithResponses) ReportStoreReleaseWithResponse(ctx context.Context
 	return ParseReportStoreReleaseResponse(rsp)
 }
 
-// CreateSymbolUploadWithBodyWithResponse Start uploading a JavaScript source map
+// CreateSymbolUploadWithBodyWithResponse Start uploading a symbol file
 //
-// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-// already ready or processing for that bundle. Audited.
+// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -14611,12 +14677,12 @@ func (c *ClientWithResponses) CreateSymbolUploadWithBodyWithResponse(ctx context
 	return ParseCreateSymbolUploadResponse(rsp)
 }
 
-// CreateSymbolUploadWithResponse Start uploading a JavaScript source map
+// CreateSymbolUploadWithResponse Start uploading a symbol file
 //
-// Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-// built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-// upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-// already ready or processing for that bundle. Audited.
+// Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+// an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+// 64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+// The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -14629,32 +14695,32 @@ func (c *ClientWithResponses) CreateSymbolUploadWithResponse(ctx context.Context
 	return ParseCreateSymbolUploadResponse(rsp)
 }
 
-// GetSymbolFileWithResponse Get the source map status for one bundle
+// GetSymbolFileWithResponse Get the status of one symbol file
 //
-// Needs apps:read. 404 when no map was uploaded for this bundle.
+// Needs apps:read. 404 when no file of this kind was uploaded for the debug ID.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /v1/apps/{appId}/symbols/{bundleSha256} (the `GetSymbolFile` operationId).
-func (c *ClientWithResponses) GetSymbolFileWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*GetSymbolFileResponse, error) {
-	rsp, err := c.GetSymbolFile(ctx, appId, bundleSha256, reqEditors...)
+// Corresponds with GET /v1/apps/{appId}/symbols/{debugId} (the `GetSymbolFile` operationId).
+func (c *ClientWithResponses) GetSymbolFileWithResponse(ctx context.Context, appId openapi_types.UUID, debugId string, params *GetSymbolFileParams, reqEditors ...RequestEditorFn) (*GetSymbolFileResponse, error) {
+	rsp, err := c.GetSymbolFile(ctx, appId, debugId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseGetSymbolFileResponse(rsp)
 }
 
-// CompleteSymbolUploadWithResponse Hand an uploaded source map to the worker
+// CompleteSymbolUploadWithResponse Hand an uploaded symbol file to the worker
 //
-// Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+// Needs symbols:write. The worker checks the file's length and SHA-256, parses it with size limits and keeps a
 // compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
 // upload expired or was rejected; start a new one.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with POST /v1/apps/{appId}/symbols/{bundleSha256}/complete (the `CompleteSymbolUpload` operationId).
-func (c *ClientWithResponses) CompleteSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, bundleSha256 string, reqEditors ...RequestEditorFn) (*CompleteSymbolUploadResponse, error) {
-	rsp, err := c.CompleteSymbolUpload(ctx, appId, bundleSha256, reqEditors...)
+// Corresponds with POST /v1/apps/{appId}/symbols/{debugId}/complete (the `CompleteSymbolUpload` operationId).
+func (c *ClientWithResponses) CompleteSymbolUploadWithResponse(ctx context.Context, appId openapi_types.UUID, debugId string, params *CompleteSymbolUploadParams, reqEditors ...RequestEditorFn) (*CompleteSymbolUploadResponse, error) {
+	rsp, err := c.CompleteSymbolUpload(ctx, appId, debugId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

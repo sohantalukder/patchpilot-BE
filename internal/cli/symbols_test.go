@@ -83,7 +83,7 @@ func TestSymbolsUploadConflictKeepsTheFirstMap(t *testing.T) {
 				"GET " + base + "/" + bundleSum: {200, symbolFileJSON(bundleSum, tc.mapSum, "ready", "")},
 			}, testMap)
 			code := run(t, e, "symbols", "upload", "--platform", "android", "--bundle", bundle, "--map", mapFile)
-			if code != tc.code || !strings.Contains(e.out.String(), "first map for a bundle wins") {
+			if code != tc.code || !strings.Contains(e.out.String(), "first source map for a bundle wins") {
 				t.Fatalf("exit %d, out %s, err %s", code, e.out, e.errOut)
 			}
 			for _, r := range api.requests {
@@ -200,4 +200,70 @@ func TestBareRNReleaseOutputsAreUploadable(t *testing.T) {
 		t.Fatalf("sha256 = %q, %v", sum, err)
 	}
 	t.Logf("bundle sha256 %s", sum)
+}
+
+// androidSymbolRoutes answers one upload of kind for debugID straight to ready.
+func androidSymbolRoutes(api *stubAPI, kind, debugID string) {
+	base := "/v1/apps/" + appID + "/symbols"
+	file := `{"debugId":"` + debugID + `","kind":"` + kind + `","platform":"android","mapSha256":"` + sha("x") +
+		`","sizeBytes":1,"status":"ready","createTime":"2027-01-01T00:00:00Z"}`
+	api.routes["POST "+base] = stubReply{200, `{"symbolFile":` + file + `,"upload":{"method":"PUT","url":"` + api.URL +
+		`/upload","expireTime":"2027-01-01T00:15:00Z","headers":{}}}`}
+	api.routes["PUT /upload"] = stubReply{200, ""}
+	api.routes["POST "+base+"/"+debugID+"/complete"] = stubReply{200, file}
+	api.routes["GET "+base+"/"+debugID] = stubReply{200, file}
+}
+
+func TestSymbolsUploadR8(t *testing.T) {
+	api, e, _, _ := symbolsEnv(t, map[string]stubReply{}, testMap)
+	androidSymbolRoutes(api, "r8_mapping", "42")
+	mapping := writeTemp(t, "mapping.txt", []byte("# compiler: R8\ncom.example.Main -> a.a:\n    1:1:void main():5:5 -> a\n"))
+	if code := run(t, e, "symbols", "upload", "--r8", mapping, "--app-build", "42"); code != 0 {
+		t.Fatalf("exit %d: %s", code, e.errOut)
+	}
+	create := api.requests[0]
+	if create.Body["kind"] != "r8_mapping" || create.Body["debugId"] != "42" || create.Body["platform"] != "android" || create.Body["bundleSha256"] != nil {
+		t.Fatalf("create body = %v", create.Body)
+	}
+	if !strings.Contains(e.out.String(), "R8 mapping ready for android app build 42") {
+		t.Fatalf("output = %s", e.out)
+	}
+	for _, args := range [][]string{{"--r8", mapping}, {"--r8", mapping, "--app-build", "1.2"}, {"--r8", testMapFile(t), "--app-build", "4"}} {
+		if code := run(t, e, append([]string{"symbols", "upload"}, args...)...); code == 0 {
+			t.Errorf("%v: exit 0", args)
+		}
+	}
+}
+
+func testMapFile(t *testing.T) string { return writeTemp(t, "map.json", []byte(testMap)) }
+
+func TestSymbolsUploadNativeConvertsAndUploadsTheLineTable(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nfunc main() { println(1) }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module demo\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	build := exec.Command("go", "build", "-ldflags=-B=0x0123456789abcdef", "-o", "libdemo.so", ".")
+	build.Dir = dir
+	build.Env = append(os.Environ(), "GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "GOFLAGS=")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	api, e, _, _ := symbolsEnv(t, map[string]stubReply{}, testMap)
+	androidSymbolRoutes(api, "native_lines", "0123456789abcdef")
+	if code := run(t, e, "symbols", "upload", "--native", filepath.Join(dir, "libdemo.so")); code != 0 {
+		t.Fatalf("exit %d: %s", code, e.errOut)
+	}
+	create, upload := api.requests[0], api.requests[1]
+	if create.Body["kind"] != "native_lines" || create.Body["debugId"] != "0123456789abcdef" || create.Body["mapSha256"] != sha(upload.Raw) {
+		t.Fatalf("create body = %v", create.Body)
+	}
+	if !strings.HasPrefix(upload.Raw, "\x1f\x8b") {
+		t.Fatal("the upload is not the gzip line table")
+	}
+	if code := run(t, e, "symbols", "upload", "--native", testMapFile(t)); code == 0 {
+		t.Fatal("a non-ELF file uploaded")
+	}
 }

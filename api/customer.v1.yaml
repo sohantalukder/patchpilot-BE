@@ -26,7 +26,7 @@ tags:
   - name: apps
     description: Apps, runtimes and store releases for the CLI and CI (ADR-0012), authenticated with a scoped API token. Reads need apps:read; registering a release needs releases:write.
   - name: symbols
-    description: JavaScript source maps for readable stacks (ADR-0036 §19), uploaded straight to staging storage with a presigned URL and parsed by the worker. Uploading needs symbols:write; reading status needs apps:read.
+    description: Symbol files for readable stacks (ADR-0036 §19), JavaScript source maps, R8 mappings and native line tables, uploaded straight to staging storage with a presigned URL and parsed by the worker. Uploading needs symbols:write; reading status needs apps:read.
   - name: artifacts
     description: Update files for the CLI and CI (ADR-0013), uploaded straight to storage with a presigned URL and verified by the worker. Uploading needs artifacts:write; reading status needs apps:read.
   - name: signing
@@ -912,12 +912,12 @@ paths:
   /v1/apps/{appId}/symbols:
     post:
       operationId: createSymbolUpload
-      summary: Start uploading a JavaScript source map
+      summary: Start uploading a symbol file
       description: |
-        Needs symbols:write (ADR-0036 §19). Declare the bundle the map belongs to by its SHA-256 (the CLI hashes the
-        built bundle), the map's own SHA-256 and its size, at most 64 MiB. PUT the exact bytes to upload.url with
-        upload.headers before upload.expireTime, then call complete. The first map for a bundle wins: 409 when one is
-        already ready or processing for that bundle. Audited.
+        Needs symbols:write (ADR-0036 §19). Declare the debug ID the file belongs to (a source map's bundle SHA-256,
+        an R8 mapping's app build, a native line table's GNU build ID), the file's own SHA-256 and its size, at most
+        64 MiB. PUT the exact bytes to upload.url with upload.headers before upload.expireTime, then call complete.
+        The first file of a kind for a debug ID wins: 409 when one is already ready or processing. Audited.
       tags: [symbols]
       security:
         - apiToken: []
@@ -955,11 +955,11 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
-  /v1/apps/{appId}/symbols/{bundleSha256}:
+  /v1/apps/{appId}/symbols/{debugId}:
     get:
       operationId: getSymbolFile
-      summary: Get the source map status for one bundle
-      description: Needs apps:read. 404 when no map was uploaded for this bundle.
+      summary: Get the status of one symbol file
+      description: Needs apps:read. 404 when no file of this kind was uploaded for the debug ID.
       tags: [symbols]
       security:
         - apiToken: []
@@ -970,12 +970,19 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: bundleSha256
+        - name: debugId
           in: path
           required: true
+          description: A source map's bundle SHA-256, an R8 mapping's app build or a native line table's GNU build ID.
           schema:
             type: string
-            pattern: "^[0-9a-f]{64}$"
+            pattern: "^([0-9a-f]{8,64}|[0-9]{1,19})$"
+        - name: kind
+          in: query
+          required: false
+          description: The symbol file's kind; js_source_map when absent.
+          schema:
+            $ref: "#/components/schemas/SymbolFileKind"
       responses:
         "200":
           description: OK.
@@ -995,12 +1002,12 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
-  /v1/apps/{appId}/symbols/{bundleSha256}/complete:
+  /v1/apps/{appId}/symbols/{debugId}/complete:
     post:
       operationId: completeSymbolUpload
-      summary: Hand an uploaded source map to the worker
+      summary: Hand an uploaded symbol file to the worker
       description: |
-        Needs symbols:write. The worker checks the map's length and SHA-256, parses it with size limits and keeps a
+        Needs symbols:write. The worker checks the file's length and SHA-256, parses it with size limits and keeps a
         compact lookup; poll until the status is ready or rejected. Calling this again is harmless. 409 means the
         upload expired or was rejected; start a new one.
       tags: [symbols]
@@ -1013,12 +1020,19 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: bundleSha256
+        - name: debugId
           in: path
           required: true
+          description: A source map's bundle SHA-256, an R8 mapping's app build or a native line table's GNU build ID.
           schema:
             type: string
-            pattern: "^[0-9a-f]{64}$"
+            pattern: "^([0-9a-f]{8,64}|[0-9]{1,19})$"
+        - name: kind
+          in: query
+          required: false
+          description: The symbol file's kind; js_source_map when absent.
+          schema:
+            $ref: "#/components/schemas/SymbolFileKind"
       responses:
         "200":
           description: The symbol file, now processing (or already ready).
@@ -3656,16 +3670,20 @@ components:
     CreateSymbolUploadRequest:
       type: object
       additionalProperties: false
-      required: [kind, platform, bundleSha256, mapSha256, sizeBytes]
+      required: [kind, platform, mapSha256, sizeBytes]
       properties:
         kind:
-          description: A JavaScript source map; for Hermes, the map composed from Metro's and hermesc's.
-          type: string
-          enum: [js_source_map]
+          $ref: "#/components/schemas/SymbolFileKind"
         platform:
           $ref: "#/components/schemas/Platform"
+        debugId:
+          description: |
+            What the file belongs to. js_source_map, the SHA-256 of the bundle as the device reports it; r8_mapping,
+            the Android app build (versionCode); native_lines, the GNU build ID in lowercase hexadecimal.
+          type: string
+          pattern: "^([0-9a-f]{8,64}|[0-9]{1,19})$"
         bundleSha256:
-          description: The SHA-256 of the bundle the map describes, as the device reports it.
+          description: For js_source_map, the same as debugId; kept for older CLIs. Give one of the two.
           type: string
           pattern: "^[0-9a-f]{64}$"
         mapSha256:
@@ -3683,14 +3701,17 @@ components:
     SymbolFile:
       type: object
       additionalProperties: false
-      required: [bundleSha256, kind, platform, mapSha256, sizeBytes, status, createTime]
+      required: [debugId, kind, platform, mapSha256, sizeBytes, status, createTime]
       properties:
+        debugId:
+          type: string
+          pattern: "^([0-9a-f]{8,64}|[0-9]{1,19})$"
         bundleSha256:
+          description: The debugId of a js_source_map; absent for other kinds.
           type: string
           pattern: "^[0-9a-f]{64}$"
         kind:
-          type: string
-          enum: [js_source_map]
+          $ref: "#/components/schemas/SymbolFileKind"
         platform:
           $ref: "#/components/schemas/Platform"
         appVersion:
@@ -3714,6 +3735,12 @@ components:
         readyTime:
           type: string
           format: date-time
+    SymbolFileKind:
+      description: |
+        js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
+        R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+      type: string
+      enum: [js_source_map, r8_mapping, native_lines]
     SymbolFileUpload:
       type: object
       additionalProperties: false

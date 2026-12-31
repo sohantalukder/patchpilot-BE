@@ -40,6 +40,8 @@ Usage:
                                                      write PatchPilotMonitor.embedded.json for app monitoring
   patchpilot symbols upload --platform <android|ios> --bundle <file> --map <file> [--app-version <v>]
                                                      upload a store build's JavaScript source map for readable stacks
+  patchpilot symbols upload --r8 <mapping.txt> --app-build <versionCode> | --native <file>...
+                                                     upload an Android R8 mapping, or native line tables from unstripped files
   patchpilot symbols check --platform <android|ios> --bundle <file>
                                                      exit 0 when the bundle has a ready source map, 3 when not
   patchpilot ui validate <screen.json>...            check UI screens (ui-v1) before adding them as resources

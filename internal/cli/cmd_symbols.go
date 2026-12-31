@@ -7,16 +7,24 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/sohantalukder/patchpilot/internal/cli/apiclient"
+	"github.com/sohantalukder/patchpilot/internal/nativelines"
 )
 
 const symbolsUsage = `usage:
   patchpilot symbols upload --platform <android|ios> --bundle <file> --map <file> [--app-version <v>] [--dir <path>]
                                                            upload a store build's JavaScript source map (needs symbols:write)
+  patchpilot symbols upload --r8 <mapping.txt> --app-build <versionCode> [--app-version <v>] [--dir <path>]
+                                                           upload an Android build's R8 mapping
+  patchpilot symbols upload --native <file> [--native <file>...] [--dir <path>]
+                                                           convert unstripped .so files or Flutter's --split-debug-info
+                                                           app.android-*.symbols files to line tables and upload them
   patchpilot symbols check --platform <android|ios> --bundle <file> [--dir <path>]
                                                            exit 0 when a ready map exists for the bundle, 3 when not
 `
@@ -44,10 +52,22 @@ func symbolsUpload(ctx context.Context, args []string, env Env) error {
 	platform := fs.String("platform", "", "android or ios")
 	bundleFile := fs.String("bundle", "", "the bundle exactly as it ships in the app")
 	mapFile := fs.String("map", "", "the bundle's source map (for Hermes, the composed map)")
+	r8File := fs.String("r8", "", "R8's mapping.txt of an Android build")
+	appBuild := fs.String("app-build", "", "the Android versionCode the R8 mapping belongs to")
+	var natives listFlag
+	fs.Var(&natives, "native", "an unstripped .so or a Flutter app.android-*.symbols file; repeat for more")
 	appVersion := fs.String("app-version", "", "the store version, shown in the console")
-	dir := fs.String("dir", env.WorkDir, "the React Native project root")
+	dir := fs.String("dir", env.WorkDir, "the project root")
 	if err := parse(fs, args); err != nil {
 		return err
+	}
+	switch {
+	case *r8File != "" && len(natives) == 0 && *mapFile == "":
+		return symbolsUploadR8(ctx, env, *dir, *r8File, *appBuild, *appVersion)
+	case len(natives) > 0 && *r8File == "" && *mapFile == "":
+		return symbolsUploadNative(ctx, env, *dir, natives)
+	case *r8File != "" || len(natives) > 0:
+		return errors.New("give one of --map, --r8 or --native per upload")
 	}
 	if err := required(fs, map[string]string{"platform": *platform, "bundle": *bundleFile, "map": *mapFile}); err != nil {
 		return err
@@ -67,7 +87,94 @@ func symbolsUpload(ctx context.Context, args []string, env Env) error {
 	if err != nil {
 		return err
 	}
-	return uploadSymbols(ctx, env, c, project.AppID, *platform, bundleSum, m, *appVersion)
+	return uploadSymbols(ctx, env, c, project.AppID, *platform, apiclient.JsSourceMap, bundleSum, m, *appVersion)
+}
+
+// appBuildPattern is an Android versionCode.
+var appBuildPattern = regexp.MustCompile(`^[0-9]{1,19}$`)
+
+func symbolsUploadR8(ctx context.Context, env Env, dir, path, appBuild, appVersion string) error {
+	if !appBuildPattern.MatchString(appBuild) {
+		return errors.New("--app-build must be the Android versionCode the mapping belongs to, digits only")
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if len(b) > maxMapBytes {
+		return fmt.Errorf("%s is %d bytes; the API takes symbol files up to 64 MiB", path, len(b))
+	}
+	if !r8ClassLine.Match(b) {
+		return fmt.Errorf("%s is not an R8 mapping: it has no `original.Class -> obfuscated.Name:` line", path)
+	}
+	project, c, err := projectClient(env, dir)
+	if err != nil {
+		return err
+	}
+	return uploadSymbols(ctx, env, c, project.AppID, "android", apiclient.R8Mapping, appBuild, newLocalFile(path, "r8_mapping", b), appVersion)
+}
+
+// r8ClassLine is a class line of a ProGuard or R8 mapping.
+var r8ClassLine = regexp.MustCompile(`(?m)^[^\s#][^\n]* -> [^\n]*:\r?$`)
+
+func symbolsUploadNative(ctx context.Context, env Env, dir string, paths []string) error {
+	type table struct {
+		path, buildID string
+		data          []byte
+	}
+	var tables []table
+	for _, p := range paths {
+		f, err := os.Open(p)
+		if err != nil {
+			return err
+		}
+		t, err := nativelines.FromELF(f)
+		f.Close()
+		if err != nil {
+			return fmt.Errorf("%s: %w", p, err)
+		}
+		data, err := t.Encode()
+		if err != nil {
+			return err
+		}
+		if len(data) > maxMapBytes {
+			return fmt.Errorf("%s: its line table is %d bytes; the API takes symbol files up to 64 MiB", p, len(data))
+		}
+		tables = append(tables, table{p, t.BuildID, data})
+	}
+	project, c, err := projectClient(env, dir)
+	if err != nil {
+		return err
+	}
+	for _, t := range tables {
+		fmt.Fprintf(env.Stdout, "%s: build ID %s\n", t.path, t.buildID)
+		if err := uploadSymbols(ctx, env, c, project.AppID, "android", apiclient.NativeLines, t.buildID, newLocalFile(t.path, "native_lines", t.data), ""); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// symbolNoun names a kind in messages.
+func symbolNoun(kind apiclient.SymbolFileKind) string {
+	switch kind {
+	case apiclient.R8Mapping:
+		return "R8 mapping"
+	case apiclient.NativeLines:
+		return "line table"
+	}
+	return "source map"
+}
+
+// debugNoun names what a kind's debug ID is, in messages.
+func debugNoun(kind apiclient.SymbolFileKind) string {
+	switch kind {
+	case apiclient.R8Mapping:
+		return "app build"
+	case apiclient.NativeLines:
+		return "build ID"
+	}
+	return "bundle"
 }
 
 func symbolsCheck(ctx context.Context, args []string, env Env) error {
@@ -89,7 +196,7 @@ func symbolsCheck(ctx context.Context, args []string, env Env) error {
 	if err != nil {
 		return err
 	}
-	res, err := c.GetSymbolFileWithResponse(ctx, project.AppID, bundleSum)
+	res, err := c.GetSymbolFileWithResponse(ctx, project.AppID, bundleSum, nil)
 	if err != nil {
 		return fmt.Errorf("could not reach the API: %w", err)
 	}
@@ -135,11 +242,17 @@ func readSourceMap(path string) (localFile, error) {
 	return newLocalFile(path, "js_source_map", b), nil
 }
 
-// uploadSymbols declares, uploads and waits for one source map. The first map for a bundle wins: when the API
-// already holds the same map it waits for that one, and a different map is an error.
-func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, platform, bundleSum string, m localFile, appVersion string) error {
-	req := apiclient.CreateSymbolUploadRequest{Kind: apiclient.CreateSymbolUploadRequestKindJsSourceMap, Platform: apiclient.Platform(platform),
-		BundleSha256: bundleSum, MapSha256: m.sha256, SizeBytes: int64(len(m.data))}
+// uploadSymbols declares, uploads and waits for one symbol file. The first file of a kind for a debug ID wins:
+// when the API already holds the same file it waits for that one, and a different file is an error.
+func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, platform string, kind apiclient.SymbolFileKind, debugID string, m localFile,
+	appVersion string) error {
+	noun, idNoun := symbolNoun(kind), debugNoun(kind)
+	params := &apiclient.GetSymbolFileParams{Kind: &kind}
+	req := apiclient.CreateSymbolUploadRequest{Kind: kind, Platform: apiclient.Platform(platform), DebugId: &debugID, MapSha256: m.sha256,
+		SizeBytes: int64(len(m.data))}
+	if kind == apiclient.JsSourceMap {
+		req.DebugId, req.BundleSha256 = nil, &debugID
+	}
 	if appVersion != "" {
 		req.AppVersion = &appVersion
 	}
@@ -149,8 +262,8 @@ func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, 
 	}
 	switch {
 	case res.StatusCode() == http.StatusConflict:
-		fmt.Fprintf(env.Stdout, "A source map for bundle %s is already uploaded; the first map for a bundle wins.\n", bundleSum)
-		got, err := c.GetSymbolFileWithResponse(ctx, appID, bundleSum)
+		fmt.Fprintf(env.Stdout, "A %s for %s %s is already uploaded; the first %s for a %s wins.\n", noun, idNoun, debugID, noun, idNoun)
+		got, err := c.GetSymbolFileWithResponse(ctx, appID, debugID, params)
 		if err != nil {
 			return fmt.Errorf("could not reach the API: %w", err)
 		}
@@ -158,8 +271,8 @@ func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, 
 			return apiError(got.StatusCode(), got.Body)
 		}
 		if got.JSON200.Data.MapSha256 != m.sha256 {
-			return fmt.Errorf("the uploaded map (sha256 %s) is not this one (sha256 %s); a bundle keeps its first map, so rebuild the bundle to upload a new map",
-				got.JSON200.Data.MapSha256, m.sha256)
+			return fmt.Errorf("the uploaded %s (sha256 %s) is not this one (sha256 %s); a %s keeps its first one, so build again to upload a new one",
+				noun, got.JSON200.Data.MapSha256, m.sha256, idNoun)
 		}
 	case res.JSON200 == nil:
 		return symbolsAPIError(res.StatusCode(), res.Body)
@@ -167,7 +280,7 @@ func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, 
 		if err := put(ctx, env, res.JSON200.Data.Upload.Url, res.JSON200.Data.Upload.Headers, m.data); err != nil {
 			return err
 		}
-		done, err := c.CompleteSymbolUploadWithResponse(ctx, appID, bundleSum)
+		done, err := c.CompleteSymbolUploadWithResponse(ctx, appID, debugID, &apiclient.CompleteSymbolUploadParams{Kind: &kind})
 		if err != nil {
 			return fmt.Errorf("could not reach the API: %w", err)
 		}
@@ -176,7 +289,7 @@ func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, 
 		}
 	}
 	for deadline := time.Now().Add(2 * time.Minute); ; {
-		got, err := c.GetSymbolFileWithResponse(ctx, appID, bundleSum)
+		got, err := c.GetSymbolFileWithResponse(ctx, appID, debugID, params)
 		if err != nil {
 			return fmt.Errorf("could not reach the API: %w", err)
 		}
@@ -185,13 +298,13 @@ func uploadSymbols(ctx context.Context, env Env, c *apiClient, appID uuid.UUID, 
 		}
 		switch got.JSON200.Data.Status {
 		case apiclient.SymbolFileStatusReady:
-			fmt.Fprintf(env.Stdout, "Source map ready for %s bundle %s.\n", platform, bundleSum)
+			fmt.Fprintf(env.Stdout, "%s ready for %s %s %s.\n", strings.ToUpper(noun[:1])+noun[1:], platform, idNoun, debugID)
 			return nil
 		case apiclient.SymbolFileStatusRejected, apiclient.SymbolFileStatusExpired:
-			return fmt.Errorf("the source map was %s: %s", got.JSON200.Data.Status, deref(got.JSON200.Data.RejectReason))
+			return fmt.Errorf("the %s was %s: %s", noun, got.JSON200.Data.Status, deref(got.JSON200.Data.RejectReason))
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("the source map is still %s after 2 minutes; is the worker running?", got.JSON200.Data.Status)
+			return fmt.Errorf("the %s is still %s after 2 minutes; is the worker running?", noun, got.JSON200.Data.Status)
 		}
 		select {
 		case <-ctx.Done():
