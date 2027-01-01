@@ -41,7 +41,7 @@ internal object Records {
     )
     private val ADDRESS = Regex("0x[0-9A-Fa-f]{1,16}")
 
-    private fun common(id: String, kind: String, time: Long): LinkedHashMap<String, Any?> =
+    fun common(id: String, kind: String, time: Long): LinkedHashMap<String, Any?> =
         linkedMapOf("id" to id, "kind" to kind, "time" to time, "session" to 0L)
 
     /** A log record, or null when the body is empty after cleaning. */

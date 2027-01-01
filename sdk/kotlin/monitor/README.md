@@ -33,6 +33,30 @@ A debug build sends nothing unless you pass `MonitorOptions(sendDebug = true)`. 
 
 `deleteData()` deletes the queue, timeline and session on the device at once, then asks the server to delete this installation's logs, sessions and kept errors (`POST /v1/monitor/delete`, with the installation token). It works whatever the consent or monitoring state. Until the server accepts, the request is retried at each start and nothing else is sent; once accepted, the device gets a new installation ID. Consent stays as it was.
 
+## Traces
+
+With tracing on for the app (Stability settings), the core keeps one trace per screen you pass to `addScreen`, and sends spans for the share of traces the console sets (ADR-0045). Report taps with `PatchPilotMonitor.addTap("Pay")` and HTTP calls with `recordHttp`. The core has no dependencies, so OkHttp apps add an interceptor like this one:
+
+```kotlin
+class PatchPilotInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val req = chain.request()
+        val start = System.currentTimeMillis()
+        try {
+            val res = chain.proceed(req)
+            PatchPilotMonitor.recordHttp(req.method, req.url.host, req.url.encodedPath, res.code, start, System.currentTimeMillis() - start)
+            return res
+        } catch (e: IOException) {
+            val failure = if (e is InterruptedIOException) "timeout" else if (chain.call().isCanceled()) "cancelled" else "error"
+            PatchPilotMonitor.recordHttp(req.method, req.url.host, req.url.encodedPath, null, start, System.currentTimeMillis() - start, failure)
+            throw e
+        }
+    }
+}
+```
+
+The query string is never recorded: pass the path only.
+
 ## Tests
 
 `make sdk-monitor-test` runs the shared vectors and the engine scenarios on the JVM and builds the Android library. `LiveIngestTest` runs against a real ingest-api when `PP_LIVE_INGEST` is set to `<ingest URL> <organization ID> <app ID>`.

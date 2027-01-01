@@ -90,6 +90,15 @@ final class Core: @unchecked Sendable {
     private var timelineLines = 0
     private var user: String?
     private var screen: String?
+    private lazy var tracer = Tracer(
+        sampleRate: { [unowned self] in
+            let t = answer()?["capture"]?["traces"]
+            if case .double(let d) = t { return d }
+            return Double(t?.int ?? 0)
+        },
+        random: { Double.random(in: 0..<1) },
+        newId: Tracer.hexId
+    )
     private var failures = 0
     private var sinceSend = 0
     /// Bumped by `deleteData()`; a write queued on `io` before it is skipped.
@@ -233,7 +242,11 @@ final class Core: @unchecked Sendable {
 
     func log(_ severity: Severity, _ body: String, _ attributes: [(String, Any)]) {
         let now = clock()
-        guard let r = Records.log(Store.uuid7(now), now, severity, body, attributes) else { return }
+        guard var r = Records.log(Store.uuid7(now), now, severity, body, attributes) else { return }
+        if let t = locked({ tracer.current(now) }), case .object(var o) = r {
+            o["trace"] = t
+            r = .object(o)
+        }
         addStep(Records.step(now, "log", ["severity": severity.rawValue, "body": body, "level": severity.rawValue]))
         enqueue(r)
     }
@@ -241,11 +254,30 @@ final class Core: @unchecked Sendable {
     func addStep(_ body: String) { addStep(Records.step(clock(), "step", ["body": body])) }
 
     func addScreen(_ name: String) {
-        let from: String? = locked {
+        let now = clock()
+        let (from, done): (String?, [MJSON]) = locked {
             defer { screen = Text.clean(name, 128) }
-            return screen
+            return (screen, tracer.screen(name, now))
         }
-        addStep(Records.step(clock(), "screen", ["name": name, "from": from ?? ""]))
+        addStep(Records.step(now, "screen", ["name": name, "from": from ?? ""]))
+        done.forEach(enqueue)
+    }
+
+    /// A tap on `target`: a `tap` step when the taps option allows it, and a `ui.action` span in the current trace.
+    func addTap(_ target: String?) {
+        let now = clock()
+        let (taps, done): (Bool, [MJSON]) = locked {
+            let allowed = answer()?["capture"]?["taps"] == .bool(true)
+            return (allowed, tracer.tap(allowed ? target : nil, now))
+        }
+        if taps, let target { addStep(Records.step(now, "tap", ["target": target])) }
+        done.forEach(enqueue)
+    }
+
+    /// A finished HTTP call, as an `http.client` span in the current trace when it is sampled.
+    func recordHttp(_ method: String, host: String?, path: String, status: Int?, failure: String?, startMs: Int64, durationMs: Int64) {
+        guard let span = locked({ tracer.http(method, host: host, path: path, status: status, failure: failure, start: startMs, durationMs: durationMs) }) else { return }
+        enqueue(span)
     }
 
     /// A step the platform glue saw: an `orientation` or `device` change (monitor-v1, "Error", steps).
@@ -349,7 +381,10 @@ final class Core: @unchecked Sendable {
             if !sessionStarted { beginSession() }
             return true
         }
-        if ok { addStep(Records.step(clock(), "lifecycle", ["event": "foreground"])) }
+        guard ok else { return }
+        addStep(Records.step(clock(), "lifecycle", ["event": "foreground"]))
+        let done: [MJSON] = locked { screen.map { tracer.screen($0, clock()) } ?? [] }
+        done.forEach(enqueue)
     }
 
     /// Marks the current session as reaching the foreground and records `started`. Holds `lock`.
@@ -362,12 +397,13 @@ final class Core: @unchecked Sendable {
     }
 
     func onBackground() {
-        let ok: Bool = locked {
-            guard !disabled else { return false }
+        let done: [MJSON]? = locked {
+            guard !disabled else { return nil }
             backgroundAt = clock()
-            return true
+            return tracer.end()
         }
-        guard ok else { return }
+        guard let done else { return }
+        done.forEach(enqueue)
         ring.clear()
         addStep(Records.step(clock(), "lifecycle", ["event": "background"]))
         flush()
@@ -449,6 +485,10 @@ final class Core: @unchecked Sendable {
             let id = Store.uuid7(now)
             var r = Records.error(id, now, input, steps: stepValues, state: st, user: user, screen: screen,
                                   launchCrash: now - startedAt < 5_000, contexts: contexts)
+            if let t = tracer.current(now), case .object(var o) = r {
+                o["trace"] = t
+                r = .object(o)
+            }
             let shotId = Store.uuid7(now)
             let member = shot.flatMap { Screenshots.member(shotId, $0) }
             if let member, case .object(var o) = r {
@@ -539,6 +579,9 @@ final class Core: @unchecked Sendable {
         else { return nil }
         var cap: [String: MJSON] = [:]
         for k in ["screenshot", "video", "taps"] { cap[k] = .bool(capture[k] == .bool(true) && embedded.capture[k] == true) }
+        var traces = 0.0
+        if case .double(let d) = capture["traces"] { traces = d } else if let n = capture["traces"]?.int { traces = Double(n) }
+        cap["traces"] = .double(min(max(traces, 0), 1))
         return ["monitoring": .string(m), "capture": .object(cap),
                 "launchCrashWaitMs": .int(min(max(o["launchCrashWaitMs"]?.int ?? 0, 0), 2_000)),
                 "token": o["token"]?.string.map { .string($0) } ?? .null,

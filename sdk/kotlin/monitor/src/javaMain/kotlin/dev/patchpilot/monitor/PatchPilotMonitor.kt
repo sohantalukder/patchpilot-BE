@@ -42,6 +42,18 @@ public object PatchPilotMonitor {
 
     @JvmStatic public fun addScreen(name: String): Unit = core?.addScreen(name) ?: Unit
 
+    /** A tap on [target] (a label, never typed text): a `tap` step when the taps option is on, and a `ui.action` span. */
+    @JvmStatic public fun addTap(target: String?): Unit = core?.addTap(target) ?: Unit
+
+    /**
+     * A finished HTTP call for tracing (ADR-0045). [path] is the URL path; its query and fragment are removed.
+     * [status] is null when no response came; [failure] is then "cancelled", "timeout" or another reason.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun recordHttp(method: String, host: String?, path: String, status: Int?, startMs: Long, durationMs: Long, failure: String? = null): Unit =
+        core?.recordHttp(method, host, path, status, failure, startMs, durationMs) ?: Unit
+
     /** An orientation or device step from the platform glue (monitor-v1, "Error", steps). */
     internal fun event(type: String, member: String, value: String, level: String?): Unit = core?.addEvent(type, member, value, level) ?: Unit
 

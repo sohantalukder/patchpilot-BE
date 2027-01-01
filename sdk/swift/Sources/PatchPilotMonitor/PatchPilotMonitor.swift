@@ -53,6 +53,15 @@ public enum PatchPilotMonitor {
 
     public static func addScreen(_ name: String) { current?.addScreen(name) }
 
+    /// A tap on `target` (a label, never typed text): a `tap` step when the taps option is on, and a `ui.action` span.
+    public static func addTap(_ target: String?) { current?.addTap(target) }
+
+    /// A finished HTTP call for tracing (ADR-0045). `path` is the URL path; its query and fragment are removed.
+    /// `status` is nil when no response came; `failure` is then "cancelled", "timeout" or another reason.
+    public static func recordHttp(method: String, host: String?, path: String, status: Int?, startMs: Int64, durationMs: Int64, failure: String? = nil) {
+        current?.recordHttp(method, host: host, path: path, status: status, failure: failure, startMs: startMs, durationMs: durationMs)
+    }
+
     /// An orientation or device step from the platform glue (monitor-v1, "Error", steps).
     static func event(_ type: String, _ member: String, _ value: String, _ level: String?) { current?.addEvent(type, member, value, level: level) }
 

@@ -50,7 +50,7 @@ enum Records {
         var fingerprint: [String]? = nil
     }
 
-    private static func common(_ id: String, _ kind: String, _ time: Int64) -> [String: MJSON] {
+    static func common(_ id: String, _ kind: String, _ time: Int64) -> [String: MJSON] {
         ["id": .string(id), "kind": .string(kind), "time": .int(time), "session": .int(0)]
     }
 

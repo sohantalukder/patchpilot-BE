@@ -180,3 +180,7 @@ PatchPilotMonitor.captureError(error)
 
 Files live in Application Support, excluded from backup and protected until first unlock; before the device's first unlock the SDK waits. `swift test --filter PatchPilotMonitorTests` runs the vectors and the engine scenarios.
 
+
+### Traces
+
+With tracing on for the app (Stability settings), the core keeps one trace per screen you pass to `PatchPilotMonitor.addScreen`, and sends spans for the share of traces the console sets (ADR-0045). Report taps with `PatchPilotMonitor.addTap("Pay")`. Make HTTP calls with `PatchPilotMonitor.data(for: request)` in place of `URLSession.shared.data(for:)`, or report them yourself with `recordHttp`. The URL's query and fragment are never sent.

@@ -85,6 +85,11 @@ internal class Core(
     /** The host app allowed screenshots for this process (monitor-v1, "Screenshots"). */
     @Volatile private var capturing = false
     private val ring = FrameRing(clock)
+    private val tracer = Tracer(
+        sampleRate = { (answer()?.get("capture") as? Map<*, *>)?.get("traces") as? Double ?: 0.0 },
+        random = { Math.random() },
+        newId = Tracer::hexId,
+    )
 
     val active: Boolean get() = synchronized(lock) { !disabled }
 
@@ -242,7 +247,8 @@ internal class Core(
 
     fun log(severity: Severity, body: String, attributes: Map<String, Any?>) {
         val now = clock()
-        val r = Records.log(Store.uuid7(now), now, severity, body, attributes) ?: return
+        var r = Records.log(Store.uuid7(now), now, severity, body, attributes) ?: return
+        synchronized(lock) { tracer.current(now) }?.let { t -> r = LinkedHashMap(r).also { it["trace"] = t } }
         addStep(Records.step(now, "log", mapOf("severity" to severity.wire, "body" to body, "level" to severity.wire)))
         enqueue(r)
     }
@@ -250,8 +256,30 @@ internal class Core(
     fun addStep(body: String) = addStep(Records.step(clock(), "step", mapOf("body" to body)))
 
     fun addScreen(name: String) {
-        val from = synchronized(lock) { screen.also { screen = Text.clean(name, 128) } }
-        addStep(Records.step(clock(), "screen", mapOf("name" to name, "from" to from)))
+        val now = clock()
+        val (from, done) = synchronized(lock) { screen.also { screen = Text.clean(name, 128) } to tracer.screen(name, now) }
+        addStep(Records.step(now, "screen", mapOf("name" to name, "from" to from)))
+        done.forEach(::enqueue)
+    }
+
+    /** A tap on [target]: a `tap` step when the taps option allows it, and a `ui.action` span in the current trace. */
+    fun addTap(target: String?) {
+        val now = clock()
+        val (taps, done) = synchronized(lock) {
+            val allowed = (answer()?.get("capture") as? Map<*, *>)?.get("taps") == true
+            allowed to tracer.tap(target?.takeIf { allowed }, now)
+        }
+        if (taps && target != null) addStep(Records.step(now, "tap", mapOf("target" to target)))
+        done.forEach(::enqueue)
+    }
+
+    /**
+     * A finished HTTP call, as an `http.client` span in the current trace when it is sampled. [path] loses its query
+     * and fragment; [failure] is "cancelled", "timeout" or any other text for a call that got no response.
+     */
+    fun recordHttp(method: String, host: String?, path: String, status: Int?, failure: String?, startMs: Long, durationMs: Long) {
+        val span = synchronized(lock) { tracer.http(method, host, path, status, failure, startMs, durationMs) } ?: return
+        enqueue(span)
     }
 
     /** A step the platform glue saw: an `orientation` or `device` change (monitor-v1, "Error", steps). */
@@ -360,6 +388,8 @@ internal class Core(
             if (!sessionStarted) beginSession()
         }
         addStep(Records.step(clock(), "lifecycle", mapOf("event" to "foreground")))
+        val done = synchronized(lock) { screen?.let { tracer.screen(it, clock()) } }
+        done?.forEach(::enqueue)
     }
 
     /** Marks the current session as reaching the foreground and records `started`. Holds [lock]. */
@@ -372,10 +402,12 @@ internal class Core(
     }
 
     fun onBackground() {
-        synchronized(lock) {
+        val done = synchronized(lock) {
             if (disabled) return
             backgroundAt = clock()
+            tracer.end()
         }
+        done.forEach(::enqueue)
         ring.clear()
         addStep(Records.step(clock(), "lifecycle", mapOf("event" to "background")))
         flush()
@@ -448,6 +480,7 @@ internal class Core(
             val state = platformState + mapOf("foreground" to (sessionStarted && backgroundAt == null), "uptimeMs" to now - startedAt)
             val id = Store.uuid7(now)
             var r = Records.error(id, now, input, steps, state, user, screen, now - startedAt < 5_000, contexts)
+            tracer.current(now)?.let { t -> r = LinkedHashMap(r).also { it["trace"] = t } }
             val shotId = Store.uuid7(now)
             val member = shot?.let { Screenshots.member(shotId, it) }
             if (member != null) r = LinkedHashMap(r).also { it["screenshot"] = member }
@@ -557,7 +590,8 @@ internal class Core(
         if (monitoring !in setOf("on", "paused", "off") || 1L !in (o["protocols"] as List<Any?>)) null
         else linkedMapOf(
             "monitoring" to monitoring,
-            "capture" to listOf("screenshot", "video", "taps").associateWith { capture[it] == true && embedded.capture[it] == true },
+            "capture" to listOf("screenshot", "video", "taps").associateWith { capture[it] == true && embedded.capture[it] == true } +
+                ("traces" to ((capture["traces"] as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)),
             "launchCrashWaitMs" to ((o["launchCrashWaitMs"] as? Long) ?: 0L).coerceIn(0, 2_000),
             "token" to o["token"] as? String,
             "expiresAt" to minOf(expires, clock() + 7 * 86_400_000L),
