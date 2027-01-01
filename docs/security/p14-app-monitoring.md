@@ -209,3 +209,11 @@ Not built and for the founder: a public link to one event. It would be the first
 - The Logs query has the Issues query's limits (500 characters, 20 terms, values up to 200 characters) and reaches Postgres as one JSON parameter in a fixed query; text goes through the same LIKE escaping.
 - Log bodies and attributes are device input, redacted on the device before they're sent. The console shows them as plain text, isolated for right-to-left text, and never as HTML.
 - `installation:` takes only a 16-character short ID and `session:` only a UUID, so neither can be used to probe hashes.
+
+## U5: traces (2027-01-01)
+
+- `span` records are checked like every record (ADR-0045): fixed ops and statuses, IDs by pattern, durations bounded, the description cleaned and redacted like a log body, and `data` cut down to three known HTTP members. A span can't carry a URL's query, a header or a body: the SDKs strip the query and fragment before `recordHttp`, and the server keeps only the method, status and host.
+- A tap's label goes into a span only when the app's taps option is on, as for tap steps.
+- Tracing is off until an owner or admin sets a sample rate (`SetTraceSampleRate`, apps.manage, audited as `monitoring.trace_rate`). Spans may use at most 40% of the daily record cap, so they can't crowd out errors.
+- `app_spans` has forced row security with the tenant, purge and app-live policies, day partitions per retention class, and installation deletion removes its spans. The trace indexes on kept errors and logs cover only rows with a trace.
+- `GetTrace` needs `monitoring.read`, returns only the caller's app's rows, and is bounded (1,000 spans, 100 errors, 200 log lines). Another organization's app answers not found; an unknown trace is empty.
