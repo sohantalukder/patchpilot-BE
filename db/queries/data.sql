@@ -78,3 +78,8 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND kind = 'data_r
        OR sha256 ILIKE sqlc.arg(search)::text OR status ILIKE sqlc.arg(search)::text)
 ORDER BY created_at DESC, id DESC
 LIMIT sqlc.arg(max_rows);
+-- name: ListScreenDocs :many
+-- The kept ui-v1 documents among an app's resources, by SHA-256 (ADR-0035).
+SELECT a.sha256, d.doc FROM data_screen_docs d
+JOIN artifacts a ON a.org_id = d.org_id AND a.id = d.artifact_id
+WHERE d.org_id = sqlc.arg(org_id) AND a.app_id = sqlc.arg(app_id) AND a.sha256 = ANY(sqlc.arg(shas)::text[]);

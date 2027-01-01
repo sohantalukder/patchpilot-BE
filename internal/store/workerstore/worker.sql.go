@@ -763,6 +763,23 @@ func (q *Queries) InsertDeploymentAuditEvent(ctx context.Context, arg InsertDepl
 	return err
 }
 
+const insertScreenDoc = `-- name: InsertScreenDoc :exec
+INSERT INTO data_screen_docs (org_id, artifact_id, doc) VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+`
+
+type InsertScreenDocParams struct {
+	OrgID      uuid.UUID
+	ArtifactID uuid.UUID
+	Doc        []byte
+}
+
+// A verified JSON resource that looks like a ui-v1 screen (ADR-0035).
+func (q *Queries) InsertScreenDoc(ctx context.Context, arg InsertScreenDocParams) error {
+	_, err := q.db.Exec(ctx, insertScreenDoc, arg.OrgID, arg.ArtifactID, arg.Doc)
+	return err
+}
+
 const insertSystemAuditEvent = `-- name: InsertSystemAuditEvent :exec
 INSERT INTO audit_events (org_id, action, outcome, request_id, actor_type, target_type, target_id)
 VALUES ($1, $2, $3, $4, 'system', 'artifact', $5::uuid)

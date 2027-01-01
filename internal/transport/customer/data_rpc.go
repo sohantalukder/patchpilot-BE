@@ -110,6 +110,9 @@ func (h dataRPC) GetRevision(ctx context.Context, r *connect.Request[customerv1.
 			for _, res := range man.Resources {
 				data.Resources = append(data.Resources, &customerv1.DataRevisionResource{Path: res.Path, ContentType: res.ContentType, Sha256: res.SHA256, SizeBytes: res.SizeBytes})
 			}
+			for _, sc := range rev.Screens {
+				data.Screens = append(data.Screens, &customerv1.DataScreen{Path: sc.Path, ResolvedJson: sc.Resolved, Failure: sc.Failure})
+			}
 		}
 		return &customerv1.GetRevisionResponse{Data: data}, nil
 	})

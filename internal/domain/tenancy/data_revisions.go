@@ -60,6 +60,7 @@ type DataRevision struct {
 	CreatedBy     string
 	CreatedAt     time.Time
 	Manifest      *signing.DataManifest // the decoded payload; only from Get and drafts
+	Screens       []DataScreen          // its ui/*.json screens, checked; only from Get
 }
 
 // DraftDataRevision checks a new revision against its schema and the data
@@ -118,6 +119,16 @@ func (s *Service) DraftDataRevision(ctx context.Context, a Actor, orgID, appID u
 		man, err := signing.ParseDataManifest(payload)
 		if err != nil {
 			return fmt.Errorf("%w: %v", ErrInvalidArgument, err)
+		}
+		// A screen a device would refuse is refused here, with the same failure class (ADR-0035).
+		screens, err := checkScreens(ctx, q, orgID, appID, man)
+		if err != nil {
+			return err
+		}
+		for _, sc := range screens {
+			if sc.Failure != "" {
+				return fmt.Errorf("%w: %s: %s", ErrInvalidArgument, sc.Path, sc.Failure)
+			}
 		}
 		if err := q.LockAppDataRevisions(ctx, appID); err != nil {
 			return fmt.Errorf("lock app data revisions: %w", err)
@@ -229,7 +240,10 @@ func (s *Service) GetDataRevision(ctx context.Context, a Actor, orgID, appID uui
 	var out DataRevision
 	err := s.as(ctx, a, orgID, needDataRead, "data.revision.get", func(q *tenantstore.Queries, _ member) error {
 		var err error
-		out, err = loadRevision(ctx, q, orgID, appID, number)
+		if out, err = loadRevision(ctx, q, orgID, appID, number); err != nil || out.Manifest == nil {
+			return err
+		}
+		out.Screens, err = checkScreens(ctx, q, orgID, appID, out.Manifest)
 		return err
 	})
 	return out, err

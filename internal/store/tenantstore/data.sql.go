@@ -425,6 +425,44 @@ func (q *Queries) ListDataSchemas(ctx context.Context, arg ListDataSchemasParams
 	return items, nil
 }
 
+const listScreenDocs = `-- name: ListScreenDocs :many
+SELECT a.sha256, d.doc FROM data_screen_docs d
+JOIN artifacts a ON a.org_id = d.org_id AND a.id = d.artifact_id
+WHERE d.org_id = $1 AND a.app_id = $2 AND a.sha256 = ANY($3::text[])
+`
+
+type ListScreenDocsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Shas  []string
+}
+
+type ListScreenDocsRow struct {
+	Sha256 string
+	Doc    []byte
+}
+
+// The kept ui-v1 documents among an app's resources, by SHA-256 (ADR-0035).
+func (q *Queries) ListScreenDocs(ctx context.Context, arg ListScreenDocsParams) ([]ListScreenDocsRow, error) {
+	rows, err := q.db.Query(ctx, listScreenDocs, arg.OrgID, arg.AppID, arg.Shas)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListScreenDocsRow
+	for rows.Next() {
+		var i ListScreenDocsRow
+		if err := rows.Scan(&i.Sha256, &i.Doc); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAppDataRevisions = `-- name: LockAppDataRevisions :exec
 SELECT pg_advisory_xact_lock(hashtextextended('data_revisions:' || $1::uuid::text, 0))
 `

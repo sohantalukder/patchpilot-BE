@@ -1358,7 +1358,9 @@ type GetRevisionData struct {
 	// flags_json is the JSON array of feature flags (data protocol v1).
 	FlagsJson string `protobuf:"bytes,3,opt,name=flags_json,json=flagsJson,proto3" json:"flags_json,omitempty"`
 	// resources are the revision's files, by path.
-	Resources     []*DataRevisionResource `protobuf:"bytes,4,rep,name=resources,proto3" json:"resources,omitempty"`
+	Resources []*DataRevisionResource `protobuf:"bytes,4,rep,name=resources,proto3" json:"resources,omitempty"`
+	// screens are its signed UI screens (ui/<id>.json, ADR-0035), checked as a device would.
+	Screens       []*DataScreen `protobuf:"bytes,5,rep,name=screens,proto3" json:"screens,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1421,6 +1423,78 @@ func (x *GetRevisionData) GetResources() []*DataRevisionResource {
 	return nil
 }
 
+func (x *GetRevisionData) GetScreens() []*DataScreen {
+	if x != nil {
+		return x.Screens
+	}
+	return nil
+}
+
+// DataScreen is one signed UI screen of a revision.
+type DataScreen struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// path is the resource path, ui/<id>.json.
+	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	// resolved_json is the screen in ui-v1's resolved form, with each image's file set to its resource path; empty when
+	// the screen fails.
+	ResolvedJson string `protobuf:"bytes,2,opt,name=resolved_json,json=resolvedJson,proto3" json:"resolved_json,omitempty"`
+	// failure is the ui-v1 failure class and its reason when a device would refuse the screen; empty when it passes.
+	Failure       string `protobuf:"bytes,3,opt,name=failure,proto3" json:"failure,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DataScreen) Reset() {
+	*x = DataScreen{}
+	mi := &file_customer_v1_data_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DataScreen) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DataScreen) ProtoMessage() {}
+
+func (x *DataScreen) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_data_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DataScreen.ProtoReflect.Descriptor instead.
+func (*DataScreen) Descriptor() ([]byte, []int) {
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *DataScreen) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *DataScreen) GetResolvedJson() string {
+	if x != nil {
+		return x.ResolvedJson
+	}
+	return ""
+}
+
+func (x *DataScreen) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
+}
+
 // GetRevisionResponse is GetRevision's data and the response meta (ADR-0018).
 type GetRevisionResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1434,7 +1508,7 @@ type GetRevisionResponse struct {
 
 func (x *GetRevisionResponse) Reset() {
 	*x = GetRevisionResponse{}
-	mi := &file_customer_v1_data_proto_msgTypes[20]
+	mi := &file_customer_v1_data_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1446,7 +1520,7 @@ func (x *GetRevisionResponse) String() string {
 func (*GetRevisionResponse) ProtoMessage() {}
 
 func (x *GetRevisionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[20]
+	mi := &file_customer_v1_data_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1459,7 +1533,7 @@ func (x *GetRevisionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevisionResponse.ProtoReflect.Descriptor instead.
 func (*GetRevisionResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{20}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetRevisionResponse) GetData() *GetRevisionData {
@@ -1489,7 +1563,7 @@ type RevisionResourceRef struct {
 
 func (x *RevisionResourceRef) Reset() {
 	*x = RevisionResourceRef{}
-	mi := &file_customer_v1_data_proto_msgTypes[21]
+	mi := &file_customer_v1_data_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1501,7 +1575,7 @@ func (x *RevisionResourceRef) String() string {
 func (*RevisionResourceRef) ProtoMessage() {}
 
 func (x *RevisionResourceRef) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[21]
+	mi := &file_customer_v1_data_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1514,7 +1588,7 @@ func (x *RevisionResourceRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevisionResourceRef.ProtoReflect.Descriptor instead.
 func (*RevisionResourceRef) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{21}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RevisionResourceRef) GetPath() string {
@@ -1554,7 +1628,7 @@ type CreateRevisionDraftRequest struct {
 
 func (x *CreateRevisionDraftRequest) Reset() {
 	*x = CreateRevisionDraftRequest{}
-	mi := &file_customer_v1_data_proto_msgTypes[22]
+	mi := &file_customer_v1_data_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1566,7 +1640,7 @@ func (x *CreateRevisionDraftRequest) String() string {
 func (*CreateRevisionDraftRequest) ProtoMessage() {}
 
 func (x *CreateRevisionDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[22]
+	mi := &file_customer_v1_data_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1579,7 +1653,7 @@ func (x *CreateRevisionDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRevisionDraftRequest.ProtoReflect.Descriptor instead.
 func (*CreateRevisionDraftRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{22}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CreateRevisionDraftRequest) GetOrganizationId() string {
@@ -1642,7 +1716,7 @@ type CreateRevisionDraftData struct {
 
 func (x *CreateRevisionDraftData) Reset() {
 	*x = CreateRevisionDraftData{}
-	mi := &file_customer_v1_data_proto_msgTypes[23]
+	mi := &file_customer_v1_data_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1728,7 @@ func (x *CreateRevisionDraftData) String() string {
 func (*CreateRevisionDraftData) ProtoMessage() {}
 
 func (x *CreateRevisionDraftData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[23]
+	mi := &file_customer_v1_data_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1667,7 +1741,7 @@ func (x *CreateRevisionDraftData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRevisionDraftData.ProtoReflect.Descriptor instead.
 func (*CreateRevisionDraftData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{23}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CreateRevisionDraftData) GetRevision() *DataRevision {
@@ -1690,7 +1764,7 @@ type CreateRevisionDraftResponse struct {
 
 func (x *CreateRevisionDraftResponse) Reset() {
 	*x = CreateRevisionDraftResponse{}
-	mi := &file_customer_v1_data_proto_msgTypes[24]
+	mi := &file_customer_v1_data_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1702,7 +1776,7 @@ func (x *CreateRevisionDraftResponse) String() string {
 func (*CreateRevisionDraftResponse) ProtoMessage() {}
 
 func (x *CreateRevisionDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[24]
+	mi := &file_customer_v1_data_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1715,7 +1789,7 @@ func (x *CreateRevisionDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRevisionDraftResponse.ProtoReflect.Descriptor instead.
 func (*CreateRevisionDraftResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{24}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CreateRevisionDraftResponse) GetData() *CreateRevisionDraftData {
@@ -1752,7 +1826,7 @@ type ListResourcesRequest struct {
 
 func (x *ListResourcesRequest) Reset() {
 	*x = ListResourcesRequest{}
-	mi := &file_customer_v1_data_proto_msgTypes[25]
+	mi := &file_customer_v1_data_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1764,7 +1838,7 @@ func (x *ListResourcesRequest) String() string {
 func (*ListResourcesRequest) ProtoMessage() {}
 
 func (x *ListResourcesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[25]
+	mi := &file_customer_v1_data_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1777,7 +1851,7 @@ func (x *ListResourcesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourcesRequest.ProtoReflect.Descriptor instead.
 func (*ListResourcesRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{25}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ListResourcesRequest) GetOrganizationId() string {
@@ -1828,7 +1902,7 @@ type ListResourcesData struct {
 
 func (x *ListResourcesData) Reset() {
 	*x = ListResourcesData{}
-	mi := &file_customer_v1_data_proto_msgTypes[26]
+	mi := &file_customer_v1_data_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1840,7 +1914,7 @@ func (x *ListResourcesData) String() string {
 func (*ListResourcesData) ProtoMessage() {}
 
 func (x *ListResourcesData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[26]
+	mi := &file_customer_v1_data_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1853,7 +1927,7 @@ func (x *ListResourcesData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourcesData.ProtoReflect.Descriptor instead.
 func (*ListResourcesData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{26}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListResourcesData) GetResources() []*DataResource {
@@ -1883,7 +1957,7 @@ type ListResourcesResponse struct {
 
 func (x *ListResourcesResponse) Reset() {
 	*x = ListResourcesResponse{}
-	mi := &file_customer_v1_data_proto_msgTypes[27]
+	mi := &file_customer_v1_data_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1895,7 +1969,7 @@ func (x *ListResourcesResponse) String() string {
 func (*ListResourcesResponse) ProtoMessage() {}
 
 func (x *ListResourcesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[27]
+	mi := &file_customer_v1_data_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1908,7 +1982,7 @@ func (x *ListResourcesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourcesResponse.ProtoReflect.Descriptor instead.
 func (*ListResourcesResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{27}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListResourcesResponse) GetData() *ListResourcesData {
@@ -1946,7 +2020,7 @@ type CreateResourceUploadRequest struct {
 
 func (x *CreateResourceUploadRequest) Reset() {
 	*x = CreateResourceUploadRequest{}
-	mi := &file_customer_v1_data_proto_msgTypes[28]
+	mi := &file_customer_v1_data_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1958,7 +2032,7 @@ func (x *CreateResourceUploadRequest) String() string {
 func (*CreateResourceUploadRequest) ProtoMessage() {}
 
 func (x *CreateResourceUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[28]
+	mi := &file_customer_v1_data_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1971,7 +2045,7 @@ func (x *CreateResourceUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateResourceUploadRequest.ProtoReflect.Descriptor instead.
 func (*CreateResourceUploadRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{28}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateResourceUploadRequest) GetOrganizationId() string {
@@ -2031,7 +2105,7 @@ type ResourceUpload struct {
 
 func (x *ResourceUpload) Reset() {
 	*x = ResourceUpload{}
-	mi := &file_customer_v1_data_proto_msgTypes[29]
+	mi := &file_customer_v1_data_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2043,7 +2117,7 @@ func (x *ResourceUpload) String() string {
 func (*ResourceUpload) ProtoMessage() {}
 
 func (x *ResourceUpload) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[29]
+	mi := &file_customer_v1_data_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2056,7 +2130,7 @@ func (x *ResourceUpload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceUpload.ProtoReflect.Descriptor instead.
 func (*ResourceUpload) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{29}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ResourceUpload) GetUrl() string {
@@ -2093,7 +2167,7 @@ type CreateResourceUploadData struct {
 
 func (x *CreateResourceUploadData) Reset() {
 	*x = CreateResourceUploadData{}
-	mi := &file_customer_v1_data_proto_msgTypes[30]
+	mi := &file_customer_v1_data_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2105,7 +2179,7 @@ func (x *CreateResourceUploadData) String() string {
 func (*CreateResourceUploadData) ProtoMessage() {}
 
 func (x *CreateResourceUploadData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[30]
+	mi := &file_customer_v1_data_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2118,7 +2192,7 @@ func (x *CreateResourceUploadData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateResourceUploadData.ProtoReflect.Descriptor instead.
 func (*CreateResourceUploadData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{30}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *CreateResourceUploadData) GetResource() *DataResource {
@@ -2148,7 +2222,7 @@ type CreateResourceUploadResponse struct {
 
 func (x *CreateResourceUploadResponse) Reset() {
 	*x = CreateResourceUploadResponse{}
-	mi := &file_customer_v1_data_proto_msgTypes[31]
+	mi := &file_customer_v1_data_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2160,7 +2234,7 @@ func (x *CreateResourceUploadResponse) String() string {
 func (*CreateResourceUploadResponse) ProtoMessage() {}
 
 func (x *CreateResourceUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[31]
+	mi := &file_customer_v1_data_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2173,7 +2247,7 @@ func (x *CreateResourceUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateResourceUploadResponse.ProtoReflect.Descriptor instead.
 func (*CreateResourceUploadResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{31}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CreateResourceUploadResponse) GetData() *CreateResourceUploadData {
@@ -2205,7 +2279,7 @@ type CompleteResourceUploadRequest struct {
 
 func (x *CompleteResourceUploadRequest) Reset() {
 	*x = CompleteResourceUploadRequest{}
-	mi := &file_customer_v1_data_proto_msgTypes[32]
+	mi := &file_customer_v1_data_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2217,7 +2291,7 @@ func (x *CompleteResourceUploadRequest) String() string {
 func (*CompleteResourceUploadRequest) ProtoMessage() {}
 
 func (x *CompleteResourceUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[32]
+	mi := &file_customer_v1_data_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2230,7 +2304,7 @@ func (x *CompleteResourceUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteResourceUploadRequest.ProtoReflect.Descriptor instead.
 func (*CompleteResourceUploadRequest) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{32}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CompleteResourceUploadRequest) GetOrganizationId() string {
@@ -2265,7 +2339,7 @@ type CompleteResourceUploadData struct {
 
 func (x *CompleteResourceUploadData) Reset() {
 	*x = CompleteResourceUploadData{}
-	mi := &file_customer_v1_data_proto_msgTypes[33]
+	mi := &file_customer_v1_data_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2277,7 +2351,7 @@ func (x *CompleteResourceUploadData) String() string {
 func (*CompleteResourceUploadData) ProtoMessage() {}
 
 func (x *CompleteResourceUploadData) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[33]
+	mi := &file_customer_v1_data_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2290,7 +2364,7 @@ func (x *CompleteResourceUploadData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteResourceUploadData.ProtoReflect.Descriptor instead.
 func (*CompleteResourceUploadData) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{33}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CompleteResourceUploadData) GetResource() *DataResource {
@@ -2313,7 +2387,7 @@ type CompleteResourceUploadResponse struct {
 
 func (x *CompleteResourceUploadResponse) Reset() {
 	*x = CompleteResourceUploadResponse{}
-	mi := &file_customer_v1_data_proto_msgTypes[34]
+	mi := &file_customer_v1_data_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2325,7 +2399,7 @@ func (x *CompleteResourceUploadResponse) String() string {
 func (*CompleteResourceUploadResponse) ProtoMessage() {}
 
 func (x *CompleteResourceUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_customer_v1_data_proto_msgTypes[34]
+	mi := &file_customer_v1_data_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2338,7 +2412,7 @@ func (x *CompleteResourceUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteResourceUploadResponse.ProtoReflect.Descriptor instead.
 func (*CompleteResourceUploadResponse) Descriptor() ([]byte, []int) {
-	return file_customer_v1_data_proto_rawDescGZIP(), []int{34}
+	return file_customer_v1_data_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CompleteResourceUploadResponse) GetData() *CompleteResourceUploadData {
@@ -2450,13 +2524,19 @@ const file_customer_v1_data_proto_rawDesc = "" +
 	"\x12GetRevisionRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x16\n" +
-	"\x06number\x18\x03 \x01(\x05R\x06number\"\xde\x01\n" +
+	"\x06number\x18\x03 \x01(\x05R\x06number\"\x91\x02\n" +
 	"\x0fGetRevisionData\x125\n" +
 	"\brevision\x18\x01 \x01(\v2\x19.customer.v1.DataRevisionR\brevision\x124\n" +
 	"\x06config\x18\x02 \x03(\v2\x1c.customer.v1.DataConfigEntryR\x06config\x12\x1d\n" +
 	"\n" +
 	"flags_json\x18\x03 \x01(\tR\tflagsJson\x12?\n" +
-	"\tresources\x18\x04 \x03(\v2!.customer.v1.DataRevisionResourceR\tresources\"l\n" +
+	"\tresources\x18\x04 \x03(\v2!.customer.v1.DataRevisionResourceR\tresources\x121\n" +
+	"\ascreens\x18\x05 \x03(\v2\x17.customer.v1.DataScreenR\ascreens\"_\n" +
+	"\n" +
+	"DataScreen\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12#\n" +
+	"\rresolved_json\x18\x02 \x01(\tR\fresolvedJson\x12\x18\n" +
+	"\afailure\x18\x03 \x01(\tR\afailure\"l\n" +
 	"\x13GetRevisionResponse\x120\n" +
 	"\x04data\x18\x01 \x01(\v2\x1c.customer.v1.GetRevisionDataR\x04data\x12#\n" +
 	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"J\n" +
@@ -2553,7 +2633,7 @@ func file_customer_v1_data_proto_rawDescGZIP() []byte {
 }
 
 var file_customer_v1_data_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_customer_v1_data_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_customer_v1_data_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_customer_v1_data_proto_goTypes = []any{
 	(DataRevisionStatus)(0),                // 0: customer.v1.DataRevisionStatus
 	(*DataSchemaRef)(nil),                  // 1: customer.v1.DataSchemaRef
@@ -2576,94 +2656,96 @@ var file_customer_v1_data_proto_goTypes = []any{
 	(*ListRevisionsResponse)(nil),          // 18: customer.v1.ListRevisionsResponse
 	(*GetRevisionRequest)(nil),             // 19: customer.v1.GetRevisionRequest
 	(*GetRevisionData)(nil),                // 20: customer.v1.GetRevisionData
-	(*GetRevisionResponse)(nil),            // 21: customer.v1.GetRevisionResponse
-	(*RevisionResourceRef)(nil),            // 22: customer.v1.RevisionResourceRef
-	(*CreateRevisionDraftRequest)(nil),     // 23: customer.v1.CreateRevisionDraftRequest
-	(*CreateRevisionDraftData)(nil),        // 24: customer.v1.CreateRevisionDraftData
-	(*CreateRevisionDraftResponse)(nil),    // 25: customer.v1.CreateRevisionDraftResponse
-	(*ListResourcesRequest)(nil),           // 26: customer.v1.ListResourcesRequest
-	(*ListResourcesData)(nil),              // 27: customer.v1.ListResourcesData
-	(*ListResourcesResponse)(nil),          // 28: customer.v1.ListResourcesResponse
-	(*CreateResourceUploadRequest)(nil),    // 29: customer.v1.CreateResourceUploadRequest
-	(*ResourceUpload)(nil),                 // 30: customer.v1.ResourceUpload
-	(*CreateResourceUploadData)(nil),       // 31: customer.v1.CreateResourceUploadData
-	(*CreateResourceUploadResponse)(nil),   // 32: customer.v1.CreateResourceUploadResponse
-	(*CompleteResourceUploadRequest)(nil),  // 33: customer.v1.CompleteResourceUploadRequest
-	(*CompleteResourceUploadData)(nil),     // 34: customer.v1.CompleteResourceUploadData
-	(*CompleteResourceUploadResponse)(nil), // 35: customer.v1.CompleteResourceUploadResponse
-	nil,                                    // 36: customer.v1.ResourceUpload.HeadersEntry
-	(*timestamppb.Timestamp)(nil),          // 37: google.protobuf.Timestamp
-	(Platform)(0),                          // 38: customer.v1.Platform
-	(*v1.Meta)(nil),                        // 39: common.v1.Meta
+	(*DataScreen)(nil),                     // 21: customer.v1.DataScreen
+	(*GetRevisionResponse)(nil),            // 22: customer.v1.GetRevisionResponse
+	(*RevisionResourceRef)(nil),            // 23: customer.v1.RevisionResourceRef
+	(*CreateRevisionDraftRequest)(nil),     // 24: customer.v1.CreateRevisionDraftRequest
+	(*CreateRevisionDraftData)(nil),        // 25: customer.v1.CreateRevisionDraftData
+	(*CreateRevisionDraftResponse)(nil),    // 26: customer.v1.CreateRevisionDraftResponse
+	(*ListResourcesRequest)(nil),           // 27: customer.v1.ListResourcesRequest
+	(*ListResourcesData)(nil),              // 28: customer.v1.ListResourcesData
+	(*ListResourcesResponse)(nil),          // 29: customer.v1.ListResourcesResponse
+	(*CreateResourceUploadRequest)(nil),    // 30: customer.v1.CreateResourceUploadRequest
+	(*ResourceUpload)(nil),                 // 31: customer.v1.ResourceUpload
+	(*CreateResourceUploadData)(nil),       // 32: customer.v1.CreateResourceUploadData
+	(*CreateResourceUploadResponse)(nil),   // 33: customer.v1.CreateResourceUploadResponse
+	(*CompleteResourceUploadRequest)(nil),  // 34: customer.v1.CompleteResourceUploadRequest
+	(*CompleteResourceUploadData)(nil),     // 35: customer.v1.CompleteResourceUploadData
+	(*CompleteResourceUploadResponse)(nil), // 36: customer.v1.CompleteResourceUploadResponse
+	nil,                                    // 37: customer.v1.ResourceUpload.HeadersEntry
+	(*timestamppb.Timestamp)(nil),          // 38: google.protobuf.Timestamp
+	(Platform)(0),                          // 39: customer.v1.Platform
+	(*v1.Meta)(nil),                        // 40: common.v1.Meta
 }
 var file_customer_v1_data_proto_depIdxs = []int32{
-	37, // 0: customer.v1.DataSchema.create_time:type_name -> google.protobuf.Timestamp
-	38, // 1: customer.v1.DataRevision.platform:type_name -> customer.v1.Platform
+	38, // 0: customer.v1.DataSchema.create_time:type_name -> google.protobuf.Timestamp
+	39, // 1: customer.v1.DataRevision.platform:type_name -> customer.v1.Platform
 	1,  // 2: customer.v1.DataRevision.schema:type_name -> customer.v1.DataSchemaRef
 	0,  // 3: customer.v1.DataRevision.status:type_name -> customer.v1.DataRevisionStatus
-	37, // 4: customer.v1.DataRevision.create_time:type_name -> google.protobuf.Timestamp
-	37, // 5: customer.v1.DataRevision.sign_time:type_name -> google.protobuf.Timestamp
-	37, // 6: customer.v1.DataResource.create_time:type_name -> google.protobuf.Timestamp
+	38, // 4: customer.v1.DataRevision.create_time:type_name -> google.protobuf.Timestamp
+	38, // 5: customer.v1.DataRevision.sign_time:type_name -> google.protobuf.Timestamp
+	38, // 6: customer.v1.DataResource.create_time:type_name -> google.protobuf.Timestamp
 	2,  // 7: customer.v1.ListSchemasData.schemas:type_name -> customer.v1.DataSchema
 	8,  // 8: customer.v1.ListSchemasResponse.data:type_name -> customer.v1.ListSchemasData
-	39, // 9: customer.v1.ListSchemasResponse.meta:type_name -> common.v1.Meta
+	40, // 9: customer.v1.ListSchemasResponse.meta:type_name -> common.v1.Meta
 	1,  // 10: customer.v1.GetSchemaRequest.schema:type_name -> customer.v1.DataSchemaRef
 	2,  // 11: customer.v1.GetSchemaData.schema:type_name -> customer.v1.DataSchema
 	11, // 12: customer.v1.GetSchemaResponse.data:type_name -> customer.v1.GetSchemaData
-	39, // 13: customer.v1.GetSchemaResponse.meta:type_name -> common.v1.Meta
+	40, // 13: customer.v1.GetSchemaResponse.meta:type_name -> common.v1.Meta
 	1,  // 14: customer.v1.CreateSchemaRequest.schema:type_name -> customer.v1.DataSchemaRef
 	2,  // 15: customer.v1.CreateSchemaData.schema:type_name -> customer.v1.DataSchema
 	14, // 16: customer.v1.CreateSchemaResponse.data:type_name -> customer.v1.CreateSchemaData
-	39, // 17: customer.v1.CreateSchemaResponse.meta:type_name -> common.v1.Meta
+	40, // 17: customer.v1.CreateSchemaResponse.meta:type_name -> common.v1.Meta
 	3,  // 18: customer.v1.ListRevisionsData.revisions:type_name -> customer.v1.DataRevision
 	17, // 19: customer.v1.ListRevisionsResponse.data:type_name -> customer.v1.ListRevisionsData
-	39, // 20: customer.v1.ListRevisionsResponse.meta:type_name -> common.v1.Meta
+	40, // 20: customer.v1.ListRevisionsResponse.meta:type_name -> common.v1.Meta
 	3,  // 21: customer.v1.GetRevisionData.revision:type_name -> customer.v1.DataRevision
 	4,  // 22: customer.v1.GetRevisionData.config:type_name -> customer.v1.DataConfigEntry
 	6,  // 23: customer.v1.GetRevisionData.resources:type_name -> customer.v1.DataRevisionResource
-	20, // 24: customer.v1.GetRevisionResponse.data:type_name -> customer.v1.GetRevisionData
-	39, // 25: customer.v1.GetRevisionResponse.meta:type_name -> common.v1.Meta
-	38, // 26: customer.v1.CreateRevisionDraftRequest.platform:type_name -> customer.v1.Platform
-	1,  // 27: customer.v1.CreateRevisionDraftRequest.schema:type_name -> customer.v1.DataSchemaRef
-	22, // 28: customer.v1.CreateRevisionDraftRequest.resources:type_name -> customer.v1.RevisionResourceRef
-	3,  // 29: customer.v1.CreateRevisionDraftData.revision:type_name -> customer.v1.DataRevision
-	24, // 30: customer.v1.CreateRevisionDraftResponse.data:type_name -> customer.v1.CreateRevisionDraftData
-	39, // 31: customer.v1.CreateRevisionDraftResponse.meta:type_name -> common.v1.Meta
-	5,  // 32: customer.v1.ListResourcesData.resources:type_name -> customer.v1.DataResource
-	27, // 33: customer.v1.ListResourcesResponse.data:type_name -> customer.v1.ListResourcesData
-	39, // 34: customer.v1.ListResourcesResponse.meta:type_name -> common.v1.Meta
-	36, // 35: customer.v1.ResourceUpload.headers:type_name -> customer.v1.ResourceUpload.HeadersEntry
-	37, // 36: customer.v1.ResourceUpload.expire_time:type_name -> google.protobuf.Timestamp
-	5,  // 37: customer.v1.CreateResourceUploadData.resource:type_name -> customer.v1.DataResource
-	30, // 38: customer.v1.CreateResourceUploadData.upload:type_name -> customer.v1.ResourceUpload
-	31, // 39: customer.v1.CreateResourceUploadResponse.data:type_name -> customer.v1.CreateResourceUploadData
-	39, // 40: customer.v1.CreateResourceUploadResponse.meta:type_name -> common.v1.Meta
-	5,  // 41: customer.v1.CompleteResourceUploadData.resource:type_name -> customer.v1.DataResource
-	34, // 42: customer.v1.CompleteResourceUploadResponse.data:type_name -> customer.v1.CompleteResourceUploadData
-	39, // 43: customer.v1.CompleteResourceUploadResponse.meta:type_name -> common.v1.Meta
-	7,  // 44: customer.v1.Data.ListSchemas:input_type -> customer.v1.ListSchemasRequest
-	10, // 45: customer.v1.Data.GetSchema:input_type -> customer.v1.GetSchemaRequest
-	13, // 46: customer.v1.Data.CreateSchema:input_type -> customer.v1.CreateSchemaRequest
-	16, // 47: customer.v1.Data.ListRevisions:input_type -> customer.v1.ListRevisionsRequest
-	19, // 48: customer.v1.Data.GetRevision:input_type -> customer.v1.GetRevisionRequest
-	23, // 49: customer.v1.Data.CreateRevisionDraft:input_type -> customer.v1.CreateRevisionDraftRequest
-	26, // 50: customer.v1.Data.ListResources:input_type -> customer.v1.ListResourcesRequest
-	29, // 51: customer.v1.Data.CreateResourceUpload:input_type -> customer.v1.CreateResourceUploadRequest
-	33, // 52: customer.v1.Data.CompleteResourceUpload:input_type -> customer.v1.CompleteResourceUploadRequest
-	9,  // 53: customer.v1.Data.ListSchemas:output_type -> customer.v1.ListSchemasResponse
-	12, // 54: customer.v1.Data.GetSchema:output_type -> customer.v1.GetSchemaResponse
-	15, // 55: customer.v1.Data.CreateSchema:output_type -> customer.v1.CreateSchemaResponse
-	18, // 56: customer.v1.Data.ListRevisions:output_type -> customer.v1.ListRevisionsResponse
-	21, // 57: customer.v1.Data.GetRevision:output_type -> customer.v1.GetRevisionResponse
-	25, // 58: customer.v1.Data.CreateRevisionDraft:output_type -> customer.v1.CreateRevisionDraftResponse
-	28, // 59: customer.v1.Data.ListResources:output_type -> customer.v1.ListResourcesResponse
-	32, // 60: customer.v1.Data.CreateResourceUpload:output_type -> customer.v1.CreateResourceUploadResponse
-	35, // 61: customer.v1.Data.CompleteResourceUpload:output_type -> customer.v1.CompleteResourceUploadResponse
-	53, // [53:62] is the sub-list for method output_type
-	44, // [44:53] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	21, // 24: customer.v1.GetRevisionData.screens:type_name -> customer.v1.DataScreen
+	20, // 25: customer.v1.GetRevisionResponse.data:type_name -> customer.v1.GetRevisionData
+	40, // 26: customer.v1.GetRevisionResponse.meta:type_name -> common.v1.Meta
+	39, // 27: customer.v1.CreateRevisionDraftRequest.platform:type_name -> customer.v1.Platform
+	1,  // 28: customer.v1.CreateRevisionDraftRequest.schema:type_name -> customer.v1.DataSchemaRef
+	23, // 29: customer.v1.CreateRevisionDraftRequest.resources:type_name -> customer.v1.RevisionResourceRef
+	3,  // 30: customer.v1.CreateRevisionDraftData.revision:type_name -> customer.v1.DataRevision
+	25, // 31: customer.v1.CreateRevisionDraftResponse.data:type_name -> customer.v1.CreateRevisionDraftData
+	40, // 32: customer.v1.CreateRevisionDraftResponse.meta:type_name -> common.v1.Meta
+	5,  // 33: customer.v1.ListResourcesData.resources:type_name -> customer.v1.DataResource
+	28, // 34: customer.v1.ListResourcesResponse.data:type_name -> customer.v1.ListResourcesData
+	40, // 35: customer.v1.ListResourcesResponse.meta:type_name -> common.v1.Meta
+	37, // 36: customer.v1.ResourceUpload.headers:type_name -> customer.v1.ResourceUpload.HeadersEntry
+	38, // 37: customer.v1.ResourceUpload.expire_time:type_name -> google.protobuf.Timestamp
+	5,  // 38: customer.v1.CreateResourceUploadData.resource:type_name -> customer.v1.DataResource
+	31, // 39: customer.v1.CreateResourceUploadData.upload:type_name -> customer.v1.ResourceUpload
+	32, // 40: customer.v1.CreateResourceUploadResponse.data:type_name -> customer.v1.CreateResourceUploadData
+	40, // 41: customer.v1.CreateResourceUploadResponse.meta:type_name -> common.v1.Meta
+	5,  // 42: customer.v1.CompleteResourceUploadData.resource:type_name -> customer.v1.DataResource
+	35, // 43: customer.v1.CompleteResourceUploadResponse.data:type_name -> customer.v1.CompleteResourceUploadData
+	40, // 44: customer.v1.CompleteResourceUploadResponse.meta:type_name -> common.v1.Meta
+	7,  // 45: customer.v1.Data.ListSchemas:input_type -> customer.v1.ListSchemasRequest
+	10, // 46: customer.v1.Data.GetSchema:input_type -> customer.v1.GetSchemaRequest
+	13, // 47: customer.v1.Data.CreateSchema:input_type -> customer.v1.CreateSchemaRequest
+	16, // 48: customer.v1.Data.ListRevisions:input_type -> customer.v1.ListRevisionsRequest
+	19, // 49: customer.v1.Data.GetRevision:input_type -> customer.v1.GetRevisionRequest
+	24, // 50: customer.v1.Data.CreateRevisionDraft:input_type -> customer.v1.CreateRevisionDraftRequest
+	27, // 51: customer.v1.Data.ListResources:input_type -> customer.v1.ListResourcesRequest
+	30, // 52: customer.v1.Data.CreateResourceUpload:input_type -> customer.v1.CreateResourceUploadRequest
+	34, // 53: customer.v1.Data.CompleteResourceUpload:input_type -> customer.v1.CompleteResourceUploadRequest
+	9,  // 54: customer.v1.Data.ListSchemas:output_type -> customer.v1.ListSchemasResponse
+	12, // 55: customer.v1.Data.GetSchema:output_type -> customer.v1.GetSchemaResponse
+	15, // 56: customer.v1.Data.CreateSchema:output_type -> customer.v1.CreateSchemaResponse
+	18, // 57: customer.v1.Data.ListRevisions:output_type -> customer.v1.ListRevisionsResponse
+	22, // 58: customer.v1.Data.GetRevision:output_type -> customer.v1.GetRevisionResponse
+	26, // 59: customer.v1.Data.CreateRevisionDraft:output_type -> customer.v1.CreateRevisionDraftResponse
+	29, // 60: customer.v1.Data.ListResources:output_type -> customer.v1.ListResourcesResponse
+	33, // 61: customer.v1.Data.CreateResourceUpload:output_type -> customer.v1.CreateResourceUploadResponse
+	36, // 62: customer.v1.Data.CompleteResourceUpload:output_type -> customer.v1.CompleteResourceUploadResponse
+	54, // [54:63] is the sub-list for method output_type
+	45, // [45:54] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_data_proto_init() }
@@ -2678,7 +2760,7 @@ func file_customer_v1_data_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_data_proto_rawDesc), len(file_customer_v1_data_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   36,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

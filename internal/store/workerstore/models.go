@@ -1194,6 +1194,12 @@ type DataSchema struct {
 	CreatedAt     pgtype.Timestamptz
 }
 
+type DataScreenDoc struct {
+	OrgID      uuid.UUID
+	ArtifactID uuid.UUID
+	Doc        []byte
+}
+
 type Deployment struct {
 	ID                     uuid.UUID
 	OrgID                  uuid.UUID

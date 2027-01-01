@@ -19,6 +19,9 @@ type Content struct {
 	MediaType string
 	// BytecodeVersion is set for Hermes bundles.
 	BytecodeVersion *int32
+	// Screen holds a JSON resource that looks like a ui-v1 screen (a top-level "ui" member, at most
+	// signing.MaxScreenBytes), kept so customer-api can check and preview screens without reading storage (ADR-0035).
+	Screen []byte
 }
 
 // hermesMagic starts every Hermes bytecode file (little-endian uint64,

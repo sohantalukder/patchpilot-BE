@@ -3,6 +3,7 @@ package artifacts
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"encoding/json/jsontext"
 	"encoding/xml"
 	"errors"
@@ -10,6 +11,8 @@ import (
 	"io"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/sohantalukder/patchpilot/internal/signing"
 )
 
 // CheckResource reports whether r holds a file of the declared data resource
@@ -43,7 +46,7 @@ func CheckResource(contentType string, r io.Reader) (Content, error) {
 			(contentType == "image/svg+xml" && !safeSVG(b)) {
 			return Content{}, mismatch
 		}
-		return Content{MediaType: contentType}, nil
+		return Content{MediaType: contentType, Screen: screenDoc(contentType, b)}, nil
 	}
 	return Content{}, fmt.Errorf("%w: content type %q is not allowed for data resources", ErrRejected, contentType)
 }
@@ -130,4 +133,19 @@ func safeSVGAttrs(element string, attrs []xml.Attr) bool {
 		}
 	}
 	return true
+}
+
+// screenDoc returns b when it is a JSON object with a top-level "ui" member and small enough to be a ui-v1 screen.
+func screenDoc(contentType string, b []byte) []byte {
+	if contentType != "application/json" || len(b) > signing.MaxScreenBytes {
+		return nil
+	}
+	var top map[string]jsontext.Value
+	if json.Unmarshal(b, &top) != nil {
+		return nil
+	}
+	if _, ok := top["ui"]; !ok {
+		return nil
+	}
+	return b
 }

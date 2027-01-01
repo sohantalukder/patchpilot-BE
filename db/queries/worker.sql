@@ -368,3 +368,8 @@ FROM artifacts a WHERE a.org_id = sqlc.arg(org_id) AND a.app_id = sqlc.arg(app_i
 
 -- name: PurgeApp :exec
 SELECT purge_app(sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid);
+
+-- name: InsertScreenDoc :exec
+-- A verified JSON resource that looks like a ui-v1 screen (ADR-0035).
+INSERT INTO data_screen_docs (org_id, artifact_id, doc) VALUES (sqlc.arg(org_id), sqlc.arg(artifact_id), sqlc.arg(doc))
+ON CONFLICT DO NOTHING;

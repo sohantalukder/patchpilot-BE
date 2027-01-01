@@ -75,6 +75,9 @@ func (w *verifyWorker) Work(ctx context.Context, job *river.Job[artifacts.Verify
 				p.BytecodeVersion = pgtype.Int4{Int32: *content.BytecodeVersion, Valid: true}
 			}
 			n, err = q.MarkVerified(ctx, p)
+			if err == nil && n > 0 && content.Screen != nil {
+				err = q.InsertScreenDoc(ctx, workerstore.InsertScreenDocParams{OrgID: org, ArtifactID: id, Doc: content.Screen})
+			}
 		}
 		if err != nil || n == 0 {
 			return err

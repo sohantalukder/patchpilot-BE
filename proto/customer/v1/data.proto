@@ -257,6 +257,19 @@ message GetRevisionData {
   string flags_json = 3;
   // resources are the revision's files, by path.
   repeated DataRevisionResource resources = 4;
+  // screens are its signed UI screens (ui/<id>.json, ADR-0035), checked as a device would.
+  repeated DataScreen screens = 5;
+}
+
+// DataScreen is one signed UI screen of a revision.
+message DataScreen {
+  // path is the resource path, ui/<id>.json.
+  string path = 1;
+  // resolved_json is the screen in ui-v1's resolved form, with each image's file set to its resource path; empty when
+  // the screen fails.
+  string resolved_json = 2;
+  // failure is the ui-v1 failure class and its reason when a device would refuse the screen; empty when it passes.
+  string failure = 3;
 }
 
 // GetRevisionResponse is GetRevision's data and the response meta (ADR-0018).
