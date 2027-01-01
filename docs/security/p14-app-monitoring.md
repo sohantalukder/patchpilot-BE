@@ -217,3 +217,10 @@ Not built and for the founder: a public link to one event. It would be the first
 - Tracing is off until an owner or admin sets a sample rate (`SetTraceSampleRate`, apps.manage, audited as `monitoring.trace_rate`). Spans may use at most 40% of the daily record cap, so they can't crowd out errors.
 - `app_spans` has forced row security with the tenant, purge and app-live policies, day partitions per retention class, and installation deletion removes its spans. The trace indexes on kept errors and logs cover only rows with a trace.
 - `GetTrace` needs `monitoring.read`, returns only the caller's app's rows, and is bounded (1,000 spans, 100 errors, 200 log lines). Another organization's app answers not found; an unknown trace is empty.
+
+## U6: Explore (2027-01-01)
+
+- `RunExplore` needs `monitoring.read` and reads only the caller's app. The dataset, measure and group are checked against fixed lists (ADR-0046) and pick `CASE` branches in four fixed queries; filter terms reach Postgres as one JSON parameter; tag and attribute keys must match the query key pattern. No SQL text is built from input.
+- Each run sets a 5-second `statement_timeout` for its transaction and returns at most 50 groups and 5 series, over at most 90 days (sessions 8), so one member can't hold a connection or pull a table out in bulk. A timed-out run answers invalid argument with how to narrow it.
+- Values shown are counts, distinct installations, durations and rates. Group values are device input (release names, device models, tags, span descriptions already redacted at intake) and are shown as plain text.
+- Saved queries are private to the member who saved them (their identity ID is part of every read and delete), capped at 20 per app and 2 KiB each, with forced row security, the tenant, purge and app-live policies, and deletion when the member leaves the organization.

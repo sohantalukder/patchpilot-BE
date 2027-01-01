@@ -60,8 +60,8 @@ Order follows Sentry's. "Have" is what PatchPilot can show today; "Needs" is new
 | U2 SDK data (built 2027-01-01) | Kotlin, Swift, Flutter and React Native send the missing contexts, step levels and kinds, the packages list once per build, SDK integrations; spec and vectors first | U1's empty sections show what is missing |
 | U3 Issues list (built 2027-01-01) | Page filters, view tabs, the query language with suggestions, columns, review state | U1 |
 | U4 Logs on the issue (built 2027-01-01) | S3 (Logs product) and the issue's log section | S3 |
-| U5 Trace preview (built 2027-01-01, awaiting review) | S5 tracing in the SDKs and the waterfall | S5 |
-| U6 Explore | Query engine and builder | U3's query language |
+| U5 Trace preview (built 2027-01-01) | S5 tracing in the SDKs and the waterfall | S5 |
+| U6 Explore (built 2027-01-01, awaiting review) | Query engine and builder | U3's query language |
 | U7 Dashboards | Widgets and templates | U6 |
 | U8 Monitors | Alert rules, channels, history, guardrail | U6 for metric alerts |
 
