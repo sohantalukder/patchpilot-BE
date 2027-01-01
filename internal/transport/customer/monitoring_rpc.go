@@ -63,7 +63,7 @@ func monitoringSetupToProto(s tenancy.MonitoringSetup) *customerv1.MonitoringSet
 	out := &customerv1.MonitoringSetup{Monitoring: s.Monitoring, UpdateTime: optTimestamp(s.UpdatedAt),
 		SdkSeenTime: optTimestamp(s.SDKSeenAt), TestErrorTime: optTimestamp(s.TestErrorAt),
 		NewestBundleSha256: s.NewestBundle, NewestBundleAppVersion: s.NewestBundleVersion, NewestBundleMap: s.NewestBundleMap,
-		CaptureScreenshot: s.CaptureScreenshot, CaptureVideo: s.CaptureVideo}
+		CaptureScreenshot: s.CaptureScreenshot, CaptureVideo: s.CaptureVideo, TraceSampleRate: s.TraceSampleRate}
 	if !s.FirstRecordDay.IsZero() {
 		out.FirstRecordDay = day(s.FirstRecordDay)
 	}
@@ -179,7 +179,8 @@ func (h monitoringRPC) SuggestIssueSearch(ctx context.Context, r *connect.Reques
 func logToProto(l tenancy.LogRecord) *customerv1.LogRecord {
 	out := &customerv1.LogRecord{Id: l.ID.String(), Time: optTimestamp(l.Time), Severity: l.Severity, Logger: l.Logger, Body: l.Body, Truncated: l.Truncated,
 		Attributes: map[string]string{}, SessionId: l.SessionID.String(), Installation: l.Installation, Platform: l.Platform, AppVersion: l.AppVersion,
-		AppBuild: l.AppBuild, Channel: l.Channel, Screen: l.Screen, Device: map[string]string{}, Sdk: l.SDK, Verified: l.Verified, Debug: l.Debug}
+		AppBuild: l.AppBuild, Channel: l.Channel, Screen: l.Screen, Device: map[string]string{}, Sdk: l.SDK, Verified: l.Verified, Debug: l.Debug,
+		TraceId: l.TraceID, SpanId: l.SpanID}
 	for k, v := range l.Attributes {
 		out.Attributes[k] = jsonText(v)
 	}
@@ -187,6 +188,53 @@ func logToProto(l tenancy.LogRecord) *customerv1.LogRecord {
 		out.Device[k] = jsonText(v)
 	}
 	return out
+}
+
+func (h monitoringRPC) GetTrace(ctx context.Context, r *connect.Request[customerv1.GetTraceRequest]) (*connect.Response[customerv1.GetTraceResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetTraceRequest) (*customerv1.GetTraceResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		t, err := h.orgs.GetTrace(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetTraceId())
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.GetTraceData{Truncated: t.Truncated}
+		for _, sp := range t.Spans {
+			p := &customerv1.TraceSpan{Id: sp.ID.String(), Time: optTimestamp(sp.Time), SpanId: sp.SpanID, ParentSpanId: sp.ParentSpanID, Op: sp.Op,
+				Description: sp.Description, DurationMs: sp.DurationMs, Status: sp.Status, Data: map[string]string{}, Screen: sp.Screen, Platform: sp.Platform,
+				Channel: sp.Channel, AppVersion: sp.AppVersion, AppBuild: sp.AppBuild, Installation: sp.Installation, Device: map[string]string{}}
+			for k, v := range sp.Data {
+				p.Data[k] = jsonText(v)
+			}
+			for k, v := range sp.Device {
+				p.Device[k] = jsonText(v)
+			}
+			out.Spans = append(out.Spans, p)
+		}
+		for _, e := range t.Errors {
+			out.Errors = append(out.Errors, &customerv1.TraceError{Id: e.ID.String(), Time: optTimestamp(e.Time), SpanId: e.SpanID, IssueNumber: int32(e.IssueNumber),
+				Type: e.Type, Message: e.Message})
+		}
+		for _, l := range t.Logs {
+			out.Logs = append(out.Logs, logToProto(l))
+		}
+		return &customerv1.GetTraceResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) SetTraceSampleRate(ctx context.Context, r *connect.Request[customerv1.SetTraceSampleRateRequest]) (*connect.Response[customerv1.SetTraceSampleRateResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetTraceSampleRateRequest) (*customerv1.SetTraceSampleRateResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.SetTraceSampleRate(ctx, tenancy.IdentityActor(me), orgID, appID, float64(m.GetRate())); err != nil {
+			return nil, err
+		}
+		return &customerv1.SetTraceSampleRateResponse{Data: &customerv1.SetTraceSampleRateData{Rate: m.GetRate()}}, nil
+	})
 }
 
 func (h monitoringRPC) ListLogs(ctx context.Context, r *connect.Request[customerv1.ListLogsRequest]) (*connect.Response[customerv1.ListLogsResponse], error) {
@@ -586,6 +634,9 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 		Handled: x.Handled != nil && *x.Handled, Mechanism: x.Mechanism, AppVersion: e.AppVersion, AppBuild: e.AppBuild, UpdateId: e.UpdateID,
 		Channel: e.Channel, Sdk: e.SDK, RawTrace: x.RawTrace, Device: map[string]string{}, State: map[string]string{}, Tags: x.Tags,
 		Flags: map[string]string{}, LaunchCrash: x.LaunchCrash, UserIdHash: e.UserHash}
+	if x.Trace != nil {
+		out.TraceId, out.SpanId = x.Trace.TraceID, x.Trace.SpanID
+	}
 	for _, ex := range x.Exceptions {
 		out.Exceptions = append(out.Exceptions, &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language, Frames: framesToProto(ex.Frames)})
 	}

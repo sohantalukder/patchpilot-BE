@@ -3,7 +3,7 @@
 -- MonitoringSetup is the app's settings row and the first UTC day a record
 -- was accepted, which only happens once a device has consent.
 -- name: MonitoringSetup :one
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video, s.trace_sample_rate,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = sqlc.arg(org_id) AND s.app_id = sqlc.arg(app_id);
@@ -242,6 +242,10 @@ ORDER BY started_at DESC LIMIT 1;
 INSERT INTO app_monitoring_settings (org_id, app_id, capture_screenshot) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(capture_screenshot))
 ON CONFLICT (org_id, app_id) DO UPDATE SET capture_screenshot = excluded.capture_screenshot, updated_at = now();
 
+-- name: SetTraceSampleRate :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, trace_sample_rate) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(trace_sample_rate))
+ON CONFLICT (org_id, app_id) DO UPDATE SET trace_sample_rate = excluded.trace_sample_rate, updated_at = now();
+
 -- name: SetVideoCapture :exec
 INSERT INTO app_monitoring_settings (org_id, app_id, capture_video) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(capture_video))
 ON CONFLICT (org_id, app_id) DO UPDATE SET capture_video = excluded.capture_video, updated_at = now();
@@ -434,7 +438,7 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sql
 -- JSON array of {field, value, negated}; a record is listed when no term fails.
 -- name: ListLogs :many
 SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
-       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
 FROM app_log_records l
 WHERE l.org_id = sqlc.arg(org_id) AND l.app_id = sqlc.arg(app_id) AND l.occurred_at >= sqlc.arg(since)::timestamptz
   AND (sqlc.narg(after_time)::timestamptz IS NULL OR (l.occurred_at, l.id) < (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid))
@@ -461,7 +465,7 @@ LIMIT sqlc.arg(max_rows)::int;
 -- before it to one minute after, newest first, at most 200.
 -- name: EventLogs :many
 SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
-       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
 FROM app_error_events e
 JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
 JOIN app_log_records l ON l.org_id = e.org_id AND l.app_id = e.app_id AND l.installation_hash = e.installation_hash AND l.session_id = e.session_id
@@ -469,3 +473,24 @@ JOIN app_log_records l ON l.org_id = e.org_id AND l.app_id = e.app_id AND l.inst
 WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number) AND e.id = sqlc.arg(event_id)
 ORDER BY l.occurred_at DESC, l.id DESC
 LIMIT 200;
+
+-- TraceSpans is a trace's spans in the app, earliest first, at most max_rows.
+-- name: TraceSpans :many
+SELECT id, occurred_at, span_id, parent_span_id, op, description, duration_ms, status, data, screen, platform, app_version, app_build,
+       channel, device, installation_hash
+FROM app_spans WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND trace_id = sqlc.arg(trace_id)
+ORDER BY occurred_at, id LIMIT sqlc.arg(max_rows)::int;
+
+-- TraceErrors is a trace's kept errors with their issue numbers, earliest first, at most 100.
+-- name: TraceErrors :many
+SELECT e.id, e.occurred_at, e.span_id, i.number, i.type, i.message
+FROM app_error_events e JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
+WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND e.trace_id = sqlc.arg(trace_id)
+ORDER BY e.occurred_at, e.id LIMIT 100;
+
+-- TraceLogs is a trace's log lines, earliest first, at most 200.
+-- name: TraceLogs :many
+SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
+FROM app_log_records l WHERE l.org_id = sqlc.arg(org_id) AND l.app_id = sqlc.arg(app_id) AND l.trace_id = sqlc.arg(trace_id)
+ORDER BY l.occurred_at, l.id LIMIT 200;

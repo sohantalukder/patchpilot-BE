@@ -55,6 +55,11 @@ const (
 	// MonitoringSuggestIssueSearchProcedure is the fully-qualified name of the Monitoring's
 	// SuggestIssueSearch RPC.
 	MonitoringSuggestIssueSearchProcedure = "/customer.v1.Monitoring/SuggestIssueSearch"
+	// MonitoringGetTraceProcedure is the fully-qualified name of the Monitoring's GetTrace RPC.
+	MonitoringGetTraceProcedure = "/customer.v1.Monitoring/GetTrace"
+	// MonitoringSetTraceSampleRateProcedure is the fully-qualified name of the Monitoring's
+	// SetTraceSampleRate RPC.
+	MonitoringSetTraceSampleRateProcedure = "/customer.v1.Monitoring/SetTraceSampleRate"
 	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
 	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
 	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
@@ -149,6 +154,10 @@ type MonitoringClient interface {
 	MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error)
 	// SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
 	SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error)
+	// GetTrace returns one trace: its spans, the kept errors in it and its log lines (ADR-0045).
+	GetTrace(context.Context, *connect.Request[v1.GetTraceRequest]) (*connect.Response[v1.GetTraceResponse], error)
+	// SetTraceSampleRate sets the share of traces devices send (apps.manage). Audited as monitoring.trace_rate.
+	SetTraceSampleRate(context.Context, *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -266,6 +275,18 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MonitoringSuggestIssueSearchProcedure,
 			connect.WithSchema(monitoringMethods.ByName("SuggestIssueSearch")),
+			connect.WithClientOptions(opts...),
+		),
+		getTrace: connect.NewClient[v1.GetTraceRequest, v1.GetTraceResponse](
+			httpClient,
+			baseURL+MonitoringGetTraceProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetTrace")),
+			connect.WithClientOptions(opts...),
+		),
+		setTraceSampleRate: connect.NewClient[v1.SetTraceSampleRateRequest, v1.SetTraceSampleRateResponse](
+			httpClient,
+			baseURL+MonitoringSetTraceSampleRateProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetTraceSampleRate")),
 			connect.WithClientOptions(opts...),
 		),
 		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
@@ -437,6 +458,8 @@ type monitoringClient struct {
 	setIssueState             *connect.Client[v1.SetIssueStateRequest, v1.SetIssueStateResponse]
 	markIssuesReviewed        *connect.Client[v1.MarkIssuesReviewedRequest, v1.MarkIssuesReviewedResponse]
 	suggestIssueSearch        *connect.Client[v1.SuggestIssueSearchRequest, v1.SuggestIssueSearchResponse]
+	getTrace                  *connect.Client[v1.GetTraceRequest, v1.GetTraceResponse]
+	setTraceSampleRate        *connect.Client[v1.SetTraceSampleRateRequest, v1.SetTraceSampleRateResponse]
 	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
 	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
@@ -503,6 +526,16 @@ func (c *monitoringClient) MarkIssuesReviewed(ctx context.Context, req *connect.
 // SuggestIssueSearch calls customer.v1.Monitoring.SuggestIssueSearch.
 func (c *monitoringClient) SuggestIssueSearch(ctx context.Context, req *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error) {
 	return c.suggestIssueSearch.CallUnary(ctx, req)
+}
+
+// GetTrace calls customer.v1.Monitoring.GetTrace.
+func (c *monitoringClient) GetTrace(ctx context.Context, req *connect.Request[v1.GetTraceRequest]) (*connect.Response[v1.GetTraceResponse], error) {
+	return c.getTrace.CallUnary(ctx, req)
+}
+
+// SetTraceSampleRate calls customer.v1.Monitoring.SetTraceSampleRate.
+func (c *monitoringClient) SetTraceSampleRate(ctx context.Context, req *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error) {
+	return c.setTraceSampleRate.CallUnary(ctx, req)
 }
 
 // ListLogs calls customer.v1.Monitoring.ListLogs.
@@ -653,6 +686,10 @@ type MonitoringHandler interface {
 	MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error)
 	// SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
 	SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error)
+	// GetTrace returns one trace: its spans, the kept errors in it and its log lines (ADR-0045).
+	GetTrace(context.Context, *connect.Request[v1.GetTraceRequest]) (*connect.Response[v1.GetTraceResponse], error)
+	// SetTraceSampleRate sets the share of traces devices send (apps.manage). Audited as monitoring.trace_rate.
+	SetTraceSampleRate(context.Context, *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -766,6 +803,18 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringSuggestIssueSearchProcedure,
 		svc.SuggestIssueSearch,
 		connect.WithSchema(monitoringMethods.ByName("SuggestIssueSearch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetTraceHandler := connect.NewUnaryHandler(
+		MonitoringGetTraceProcedure,
+		svc.GetTrace,
+		connect.WithSchema(monitoringMethods.ByName("GetTrace")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetTraceSampleRateHandler := connect.NewUnaryHandler(
+		MonitoringSetTraceSampleRateProcedure,
+		svc.SetTraceSampleRate,
+		connect.WithSchema(monitoringMethods.ByName("SetTraceSampleRate")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringListLogsHandler := connect.NewUnaryHandler(
@@ -942,6 +991,10 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringMarkIssuesReviewedHandler.ServeHTTP(w, r)
 		case MonitoringSuggestIssueSearchProcedure:
 			monitoringSuggestIssueSearchHandler.ServeHTTP(w, r)
+		case MonitoringGetTraceProcedure:
+			monitoringGetTraceHandler.ServeHTTP(w, r)
+		case MonitoringSetTraceSampleRateProcedure:
+			monitoringSetTraceSampleRateHandler.ServeHTTP(w, r)
 		case MonitoringListLogsProcedure:
 			monitoringListLogsHandler.ServeHTTP(w, r)
 		case MonitoringListEventLogsProcedure:
@@ -1033,6 +1086,14 @@ func (UnimplementedMonitoringHandler) MarkIssuesReviewed(context.Context, *conne
 
 func (UnimplementedMonitoringHandler) SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SuggestIssueSearch is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetTrace(context.Context, *connect.Request[v1.GetTraceRequest]) (*connect.Response[v1.GetTraceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetTrace is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetTraceSampleRate(context.Context, *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetTraceSampleRate is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {

@@ -22,6 +22,8 @@ type LogRecord struct {
 	Installation, Platform             string
 	SDK, AppVersion, AppBuild, Channel string
 	Verified, Debug, Truncated         bool
+	// TraceID and SpanID name the span open when it was written; empty outside a trace.
+	TraceID, SpanID string
 	// Attributes and Device hold strings, finite numbers and booleans.
 	Attributes, Device map[string]any
 }
@@ -32,7 +34,8 @@ type logRow = tenantstore.ListLogsRow
 func logFromRow(r logRow) (LogRecord, error) {
 	out := LogRecord{ID: r.ID, SessionID: r.SessionID, Time: r.OccurredAt.Time, Severity: r.Severity, Logger: r.Logger.String, Body: r.Body,
 		Screen: r.Screen.String, Installation: shortID(r.InstallationHash), Platform: r.Platform, SDK: r.SdkName + " " + r.SdkVersion,
-		AppVersion: r.AppVersion, AppBuild: r.AppBuild, Channel: r.Channel.String, Verified: r.Verified, Debug: r.Debug, Truncated: r.Truncated}
+		AppVersion: r.AppVersion, AppBuild: r.AppBuild, Channel: r.Channel.String, Verified: r.Verified, Debug: r.Debug, Truncated: r.Truncated,
+		TraceID: r.TraceID.String, SpanID: r.SpanID.String}
 	var errs []error
 	if len(r.Attributes) > 0 {
 		errs = append(errs, json.Unmarshal(r.Attributes, &out.Attributes))

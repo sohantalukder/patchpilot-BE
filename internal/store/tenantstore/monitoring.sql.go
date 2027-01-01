@@ -275,7 +275,7 @@ func (q *Queries) DeleteSavedSearch(ctx context.Context, arg DeleteSavedSearchPa
 
 const eventLogs = `-- name: EventLogs :many
 SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
-       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
 FROM app_error_events e
 JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
 JOIN app_log_records l ON l.org_id = e.org_id AND l.app_id = e.app_id AND l.installation_hash = e.installation_hash AND l.session_id = e.session_id
@@ -312,6 +312,8 @@ type EventLogsRow struct {
 	Body             string
 	Attributes       []byte
 	Truncated        bool
+	TraceID          pgtype.Text
+	SpanID           pgtype.Text
 }
 
 // EventLogs is the log records of a kept error's session from 15 minutes
@@ -350,6 +352,8 @@ func (q *Queries) EventLogs(ctx context.Context, arg EventLogsParams) ([]EventLo
 			&i.Body,
 			&i.Attributes,
 			&i.Truncated,
+			&i.TraceID,
+			&i.SpanID,
 		); err != nil {
 			return nil, err
 		}
@@ -1467,7 +1471,7 @@ func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListI
 
 const listLogs = `-- name: ListLogs :many
 SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
-       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
 FROM app_log_records l
 WHERE l.org_id = $1 AND l.app_id = $2 AND l.occurred_at >= $3::timestamptz
   AND ($4::timestamptz IS NULL OR (l.occurred_at, l.id) < ($4::timestamptz, $5::uuid))
@@ -1521,6 +1525,8 @@ type ListLogsRow struct {
 	Body             string
 	Attributes       []byte
 	Truncated        bool
+	TraceID          pgtype.Text
+	SpanID           pgtype.Text
 }
 
 // ListLogs is a page of the app's log records since since, newest first,
@@ -1563,6 +1569,8 @@ func (q *Queries) ListLogs(ctx context.Context, arg ListLogsParams) ([]ListLogsR
 			&i.Body,
 			&i.Attributes,
 			&i.Truncated,
+			&i.TraceID,
+			&i.SpanID,
 		); err != nil {
 			return nil, err
 		}
@@ -1780,7 +1788,7 @@ func (q *Queries) MergedInto(ctx context.Context, arg MergedIntoParams) (int32, 
 
 const monitoringSetup = `-- name: MonitoringSetup :one
 
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video, s.trace_sample_rate,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = $1 AND s.app_id = $2
@@ -1798,6 +1806,7 @@ type MonitoringSetupRow struct {
 	UpdatedAt         pgtype.Timestamptz
 	CaptureScreenshot bool
 	CaptureVideo      bool
+	TraceSampleRate   float32
 	FirstRecordDay    pgtype.Date
 }
 
@@ -1814,6 +1823,7 @@ func (q *Queries) MonitoringSetup(ctx context.Context, arg MonitoringSetupParams
 		&i.UpdatedAt,
 		&i.CaptureScreenshot,
 		&i.CaptureVideo,
+		&i.TraceSampleRate,
 		&i.FirstRecordDay,
 	)
 	return i, err
@@ -2121,6 +2131,22 @@ func (q *Queries) SetScreenshotCapture(ctx context.Context, arg SetScreenshotCap
 	return err
 }
 
+const setTraceSampleRate = `-- name: SetTraceSampleRate :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, trace_sample_rate) VALUES ($1, $2, $3)
+ON CONFLICT (org_id, app_id) DO UPDATE SET trace_sample_rate = excluded.trace_sample_rate, updated_at = now()
+`
+
+type SetTraceSampleRateParams struct {
+	OrgID           uuid.UUID
+	AppID           uuid.UUID
+	TraceSampleRate float32
+}
+
+func (q *Queries) SetTraceSampleRate(ctx context.Context, arg SetTraceSampleRateParams) error {
+	_, err := q.db.Exec(ctx, setTraceSampleRate, arg.OrgID, arg.AppID, arg.TraceSampleRate)
+	return err
+}
+
 const setVideoCapture = `-- name: SetVideoCapture :exec
 INSERT INTO app_monitoring_settings (org_id, app_id, capture_video) VALUES ($1, $2, $3)
 ON CONFLICT (org_id, app_id) DO UPDATE SET capture_video = excluded.capture_video, updated_at = now()
@@ -2267,4 +2293,210 @@ func (q *Queries) SymbolFileByDebugID(ctx context.Context, arg SymbolFileByDebug
 		&i.ReadyAt,
 	)
 	return i, err
+}
+
+const traceErrors = `-- name: TraceErrors :many
+SELECT e.id, e.occurred_at, e.span_id, i.number, i.type, i.message
+FROM app_error_events e JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
+WHERE e.org_id = $1 AND e.app_id = $2 AND e.trace_id = $3
+ORDER BY e.occurred_at, e.id LIMIT 100
+`
+
+type TraceErrorsParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	TraceID pgtype.Text
+}
+
+type TraceErrorsRow struct {
+	ID         uuid.UUID
+	OccurredAt pgtype.Timestamptz
+	SpanID     pgtype.Text
+	Number     int32
+	Type       string
+	Message    string
+}
+
+// TraceErrors is a trace's kept errors with their issue numbers, earliest first, at most 100.
+func (q *Queries) TraceErrors(ctx context.Context, arg TraceErrorsParams) ([]TraceErrorsRow, error) {
+	rows, err := q.db.Query(ctx, traceErrors, arg.OrgID, arg.AppID, arg.TraceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TraceErrorsRow
+	for rows.Next() {
+		var i TraceErrorsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.SpanID,
+			&i.Number,
+			&i.Type,
+			&i.Message,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const traceLogs = `-- name: TraceLogs :many
+SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
+FROM app_log_records l WHERE l.org_id = $1 AND l.app_id = $2 AND l.trace_id = $3
+ORDER BY l.occurred_at, l.id LIMIT 200
+`
+
+type TraceLogsParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	TraceID pgtype.Text
+}
+
+type TraceLogsRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	SessionID        uuid.UUID
+	InstallationHash []byte
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+	TraceID          pgtype.Text
+	SpanID           pgtype.Text
+}
+
+// TraceLogs is a trace's log lines, earliest first, at most 200.
+func (q *Queries) TraceLogs(ctx context.Context, arg TraceLogsParams) ([]TraceLogsRow, error) {
+	rows, err := q.db.Query(ctx, traceLogs, arg.OrgID, arg.AppID, arg.TraceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TraceLogsRow
+	for rows.Next() {
+		var i TraceLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.SessionID,
+			&i.InstallationHash,
+			&i.Platform,
+			&i.Verified,
+			&i.SdkName,
+			&i.SdkVersion,
+			&i.AppVersion,
+			&i.AppBuild,
+			&i.Channel,
+			&i.Debug,
+			&i.Device,
+			&i.Screen,
+			&i.Severity,
+			&i.Logger,
+			&i.Body,
+			&i.Attributes,
+			&i.Truncated,
+			&i.TraceID,
+			&i.SpanID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const traceSpans = `-- name: TraceSpans :many
+SELECT id, occurred_at, span_id, parent_span_id, op, description, duration_ms, status, data, screen, platform, app_version, app_build,
+       channel, device, installation_hash
+FROM app_spans WHERE org_id = $1 AND app_id = $2 AND trace_id = $3
+ORDER BY occurred_at, id LIMIT $4::int
+`
+
+type TraceSpansParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	TraceID string
+	MaxRows int32
+}
+
+type TraceSpansRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	SpanID           string
+	ParentSpanID     pgtype.Text
+	Op               string
+	Description      string
+	DurationMs       int32
+	Status           string
+	Data             []byte
+	Screen           pgtype.Text
+	Platform         string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	InstallationHash []byte
+}
+
+// TraceSpans is a trace's spans in the app, earliest first, at most max_rows.
+func (q *Queries) TraceSpans(ctx context.Context, arg TraceSpansParams) ([]TraceSpansRow, error) {
+	rows, err := q.db.Query(ctx, traceSpans,
+		arg.OrgID,
+		arg.AppID,
+		arg.TraceID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TraceSpansRow
+	for rows.Next() {
+		var i TraceSpansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.SpanID,
+			&i.ParentSpanID,
+			&i.Op,
+			&i.Description,
+			&i.DurationMs,
+			&i.Status,
+			&i.Data,
+			&i.Screen,
+			&i.Platform,
+			&i.AppVersion,
+			&i.AppBuild,
+			&i.Channel,
+			&i.Device,
+			&i.InstallationHash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
