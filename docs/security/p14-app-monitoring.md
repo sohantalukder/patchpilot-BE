@@ -224,3 +224,9 @@ Not built and for the founder: a public link to one event. It would be the first
 - Each run sets a 5-second `statement_timeout` for its transaction and returns at most 50 groups and 5 series, over at most 90 days (sessions 8), so one member can't hold a connection or pull a table out in bulk. A timed-out run answers invalid argument with how to narrow it.
 - Values shown are counts, distinct installations, durations and rates. Group values are device input (release names, device models, tags, span descriptions already redacted at intake) and are shown as plain text.
 - Saved queries are private to the member who saved them (their identity ID is part of every read and delete), capped at 20 per app and 2 KiB each, with forced row security, the tenant, purge and app-live policies, and deletion when the member leaves the organization.
+
+## U7: dashboards (2027-01-01)
+
+- Dashboards are shared inside the organization: reading needs `monitoring.read`; creating, saving, duplicating and deleting need `issues.manage`, and each change is audited (`dashboard.create`, `dashboard.update`, `dashboard.delete`, with denied attempts recorded). Another organization's app answers not found.
+- Every widget is checked as an Explore query when the dashboard is saved (ADR-0047), and runs through `RunExplore` with its limits and timeout; a dashboard adds no query of its own over monitoring data. The page filters add only `release:`, `channel:` and `platform:` terms, which the parser checks like any other.
+- A save names the version it read and is refused when someone saved since, so a member can't silently overwrite another's edit. Widgets are capped at 24 and 16 KiB per dashboard, dashboards at 50 per app; the table has forced row security with the tenant, purge and app-live policies, and customer-api may update only the editable columns.
