@@ -100,6 +100,20 @@ ON CONFLICT (org_id, app_id, started_day, id) DO UPDATE SET
     verified = app_sessions.verified OR EXCLUDED.verified,
     updated_at = now();
 
+-- MarkSessionsErrored marks the sessions an accepted error belongs to (ADR-0049 §1);
+-- a session whose row doesn't exist yet is skipped.
+-- name: MarkSessionsErrored :exec
+UPDATE app_sessions s SET errored = true, updated_at = now()
+FROM jsonb_to_recordset(sqlc.arg(sessions)::jsonb) AS x(started_day date, id uuid)
+WHERE s.org_id = sqlc.arg(org_id) AND s.app_id = sqlc.arg(app_id) AND s.started_day = x.started_day AND s.id = x.id AND NOT s.errored;
+
+-- MarkReleaseDays queues the days a batch's sessions started on for the release health recompute (ADR-0049 §4).
+-- Callers pass the days sorted, so concurrent batches lock rows in the same order.
+-- name: MarkReleaseDays :exec
+INSERT INTO app_release_dirty_days (org_id, app_id, day)
+SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, d FROM unnest(sqlc.arg(days)::date[]) AS d
+ON CONFLICT DO NOTHING;
+
 -- name: InsertErrors :exec
 INSERT INTO app_error_inbox (org_id, app_id, id, retention_days, occurred_at, installation_hash, session_id, platform, verified,
                              sdk_name, sdk_version, session, device, record)

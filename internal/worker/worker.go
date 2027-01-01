@@ -63,6 +63,7 @@ func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.P
 	river.AddWorker(workers, &monitorRetentionWorker{monitorJobs: mj})
 	river.AddWorker(workers, &screenshotWorker{pool: pool, monitor: monitorStore, log: log})
 	river.AddWorker(workers, &monitorAlertsWorker{pool: pool, log: log})
+	river.AddWorker(workers, &releaseHealthWorker{pool: pool, log: log})
 	periodicJobs := []*river.PeriodicJob{
 		periodic(time.Minute, RollupArgs{}),
 		periodic(24*time.Hour, RetentionArgs{}),
@@ -77,6 +78,7 @@ func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.P
 		periodic(24*time.Hour, MonitorRetentionArgs{}),
 		periodic(10*time.Second, monitor.ScreenshotsArgs{}),
 		periodic(time.Minute, MonitorAlertsArgs{}),
+		periodic(time.Minute, ReleaseHealthArgs{}),
 	}
 	if hooks.Secrets != nil {
 		river.AddWorker(workers, &webhookDispatchWorker{pool: pool, hooks: hooks, log: log})

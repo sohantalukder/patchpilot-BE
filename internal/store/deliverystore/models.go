@@ -556,6 +556,41 @@ type AppPlatform struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type AppReleaseDay struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Day        pgtype.Date
+	AppVersion string
+	Platform   string
+	Channel    string
+	UpdateID   uuid.UUID
+	Sessions   int32
+	Errored    int32
+	Abnormal   int32
+	Crashed    int32
+	Durations  []int32
+	FirstAt    pgtype.Timestamptz
+	LastAt     pgtype.Timestamptz
+}
+
+type AppReleaseDirtyDay struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Day      pgtype.Date
+	MarkedAt pgtype.Timestamptz
+}
+
+type AppReleaseInstallation struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	Day              pgtype.Date
+	AppVersion       string
+	Platform         string
+	Channel          string
+	InstallationHash []byte
+	Crashed          bool
+}
+
 type AppRoot struct {
 	OrgID         uuid.UUID
 	AppID         uuid.UUID
@@ -598,6 +633,7 @@ type AppSession struct {
 	Status           string
 	DurationMs       pgtype.Int8
 	UpdatedAt        pgtype.Timestamptz
+	Errored          bool
 }
 
 type AppSpan struct {

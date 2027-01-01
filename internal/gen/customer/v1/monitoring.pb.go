@@ -13042,6 +13042,818 @@ func (x *GetMonitorTargetsResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// HealthFilter narrows release health.
+type HealthFilter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// days is the period, 1 to 90 (default 14).
+	Days int32 `protobuf:"varint,1,opt,name=days,proto3" json:"days,omitempty"`
+	// platform is "", "android" or "ios".
+	Platform string `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
+	// channel is "" for every channel.
+	Channel       string `protobuf:"bytes,3,opt,name=channel,proto3" json:"channel,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HealthFilter) Reset() {
+	*x = HealthFilter{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[194]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HealthFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HealthFilter) ProtoMessage() {}
+
+func (x *HealthFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[194]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HealthFilter.ProtoReflect.Descriptor instead.
+func (*HealthFilter) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{194}
+}
+
+func (x *HealthFilter) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+func (x *HealthFilter) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *HealthFilter) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+// ReleaseHealth is one release's health over the period. Only sessions from verified installations, not debug builds, count.
+type ReleaseHealth struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// version is the app version.
+	Version   string   `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	Platforms []string `protobuf:"bytes,2,rep,name=platforms,proto3" json:"platforms,omitempty"`
+	// sessions, and how many of them were errored (a handled error only), abnormal or crashed.
+	Sessions int64 `protobuf:"varint,3,opt,name=sessions,proto3" json:"sessions,omitempty"`
+	Errored  int64 `protobuf:"varint,4,opt,name=errored,proto3" json:"errored,omitempty"`
+	Abnormal int64 `protobuf:"varint,5,opt,name=abnormal,proto3" json:"abnormal,omitempty"`
+	Crashed  int64 `protobuf:"varint,6,opt,name=crashed,proto3" json:"crashed,omitempty"`
+	// installations with a session, and how many of them crashed at least once.
+	Installations        int64 `protobuf:"varint,7,opt,name=installations,proto3" json:"installations,omitempty"`
+	CrashedInstallations int64 `protobuf:"varint,8,opt,name=crashed_installations,json=crashedInstallations,proto3" json:"crashed_installations,omitempty"`
+	// adoption is the release's share of the last 24 hours' sessions, 0 to 1; recent_sessions is its count.
+	Adoption       float64 `protobuf:"fixed64,9,opt,name=adoption,proto3" json:"adoption,omitempty"`
+	RecentSessions int64   `protobuf:"varint,10,opt,name=recent_sessions,json=recentSessions,proto3" json:"recent_sessions,omitempty"`
+	// stage is "adopted", "low_adoption" or "replaced".
+	Stage string `protobuf:"bytes,11,opt,name=stage,proto3" json:"stage,omitempty"`
+	// new_issues counts issues first seen in this release.
+	NewIssues     int64                  `protobuf:"varint,12,opt,name=new_issues,json=newIssues,proto3" json:"new_issues,omitempty"`
+	FirstTime     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=first_time,json=firstTime,proto3" json:"first_time,omitempty"`
+	LastTime      *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=last_time,json=lastTime,proto3" json:"last_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseHealth) Reset() {
+	*x = ReleaseHealth{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[195]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseHealth) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseHealth) ProtoMessage() {}
+
+func (x *ReleaseHealth) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[195]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseHealth.ProtoReflect.Descriptor instead.
+func (*ReleaseHealth) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{195}
+}
+
+func (x *ReleaseHealth) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ReleaseHealth) GetPlatforms() []string {
+	if x != nil {
+		return x.Platforms
+	}
+	return nil
+}
+
+func (x *ReleaseHealth) GetSessions() int64 {
+	if x != nil {
+		return x.Sessions
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetErrored() int64 {
+	if x != nil {
+		return x.Errored
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetAbnormal() int64 {
+	if x != nil {
+		return x.Abnormal
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetCrashed() int64 {
+	if x != nil {
+		return x.Crashed
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetInstallations() int64 {
+	if x != nil {
+		return x.Installations
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetCrashedInstallations() int64 {
+	if x != nil {
+		return x.CrashedInstallations
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetAdoption() float64 {
+	if x != nil {
+		return x.Adoption
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetRecentSessions() int64 {
+	if x != nil {
+		return x.RecentSessions
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *ReleaseHealth) GetNewIssues() int64 {
+	if x != nil {
+		return x.NewIssues
+	}
+	return 0
+}
+
+func (x *ReleaseHealth) GetFirstTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstTime
+	}
+	return nil
+}
+
+func (x *ReleaseHealth) GetLastTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastTime
+	}
+	return nil
+}
+
+// ReleaseHealthDay is one UTC day of a release.
+type ReleaseHealthDay struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// day is YYYY-MM-DD.
+	Day           string `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	Sessions      int64  `protobuf:"varint,2,opt,name=sessions,proto3" json:"sessions,omitempty"`
+	Errored       int64  `protobuf:"varint,3,opt,name=errored,proto3" json:"errored,omitempty"`
+	Abnormal      int64  `protobuf:"varint,4,opt,name=abnormal,proto3" json:"abnormal,omitempty"`
+	Crashed       int64  `protobuf:"varint,5,opt,name=crashed,proto3" json:"crashed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseHealthDay) Reset() {
+	*x = ReleaseHealthDay{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[196]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseHealthDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseHealthDay) ProtoMessage() {}
+
+func (x *ReleaseHealthDay) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[196]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseHealthDay.ProtoReflect.Descriptor instead.
+func (*ReleaseHealthDay) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{196}
+}
+
+func (x *ReleaseHealthDay) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *ReleaseHealthDay) GetSessions() int64 {
+	if x != nil {
+		return x.Sessions
+	}
+	return 0
+}
+
+func (x *ReleaseHealthDay) GetErrored() int64 {
+	if x != nil {
+		return x.Errored
+	}
+	return 0
+}
+
+func (x *ReleaseHealthDay) GetAbnormal() int64 {
+	if x != nil {
+		return x.Abnormal
+	}
+	return 0
+}
+
+func (x *ReleaseHealthDay) GetCrashed() int64 {
+	if x != nil {
+		return x.Crashed
+	}
+	return 0
+}
+
+// ReleaseHealthUpdate is a release's sessions under one OTA update.
+type ReleaseHealthUpdate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// update_id is empty for the store build; update_number is 0 then.
+	UpdateId      string `protobuf:"bytes,1,opt,name=update_id,json=updateId,proto3" json:"update_id,omitempty"`
+	UpdateNumber  int32  `protobuf:"varint,2,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
+	Sessions      int64  `protobuf:"varint,3,opt,name=sessions,proto3" json:"sessions,omitempty"`
+	Crashed       int64  `protobuf:"varint,4,opt,name=crashed,proto3" json:"crashed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseHealthUpdate) Reset() {
+	*x = ReleaseHealthUpdate{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[197]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseHealthUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseHealthUpdate) ProtoMessage() {}
+
+func (x *ReleaseHealthUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[197]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseHealthUpdate.ProtoReflect.Descriptor instead.
+func (*ReleaseHealthUpdate) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{197}
+}
+
+func (x *ReleaseHealthUpdate) GetUpdateId() string {
+	if x != nil {
+		return x.UpdateId
+	}
+	return ""
+}
+
+func (x *ReleaseHealthUpdate) GetUpdateNumber() int32 {
+	if x != nil {
+		return x.UpdateNumber
+	}
+	return 0
+}
+
+func (x *ReleaseHealthUpdate) GetSessions() int64 {
+	if x != nil {
+		return x.Sessions
+	}
+	return 0
+}
+
+func (x *ReleaseHealthUpdate) GetCrashed() int64 {
+	if x != nil {
+		return x.Crashed
+	}
+	return 0
+}
+
+// ReleaseHealthIssue is an issue first seen in a release.
+type ReleaseHealthIssue struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Number        int32                  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	Type          string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	Culprit       string                 `protobuf:"bytes,3,opt,name=culprit,proto3" json:"culprit,omitempty"`
+	Events        int64                  `protobuf:"varint,4,opt,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseHealthIssue) Reset() {
+	*x = ReleaseHealthIssue{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[198]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseHealthIssue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseHealthIssue) ProtoMessage() {}
+
+func (x *ReleaseHealthIssue) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[198]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseHealthIssue.ProtoReflect.Descriptor instead.
+func (*ReleaseHealthIssue) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{198}
+}
+
+func (x *ReleaseHealthIssue) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *ReleaseHealthIssue) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *ReleaseHealthIssue) GetCulprit() string {
+	if x != nil {
+		return x.Culprit
+	}
+	return ""
+}
+
+func (x *ReleaseHealthIssue) GetEvents() int64 {
+	if x != nil {
+		return x.Events
+	}
+	return 0
+}
+
+type ListReleaseHealthRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// filter narrows the releases.
+	Filter        *HealthFilter `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReleaseHealthRequest) Reset() {
+	*x = ListReleaseHealthRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[199]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReleaseHealthRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReleaseHealthRequest) ProtoMessage() {}
+
+func (x *ListReleaseHealthRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[199]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReleaseHealthRequest.ProtoReflect.Descriptor instead.
+func (*ListReleaseHealthRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{199}
+}
+
+func (x *ListReleaseHealthRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ListReleaseHealthRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *ListReleaseHealthRequest) GetFilter() *HealthFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+type ListReleaseHealthData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// releases are newest version first, at most 200.
+	Releases      []*ReleaseHealth `protobuf:"bytes,1,rep,name=releases,proto3" json:"releases,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReleaseHealthData) Reset() {
+	*x = ListReleaseHealthData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[200]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReleaseHealthData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReleaseHealthData) ProtoMessage() {}
+
+func (x *ListReleaseHealthData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[200]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReleaseHealthData.ProtoReflect.Descriptor instead.
+func (*ListReleaseHealthData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{200}
+}
+
+func (x *ListReleaseHealthData) GetReleases() []*ReleaseHealth {
+	if x != nil {
+		return x.Releases
+	}
+	return nil
+}
+
+type ListReleaseHealthResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListReleaseHealthData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReleaseHealthResponse) Reset() {
+	*x = ListReleaseHealthResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[201]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReleaseHealthResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReleaseHealthResponse) ProtoMessage() {}
+
+func (x *ListReleaseHealthResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[201]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReleaseHealthResponse.ProtoReflect.Descriptor instead.
+func (*ListReleaseHealthResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{201}
+}
+
+func (x *ListReleaseHealthResponse) GetData() *ListReleaseHealthData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListReleaseHealthResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type GetReleaseHealthRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// version is the release.
+	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	// filter narrows the sessions.
+	Filter        *HealthFilter `protobuf:"bytes,4,opt,name=filter,proto3" json:"filter,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetReleaseHealthRequest) Reset() {
+	*x = GetReleaseHealthRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[202]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetReleaseHealthRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetReleaseHealthRequest) ProtoMessage() {}
+
+func (x *GetReleaseHealthRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[202]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetReleaseHealthRequest.ProtoReflect.Descriptor instead.
+func (*GetReleaseHealthRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{202}
+}
+
+func (x *GetReleaseHealthRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *GetReleaseHealthRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetReleaseHealthRequest) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *GetReleaseHealthRequest) GetFilter() *HealthFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+type GetReleaseHealthData struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Release *ReleaseHealth         `protobuf:"bytes,1,opt,name=release,proto3" json:"release,omitempty"`
+	// days are the period's days with sessions, oldest first.
+	Days []*ReleaseHealthDay `protobuf:"bytes,2,rep,name=days,proto3" json:"days,omitempty"`
+	// updates are the OTA updates with the most sessions, at most 20.
+	Updates []*ReleaseHealthUpdate `protobuf:"bytes,3,rep,name=updates,proto3" json:"updates,omitempty"`
+	// issues are the release's new issues with the most events, at most 10.
+	Issues []*ReleaseHealthIssue `protobuf:"bytes,4,rep,name=issues,proto3" json:"issues,omitempty"`
+	// duration_p50_ms and duration_p90_ms estimate session length; unset without ended sessions.
+	DurationP50Ms *float64 `protobuf:"fixed64,5,opt,name=duration_p50_ms,json=durationP50Ms,proto3,oneof" json:"duration_p50_ms,omitempty"`
+	DurationP90Ms *float64 `protobuf:"fixed64,6,opt,name=duration_p90_ms,json=durationP90Ms,proto3,oneof" json:"duration_p90_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetReleaseHealthData) Reset() {
+	*x = GetReleaseHealthData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[203]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetReleaseHealthData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetReleaseHealthData) ProtoMessage() {}
+
+func (x *GetReleaseHealthData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[203]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetReleaseHealthData.ProtoReflect.Descriptor instead.
+func (*GetReleaseHealthData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{203}
+}
+
+func (x *GetReleaseHealthData) GetRelease() *ReleaseHealth {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *GetReleaseHealthData) GetDays() []*ReleaseHealthDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+func (x *GetReleaseHealthData) GetUpdates() []*ReleaseHealthUpdate {
+	if x != nil {
+		return x.Updates
+	}
+	return nil
+}
+
+func (x *GetReleaseHealthData) GetIssues() []*ReleaseHealthIssue {
+	if x != nil {
+		return x.Issues
+	}
+	return nil
+}
+
+func (x *GetReleaseHealthData) GetDurationP50Ms() float64 {
+	if x != nil && x.DurationP50Ms != nil {
+		return *x.DurationP50Ms
+	}
+	return 0
+}
+
+func (x *GetReleaseHealthData) GetDurationP90Ms() float64 {
+	if x != nil && x.DurationP90Ms != nil {
+		return *x.DurationP90Ms
+	}
+	return 0
+}
+
+type GetReleaseHealthResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *GetReleaseHealthData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetReleaseHealthResponse) Reset() {
+	*x = GetReleaseHealthResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[204]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetReleaseHealthResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetReleaseHealthResponse) ProtoMessage() {}
+
+func (x *GetReleaseHealthResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[204]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetReleaseHealthResponse.ProtoReflect.Descriptor instead.
+func (*GetReleaseHealthResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{204}
+}
+
+func (x *GetReleaseHealthResponse) GetData() *GetReleaseHealthData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetReleaseHealthResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_monitoring_proto protoreflect.FileDescriptor
 
 const file_customer_v1_monitoring_proto_rawDesc = "" +
@@ -14025,7 +14837,71 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\x05slack\x18\x03 \x03(\v2\x1a.customer.v1.MonitorTargetR\x05slack\"x\n" +
 	"\x19GetMonitorTargetsResponse\x126\n" +
 	"\x04data\x18\x01 \x01(\v2\".customer.v1.GetMonitorTargetsDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\x8c&\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"X\n" +
+	"\fHealthFilter\x12\x12\n" +
+	"\x04days\x18\x01 \x01(\x05R\x04days\x12\x1a\n" +
+	"\bplatform\x18\x02 \x01(\tR\bplatform\x12\x18\n" +
+	"\achannel\x18\x03 \x01(\tR\achannel\"\xfc\x03\n" +
+	"\rReleaseHealth\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1c\n" +
+	"\tplatforms\x18\x02 \x03(\tR\tplatforms\x12\x1a\n" +
+	"\bsessions\x18\x03 \x01(\x03R\bsessions\x12\x18\n" +
+	"\aerrored\x18\x04 \x01(\x03R\aerrored\x12\x1a\n" +
+	"\babnormal\x18\x05 \x01(\x03R\babnormal\x12\x18\n" +
+	"\acrashed\x18\x06 \x01(\x03R\acrashed\x12$\n" +
+	"\rinstallations\x18\a \x01(\x03R\rinstallations\x123\n" +
+	"\x15crashed_installations\x18\b \x01(\x03R\x14crashedInstallations\x12\x1a\n" +
+	"\badoption\x18\t \x01(\x01R\badoption\x12'\n" +
+	"\x0frecent_sessions\x18\n" +
+	" \x01(\x03R\x0erecentSessions\x12\x14\n" +
+	"\x05stage\x18\v \x01(\tR\x05stage\x12\x1d\n" +
+	"\n" +
+	"new_issues\x18\f \x01(\x03R\tnewIssues\x129\n" +
+	"\n" +
+	"first_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tfirstTime\x127\n" +
+	"\tlast_time\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\blastTime\"\x90\x01\n" +
+	"\x10ReleaseHealthDay\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12\x1a\n" +
+	"\bsessions\x18\x02 \x01(\x03R\bsessions\x12\x18\n" +
+	"\aerrored\x18\x03 \x01(\x03R\aerrored\x12\x1a\n" +
+	"\babnormal\x18\x04 \x01(\x03R\babnormal\x12\x18\n" +
+	"\acrashed\x18\x05 \x01(\x03R\acrashed\"\x8d\x01\n" +
+	"\x13ReleaseHealthUpdate\x12\x1b\n" +
+	"\tupdate_id\x18\x01 \x01(\tR\bupdateId\x12#\n" +
+	"\rupdate_number\x18\x02 \x01(\x05R\fupdateNumber\x12\x1a\n" +
+	"\bsessions\x18\x03 \x01(\x03R\bsessions\x12\x18\n" +
+	"\acrashed\x18\x04 \x01(\x03R\acrashed\"r\n" +
+	"\x12ReleaseHealthIssue\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x12\n" +
+	"\x04type\x18\x02 \x01(\tR\x04type\x12\x18\n" +
+	"\aculprit\x18\x03 \x01(\tR\aculprit\x12\x16\n" +
+	"\x06events\x18\x04 \x01(\x03R\x06events\"\x8d\x01\n" +
+	"\x18ListReleaseHealthRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x121\n" +
+	"\x06filter\x18\x03 \x01(\v2\x19.customer.v1.HealthFilterR\x06filter\"O\n" +
+	"\x15ListReleaseHealthData\x126\n" +
+	"\breleases\x18\x01 \x03(\v2\x1a.customer.v1.ReleaseHealthR\breleases\"x\n" +
+	"\x19ListReleaseHealthResponse\x126\n" +
+	"\x04data\x18\x01 \x01(\v2\".customer.v1.ListReleaseHealthDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xa6\x01\n" +
+	"\x17GetReleaseHealthRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x121\n" +
+	"\x06filter\x18\x04 \x01(\v2\x19.customer.v1.HealthFilterR\x06filter\"\xf6\x02\n" +
+	"\x14GetReleaseHealthData\x124\n" +
+	"\arelease\x18\x01 \x01(\v2\x1a.customer.v1.ReleaseHealthR\arelease\x121\n" +
+	"\x04days\x18\x02 \x03(\v2\x1d.customer.v1.ReleaseHealthDayR\x04days\x12:\n" +
+	"\aupdates\x18\x03 \x03(\v2 .customer.v1.ReleaseHealthUpdateR\aupdates\x127\n" +
+	"\x06issues\x18\x04 \x03(\v2\x1f.customer.v1.ReleaseHealthIssueR\x06issues\x12+\n" +
+	"\x0fduration_p50_ms\x18\x05 \x01(\x01H\x00R\rdurationP50Ms\x88\x01\x01\x12+\n" +
+	"\x0fduration_p90_ms\x18\x06 \x01(\x01H\x01R\rdurationP90Ms\x88\x01\x01B\x12\n" +
+	"\x10_duration_p50_msB\x12\n" +
+	"\x10_duration_p90_ms\"v\n" +
+	"\x18GetReleaseHealthResponse\x125\n" +
+	"\x04data\x18\x01 \x01(\v2!.customer.v1.GetReleaseHealthDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xd1'\n" +
 	"\n" +
 	"Monitoring\x12e\n" +
 	"\x12GetMonitoringSetup\x12&.customer.v1.GetMonitoringSetupRequest\x1a'.customer.v1.GetMonitoringSetupResponse\x12V\n" +
@@ -14056,7 +14932,9 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\rUpdateMonitor\x12!.customer.v1.UpdateMonitorRequest\x1a\".customer.v1.UpdateMonitorResponse\x12V\n" +
 	"\rDeleteMonitor\x12!.customer.v1.DeleteMonitorRequest\x1a\".customer.v1.DeleteMonitorResponse\x12e\n" +
 	"\x12ListMonitorFirings\x12&.customer.v1.ListMonitorFiringsRequest\x1a'.customer.v1.ListMonitorFiringsResponse\x12b\n" +
-	"\x11GetMonitorTargets\x12%.customer.v1.GetMonitorTargetsRequest\x1a&.customer.v1.GetMonitorTargetsResponse\x12G\n" +
+	"\x11GetMonitorTargets\x12%.customer.v1.GetMonitorTargetsRequest\x1a&.customer.v1.GetMonitorTargetsResponse\x12b\n" +
+	"\x11ListReleaseHealth\x12%.customer.v1.ListReleaseHealthRequest\x1a&.customer.v1.ListReleaseHealthResponse\x12_\n" +
+	"\x10GetReleaseHealth\x12$.customer.v1.GetReleaseHealthRequest\x1a%.customer.v1.GetReleaseHealthResponse\x12G\n" +
 	"\bListLogs\x12\x1c.customer.v1.ListLogsRequest\x1a\x1d.customer.v1.ListLogsResponse\x12V\n" +
 	"\rListEventLogs\x12!.customer.v1.ListEventLogsRequest\x1a\".customer.v1.ListEventLogsResponse\x12_\n" +
 	"\x10SetIssuePriority\x12$.customer.v1.SetIssuePriorityRequest\x1a%.customer.v1.SetIssuePriorityResponse\x12_\n" +
@@ -14098,7 +14976,7 @@ func file_customer_v1_monitoring_proto_rawDescGZIP() []byte {
 	return file_customer_v1_monitoring_proto_rawDescData
 }
 
-var file_customer_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 204)
+var file_customer_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 215)
 var file_customer_v1_monitoring_proto_goTypes = []any{
 	(*GetMonitoringSetupRequest)(nil),         // 0: customer.v1.GetMonitoringSetupRequest
 	(*MonitoringSetup)(nil),                   // 1: customer.v1.MonitoringSetup
@@ -14294,338 +15172,366 @@ var file_customer_v1_monitoring_proto_goTypes = []any{
 	(*GetMonitorTargetsRequest)(nil),          // 191: customer.v1.GetMonitorTargetsRequest
 	(*GetMonitorTargetsData)(nil),             // 192: customer.v1.GetMonitorTargetsData
 	(*GetMonitorTargetsResponse)(nil),         // 193: customer.v1.GetMonitorTargetsResponse
-	nil,                                       // 194: customer.v1.EventContext.ValuesEntry
-	nil,                                       // 195: customer.v1.IssueEvent.DeviceEntry
-	nil,                                       // 196: customer.v1.IssueEvent.StateEntry
-	nil,                                       // 197: customer.v1.IssueEvent.TagsEntry
-	nil,                                       // 198: customer.v1.IssueEvent.FlagsEntry
-	nil,                                       // 199: customer.v1.IssueEvent.ContextsEntry
-	nil,                                       // 200: customer.v1.LogRecord.AttributesEntry
-	nil,                                       // 201: customer.v1.LogRecord.DeviceEntry
-	nil,                                       // 202: customer.v1.TraceSpan.DataEntry
-	nil,                                       // 203: customer.v1.TraceSpan.DeviceEntry
-	(*timestamppb.Timestamp)(nil),             // 204: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                           // 205: common.v1.Meta
+	(*HealthFilter)(nil),                      // 194: customer.v1.HealthFilter
+	(*ReleaseHealth)(nil),                     // 195: customer.v1.ReleaseHealth
+	(*ReleaseHealthDay)(nil),                  // 196: customer.v1.ReleaseHealthDay
+	(*ReleaseHealthUpdate)(nil),               // 197: customer.v1.ReleaseHealthUpdate
+	(*ReleaseHealthIssue)(nil),                // 198: customer.v1.ReleaseHealthIssue
+	(*ListReleaseHealthRequest)(nil),          // 199: customer.v1.ListReleaseHealthRequest
+	(*ListReleaseHealthData)(nil),             // 200: customer.v1.ListReleaseHealthData
+	(*ListReleaseHealthResponse)(nil),         // 201: customer.v1.ListReleaseHealthResponse
+	(*GetReleaseHealthRequest)(nil),           // 202: customer.v1.GetReleaseHealthRequest
+	(*GetReleaseHealthData)(nil),              // 203: customer.v1.GetReleaseHealthData
+	(*GetReleaseHealthResponse)(nil),          // 204: customer.v1.GetReleaseHealthResponse
+	nil,                                       // 205: customer.v1.EventContext.ValuesEntry
+	nil,                                       // 206: customer.v1.IssueEvent.DeviceEntry
+	nil,                                       // 207: customer.v1.IssueEvent.StateEntry
+	nil,                                       // 208: customer.v1.IssueEvent.TagsEntry
+	nil,                                       // 209: customer.v1.IssueEvent.FlagsEntry
+	nil,                                       // 210: customer.v1.IssueEvent.ContextsEntry
+	nil,                                       // 211: customer.v1.LogRecord.AttributesEntry
+	nil,                                       // 212: customer.v1.LogRecord.DeviceEntry
+	nil,                                       // 213: customer.v1.TraceSpan.DataEntry
+	nil,                                       // 214: customer.v1.TraceSpan.DeviceEntry
+	(*timestamppb.Timestamp)(nil),             // 215: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                           // 216: common.v1.Meta
 }
 var file_customer_v1_monitoring_proto_depIdxs = []int32{
-	204, // 0: customer.v1.MonitoringSetup.update_time:type_name -> google.protobuf.Timestamp
-	204, // 1: customer.v1.MonitoringSetup.sdk_seen_time:type_name -> google.protobuf.Timestamp
-	204, // 2: customer.v1.MonitoringSetup.test_error_time:type_name -> google.protobuf.Timestamp
+	215, // 0: customer.v1.MonitoringSetup.update_time:type_name -> google.protobuf.Timestamp
+	215, // 1: customer.v1.MonitoringSetup.sdk_seen_time:type_name -> google.protobuf.Timestamp
+	215, // 2: customer.v1.MonitoringSetup.test_error_time:type_name -> google.protobuf.Timestamp
 	1,   // 3: customer.v1.GetMonitoringSetupResponse.data:type_name -> customer.v1.MonitoringSetup
-	205, // 4: customer.v1.GetMonitoringSetupResponse.meta:type_name -> common.v1.Meta
+	216, // 4: customer.v1.GetMonitoringSetupResponse.meta:type_name -> common.v1.Meta
 	1,   // 5: customer.v1.SetMonitoringResponse.data:type_name -> customer.v1.MonitoringSetup
-	205, // 6: customer.v1.SetMonitoringResponse.meta:type_name -> common.v1.Meta
+	216, // 6: customer.v1.SetMonitoringResponse.meta:type_name -> common.v1.Meta
 	5,   // 7: customer.v1.ListIssuesRequest.filter:type_name -> customer.v1.IssueFilter
-	204, // 8: customer.v1.Issue.first_seen_time:type_name -> google.protobuf.Timestamp
-	204, // 9: customer.v1.Issue.last_seen_time:type_name -> google.protobuf.Timestamp
-	204, // 10: customer.v1.Issue.regressed_time:type_name -> google.protobuf.Timestamp
-	204, // 11: customer.v1.Issue.resolved_time:type_name -> google.protobuf.Timestamp
-	204, // 12: customer.v1.Issue.ignore_until_time:type_name -> google.protobuf.Timestamp
+	215, // 8: customer.v1.Issue.first_seen_time:type_name -> google.protobuf.Timestamp
+	215, // 9: customer.v1.Issue.last_seen_time:type_name -> google.protobuf.Timestamp
+	215, // 10: customer.v1.Issue.regressed_time:type_name -> google.protobuf.Timestamp
+	215, // 11: customer.v1.Issue.resolved_time:type_name -> google.protobuf.Timestamp
+	215, // 12: customer.v1.Issue.ignore_until_time:type_name -> google.protobuf.Timestamp
 	8,   // 13: customer.v1.Issue.seen_by:type_name -> customer.v1.IssueViewer
-	204, // 14: customer.v1.IssueViewer.seen_time:type_name -> google.protobuf.Timestamp
+	215, // 14: customer.v1.IssueViewer.seen_time:type_name -> google.protobuf.Timestamp
 	10,  // 15: customer.v1.EventGrouping.hashes:type_name -> customer.v1.GroupingHash
 	7,   // 16: customer.v1.ListIssuesData.issues:type_name -> customer.v1.Issue
 	11,  // 17: customer.v1.ListIssuesResponse.data:type_name -> customer.v1.ListIssuesData
-	205, // 18: customer.v1.ListIssuesResponse.meta:type_name -> common.v1.Meta
-	204, // 19: customer.v1.VersionCount.first_seen_time:type_name -> google.protobuf.Timestamp
+	216, // 18: customer.v1.ListIssuesResponse.meta:type_name -> common.v1.Meta
+	215, // 19: customer.v1.VersionCount.first_seen_time:type_name -> google.protobuf.Timestamp
 	7,   // 20: customer.v1.GetIssueData.issue:type_name -> customer.v1.Issue
 	14,  // 21: customer.v1.GetIssueData.versions:type_name -> customer.v1.VersionCount
 	15,  // 22: customer.v1.GetIssueResponse.data:type_name -> customer.v1.GetIssueData
-	205, // 23: customer.v1.GetIssueResponse.meta:type_name -> common.v1.Meta
+	216, // 23: customer.v1.GetIssueResponse.meta:type_name -> common.v1.Meta
 	19,  // 24: customer.v1.StackFrame.context:type_name -> customer.v1.SourceContext
 	18,  // 25: customer.v1.ErrorException.frames:type_name -> customer.v1.StackFrame
-	204, // 26: customer.v1.ErrorStep.time:type_name -> google.protobuf.Timestamp
-	194, // 27: customer.v1.EventContext.values:type_name -> customer.v1.EventContext.ValuesEntry
-	204, // 28: customer.v1.IssueEvent.time:type_name -> google.protobuf.Timestamp
+	215, // 26: customer.v1.ErrorStep.time:type_name -> google.protobuf.Timestamp
+	205, // 27: customer.v1.EventContext.values:type_name -> customer.v1.EventContext.ValuesEntry
+	215, // 28: customer.v1.IssueEvent.time:type_name -> google.protobuf.Timestamp
 	20,  // 29: customer.v1.IssueEvent.exceptions:type_name -> customer.v1.ErrorException
 	21,  // 30: customer.v1.IssueEvent.steps:type_name -> customer.v1.ErrorStep
-	195, // 31: customer.v1.IssueEvent.device:type_name -> customer.v1.IssueEvent.DeviceEntry
-	196, // 32: customer.v1.IssueEvent.state:type_name -> customer.v1.IssueEvent.StateEntry
-	197, // 33: customer.v1.IssueEvent.tags:type_name -> customer.v1.IssueEvent.TagsEntry
-	198, // 34: customer.v1.IssueEvent.flags:type_name -> customer.v1.IssueEvent.FlagsEntry
+	206, // 31: customer.v1.IssueEvent.device:type_name -> customer.v1.IssueEvent.DeviceEntry
+	207, // 32: customer.v1.IssueEvent.state:type_name -> customer.v1.IssueEvent.StateEntry
+	208, // 33: customer.v1.IssueEvent.tags:type_name -> customer.v1.IssueEvent.TagsEntry
+	209, // 34: customer.v1.IssueEvent.flags:type_name -> customer.v1.IssueEvent.FlagsEntry
 	27,  // 35: customer.v1.IssueEvent.screenshot:type_name -> customer.v1.Screenshot
 	25,  // 36: customer.v1.IssueEvent.frames:type_name -> customer.v1.Frames
 	24,  // 37: customer.v1.IssueEvent.threads:type_name -> customer.v1.ErrorThread
 	9,   // 38: customer.v1.IssueEvent.grouping:type_name -> customer.v1.EventGrouping
-	199, // 39: customer.v1.IssueEvent.contexts:type_name -> customer.v1.IssueEvent.ContextsEntry
+	210, // 39: customer.v1.IssueEvent.contexts:type_name -> customer.v1.IssueEvent.ContextsEntry
 	18,  // 40: customer.v1.ErrorThread.frames:type_name -> customer.v1.StackFrame
 	26,  // 41: customer.v1.Frames.items:type_name -> customer.v1.FrameInfo
 	28,  // 42: customer.v1.Screenshot.masks:type_name -> customer.v1.ScreenshotMask
 	23,  // 43: customer.v1.ListIssueEventsData.events:type_name -> customer.v1.IssueEvent
 	29,  // 44: customer.v1.ListIssueEventsResponse.data:type_name -> customer.v1.ListIssueEventsData
-	205, // 45: customer.v1.ListIssueEventsResponse.meta:type_name -> common.v1.Meta
+	216, // 45: customer.v1.ListIssueEventsResponse.meta:type_name -> common.v1.Meta
 	32,  // 46: customer.v1.MarkIssuesReviewedResponse.data:type_name -> customer.v1.MarkIssuesReviewedData
-	205, // 47: customer.v1.MarkIssuesReviewedResponse.meta:type_name -> common.v1.Meta
+	216, // 47: customer.v1.MarkIssuesReviewedResponse.meta:type_name -> common.v1.Meta
 	35,  // 48: customer.v1.SuggestIssueSearchData.values:type_name -> customer.v1.SearchValue
 	36,  // 49: customer.v1.SuggestIssueSearchResponse.data:type_name -> customer.v1.SuggestIssueSearchData
-	205, // 50: customer.v1.SuggestIssueSearchResponse.meta:type_name -> common.v1.Meta
-	204, // 51: customer.v1.LogRecord.time:type_name -> google.protobuf.Timestamp
-	200, // 52: customer.v1.LogRecord.attributes:type_name -> customer.v1.LogRecord.AttributesEntry
-	201, // 53: customer.v1.LogRecord.device:type_name -> customer.v1.LogRecord.DeviceEntry
-	204, // 54: customer.v1.TraceSpan.time:type_name -> google.protobuf.Timestamp
-	202, // 55: customer.v1.TraceSpan.data:type_name -> customer.v1.TraceSpan.DataEntry
-	203, // 56: customer.v1.TraceSpan.device:type_name -> customer.v1.TraceSpan.DeviceEntry
-	204, // 57: customer.v1.TraceError.time:type_name -> google.protobuf.Timestamp
+	216, // 50: customer.v1.SuggestIssueSearchResponse.meta:type_name -> common.v1.Meta
+	215, // 51: customer.v1.LogRecord.time:type_name -> google.protobuf.Timestamp
+	211, // 52: customer.v1.LogRecord.attributes:type_name -> customer.v1.LogRecord.AttributesEntry
+	212, // 53: customer.v1.LogRecord.device:type_name -> customer.v1.LogRecord.DeviceEntry
+	215, // 54: customer.v1.TraceSpan.time:type_name -> google.protobuf.Timestamp
+	213, // 55: customer.v1.TraceSpan.data:type_name -> customer.v1.TraceSpan.DataEntry
+	214, // 56: customer.v1.TraceSpan.device:type_name -> customer.v1.TraceSpan.DeviceEntry
+	215, // 57: customer.v1.TraceError.time:type_name -> google.protobuf.Timestamp
 	39,  // 58: customer.v1.GetTraceData.spans:type_name -> customer.v1.TraceSpan
 	40,  // 59: customer.v1.GetTraceData.errors:type_name -> customer.v1.TraceError
 	38,  // 60: customer.v1.GetTraceData.logs:type_name -> customer.v1.LogRecord
 	42,  // 61: customer.v1.GetTraceResponse.data:type_name -> customer.v1.GetTraceData
-	205, // 62: customer.v1.GetTraceResponse.meta:type_name -> common.v1.Meta
+	216, // 62: customer.v1.GetTraceResponse.meta:type_name -> common.v1.Meta
 	45,  // 63: customer.v1.SetTraceSampleRateResponse.data:type_name -> customer.v1.SetTraceSampleRateData
-	205, // 64: customer.v1.SetTraceSampleRateResponse.meta:type_name -> common.v1.Meta
+	216, // 64: customer.v1.SetTraceSampleRateResponse.meta:type_name -> common.v1.Meta
 	47,  // 65: customer.v1.RunExploreRequest.spec:type_name -> customer.v1.ExploreSpec
-	204, // 66: customer.v1.ExplorePoint.time:type_name -> google.protobuf.Timestamp
+	215, // 66: customer.v1.ExplorePoint.time:type_name -> google.protobuf.Timestamp
 	49,  // 67: customer.v1.RunExploreData.groups:type_name -> customer.v1.ExploreGroup
 	50,  // 68: customer.v1.RunExploreData.points:type_name -> customer.v1.ExplorePoint
 	51,  // 69: customer.v1.RunExploreResponse.data:type_name -> customer.v1.RunExploreData
-	205, // 70: customer.v1.RunExploreResponse.meta:type_name -> common.v1.Meta
+	216, // 70: customer.v1.RunExploreResponse.meta:type_name -> common.v1.Meta
 	47,  // 71: customer.v1.SavedExploreQuery.spec:type_name -> customer.v1.ExploreSpec
-	204, // 72: customer.v1.SavedExploreQuery.create_time:type_name -> google.protobuf.Timestamp
+	215, // 72: customer.v1.SavedExploreQuery.create_time:type_name -> google.protobuf.Timestamp
 	53,  // 73: customer.v1.ListExploreQueriesData.queries:type_name -> customer.v1.SavedExploreQuery
 	55,  // 74: customer.v1.ListExploreQueriesResponse.data:type_name -> customer.v1.ListExploreQueriesData
-	205, // 75: customer.v1.ListExploreQueriesResponse.meta:type_name -> common.v1.Meta
+	216, // 75: customer.v1.ListExploreQueriesResponse.meta:type_name -> common.v1.Meta
 	47,  // 76: customer.v1.SaveExploreQueryRequest.spec:type_name -> customer.v1.ExploreSpec
 	53,  // 77: customer.v1.SaveExploreQueryData.query:type_name -> customer.v1.SavedExploreQuery
 	58,  // 78: customer.v1.SaveExploreQueryResponse.data:type_name -> customer.v1.SaveExploreQueryData
-	205, // 79: customer.v1.SaveExploreQueryResponse.meta:type_name -> common.v1.Meta
+	216, // 79: customer.v1.SaveExploreQueryResponse.meta:type_name -> common.v1.Meta
 	61,  // 80: customer.v1.DeleteExploreQueryResponse.data:type_name -> customer.v1.DeleteExploreQueryData
-	205, // 81: customer.v1.DeleteExploreQueryResponse.meta:type_name -> common.v1.Meta
+	216, // 81: customer.v1.DeleteExploreQueryResponse.meta:type_name -> common.v1.Meta
 	63,  // 82: customer.v1.Dashboard.widgets:type_name -> customer.v1.DashboardWidget
-	204, // 83: customer.v1.Dashboard.update_time:type_name -> google.protobuf.Timestamp
+	215, // 83: customer.v1.Dashboard.update_time:type_name -> google.protobuf.Timestamp
 	64,  // 84: customer.v1.ListDashboardsData.dashboards:type_name -> customer.v1.Dashboard
 	66,  // 85: customer.v1.ListDashboardsResponse.data:type_name -> customer.v1.ListDashboardsData
-	205, // 86: customer.v1.ListDashboardsResponse.meta:type_name -> common.v1.Meta
+	216, // 86: customer.v1.ListDashboardsResponse.meta:type_name -> common.v1.Meta
 	64,  // 87: customer.v1.GetDashboardData.dashboard:type_name -> customer.v1.Dashboard
 	69,  // 88: customer.v1.GetDashboardResponse.data:type_name -> customer.v1.GetDashboardData
-	205, // 89: customer.v1.GetDashboardResponse.meta:type_name -> common.v1.Meta
+	216, // 89: customer.v1.GetDashboardResponse.meta:type_name -> common.v1.Meta
 	63,  // 90: customer.v1.CreateDashboardRequest.widgets:type_name -> customer.v1.DashboardWidget
 	64,  // 91: customer.v1.CreateDashboardData.dashboard:type_name -> customer.v1.Dashboard
 	72,  // 92: customer.v1.CreateDashboardResponse.data:type_name -> customer.v1.CreateDashboardData
-	205, // 93: customer.v1.CreateDashboardResponse.meta:type_name -> common.v1.Meta
+	216, // 93: customer.v1.CreateDashboardResponse.meta:type_name -> common.v1.Meta
 	63,  // 94: customer.v1.UpdateDashboardRequest.widgets:type_name -> customer.v1.DashboardWidget
 	64,  // 95: customer.v1.UpdateDashboardData.dashboard:type_name -> customer.v1.Dashboard
 	75,  // 96: customer.v1.UpdateDashboardResponse.data:type_name -> customer.v1.UpdateDashboardData
-	205, // 97: customer.v1.UpdateDashboardResponse.meta:type_name -> common.v1.Meta
+	216, // 97: customer.v1.UpdateDashboardResponse.meta:type_name -> common.v1.Meta
 	78,  // 98: customer.v1.DeleteDashboardResponse.data:type_name -> customer.v1.DeleteDashboardData
-	205, // 99: customer.v1.DeleteDashboardResponse.meta:type_name -> common.v1.Meta
+	216, // 99: customer.v1.DeleteDashboardResponse.meta:type_name -> common.v1.Meta
 	38,  // 100: customer.v1.ListLogsData.logs:type_name -> customer.v1.LogRecord
 	81,  // 101: customer.v1.ListLogsResponse.data:type_name -> customer.v1.ListLogsData
-	205, // 102: customer.v1.ListLogsResponse.meta:type_name -> common.v1.Meta
+	216, // 102: customer.v1.ListLogsResponse.meta:type_name -> common.v1.Meta
 	38,  // 103: customer.v1.ListEventLogsData.logs:type_name -> customer.v1.LogRecord
 	84,  // 104: customer.v1.ListEventLogsResponse.data:type_name -> customer.v1.ListEventLogsData
-	205, // 105: customer.v1.ListEventLogsResponse.meta:type_name -> common.v1.Meta
+	216, // 105: customer.v1.ListEventLogsResponse.meta:type_name -> common.v1.Meta
 	89,  // 106: customer.v1.SetIssueAssigneeResponse.data:type_name -> customer.v1.SetIssueAssigneeData
-	205, // 107: customer.v1.SetIssueAssigneeResponse.meta:type_name -> common.v1.Meta
-	204, // 108: customer.v1.IssueActivityEntry.create_time:type_name -> google.protobuf.Timestamp
+	216, // 107: customer.v1.SetIssueAssigneeResponse.meta:type_name -> common.v1.Meta
+	215, // 108: customer.v1.IssueActivityEntry.create_time:type_name -> google.protobuf.Timestamp
 	92,  // 109: customer.v1.ListIssueActivityData.entries:type_name -> customer.v1.IssueActivityEntry
 	93,  // 110: customer.v1.ListIssueActivityResponse.data:type_name -> customer.v1.ListIssueActivityData
-	205, // 111: customer.v1.ListIssueActivityResponse.meta:type_name -> common.v1.Meta
+	216, // 111: customer.v1.ListIssueActivityResponse.meta:type_name -> common.v1.Meta
 	92,  // 112: customer.v1.AddIssueCommentData.entry:type_name -> customer.v1.IssueActivityEntry
 	96,  // 113: customer.v1.AddIssueCommentResponse.data:type_name -> customer.v1.AddIssueCommentData
-	205, // 114: customer.v1.AddIssueCommentResponse.meta:type_name -> common.v1.Meta
+	216, // 114: customer.v1.AddIssueCommentResponse.meta:type_name -> common.v1.Meta
 	99,  // 115: customer.v1.DeleteIssueCommentResponse.data:type_name -> customer.v1.DeleteIssueCommentData
-	205, // 116: customer.v1.DeleteIssueCommentResponse.meta:type_name -> common.v1.Meta
+	216, // 116: customer.v1.DeleteIssueCommentResponse.meta:type_name -> common.v1.Meta
 	102, // 117: customer.v1.ListIssueTagsData.values:type_name -> customer.v1.IssueTagValue
 	103, // 118: customer.v1.ListIssueTagsResponse.data:type_name -> customer.v1.ListIssueTagsData
-	205, // 119: customer.v1.ListIssueTagsResponse.meta:type_name -> common.v1.Meta
+	216, // 119: customer.v1.ListIssueTagsResponse.meta:type_name -> common.v1.Meta
 	106, // 120: customer.v1.MergeIssuesResponse.data:type_name -> customer.v1.MergeIssuesData
-	205, // 121: customer.v1.MergeIssuesResponse.meta:type_name -> common.v1.Meta
+	216, // 121: customer.v1.MergeIssuesResponse.meta:type_name -> common.v1.Meta
 	109, // 122: customer.v1.SetIssueBookmarkResponse.data:type_name -> customer.v1.SetIssueBookmarkData
-	205, // 123: customer.v1.SetIssueBookmarkResponse.meta:type_name -> common.v1.Meta
+	216, // 123: customer.v1.SetIssueBookmarkResponse.meta:type_name -> common.v1.Meta
 	5,   // 124: customer.v1.SavedSearch.filter:type_name -> customer.v1.IssueFilter
-	204, // 125: customer.v1.SavedSearch.create_time:type_name -> google.protobuf.Timestamp
+	215, // 125: customer.v1.SavedSearch.create_time:type_name -> google.protobuf.Timestamp
 	111, // 126: customer.v1.ListSavedSearchesData.searches:type_name -> customer.v1.SavedSearch
 	113, // 127: customer.v1.ListSavedSearchesResponse.data:type_name -> customer.v1.ListSavedSearchesData
-	205, // 128: customer.v1.ListSavedSearchesResponse.meta:type_name -> common.v1.Meta
+	216, // 128: customer.v1.ListSavedSearchesResponse.meta:type_name -> common.v1.Meta
 	5,   // 129: customer.v1.SaveSearchRequest.filter:type_name -> customer.v1.IssueFilter
 	111, // 130: customer.v1.SaveSearchData.search:type_name -> customer.v1.SavedSearch
 	116, // 131: customer.v1.SaveSearchResponse.data:type_name -> customer.v1.SaveSearchData
-	205, // 132: customer.v1.SaveSearchResponse.meta:type_name -> common.v1.Meta
+	216, // 132: customer.v1.SaveSearchResponse.meta:type_name -> common.v1.Meta
 	119, // 133: customer.v1.DeleteSavedSearchResponse.data:type_name -> customer.v1.DeleteSavedSearchData
-	205, // 134: customer.v1.DeleteSavedSearchResponse.meta:type_name -> common.v1.Meta
+	216, // 134: customer.v1.DeleteSavedSearchResponse.meta:type_name -> common.v1.Meta
 	122, // 135: customer.v1.GetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
-	205, // 136: customer.v1.GetGroupingRulesResponse.meta:type_name -> common.v1.Meta
+	216, // 136: customer.v1.GetGroupingRulesResponse.meta:type_name -> common.v1.Meta
 	122, // 137: customer.v1.SetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
-	205, // 138: customer.v1.SetGroupingRulesResponse.meta:type_name -> common.v1.Meta
-	204, // 139: customer.v1.SimilarIssue.last_seen_time:type_name -> google.protobuf.Timestamp
+	216, // 138: customer.v1.SetGroupingRulesResponse.meta:type_name -> common.v1.Meta
+	215, // 139: customer.v1.SimilarIssue.last_seen_time:type_name -> google.protobuf.Timestamp
 	127, // 140: customer.v1.ListSimilarIssuesData.issues:type_name -> customer.v1.SimilarIssue
 	128, // 141: customer.v1.ListSimilarIssuesResponse.data:type_name -> customer.v1.ListSimilarIssuesData
-	205, // 142: customer.v1.ListSimilarIssuesResponse.meta:type_name -> common.v1.Meta
+	216, // 142: customer.v1.ListSimilarIssuesResponse.meta:type_name -> common.v1.Meta
 	131, // 143: customer.v1.SetIssuePriorityResponse.data:type_name -> customer.v1.SetIssuePriorityData
-	205, // 144: customer.v1.SetIssuePriorityResponse.meta:type_name -> common.v1.Meta
+	216, // 144: customer.v1.SetIssuePriorityResponse.meta:type_name -> common.v1.Meta
 	87,  // 145: customer.v1.SetIssueStateResponse.data:type_name -> customer.v1.SetIssueStateData
-	205, // 146: customer.v1.SetIssueStateResponse.meta:type_name -> common.v1.Meta
-	204, // 147: customer.v1.MonitoredInstallation.last_seen_time:type_name -> google.protobuf.Timestamp
+	216, // 146: customer.v1.SetIssueStateResponse.meta:type_name -> common.v1.Meta
+	215, // 147: customer.v1.MonitoredInstallation.last_seen_time:type_name -> google.protobuf.Timestamp
 	135, // 148: customer.v1.FindInstallationsData.installations:type_name -> customer.v1.MonitoredInstallation
 	136, // 149: customer.v1.FindInstallationsResponse.data:type_name -> customer.v1.FindInstallationsData
-	205, // 150: customer.v1.FindInstallationsResponse.meta:type_name -> common.v1.Meta
-	204, // 151: customer.v1.TimelineEntry.time:type_name -> google.protobuf.Timestamp
+	216, // 150: customer.v1.FindInstallationsResponse.meta:type_name -> common.v1.Meta
+	215, // 151: customer.v1.TimelineEntry.time:type_name -> google.protobuf.Timestamp
 	139, // 152: customer.v1.GetInstallationRecordsData.entries:type_name -> customer.v1.TimelineEntry
 	140, // 153: customer.v1.GetInstallationRecordsResponse.data:type_name -> customer.v1.GetInstallationRecordsData
-	205, // 154: customer.v1.GetInstallationRecordsResponse.meta:type_name -> common.v1.Meta
+	216, // 154: customer.v1.GetInstallationRecordsResponse.meta:type_name -> common.v1.Meta
 	143, // 155: customer.v1.DeleteInstallationRecordsResponse.data:type_name -> customer.v1.DeleteInstallationRecordsData
-	205, // 156: customer.v1.DeleteInstallationRecordsResponse.meta:type_name -> common.v1.Meta
-	204, // 157: customer.v1.SymbolFileInfo.create_time:type_name -> google.protobuf.Timestamp
-	204, // 158: customer.v1.SymbolFileInfo.ready_time:type_name -> google.protobuf.Timestamp
+	216, // 156: customer.v1.DeleteInstallationRecordsResponse.meta:type_name -> common.v1.Meta
+	215, // 157: customer.v1.SymbolFileInfo.create_time:type_name -> google.protobuf.Timestamp
+	215, // 158: customer.v1.SymbolFileInfo.ready_time:type_name -> google.protobuf.Timestamp
 	146, // 159: customer.v1.ListSymbolFilesData.files:type_name -> customer.v1.SymbolFileInfo
 	147, // 160: customer.v1.ListSymbolFilesResponse.data:type_name -> customer.v1.ListSymbolFilesData
-	205, // 161: customer.v1.ListSymbolFilesResponse.meta:type_name -> common.v1.Meta
+	216, // 161: customer.v1.ListSymbolFilesResponse.meta:type_name -> common.v1.Meta
 	1,   // 162: customer.v1.SetScreenshotCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
-	205, // 163: customer.v1.SetScreenshotCaptureResponse.meta:type_name -> common.v1.Meta
+	216, // 163: customer.v1.SetScreenshotCaptureResponse.meta:type_name -> common.v1.Meta
 	152, // 164: customer.v1.GetScreenshotResponse.data:type_name -> customer.v1.GetScreenshotData
-	205, // 165: customer.v1.GetScreenshotResponse.meta:type_name -> common.v1.Meta
+	216, // 165: customer.v1.GetScreenshotResponse.meta:type_name -> common.v1.Meta
 	155, // 166: customer.v1.PurgeScreenshotsResponse.data:type_name -> customer.v1.PurgeScreenshotsData
-	205, // 167: customer.v1.PurgeScreenshotsResponse.meta:type_name -> common.v1.Meta
+	216, // 167: customer.v1.PurgeScreenshotsResponse.meta:type_name -> common.v1.Meta
 	1,   // 168: customer.v1.SetVideoCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
-	205, // 169: customer.v1.SetVideoCaptureResponse.meta:type_name -> common.v1.Meta
+	216, // 169: customer.v1.SetVideoCaptureResponse.meta:type_name -> common.v1.Meta
 	160, // 170: customer.v1.GetFramesResponse.data:type_name -> customer.v1.GetFramesData
-	205, // 171: customer.v1.GetFramesResponse.meta:type_name -> common.v1.Meta
+	216, // 171: customer.v1.GetFramesResponse.meta:type_name -> common.v1.Meta
 	164, // 172: customer.v1.GetBuildPackagesResponse.data:type_name -> customer.v1.GetBuildPackagesData
-	205, // 173: customer.v1.GetBuildPackagesResponse.meta:type_name -> common.v1.Meta
+	216, // 173: customer.v1.GetBuildPackagesResponse.meta:type_name -> common.v1.Meta
 	165, // 174: customer.v1.GetBuildPackagesData.packages:type_name -> customer.v1.BuildPackage
-	204, // 175: customer.v1.GetBuildPackagesData.update_time:type_name -> google.protobuf.Timestamp
+	215, // 175: customer.v1.GetBuildPackagesData.update_time:type_name -> google.protobuf.Timestamp
 	166, // 176: customer.v1.MonitorFields.issue:type_name -> customer.v1.IssueMonitorRule
 	167, // 177: customer.v1.MonitorFields.metric:type_name -> customer.v1.MetricMonitorRule
 	168, // 178: customer.v1.Monitor.fields:type_name -> customer.v1.MonitorFields
-	204, // 179: customer.v1.Monitor.level_time:type_name -> google.protobuf.Timestamp
-	204, // 180: customer.v1.Monitor.last_fired_time:type_name -> google.protobuf.Timestamp
-	204, // 181: customer.v1.Monitor.update_time:type_name -> google.protobuf.Timestamp
+	215, // 179: customer.v1.Monitor.level_time:type_name -> google.protobuf.Timestamp
+	215, // 180: customer.v1.Monitor.last_fired_time:type_name -> google.protobuf.Timestamp
+	215, // 181: customer.v1.Monitor.update_time:type_name -> google.protobuf.Timestamp
 	170, // 182: customer.v1.MonitorFiring.paused:type_name -> customer.v1.PausedDeployment
-	204, // 183: customer.v1.MonitorFiring.create_time:type_name -> google.protobuf.Timestamp
+	215, // 183: customer.v1.MonitorFiring.create_time:type_name -> google.protobuf.Timestamp
 	169, // 184: customer.v1.ListMonitorsData.monitors:type_name -> customer.v1.Monitor
 	174, // 185: customer.v1.ListMonitorsResponse.data:type_name -> customer.v1.ListMonitorsData
-	205, // 186: customer.v1.ListMonitorsResponse.meta:type_name -> common.v1.Meta
+	216, // 186: customer.v1.ListMonitorsResponse.meta:type_name -> common.v1.Meta
 	169, // 187: customer.v1.GetMonitorData.monitor:type_name -> customer.v1.Monitor
 	177, // 188: customer.v1.GetMonitorResponse.data:type_name -> customer.v1.GetMonitorData
-	205, // 189: customer.v1.GetMonitorResponse.meta:type_name -> common.v1.Meta
+	216, // 189: customer.v1.GetMonitorResponse.meta:type_name -> common.v1.Meta
 	168, // 190: customer.v1.CreateMonitorRequest.fields:type_name -> customer.v1.MonitorFields
 	169, // 191: customer.v1.CreateMonitorData.monitor:type_name -> customer.v1.Monitor
 	180, // 192: customer.v1.CreateMonitorResponse.data:type_name -> customer.v1.CreateMonitorData
-	205, // 193: customer.v1.CreateMonitorResponse.meta:type_name -> common.v1.Meta
+	216, // 193: customer.v1.CreateMonitorResponse.meta:type_name -> common.v1.Meta
 	168, // 194: customer.v1.UpdateMonitorRequest.fields:type_name -> customer.v1.MonitorFields
 	169, // 195: customer.v1.UpdateMonitorData.monitor:type_name -> customer.v1.Monitor
 	183, // 196: customer.v1.UpdateMonitorResponse.data:type_name -> customer.v1.UpdateMonitorData
-	205, // 197: customer.v1.UpdateMonitorResponse.meta:type_name -> common.v1.Meta
+	216, // 197: customer.v1.UpdateMonitorResponse.meta:type_name -> common.v1.Meta
 	186, // 198: customer.v1.DeleteMonitorResponse.data:type_name -> customer.v1.DeleteMonitorData
-	205, // 199: customer.v1.DeleteMonitorResponse.meta:type_name -> common.v1.Meta
+	216, // 199: customer.v1.DeleteMonitorResponse.meta:type_name -> common.v1.Meta
 	171, // 200: customer.v1.ListMonitorFiringsData.firings:type_name -> customer.v1.MonitorFiring
 	189, // 201: customer.v1.ListMonitorFiringsResponse.data:type_name -> customer.v1.ListMonitorFiringsData
-	205, // 202: customer.v1.ListMonitorFiringsResponse.meta:type_name -> common.v1.Meta
+	216, // 202: customer.v1.ListMonitorFiringsResponse.meta:type_name -> common.v1.Meta
 	172, // 203: customer.v1.GetMonitorTargetsData.members:type_name -> customer.v1.MonitorTarget
 	172, // 204: customer.v1.GetMonitorTargetsData.webhooks:type_name -> customer.v1.MonitorTarget
 	172, // 205: customer.v1.GetMonitorTargetsData.slack:type_name -> customer.v1.MonitorTarget
 	192, // 206: customer.v1.GetMonitorTargetsResponse.data:type_name -> customer.v1.GetMonitorTargetsData
-	205, // 207: customer.v1.GetMonitorTargetsResponse.meta:type_name -> common.v1.Meta
-	22,  // 208: customer.v1.IssueEvent.ContextsEntry.value:type_name -> customer.v1.EventContext
-	0,   // 209: customer.v1.Monitoring.GetMonitoringSetup:input_type -> customer.v1.GetMonitoringSetupRequest
-	3,   // 210: customer.v1.Monitoring.SetMonitoring:input_type -> customer.v1.SetMonitoringRequest
-	6,   // 211: customer.v1.Monitoring.ListIssues:input_type -> customer.v1.ListIssuesRequest
-	13,  // 212: customer.v1.Monitoring.GetIssue:input_type -> customer.v1.GetIssueRequest
-	17,  // 213: customer.v1.Monitoring.ListIssueEvents:input_type -> customer.v1.ListIssueEventsRequest
-	86,  // 214: customer.v1.Monitoring.SetIssueState:input_type -> customer.v1.SetIssueStateRequest
-	31,  // 215: customer.v1.Monitoring.MarkIssuesReviewed:input_type -> customer.v1.MarkIssuesReviewedRequest
-	34,  // 216: customer.v1.Monitoring.SuggestIssueSearch:input_type -> customer.v1.SuggestIssueSearchRequest
-	41,  // 217: customer.v1.Monitoring.GetTrace:input_type -> customer.v1.GetTraceRequest
-	44,  // 218: customer.v1.Monitoring.SetTraceSampleRate:input_type -> customer.v1.SetTraceSampleRateRequest
-	48,  // 219: customer.v1.Monitoring.RunExplore:input_type -> customer.v1.RunExploreRequest
-	54,  // 220: customer.v1.Monitoring.ListExploreQueries:input_type -> customer.v1.ListExploreQueriesRequest
-	57,  // 221: customer.v1.Monitoring.SaveExploreQuery:input_type -> customer.v1.SaveExploreQueryRequest
-	60,  // 222: customer.v1.Monitoring.DeleteExploreQuery:input_type -> customer.v1.DeleteExploreQueryRequest
-	65,  // 223: customer.v1.Monitoring.ListDashboards:input_type -> customer.v1.ListDashboardsRequest
-	68,  // 224: customer.v1.Monitoring.GetDashboard:input_type -> customer.v1.GetDashboardRequest
-	71,  // 225: customer.v1.Monitoring.CreateDashboard:input_type -> customer.v1.CreateDashboardRequest
-	74,  // 226: customer.v1.Monitoring.UpdateDashboard:input_type -> customer.v1.UpdateDashboardRequest
-	77,  // 227: customer.v1.Monitoring.DeleteDashboard:input_type -> customer.v1.DeleteDashboardRequest
-	173, // 228: customer.v1.Monitoring.ListMonitors:input_type -> customer.v1.ListMonitorsRequest
-	176, // 229: customer.v1.Monitoring.GetMonitor:input_type -> customer.v1.GetMonitorRequest
-	179, // 230: customer.v1.Monitoring.CreateMonitor:input_type -> customer.v1.CreateMonitorRequest
-	182, // 231: customer.v1.Monitoring.UpdateMonitor:input_type -> customer.v1.UpdateMonitorRequest
-	185, // 232: customer.v1.Monitoring.DeleteMonitor:input_type -> customer.v1.DeleteMonitorRequest
-	188, // 233: customer.v1.Monitoring.ListMonitorFirings:input_type -> customer.v1.ListMonitorFiringsRequest
-	191, // 234: customer.v1.Monitoring.GetMonitorTargets:input_type -> customer.v1.GetMonitorTargetsRequest
-	80,  // 235: customer.v1.Monitoring.ListLogs:input_type -> customer.v1.ListLogsRequest
-	83,  // 236: customer.v1.Monitoring.ListEventLogs:input_type -> customer.v1.ListEventLogsRequest
-	130, // 237: customer.v1.Monitoring.SetIssuePriority:input_type -> customer.v1.SetIssuePriorityRequest
-	88,  // 238: customer.v1.Monitoring.SetIssueAssignee:input_type -> customer.v1.SetIssueAssigneeRequest
-	91,  // 239: customer.v1.Monitoring.ListIssueActivity:input_type -> customer.v1.ListIssueActivityRequest
-	95,  // 240: customer.v1.Monitoring.AddIssueComment:input_type -> customer.v1.AddIssueCommentRequest
-	98,  // 241: customer.v1.Monitoring.DeleteIssueComment:input_type -> customer.v1.DeleteIssueCommentRequest
-	101, // 242: customer.v1.Monitoring.ListIssueTags:input_type -> customer.v1.ListIssueTagsRequest
-	162, // 243: customer.v1.Monitoring.GetBuildPackages:input_type -> customer.v1.GetBuildPackagesRequest
-	105, // 244: customer.v1.Monitoring.MergeIssues:input_type -> customer.v1.MergeIssuesRequest
-	108, // 245: customer.v1.Monitoring.SetIssueBookmark:input_type -> customer.v1.SetIssueBookmarkRequest
-	112, // 246: customer.v1.Monitoring.ListSavedSearches:input_type -> customer.v1.ListSavedSearchesRequest
-	115, // 247: customer.v1.Monitoring.SaveSearch:input_type -> customer.v1.SaveSearchRequest
-	118, // 248: customer.v1.Monitoring.DeleteSavedSearch:input_type -> customer.v1.DeleteSavedSearchRequest
-	121, // 249: customer.v1.Monitoring.GetGroupingRules:input_type -> customer.v1.GetGroupingRulesRequest
-	126, // 250: customer.v1.Monitoring.ListSimilarIssues:input_type -> customer.v1.ListSimilarIssuesRequest
-	124, // 251: customer.v1.Monitoring.SetGroupingRules:input_type -> customer.v1.SetGroupingRulesRequest
-	134, // 252: customer.v1.Monitoring.FindInstallations:input_type -> customer.v1.FindInstallationsRequest
-	138, // 253: customer.v1.Monitoring.GetInstallationRecords:input_type -> customer.v1.GetInstallationRecordsRequest
-	145, // 254: customer.v1.Monitoring.ListSymbolFiles:input_type -> customer.v1.ListSymbolFilesRequest
-	142, // 255: customer.v1.Monitoring.DeleteInstallationRecords:input_type -> customer.v1.DeleteInstallationRecordsRequest
-	149, // 256: customer.v1.Monitoring.SetScreenshotCapture:input_type -> customer.v1.SetScreenshotCaptureRequest
-	151, // 257: customer.v1.Monitoring.GetScreenshot:input_type -> customer.v1.GetScreenshotRequest
-	154, // 258: customer.v1.Monitoring.PurgeScreenshots:input_type -> customer.v1.PurgeScreenshotsRequest
-	157, // 259: customer.v1.Monitoring.SetVideoCapture:input_type -> customer.v1.SetVideoCaptureRequest
-	159, // 260: customer.v1.Monitoring.GetFrames:input_type -> customer.v1.GetFramesRequest
-	2,   // 261: customer.v1.Monitoring.GetMonitoringSetup:output_type -> customer.v1.GetMonitoringSetupResponse
-	4,   // 262: customer.v1.Monitoring.SetMonitoring:output_type -> customer.v1.SetMonitoringResponse
-	12,  // 263: customer.v1.Monitoring.ListIssues:output_type -> customer.v1.ListIssuesResponse
-	16,  // 264: customer.v1.Monitoring.GetIssue:output_type -> customer.v1.GetIssueResponse
-	30,  // 265: customer.v1.Monitoring.ListIssueEvents:output_type -> customer.v1.ListIssueEventsResponse
-	133, // 266: customer.v1.Monitoring.SetIssueState:output_type -> customer.v1.SetIssueStateResponse
-	33,  // 267: customer.v1.Monitoring.MarkIssuesReviewed:output_type -> customer.v1.MarkIssuesReviewedResponse
-	37,  // 268: customer.v1.Monitoring.SuggestIssueSearch:output_type -> customer.v1.SuggestIssueSearchResponse
-	43,  // 269: customer.v1.Monitoring.GetTrace:output_type -> customer.v1.GetTraceResponse
-	46,  // 270: customer.v1.Monitoring.SetTraceSampleRate:output_type -> customer.v1.SetTraceSampleRateResponse
-	52,  // 271: customer.v1.Monitoring.RunExplore:output_type -> customer.v1.RunExploreResponse
-	56,  // 272: customer.v1.Monitoring.ListExploreQueries:output_type -> customer.v1.ListExploreQueriesResponse
-	59,  // 273: customer.v1.Monitoring.SaveExploreQuery:output_type -> customer.v1.SaveExploreQueryResponse
-	62,  // 274: customer.v1.Monitoring.DeleteExploreQuery:output_type -> customer.v1.DeleteExploreQueryResponse
-	67,  // 275: customer.v1.Monitoring.ListDashboards:output_type -> customer.v1.ListDashboardsResponse
-	70,  // 276: customer.v1.Monitoring.GetDashboard:output_type -> customer.v1.GetDashboardResponse
-	73,  // 277: customer.v1.Monitoring.CreateDashboard:output_type -> customer.v1.CreateDashboardResponse
-	76,  // 278: customer.v1.Monitoring.UpdateDashboard:output_type -> customer.v1.UpdateDashboardResponse
-	79,  // 279: customer.v1.Monitoring.DeleteDashboard:output_type -> customer.v1.DeleteDashboardResponse
-	175, // 280: customer.v1.Monitoring.ListMonitors:output_type -> customer.v1.ListMonitorsResponse
-	178, // 281: customer.v1.Monitoring.GetMonitor:output_type -> customer.v1.GetMonitorResponse
-	181, // 282: customer.v1.Monitoring.CreateMonitor:output_type -> customer.v1.CreateMonitorResponse
-	184, // 283: customer.v1.Monitoring.UpdateMonitor:output_type -> customer.v1.UpdateMonitorResponse
-	187, // 284: customer.v1.Monitoring.DeleteMonitor:output_type -> customer.v1.DeleteMonitorResponse
-	190, // 285: customer.v1.Monitoring.ListMonitorFirings:output_type -> customer.v1.ListMonitorFiringsResponse
-	193, // 286: customer.v1.Monitoring.GetMonitorTargets:output_type -> customer.v1.GetMonitorTargetsResponse
-	82,  // 287: customer.v1.Monitoring.ListLogs:output_type -> customer.v1.ListLogsResponse
-	85,  // 288: customer.v1.Monitoring.ListEventLogs:output_type -> customer.v1.ListEventLogsResponse
-	132, // 289: customer.v1.Monitoring.SetIssuePriority:output_type -> customer.v1.SetIssuePriorityResponse
-	90,  // 290: customer.v1.Monitoring.SetIssueAssignee:output_type -> customer.v1.SetIssueAssigneeResponse
-	94,  // 291: customer.v1.Monitoring.ListIssueActivity:output_type -> customer.v1.ListIssueActivityResponse
-	97,  // 292: customer.v1.Monitoring.AddIssueComment:output_type -> customer.v1.AddIssueCommentResponse
-	100, // 293: customer.v1.Monitoring.DeleteIssueComment:output_type -> customer.v1.DeleteIssueCommentResponse
-	104, // 294: customer.v1.Monitoring.ListIssueTags:output_type -> customer.v1.ListIssueTagsResponse
-	163, // 295: customer.v1.Monitoring.GetBuildPackages:output_type -> customer.v1.GetBuildPackagesResponse
-	107, // 296: customer.v1.Monitoring.MergeIssues:output_type -> customer.v1.MergeIssuesResponse
-	110, // 297: customer.v1.Monitoring.SetIssueBookmark:output_type -> customer.v1.SetIssueBookmarkResponse
-	114, // 298: customer.v1.Monitoring.ListSavedSearches:output_type -> customer.v1.ListSavedSearchesResponse
-	117, // 299: customer.v1.Monitoring.SaveSearch:output_type -> customer.v1.SaveSearchResponse
-	120, // 300: customer.v1.Monitoring.DeleteSavedSearch:output_type -> customer.v1.DeleteSavedSearchResponse
-	123, // 301: customer.v1.Monitoring.GetGroupingRules:output_type -> customer.v1.GetGroupingRulesResponse
-	129, // 302: customer.v1.Monitoring.ListSimilarIssues:output_type -> customer.v1.ListSimilarIssuesResponse
-	125, // 303: customer.v1.Monitoring.SetGroupingRules:output_type -> customer.v1.SetGroupingRulesResponse
-	137, // 304: customer.v1.Monitoring.FindInstallations:output_type -> customer.v1.FindInstallationsResponse
-	141, // 305: customer.v1.Monitoring.GetInstallationRecords:output_type -> customer.v1.GetInstallationRecordsResponse
-	148, // 306: customer.v1.Monitoring.ListSymbolFiles:output_type -> customer.v1.ListSymbolFilesResponse
-	144, // 307: customer.v1.Monitoring.DeleteInstallationRecords:output_type -> customer.v1.DeleteInstallationRecordsResponse
-	150, // 308: customer.v1.Monitoring.SetScreenshotCapture:output_type -> customer.v1.SetScreenshotCaptureResponse
-	153, // 309: customer.v1.Monitoring.GetScreenshot:output_type -> customer.v1.GetScreenshotResponse
-	156, // 310: customer.v1.Monitoring.PurgeScreenshots:output_type -> customer.v1.PurgeScreenshotsResponse
-	158, // 311: customer.v1.Monitoring.SetVideoCapture:output_type -> customer.v1.SetVideoCaptureResponse
-	161, // 312: customer.v1.Monitoring.GetFrames:output_type -> customer.v1.GetFramesResponse
-	261, // [261:313] is the sub-list for method output_type
-	209, // [209:261] is the sub-list for method input_type
-	209, // [209:209] is the sub-list for extension type_name
-	209, // [209:209] is the sub-list for extension extendee
-	0,   // [0:209] is the sub-list for field type_name
+	216, // 207: customer.v1.GetMonitorTargetsResponse.meta:type_name -> common.v1.Meta
+	215, // 208: customer.v1.ReleaseHealth.first_time:type_name -> google.protobuf.Timestamp
+	215, // 209: customer.v1.ReleaseHealth.last_time:type_name -> google.protobuf.Timestamp
+	194, // 210: customer.v1.ListReleaseHealthRequest.filter:type_name -> customer.v1.HealthFilter
+	195, // 211: customer.v1.ListReleaseHealthData.releases:type_name -> customer.v1.ReleaseHealth
+	200, // 212: customer.v1.ListReleaseHealthResponse.data:type_name -> customer.v1.ListReleaseHealthData
+	216, // 213: customer.v1.ListReleaseHealthResponse.meta:type_name -> common.v1.Meta
+	194, // 214: customer.v1.GetReleaseHealthRequest.filter:type_name -> customer.v1.HealthFilter
+	195, // 215: customer.v1.GetReleaseHealthData.release:type_name -> customer.v1.ReleaseHealth
+	196, // 216: customer.v1.GetReleaseHealthData.days:type_name -> customer.v1.ReleaseHealthDay
+	197, // 217: customer.v1.GetReleaseHealthData.updates:type_name -> customer.v1.ReleaseHealthUpdate
+	198, // 218: customer.v1.GetReleaseHealthData.issues:type_name -> customer.v1.ReleaseHealthIssue
+	203, // 219: customer.v1.GetReleaseHealthResponse.data:type_name -> customer.v1.GetReleaseHealthData
+	216, // 220: customer.v1.GetReleaseHealthResponse.meta:type_name -> common.v1.Meta
+	22,  // 221: customer.v1.IssueEvent.ContextsEntry.value:type_name -> customer.v1.EventContext
+	0,   // 222: customer.v1.Monitoring.GetMonitoringSetup:input_type -> customer.v1.GetMonitoringSetupRequest
+	3,   // 223: customer.v1.Monitoring.SetMonitoring:input_type -> customer.v1.SetMonitoringRequest
+	6,   // 224: customer.v1.Monitoring.ListIssues:input_type -> customer.v1.ListIssuesRequest
+	13,  // 225: customer.v1.Monitoring.GetIssue:input_type -> customer.v1.GetIssueRequest
+	17,  // 226: customer.v1.Monitoring.ListIssueEvents:input_type -> customer.v1.ListIssueEventsRequest
+	86,  // 227: customer.v1.Monitoring.SetIssueState:input_type -> customer.v1.SetIssueStateRequest
+	31,  // 228: customer.v1.Monitoring.MarkIssuesReviewed:input_type -> customer.v1.MarkIssuesReviewedRequest
+	34,  // 229: customer.v1.Monitoring.SuggestIssueSearch:input_type -> customer.v1.SuggestIssueSearchRequest
+	41,  // 230: customer.v1.Monitoring.GetTrace:input_type -> customer.v1.GetTraceRequest
+	44,  // 231: customer.v1.Monitoring.SetTraceSampleRate:input_type -> customer.v1.SetTraceSampleRateRequest
+	48,  // 232: customer.v1.Monitoring.RunExplore:input_type -> customer.v1.RunExploreRequest
+	54,  // 233: customer.v1.Monitoring.ListExploreQueries:input_type -> customer.v1.ListExploreQueriesRequest
+	57,  // 234: customer.v1.Monitoring.SaveExploreQuery:input_type -> customer.v1.SaveExploreQueryRequest
+	60,  // 235: customer.v1.Monitoring.DeleteExploreQuery:input_type -> customer.v1.DeleteExploreQueryRequest
+	65,  // 236: customer.v1.Monitoring.ListDashboards:input_type -> customer.v1.ListDashboardsRequest
+	68,  // 237: customer.v1.Monitoring.GetDashboard:input_type -> customer.v1.GetDashboardRequest
+	71,  // 238: customer.v1.Monitoring.CreateDashboard:input_type -> customer.v1.CreateDashboardRequest
+	74,  // 239: customer.v1.Monitoring.UpdateDashboard:input_type -> customer.v1.UpdateDashboardRequest
+	77,  // 240: customer.v1.Monitoring.DeleteDashboard:input_type -> customer.v1.DeleteDashboardRequest
+	173, // 241: customer.v1.Monitoring.ListMonitors:input_type -> customer.v1.ListMonitorsRequest
+	176, // 242: customer.v1.Monitoring.GetMonitor:input_type -> customer.v1.GetMonitorRequest
+	179, // 243: customer.v1.Monitoring.CreateMonitor:input_type -> customer.v1.CreateMonitorRequest
+	182, // 244: customer.v1.Monitoring.UpdateMonitor:input_type -> customer.v1.UpdateMonitorRequest
+	185, // 245: customer.v1.Monitoring.DeleteMonitor:input_type -> customer.v1.DeleteMonitorRequest
+	188, // 246: customer.v1.Monitoring.ListMonitorFirings:input_type -> customer.v1.ListMonitorFiringsRequest
+	191, // 247: customer.v1.Monitoring.GetMonitorTargets:input_type -> customer.v1.GetMonitorTargetsRequest
+	199, // 248: customer.v1.Monitoring.ListReleaseHealth:input_type -> customer.v1.ListReleaseHealthRequest
+	202, // 249: customer.v1.Monitoring.GetReleaseHealth:input_type -> customer.v1.GetReleaseHealthRequest
+	80,  // 250: customer.v1.Monitoring.ListLogs:input_type -> customer.v1.ListLogsRequest
+	83,  // 251: customer.v1.Monitoring.ListEventLogs:input_type -> customer.v1.ListEventLogsRequest
+	130, // 252: customer.v1.Monitoring.SetIssuePriority:input_type -> customer.v1.SetIssuePriorityRequest
+	88,  // 253: customer.v1.Monitoring.SetIssueAssignee:input_type -> customer.v1.SetIssueAssigneeRequest
+	91,  // 254: customer.v1.Monitoring.ListIssueActivity:input_type -> customer.v1.ListIssueActivityRequest
+	95,  // 255: customer.v1.Monitoring.AddIssueComment:input_type -> customer.v1.AddIssueCommentRequest
+	98,  // 256: customer.v1.Monitoring.DeleteIssueComment:input_type -> customer.v1.DeleteIssueCommentRequest
+	101, // 257: customer.v1.Monitoring.ListIssueTags:input_type -> customer.v1.ListIssueTagsRequest
+	162, // 258: customer.v1.Monitoring.GetBuildPackages:input_type -> customer.v1.GetBuildPackagesRequest
+	105, // 259: customer.v1.Monitoring.MergeIssues:input_type -> customer.v1.MergeIssuesRequest
+	108, // 260: customer.v1.Monitoring.SetIssueBookmark:input_type -> customer.v1.SetIssueBookmarkRequest
+	112, // 261: customer.v1.Monitoring.ListSavedSearches:input_type -> customer.v1.ListSavedSearchesRequest
+	115, // 262: customer.v1.Monitoring.SaveSearch:input_type -> customer.v1.SaveSearchRequest
+	118, // 263: customer.v1.Monitoring.DeleteSavedSearch:input_type -> customer.v1.DeleteSavedSearchRequest
+	121, // 264: customer.v1.Monitoring.GetGroupingRules:input_type -> customer.v1.GetGroupingRulesRequest
+	126, // 265: customer.v1.Monitoring.ListSimilarIssues:input_type -> customer.v1.ListSimilarIssuesRequest
+	124, // 266: customer.v1.Monitoring.SetGroupingRules:input_type -> customer.v1.SetGroupingRulesRequest
+	134, // 267: customer.v1.Monitoring.FindInstallations:input_type -> customer.v1.FindInstallationsRequest
+	138, // 268: customer.v1.Monitoring.GetInstallationRecords:input_type -> customer.v1.GetInstallationRecordsRequest
+	145, // 269: customer.v1.Monitoring.ListSymbolFiles:input_type -> customer.v1.ListSymbolFilesRequest
+	142, // 270: customer.v1.Monitoring.DeleteInstallationRecords:input_type -> customer.v1.DeleteInstallationRecordsRequest
+	149, // 271: customer.v1.Monitoring.SetScreenshotCapture:input_type -> customer.v1.SetScreenshotCaptureRequest
+	151, // 272: customer.v1.Monitoring.GetScreenshot:input_type -> customer.v1.GetScreenshotRequest
+	154, // 273: customer.v1.Monitoring.PurgeScreenshots:input_type -> customer.v1.PurgeScreenshotsRequest
+	157, // 274: customer.v1.Monitoring.SetVideoCapture:input_type -> customer.v1.SetVideoCaptureRequest
+	159, // 275: customer.v1.Monitoring.GetFrames:input_type -> customer.v1.GetFramesRequest
+	2,   // 276: customer.v1.Monitoring.GetMonitoringSetup:output_type -> customer.v1.GetMonitoringSetupResponse
+	4,   // 277: customer.v1.Monitoring.SetMonitoring:output_type -> customer.v1.SetMonitoringResponse
+	12,  // 278: customer.v1.Monitoring.ListIssues:output_type -> customer.v1.ListIssuesResponse
+	16,  // 279: customer.v1.Monitoring.GetIssue:output_type -> customer.v1.GetIssueResponse
+	30,  // 280: customer.v1.Monitoring.ListIssueEvents:output_type -> customer.v1.ListIssueEventsResponse
+	133, // 281: customer.v1.Monitoring.SetIssueState:output_type -> customer.v1.SetIssueStateResponse
+	33,  // 282: customer.v1.Monitoring.MarkIssuesReviewed:output_type -> customer.v1.MarkIssuesReviewedResponse
+	37,  // 283: customer.v1.Monitoring.SuggestIssueSearch:output_type -> customer.v1.SuggestIssueSearchResponse
+	43,  // 284: customer.v1.Monitoring.GetTrace:output_type -> customer.v1.GetTraceResponse
+	46,  // 285: customer.v1.Monitoring.SetTraceSampleRate:output_type -> customer.v1.SetTraceSampleRateResponse
+	52,  // 286: customer.v1.Monitoring.RunExplore:output_type -> customer.v1.RunExploreResponse
+	56,  // 287: customer.v1.Monitoring.ListExploreQueries:output_type -> customer.v1.ListExploreQueriesResponse
+	59,  // 288: customer.v1.Monitoring.SaveExploreQuery:output_type -> customer.v1.SaveExploreQueryResponse
+	62,  // 289: customer.v1.Monitoring.DeleteExploreQuery:output_type -> customer.v1.DeleteExploreQueryResponse
+	67,  // 290: customer.v1.Monitoring.ListDashboards:output_type -> customer.v1.ListDashboardsResponse
+	70,  // 291: customer.v1.Monitoring.GetDashboard:output_type -> customer.v1.GetDashboardResponse
+	73,  // 292: customer.v1.Monitoring.CreateDashboard:output_type -> customer.v1.CreateDashboardResponse
+	76,  // 293: customer.v1.Monitoring.UpdateDashboard:output_type -> customer.v1.UpdateDashboardResponse
+	79,  // 294: customer.v1.Monitoring.DeleteDashboard:output_type -> customer.v1.DeleteDashboardResponse
+	175, // 295: customer.v1.Monitoring.ListMonitors:output_type -> customer.v1.ListMonitorsResponse
+	178, // 296: customer.v1.Monitoring.GetMonitor:output_type -> customer.v1.GetMonitorResponse
+	181, // 297: customer.v1.Monitoring.CreateMonitor:output_type -> customer.v1.CreateMonitorResponse
+	184, // 298: customer.v1.Monitoring.UpdateMonitor:output_type -> customer.v1.UpdateMonitorResponse
+	187, // 299: customer.v1.Monitoring.DeleteMonitor:output_type -> customer.v1.DeleteMonitorResponse
+	190, // 300: customer.v1.Monitoring.ListMonitorFirings:output_type -> customer.v1.ListMonitorFiringsResponse
+	193, // 301: customer.v1.Monitoring.GetMonitorTargets:output_type -> customer.v1.GetMonitorTargetsResponse
+	201, // 302: customer.v1.Monitoring.ListReleaseHealth:output_type -> customer.v1.ListReleaseHealthResponse
+	204, // 303: customer.v1.Monitoring.GetReleaseHealth:output_type -> customer.v1.GetReleaseHealthResponse
+	82,  // 304: customer.v1.Monitoring.ListLogs:output_type -> customer.v1.ListLogsResponse
+	85,  // 305: customer.v1.Monitoring.ListEventLogs:output_type -> customer.v1.ListEventLogsResponse
+	132, // 306: customer.v1.Monitoring.SetIssuePriority:output_type -> customer.v1.SetIssuePriorityResponse
+	90,  // 307: customer.v1.Monitoring.SetIssueAssignee:output_type -> customer.v1.SetIssueAssigneeResponse
+	94,  // 308: customer.v1.Monitoring.ListIssueActivity:output_type -> customer.v1.ListIssueActivityResponse
+	97,  // 309: customer.v1.Monitoring.AddIssueComment:output_type -> customer.v1.AddIssueCommentResponse
+	100, // 310: customer.v1.Monitoring.DeleteIssueComment:output_type -> customer.v1.DeleteIssueCommentResponse
+	104, // 311: customer.v1.Monitoring.ListIssueTags:output_type -> customer.v1.ListIssueTagsResponse
+	163, // 312: customer.v1.Monitoring.GetBuildPackages:output_type -> customer.v1.GetBuildPackagesResponse
+	107, // 313: customer.v1.Monitoring.MergeIssues:output_type -> customer.v1.MergeIssuesResponse
+	110, // 314: customer.v1.Monitoring.SetIssueBookmark:output_type -> customer.v1.SetIssueBookmarkResponse
+	114, // 315: customer.v1.Monitoring.ListSavedSearches:output_type -> customer.v1.ListSavedSearchesResponse
+	117, // 316: customer.v1.Monitoring.SaveSearch:output_type -> customer.v1.SaveSearchResponse
+	120, // 317: customer.v1.Monitoring.DeleteSavedSearch:output_type -> customer.v1.DeleteSavedSearchResponse
+	123, // 318: customer.v1.Monitoring.GetGroupingRules:output_type -> customer.v1.GetGroupingRulesResponse
+	129, // 319: customer.v1.Monitoring.ListSimilarIssues:output_type -> customer.v1.ListSimilarIssuesResponse
+	125, // 320: customer.v1.Monitoring.SetGroupingRules:output_type -> customer.v1.SetGroupingRulesResponse
+	137, // 321: customer.v1.Monitoring.FindInstallations:output_type -> customer.v1.FindInstallationsResponse
+	141, // 322: customer.v1.Monitoring.GetInstallationRecords:output_type -> customer.v1.GetInstallationRecordsResponse
+	148, // 323: customer.v1.Monitoring.ListSymbolFiles:output_type -> customer.v1.ListSymbolFilesResponse
+	144, // 324: customer.v1.Monitoring.DeleteInstallationRecords:output_type -> customer.v1.DeleteInstallationRecordsResponse
+	150, // 325: customer.v1.Monitoring.SetScreenshotCapture:output_type -> customer.v1.SetScreenshotCaptureResponse
+	153, // 326: customer.v1.Monitoring.GetScreenshot:output_type -> customer.v1.GetScreenshotResponse
+	156, // 327: customer.v1.Monitoring.PurgeScreenshots:output_type -> customer.v1.PurgeScreenshotsResponse
+	158, // 328: customer.v1.Monitoring.SetVideoCapture:output_type -> customer.v1.SetVideoCaptureResponse
+	161, // 329: customer.v1.Monitoring.GetFrames:output_type -> customer.v1.GetFramesResponse
+	276, // [276:330] is the sub-list for method output_type
+	222, // [222:276] is the sub-list for method input_type
+	222, // [222:222] is the sub-list for extension type_name
+	222, // [222:222] is the sub-list for extension extendee
+	0,   // [0:222] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_monitoring_proto_init() }
@@ -14635,13 +15541,14 @@ func file_customer_v1_monitoring_proto_init() {
 	}
 	file_customer_v1_monitoring_proto_msgTypes[167].OneofWrappers = []any{}
 	file_customer_v1_monitoring_proto_msgTypes[171].OneofWrappers = []any{}
+	file_customer_v1_monitoring_proto_msgTypes[203].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_monitoring_proto_rawDesc), len(file_customer_v1_monitoring_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   204,
+			NumMessages:   215,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

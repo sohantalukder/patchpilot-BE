@@ -65,6 +65,10 @@ service Monitoring {
   rpc ListMonitorFirings(ListMonitorFiringsRequest) returns (ListMonitorFiringsResponse);
   // GetMonitorTargets returns the members, webhook endpoints (by host) and Slack channels a monitor can send to.
   rpc GetMonitorTargets(GetMonitorTargetsRequest) returns (GetMonitorTargetsResponse);
+  // ListReleaseHealth lists the app's releases with sessions in the period, newest version first (ADR-0049).
+  rpc ListReleaseHealth(ListReleaseHealthRequest) returns (ListReleaseHealthResponse);
+  // GetReleaseHealth returns one release's health with its days, OTA updates, new issues and session lengths.
+  rpc GetReleaseHealth(GetReleaseHealthRequest) returns (GetReleaseHealthResponse);
   // ListLogs lists the app's log records in the period, newest first.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
   // ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -1918,6 +1922,108 @@ message GetMonitorTargetsData {
 message GetMonitorTargetsResponse {
   // data is the result.
   GetMonitorTargetsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+// HealthFilter narrows release health.
+message HealthFilter {
+  // days is the period, 1 to 90 (default 14).
+  int32 days = 1;
+  // platform is "", "android" or "ios".
+  string platform = 2;
+  // channel is "" for every channel.
+  string channel = 3;
+}
+// ReleaseHealth is one release's health over the period. Only sessions from verified installations, not debug builds, count.
+message ReleaseHealth {
+  // version is the app version.
+  string version = 1;
+  repeated string platforms = 2;
+  // sessions, and how many of them were errored (a handled error only), abnormal or crashed.
+  int64 sessions = 3;
+  int64 errored = 4;
+  int64 abnormal = 5;
+  int64 crashed = 6;
+  // installations with a session, and how many of them crashed at least once.
+  int64 installations = 7;
+  int64 crashed_installations = 8;
+  // adoption is the release's share of the last 24 hours' sessions, 0 to 1; recent_sessions is its count.
+  double adoption = 9;
+  int64 recent_sessions = 10;
+  // stage is "adopted", "low_adoption" or "replaced".
+  string stage = 11;
+  // new_issues counts issues first seen in this release.
+  int64 new_issues = 12;
+  google.protobuf.Timestamp first_time = 13;
+  google.protobuf.Timestamp last_time = 14;
+}
+// ReleaseHealthDay is one UTC day of a release.
+message ReleaseHealthDay {
+  // day is YYYY-MM-DD.
+  string day = 1;
+  int64 sessions = 2;
+  int64 errored = 3;
+  int64 abnormal = 4;
+  int64 crashed = 5;
+}
+// ReleaseHealthUpdate is a release's sessions under one OTA update.
+message ReleaseHealthUpdate {
+  // update_id is empty for the store build; update_number is 0 then.
+  string update_id = 1;
+  int32 update_number = 2;
+  int64 sessions = 3;
+  int64 crashed = 4;
+}
+// ReleaseHealthIssue is an issue first seen in a release.
+message ReleaseHealthIssue {
+  int32 number = 1;
+  string type = 2;
+  string culprit = 3;
+  int64 events = 4;
+}
+message ListReleaseHealthRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // filter narrows the releases.
+  HealthFilter filter = 3;
+}
+message ListReleaseHealthData {
+  // releases are newest version first, at most 200.
+  repeated ReleaseHealth releases = 1;
+}
+message ListReleaseHealthResponse {
+  // data is the result.
+  ListReleaseHealthData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetReleaseHealthRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // version is the release.
+  string version = 3;
+  // filter narrows the sessions.
+  HealthFilter filter = 4;
+}
+message GetReleaseHealthData {
+  ReleaseHealth release = 1;
+  // days are the period's days with sessions, oldest first.
+  repeated ReleaseHealthDay days = 2;
+  // updates are the OTA updates with the most sessions, at most 20.
+  repeated ReleaseHealthUpdate updates = 3;
+  // issues are the release's new issues with the most events, at most 10.
+  repeated ReleaseHealthIssue issues = 4;
+  // duration_p50_ms and duration_p90_ms estimate session length; unset without ended sessions.
+  optional double duration_p50_ms = 5;
+  optional double duration_p90_ms = 6;
+}
+message GetReleaseHealthResponse {
+  // data is the result.
+  GetReleaseHealthData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

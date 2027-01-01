@@ -266,6 +266,7 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 	var slots []slot
 	testError := false
 	sessions := map[int]*sessionRow{}
+	errored := map[int]sessionKey{}
 	for _, r := range b.Records {
 		if r.Invalid {
 			continue
@@ -316,6 +317,7 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 				return Answer{}, err
 			}
 			errs = append(errs, row)
+			errored[r.Session] = sessionKey{StartedDay: sess.StartedAt.UTC().Format(time.DateOnly), ID: sess.ID}
 			testError = testError || slices.Contains(r.Error.Fingerprint, TestErrorFingerprint)
 		case "session":
 			addSession(sessions, r, sess)
@@ -382,6 +384,9 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 		if err := q.UpsertSessions(ctx, p); err != nil {
 			return Answer{}, err
 		}
+	}
+	if err := markReleaseHealth(ctx, q, b.Org, b.App, sessions, errored); err != nil {
+		return Answer{}, err
 	}
 	return out, addCounts(ctx, q, b.Org, b.App, today, tally)
 }
@@ -545,6 +550,46 @@ type sessionRow struct {
 	Status     string    `json:"status"`
 	DurationMs *int64    `json:"duration_ms,omitzero"`
 	codeColumns
+}
+
+// sessionKey names one session row.
+type sessionKey struct {
+	StartedDay string    `json:"started_day"`
+	ID         uuid.UUID `json:"id"`
+}
+
+// markReleaseHealth marks the sessions that had an error and queues the days
+// the batch's sessions started on for the release health recompute (ADR-0049).
+func markReleaseHealth(ctx context.Context, q *ingeststore.Queries, org, app uuid.UUID, sessions map[int]*sessionRow, errored map[int]sessionKey) error {
+	var days []pgtype.Date
+	add := func(day string) {
+		t, err := time.Parse(time.DateOnly, day)
+		if err == nil && !slices.ContainsFunc(days, func(d pgtype.Date) bool { return d.Time.Equal(t) }) {
+			days = append(days, pgtype.Date{Time: t, Valid: true})
+		}
+	}
+	for _, r := range sessions {
+		add(r.StartedDay)
+	}
+	if len(errored) > 0 {
+		keys := make([]sessionKey, 0, len(errored))
+		for _, k := range errored {
+			keys = append(keys, k)
+			add(k.StartedDay)
+		}
+		raw, err := json.Marshal(keys)
+		if err != nil {
+			return err
+		}
+		if err := q.MarkSessionsErrored(ctx, ingeststore.MarkSessionsErroredParams{OrgID: org, AppID: app, Sessions: raw}); err != nil {
+			return err
+		}
+	}
+	if len(days) == 0 {
+		return nil
+	}
+	slices.SortFunc(days, func(a, b pgtype.Date) int { return a.Time.Compare(b.Time) })
+	return q.MarkReleaseDays(ctx, ingeststore.MarkReleaseDaysParams{OrgID: org, AppID: app, Days: days})
 }
 
 var statusRank = map[string]int{"started": 0, "ok": 1, "abnormal": 2, "crashed": 3}

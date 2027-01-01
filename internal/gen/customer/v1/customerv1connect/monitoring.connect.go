@@ -104,6 +104,12 @@ const (
 	// MonitoringGetMonitorTargetsProcedure is the fully-qualified name of the Monitoring's
 	// GetMonitorTargets RPC.
 	MonitoringGetMonitorTargetsProcedure = "/customer.v1.Monitoring/GetMonitorTargets"
+	// MonitoringListReleaseHealthProcedure is the fully-qualified name of the Monitoring's
+	// ListReleaseHealth RPC.
+	MonitoringListReleaseHealthProcedure = "/customer.v1.Monitoring/ListReleaseHealth"
+	// MonitoringGetReleaseHealthProcedure is the fully-qualified name of the Monitoring's
+	// GetReleaseHealth RPC.
+	MonitoringGetReleaseHealthProcedure = "/customer.v1.Monitoring/GetReleaseHealth"
 	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
 	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
 	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
@@ -234,6 +240,10 @@ type MonitoringClient interface {
 	ListMonitorFirings(context.Context, *connect.Request[v1.ListMonitorFiringsRequest]) (*connect.Response[v1.ListMonitorFiringsResponse], error)
 	// GetMonitorTargets returns the members, webhook endpoints (by host) and Slack channels a monitor can send to.
 	GetMonitorTargets(context.Context, *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error)
+	// ListReleaseHealth lists the app's releases with sessions in the period, newest version first (ADR-0049).
+	ListReleaseHealth(context.Context, *connect.Request[v1.ListReleaseHealthRequest]) (*connect.Response[v1.ListReleaseHealthResponse], error)
+	// GetReleaseHealth returns one release's health with its days, OTA updates, new issues and session lengths.
+	GetReleaseHealth(context.Context, *connect.Request[v1.GetReleaseHealthRequest]) (*connect.Response[v1.GetReleaseHealthResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -461,6 +471,18 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("GetMonitorTargets")),
 			connect.WithClientOptions(opts...),
 		),
+		listReleaseHealth: connect.NewClient[v1.ListReleaseHealthRequest, v1.ListReleaseHealthResponse](
+			httpClient,
+			baseURL+MonitoringListReleaseHealthProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListReleaseHealth")),
+			connect.WithClientOptions(opts...),
+		),
+		getReleaseHealth: connect.NewClient[v1.GetReleaseHealthRequest, v1.GetReleaseHealthResponse](
+			httpClient,
+			baseURL+MonitoringGetReleaseHealthProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetReleaseHealth")),
+			connect.WithClientOptions(opts...),
+		),
 		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
 			httpClient,
 			baseURL+MonitoringListLogsProcedure,
@@ -648,6 +670,8 @@ type monitoringClient struct {
 	deleteMonitor             *connect.Client[v1.DeleteMonitorRequest, v1.DeleteMonitorResponse]
 	listMonitorFirings        *connect.Client[v1.ListMonitorFiringsRequest, v1.ListMonitorFiringsResponse]
 	getMonitorTargets         *connect.Client[v1.GetMonitorTargetsRequest, v1.GetMonitorTargetsResponse]
+	listReleaseHealth         *connect.Client[v1.ListReleaseHealthRequest, v1.ListReleaseHealthResponse]
+	getReleaseHealth          *connect.Client[v1.GetReleaseHealthRequest, v1.GetReleaseHealthResponse]
 	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
 	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
@@ -804,6 +828,16 @@ func (c *monitoringClient) ListMonitorFirings(ctx context.Context, req *connect.
 // GetMonitorTargets calls customer.v1.Monitoring.GetMonitorTargets.
 func (c *monitoringClient) GetMonitorTargets(ctx context.Context, req *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error) {
 	return c.getMonitorTargets.CallUnary(ctx, req)
+}
+
+// ListReleaseHealth calls customer.v1.Monitoring.ListReleaseHealth.
+func (c *monitoringClient) ListReleaseHealth(ctx context.Context, req *connect.Request[v1.ListReleaseHealthRequest]) (*connect.Response[v1.ListReleaseHealthResponse], error) {
+	return c.listReleaseHealth.CallUnary(ctx, req)
+}
+
+// GetReleaseHealth calls customer.v1.Monitoring.GetReleaseHealth.
+func (c *monitoringClient) GetReleaseHealth(ctx context.Context, req *connect.Request[v1.GetReleaseHealthRequest]) (*connect.Response[v1.GetReleaseHealthResponse], error) {
+	return c.getReleaseHealth.CallUnary(ctx, req)
 }
 
 // ListLogs calls customer.v1.Monitoring.ListLogs.
@@ -990,6 +1024,10 @@ type MonitoringHandler interface {
 	ListMonitorFirings(context.Context, *connect.Request[v1.ListMonitorFiringsRequest]) (*connect.Response[v1.ListMonitorFiringsResponse], error)
 	// GetMonitorTargets returns the members, webhook endpoints (by host) and Slack channels a monitor can send to.
 	GetMonitorTargets(context.Context, *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error)
+	// ListReleaseHealth lists the app's releases with sessions in the period, newest version first (ADR-0049).
+	ListReleaseHealth(context.Context, *connect.Request[v1.ListReleaseHealthRequest]) (*connect.Response[v1.ListReleaseHealthResponse], error)
+	// GetReleaseHealth returns one release's health with its days, OTA updates, new issues and session lengths.
+	GetReleaseHealth(context.Context, *connect.Request[v1.GetReleaseHealthRequest]) (*connect.Response[v1.GetReleaseHealthResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -1213,6 +1251,18 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("GetMonitorTargets")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringListReleaseHealthHandler := connect.NewUnaryHandler(
+		MonitoringListReleaseHealthProcedure,
+		svc.ListReleaseHealth,
+		connect.WithSchema(monitoringMethods.ByName("ListReleaseHealth")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetReleaseHealthHandler := connect.NewUnaryHandler(
+		MonitoringGetReleaseHealthProcedure,
+		svc.GetReleaseHealth,
+		connect.WithSchema(monitoringMethods.ByName("GetReleaseHealth")),
+		connect.WithHandlerOptions(opts...),
+	)
 	monitoringListLogsHandler := connect.NewUnaryHandler(
 		MonitoringListLogsProcedure,
 		svc.ListLogs,
@@ -1423,6 +1473,10 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringListMonitorFiringsHandler.ServeHTTP(w, r)
 		case MonitoringGetMonitorTargetsProcedure:
 			monitoringGetMonitorTargetsHandler.ServeHTTP(w, r)
+		case MonitoringListReleaseHealthProcedure:
+			monitoringListReleaseHealthHandler.ServeHTTP(w, r)
+		case MonitoringGetReleaseHealthProcedure:
+			monitoringGetReleaseHealthHandler.ServeHTTP(w, r)
 		case MonitoringListLogsProcedure:
 			monitoringListLogsHandler.ServeHTTP(w, r)
 		case MonitoringListEventLogsProcedure:
@@ -1586,6 +1640,14 @@ func (UnimplementedMonitoringHandler) ListMonitorFirings(context.Context, *conne
 
 func (UnimplementedMonitoringHandler) GetMonitorTargets(context.Context, *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetMonitorTargets is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListReleaseHealth(context.Context, *connect.Request[v1.ListReleaseHealthRequest]) (*connect.Response[v1.ListReleaseHealthResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListReleaseHealth is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetReleaseHealth(context.Context, *connect.Request[v1.GetReleaseHealthRequest]) (*connect.Response[v1.GetReleaseHealthResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetReleaseHealth is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {

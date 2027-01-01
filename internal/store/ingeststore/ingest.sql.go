@@ -337,6 +337,25 @@ func (q *Queries) InsertSpans(ctx context.Context, arg InsertSpansParams) error 
 	return err
 }
 
+const markReleaseDays = `-- name: MarkReleaseDays :exec
+INSERT INTO app_release_dirty_days (org_id, app_id, day)
+SELECT $1::uuid, $2::uuid, d FROM unnest($3::date[]) AS d
+ON CONFLICT DO NOTHING
+`
+
+type MarkReleaseDaysParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Days  []pgtype.Date
+}
+
+// MarkReleaseDays queues the days a batch's sessions started on for the release health recompute (ADR-0049 §4).
+// Callers pass the days sorted, so concurrent batches lock rows in the same order.
+func (q *Queries) MarkReleaseDays(ctx context.Context, arg MarkReleaseDaysParams) error {
+	_, err := q.db.Exec(ctx, markReleaseDays, arg.OrgID, arg.AppID, arg.Days)
+	return err
+}
+
 const markSDKSeen = `-- name: MarkSDKSeen :exec
 UPDATE app_monitoring_settings SET sdk_seen_at = now()
 WHERE org_id = $1 AND app_id = $2 AND (sdk_seen_at IS NULL OR sdk_seen_at < now() - interval '1 hour')
@@ -350,6 +369,25 @@ type MarkSDKSeenParams struct {
 // MarkSDKSeen notes for the Setup screen that the app's SDK called config, at most once an hour.
 func (q *Queries) MarkSDKSeen(ctx context.Context, arg MarkSDKSeenParams) error {
 	_, err := q.db.Exec(ctx, markSDKSeen, arg.OrgID, arg.AppID)
+	return err
+}
+
+const markSessionsErrored = `-- name: MarkSessionsErrored :exec
+UPDATE app_sessions s SET errored = true, updated_at = now()
+FROM jsonb_to_recordset($3::jsonb) AS x(started_day date, id uuid)
+WHERE s.org_id = $1 AND s.app_id = $2 AND s.started_day = x.started_day AND s.id = x.id AND NOT s.errored
+`
+
+type MarkSessionsErroredParams struct {
+	OrgID    uuid.UUID
+	AppID    uuid.UUID
+	Sessions []byte
+}
+
+// MarkSessionsErrored marks the sessions an accepted error belongs to (ADR-0049 §1);
+// a session whose row doesn't exist yet is skipped.
+func (q *Queries) MarkSessionsErrored(ctx context.Context, arg MarkSessionsErroredParams) error {
+	_, err := q.db.Exec(ctx, markSessionsErrored, arg.OrgID, arg.AppID, arg.Sessions)
 	return err
 }
 

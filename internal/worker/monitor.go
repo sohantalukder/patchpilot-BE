@@ -361,7 +361,9 @@ func DeleteInstallations(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 				logs := workerstore.DeleteInstallationLogsParams{OrgID: org, AppID: r.AppID, InstallationHash: r.InstallationHash}
 				if err := errors.Join(q.DeleteInstallationLogs(ctx, logs),
 					q.DeleteInstallationSpans(ctx, workerstore.DeleteInstallationSpansParams(logs)),
+					q.MarkInstallationReleaseDays(ctx, workerstore.MarkInstallationReleaseDaysParams(logs)),
 					q.DeleteInstallationSessions(ctx, workerstore.DeleteInstallationSessionsParams(logs)),
+					q.DeleteInstallationReleaseRows(ctx, workerstore.DeleteInstallationReleaseRowsParams(logs)),
 					q.DeleteInstallationEvents(ctx, workerstore.DeleteInstallationEventsParams(logs)),
 					q.DeleteInstallationInbox(ctx, workerstore.DeleteInstallationInboxParams(logs)),
 					q.PurgeInstallationAttachments(ctx, workerstore.PurgeInstallationAttachmentsParams(logs)),
