@@ -105,6 +105,16 @@ type AppAttachment struct {
 	FrameSizes       []byte
 }
 
+type AppBuildPackage struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Platform   string
+	AppVersion string
+	AppBuild   string
+	Packages   []byte
+	UpdatedAt  pgtype.Timestamptz
+}
+
 type AppErrorEvent struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID
@@ -253,6 +263,7 @@ type AppIssue struct {
 	IgnoreUntil           pgtype.Timestamptz
 	IgnoreEventsLeft      pgtype.Int4
 	IgnoreUntilEscalating bool
+	ReviewedAt            pgtype.Timestamptz
 }
 
 type AppIssueActivity struct {

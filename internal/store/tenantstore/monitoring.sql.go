@@ -137,6 +137,39 @@ func (q *Queries) AddSavedSearch(ctx context.Context, arg AddSavedSearchParams) 
 	return i, err
 }
 
+const buildPackages = `-- name: BuildPackages :one
+SELECT packages, updated_at FROM app_build_packages
+WHERE org_id = $1 AND app_id = $2 AND platform = $3
+  AND app_version = $4 AND app_build = $5
+`
+
+type BuildPackagesParams struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Platform   string
+	AppVersion string
+	AppBuild   string
+}
+
+type BuildPackagesRow struct {
+	Packages  []byte
+	UpdatedAt pgtype.Timestamptz
+}
+
+// BuildPackages is the packages of one app build.
+func (q *Queries) BuildPackages(ctx context.Context, arg BuildPackagesParams) (BuildPackagesRow, error) {
+	row := q.db.QueryRow(ctx, buildPackages,
+		arg.OrgID,
+		arg.AppID,
+		arg.Platform,
+		arg.AppVersion,
+		arg.AppBuild,
+	)
+	var i BuildPackagesRow
+	err := row.Scan(&i.Packages, &i.UpdatedAt)
+	return i, err
+}
+
 const countSavedSearches = `-- name: CountSavedSearches :one
 SELECT count(*)::int FROM app_saved_searches WHERE org_id = $1 AND app_id = $2 AND identity_id = $3
 `
@@ -525,6 +558,8 @@ SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.
        i.resolved_version, i.ignore_until, i.ignore_events_left, i.ignore_until_escalating,
        EXISTS (SELECT 1 FROM app_issue_bookmarks b WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id
                AND b.identity_id = $1::uuid) AS bookmarked,
+       (i.state = 'unresolved' AND issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) <> 'ongoing'
+            AND (i.reviewed_at IS NULL OR i.reviewed_at < coalesce(i.regressed_at, i.first_seen)))::boolean AS for_review,
        coalesce((SELECT sum(CASE WHEN $2::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
                  WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= $3::timestamptz), 0)::bigint AS events,
        (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
@@ -572,6 +607,7 @@ type IssueByNumberRow struct {
 	IgnoreEventsLeft      pgtype.Int4
 	IgnoreUntilEscalating bool
 	Bookmarked            bool
+	ForReview             bool
 	Events                int64
 	Installations         int64
 }
@@ -616,6 +652,7 @@ func (q *Queries) IssueByNumber(ctx context.Context, arg IssueByNumberParams) (I
 		&i.IgnoreEventsLeft,
 		&i.IgnoreUntilEscalating,
 		&i.Bookmarked,
+		&i.ForReview,
 		&i.Events,
 		&i.Installations,
 	)
@@ -889,43 +926,62 @@ func (q *Queries) IssueEventsOldest(ctx context.Context, arg IssueEventsOldestPa
 	return items, nil
 }
 
-const issueHourly = `-- name: IssueHourly :many
-SELECT h.hour, sum(CASE WHEN $1::boolean THEN h.verified ELSE h.events END)::bigint AS events
-FROM app_issue_hours h JOIN app_issues i ON i.org_id = h.org_id AND i.app_id = h.app_id AND i.id = h.issue_id
-WHERE h.org_id = $2 AND h.app_id = $3 AND i.number = $4 AND h.hour >= $5::timestamptz
-GROUP BY h.hour ORDER BY h.hour
+const issueSearchValues = `-- name: IssueSearchValues :many
+WITH ev AS (
+    SELECT e.app_version, e.session, e.channel, e.device, e.os_version, e.record FROM app_error_events e
+    WHERE e.org_id = $2 AND e.app_id = $3 AND e.occurred_at >= $4::timestamptz
+    ORDER BY e.occurred_at DESC LIMIT 5000
+), v AS (
+    SELECT CASE $5::text
+        WHEN '' THEN NULL
+        WHEN 'app_version' THEN ev.app_version
+        WHEN 'app_build' THEN ev.session->>'app_build'
+        WHEN 'channel' THEN ev.channel
+        WHEN 'device' THEN ev.device->>'model'
+        WHEN 'os_version' THEN ev.os_version
+        ELSE CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags'->>substr($5::text, 5) END
+    END AS value FROM ev WHERE $5::text <> ''
+    UNION ALL
+    SELECT t.key FROM ev, jsonb_object_keys(CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags' ELSE '{}' END) t(key)
+    WHERE $5::text = ''
+)
+SELECT value::text, count(*)::bigint AS events FROM v
+WHERE value IS NOT NULL AND value <> '' AND value ILIKE $1::text
+GROUP BY value ORDER BY events DESC, value LIMIT 10
 `
 
-type IssueHourlyParams struct {
-	VerifiedOnly bool
-	OrgID        uuid.UUID
-	AppID        uuid.UUID
-	Number       int32
-	Since        pgtype.Timestamptz
+type IssueSearchValuesParams struct {
+	Prefix string
+	OrgID  uuid.UUID
+	AppID  uuid.UUID
+	Since  pgtype.Timestamptz
+	Field  string
 }
 
-type IssueHourlyRow struct {
-	Hour   pgtype.Timestamptz
+type IssueSearchValuesRow struct {
+	Value  string
 	Events int64
 }
 
-// IssueHourly is an issue's events per UTC hour since since.
-func (q *Queries) IssueHourly(ctx context.Context, arg IssueHourlyParams) ([]IssueHourlyRow, error) {
-	rows, err := q.db.Query(ctx, issueHourly,
-		arg.VerifiedOnly,
+// IssueSearchValues suggests values for an Issues query key from the app's
+// kept events since since: the most common values starting with prefix (an
+// ILIKE pattern), or with field "" the custom tag keys seen.
+func (q *Queries) IssueSearchValues(ctx context.Context, arg IssueSearchValuesParams) ([]IssueSearchValuesRow, error) {
+	rows, err := q.db.Query(ctx, issueSearchValues,
+		arg.Prefix,
 		arg.OrgID,
 		arg.AppID,
-		arg.Number,
 		arg.Since,
+		arg.Field,
 	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []IssueHourlyRow
+	var items []IssueSearchValuesRow
 	for rows.Next() {
-		var i IssueHourlyRow
-		if err := rows.Scan(&i.Hour, &i.Events); err != nil {
+		var i IssueSearchValuesRow
+		if err := rows.Scan(&i.Value, &i.Events); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1092,6 +1148,54 @@ func (q *Queries) IssueVersions(ctx context.Context, arg IssueVersionsParams) ([
 	return items, nil
 }
 
+const issuesHourly = `-- name: IssuesHourly :many
+SELECT h.issue_id, h.hour, sum(CASE WHEN $1::boolean THEN h.verified ELSE h.events END)::bigint AS events
+FROM app_issue_hours h
+WHERE h.org_id = $2 AND h.app_id = $3 AND h.issue_id = ANY ($4::uuid[]) AND h.hour >= $5::timestamptz
+GROUP BY 1, 2
+`
+
+type IssuesHourlyParams struct {
+	VerifiedOnly bool
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	IssueIds     []uuid.UUID
+	Since        pgtype.Timestamptz
+}
+
+type IssuesHourlyRow struct {
+	IssueID uuid.UUID
+	Hour    pgtype.Timestamptz
+	Events  int64
+}
+
+// IssuesHourly is each issue's events per UTC hour since since.
+func (q *Queries) IssuesHourly(ctx context.Context, arg IssuesHourlyParams) ([]IssuesHourlyRow, error) {
+	rows, err := q.db.Query(ctx, issuesHourly,
+		arg.VerifiedOnly,
+		arg.OrgID,
+		arg.AppID,
+		arg.IssueIds,
+		arg.Since,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssuesHourlyRow
+	for rows.Next() {
+		var i IssuesHourlyRow
+		if err := rows.Scan(&i.IssueID, &i.Hour, &i.Events); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIssues = `-- name: ListIssues :many
 WITH page AS (
     SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
@@ -1101,6 +1205,8 @@ WITH page AS (
            i.resolved_version, i.ignore_until, i.ignore_events_left, i.ignore_until_escalating,
        EXISTS (SELECT 1 FROM app_issue_bookmarks b WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id
                AND b.identity_id = $4::uuid) AS bookmarked,
+           (i.state = 'unresolved' AND issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) <> 'ongoing'
+            AND (i.reviewed_at IS NULL OR i.reviewed_at < coalesce(i.regressed_at, i.first_seen)))::boolean AS for_review,
            coalesce((SELECT sum(CASE WHEN $5::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
                      WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= $6::timestamptz), 0)::bigint AS events,
            (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
@@ -1108,20 +1214,39 @@ WITH page AS (
               AND (NOT $5::boolean OR n.verified))::bigint AS installations
     FROM app_issues i LEFT JOIN auth.identities ai ON ai.id = i.assignee_id
     WHERE i.org_id = $7 AND i.app_id = $8 AND i.last_seen >= $6::timestamptz
-      AND ($9::text = '' OR i.state = $9::text)
-      AND ($10::text = '' OR $10::text = ANY (i.platforms))
-      AND ($11::text = '' OR i.priority = $11::text)
-      AND (NOT $12::boolean OR EXISTS (SELECT 1 FROM app_issue_bookmarks b
-           WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id AND b.identity_id = $4::uuid))
-      AND ($13::text = '' OR i.type ILIKE $13::text OR i.message ILIKE $13::text
-           OR i.culprit ILIKE $13::text OR i.number::text = $14::text)
-      AND ($15::text = '' OR ($15::text = 'none' AND i.assignee_id IS NULL) OR i.assignee_id::text = $15::text)
-      AND ($16::text = '' OR issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) = $16::text)
-      AND ($17::text = '' OR EXISTS (SELECT 1 FROM app_error_events e
-           WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.app_version = $17::text))
-      AND ($18::timestamptz IS NULL OR (i.last_seen, i.id) < ($18::timestamptz, $19::uuid))
+      AND NOT EXISTS (SELECT 1 FROM jsonb_to_recordset($9::jsonb) t(field text, value text, negated boolean)
+          WHERE t.negated = coalesce(CASE t.field
+              WHEN 'state' THEN i.state = t.value
+              WHEN 'priority' THEN i.priority = t.value
+              WHEN 'substatus' THEN issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) = t.value
+              WHEN 'platform' THEN t.value = ANY (i.platforms)
+              WHEN 'level' THEN (t.value = 'fatal') = NOT i.handled
+              WHEN 'assigned' THEN (t.value = 'none' AND i.assignee_id IS NULL) OR (t.value = 'me' AND i.assignee_id = $4::uuid)
+                  OR i.assignee_id::text = t.value OR lower(ai.email) = t.value
+              WHEN 'bookmarked' THEN EXISTS (SELECT 1 FROM app_issue_bookmarks b
+                  WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id AND b.identity_id = $4::uuid)
+              WHEN 'for_review' THEN i.state = 'unresolved' AND issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) <> 'ongoing'
+                  AND (i.reviewed_at IS NULL OR i.reviewed_at < coalesce(i.regressed_at, i.first_seen))
+              WHEN 'text' THEN i.type ILIKE t.value OR i.message ILIKE t.value OR i.culprit ILIKE t.value OR i.number::text = trim(BOTH '%' FROM t.value)
+              WHEN 'type' THEN i.type ILIKE t.value
+              WHEN 'message' THEN i.message ILIKE t.value
+              WHEN 'culprit' THEN i.culprit ILIKE t.value
+              WHEN 'number' THEN i.number::text = t.value
+          END, false))
+      AND NOT EXISTS (SELECT 1 FROM jsonb_to_recordset($10::jsonb) t(field text, value text, negated boolean)
+          WHERE t.negated = EXISTS (SELECT 1 FROM app_error_events e
+              WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.occurred_at >= $6::timestamptz
+                AND CASE t.field
+                    WHEN 'app_version' THEN e.app_version
+                    WHEN 'app_build' THEN e.session->>'app_build'
+                    WHEN 'channel' THEN e.channel
+                    WHEN 'device' THEN e.device->>'model'
+                    WHEN 'os_version' THEN e.os_version
+                    ELSE CASE WHEN jsonb_typeof(e.record->'tags') = 'object' THEN e.record->'tags'->>substr(t.field, 5) END
+                END = t.value))
+      AND ($11::timestamptz IS NULL OR (i.last_seen, i.id) < ($11::timestamptz, $12::uuid))
 )
-SELECT id, number, type, message, culprit, language, mechanism, handled, platforms, state, unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, regressed_at, resolved_at, total_events, priority, substatus, assignee_id, assignee_name, resolved_version, ignore_until, ignore_events_left, ignore_until_escalating, bookmarked, events, installations FROM page
+SELECT id, number, type, message, culprit, language, mechanism, handled, platforms, state, unsymbolicated, overflow, first_seen, last_seen, first_app_version, last_app_version, regressed_at, resolved_at, total_events, priority, substatus, assignee_id, assignee_name, resolved_version, ignore_until, ignore_events_left, ignore_until_escalating, bookmarked, for_review, events, installations FROM page
 ORDER BY
     CASE WHEN $1::text = 'first_seen' THEN page.first_seen END DESC NULLS LAST,
     CASE WHEN $1::text = 'events' THEN page.events END DESC NULLS LAST,
@@ -1132,25 +1257,18 @@ LIMIT $3::int OFFSET $2::int
 `
 
 type ListIssuesParams struct {
-	Sort           string
-	Skip           int32
-	MaxRows        int32
-	Me             uuid.UUID
-	VerifiedOnly   bool
-	Since          pgtype.Timestamptz
-	OrgID          uuid.UUID
-	AppID          uuid.UUID
-	State          string
-	Platform       string
-	Priority       string
-	BookmarkedOnly bool
-	Search         string
-	NumberSearch   string
-	Assignee       string
-	Substatus      string
-	AppVersion     string
-	AfterSeen      pgtype.Timestamptz
-	AfterID        uuid.NullUUID
+	Sort         string
+	Skip         int32
+	MaxRows      int32
+	Me           uuid.UUID
+	VerifiedOnly bool
+	Since        pgtype.Timestamptz
+	OrgID        uuid.UUID
+	AppID        uuid.UUID
+	IssueTerms   []byte
+	EventTerms   []byte
+	AfterSeen    pgtype.Timestamptz
+	AfterID      uuid.NullUUID
 }
 
 type ListIssuesRow struct {
@@ -1182,6 +1300,7 @@ type ListIssuesRow struct {
 	IgnoreEventsLeft      pgtype.Int4
 	IgnoreUntilEscalating bool
 	Bookmarked            bool
+	ForReview             bool
 	Events                int64
 	Installations         int64
 }
@@ -1189,8 +1308,10 @@ type ListIssuesRow struct {
 // ListIssues is a page of the app's issues seen since since, with their
 // events and distinct installations in the period. sort is last_seen (most
 // recent first, paged by after_seen and after_id), first_seen, events,
-// installations or priority (paged by skip). search is an ILIKE pattern over
-// type, message and culprit; number_search matches an issue number.
+// installations or priority (paged by skip). The Issues query (ADR-0043)
+// comes as two JSON arrays of {field, value, negated}: issue terms on the
+// issue's own fields, event terms on a kept event's value in the period. A term fails when its
+// negation equals whether it matched; an issue is listed when none fails.
 func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListIssuesRow, error) {
 	rows, err := q.db.Query(ctx, listIssues,
 		arg.Sort,
@@ -1201,15 +1322,8 @@ func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListI
 		arg.Since,
 		arg.OrgID,
 		arg.AppID,
-		arg.State,
-		arg.Platform,
-		arg.Priority,
-		arg.BookmarkedOnly,
-		arg.Search,
-		arg.NumberSearch,
-		arg.Assignee,
-		arg.Substatus,
-		arg.AppVersion,
+		arg.IssueTerms,
+		arg.EventTerms,
 		arg.AfterSeen,
 		arg.AfterID,
 	)
@@ -1249,6 +1363,7 @@ func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListI
 			&i.IgnoreEventsLeft,
 			&i.IgnoreUntilEscalating,
 			&i.Bookmarked,
+			&i.ForReview,
 			&i.Events,
 			&i.Installations,
 		); err != nil {
@@ -1388,6 +1503,39 @@ func (q *Queries) MarkIssueSeen(ctx context.Context, arg MarkIssueSeenParams) er
 	return err
 }
 
+const markIssuesReviewed = `-- name: MarkIssuesReviewed :many
+UPDATE app_issues SET reviewed_at = now(), updated_at = now()
+WHERE org_id = $1 AND app_id = $2 AND number = ANY ($3::int[]) AND state = 'unresolved'
+RETURNING number
+`
+
+type MarkIssuesReviewedParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Numbers []int32
+}
+
+// MarkIssuesReviewed marks the numbered open issues reviewed and returns the numbers marked.
+func (q *Queries) MarkIssuesReviewed(ctx context.Context, arg MarkIssuesReviewedParams) ([]int32, error) {
+	rows, err := q.db.Query(ctx, markIssuesReviewed, arg.OrgID, arg.AppID, arg.Numbers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int32
+	for rows.Next() {
+		var number int32
+		if err := rows.Scan(&number); err != nil {
+			return nil, err
+		}
+		items = append(items, number)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mergeIssues = `-- name: MergeIssues :one
 SELECT merge_issues($1, $2, $3::int, $4::int[], $5)::int AS merged
 `
@@ -1516,6 +1664,34 @@ func (q *Queries) PurgeScreenshots(ctx context.Context, arg PurgeScreenshotsPara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const putBuildPackages = `-- name: PutBuildPackages :exec
+INSERT INTO app_build_packages (org_id, app_id, platform, app_version, app_build, packages)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (org_id, app_id, platform, app_version, app_build) DO UPDATE SET packages = EXCLUDED.packages, updated_at = now()
+`
+
+type PutBuildPackagesParams struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Platform   string
+	AppVersion string
+	AppBuild   string
+	Packages   []byte
+}
+
+// PutBuildPackages saves the packages of one app build, replacing an earlier list.
+func (q *Queries) PutBuildPackages(ctx context.Context, arg PutBuildPackagesParams) error {
+	_, err := q.db.Exec(ctx, putBuildPackages,
+		arg.OrgID,
+		arg.AppID,
+		arg.Platform,
+		arg.AppVersion,
+		arg.AppBuild,
+		arg.Packages,
+	)
+	return err
 }
 
 const removeIssueBookmark = `-- name: RemoveIssueBookmark :exec

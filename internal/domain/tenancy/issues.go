@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -42,9 +43,9 @@ type Issue struct {
 	IgnoreUntil           time.Time
 	IgnoreEventsLeft      int
 	IgnoreUntilEscalating bool
-	// Bookmarked says the caller bookmarked the issue.
-	Bookmarked bool
-	// Hourly is the last 24 UTC hours' events, oldest first, and SeenBy who opened the issue; GetIssue fills both.
+	// Bookmarked says the caller bookmarked the issue; ForReview that it is open, new, regressed or escalating, and not marked reviewed since.
+	Bookmarked, ForReview bool
+	// Hourly is the last 24 UTC hours' events, oldest first; SeenBy who opened the issue (GetIssue only).
 	Hourly                             []int64
 	SeenBy                             []SeenBy
 	Unsymbolicated, Overflow           bool
@@ -64,6 +65,8 @@ type IssueFilter struct {
 	Assignee string
 	// Search matches type, message and culprit, or "#12" an issue number.
 	Search string
+	// Query is an Issues query (ADR-0043), applied with the other members.
+	Query string
 	// Sort is "" or last_seen, first_seen, events, installations or priority.
 	Sort string
 	// BookmarkedOnly keeps the issues the caller bookmarked.
@@ -157,14 +160,15 @@ func issueFromRow(r tenantstore.ListIssuesRow) Issue {
 	return Issue{ID: r.ID, Number: int(r.Number), Type: r.Type, Message: r.Message, Culprit: r.Culprit, Language: r.Language, Mechanism: r.Mechanism,
 		Handled: r.Handled, Platforms: r.Platforms, State: r.State, Priority: r.Priority, Substatus: r.Substatus, AssigneeID: r.AssigneeID.UUID, AssigneeName: r.AssigneeName,
 		ResolvedVersion: r.ResolvedVersion.String, IgnoreUntil: r.IgnoreUntil.Time, IgnoreEventsLeft: int(r.IgnoreEventsLeft.Int32),
-		IgnoreUntilEscalating: r.IgnoreUntilEscalating, Bookmarked: r.Bookmarked,
+		IgnoreUntilEscalating: r.IgnoreUntilEscalating, Bookmarked: r.Bookmarked, ForReview: r.ForReview,
 		Unsymbolicated: r.Unsymbolicated,
 		Overflow:       r.Overflow, FirstSeen: r.FirstSeen.Time, LastSeen: r.LastSeen.Time, FirstAppVersion: r.FirstAppVersion, LastAppVersion: r.LastAppVersion,
 		RegressedAt: r.RegressedAt.Time, ResolvedAt: r.ResolvedAt.Time, TotalEvents: r.TotalEvents, Events: r.Events, Installations: r.Installations}
 }
 
-// addDaily fills each issue's Daily from one query, one entry per day since since.
-func addDaily(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, since time.Time, verified bool, issues []Issue) error {
+// addCounts fills each issue's Daily (one entry per day since since) and
+// Hourly (the last 24 hours) from two queries.
+func addCounts(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, since time.Time, verified bool, issues []Issue) error {
 	if len(issues) == 0 {
 		return nil
 	}
@@ -177,33 +181,37 @@ func addDaily(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUI
 	if err != nil {
 		return fmt.Errorf("issue daily: %w", err)
 	}
+	hourStart := time.Now().UTC().Truncate(time.Hour).Add(-23 * time.Hour)
+	hours, err := q.IssuesHourly(ctx, tenantstore.IssuesHourlyParams{OrgID: orgID, AppID: appID, IssueIds: ids,
+		Since: pgtype.Timestamptz{Time: hourStart, Valid: true}, VerifiedOnly: verified})
+	if err != nil {
+		return fmt.Errorf("issue hourly: %w", err)
+	}
 	days := int(time.Now().UTC().Truncate(24*time.Hour).Sub(since).Hours()/24) + 1
-	byID := map[uuid.UUID][]int64{}
+	daily, hourly := map[uuid.UUID][]int64{}, map[uuid.UUID][]int64{}
 	for _, id := range ids {
-		byID[id] = make([]int64, days)
+		daily[id], hourly[id] = make([]int64, days), make([]int64, 24)
 	}
 	for _, r := range rows {
 		if d := int(r.Day.Time.Sub(since).Hours() / 24); d >= 0 && d < days {
-			byID[r.IssueID][d] = r.Events
+			daily[r.IssueID][d] = r.Events
+		}
+	}
+	for _, h := range hours {
+		if i := int(h.Hour.Time.Sub(hourStart).Hours()); i >= 0 && i < 24 {
+			hourly[h.IssueID][i] = h.Events
 		}
 	}
 	for i := range issues {
-		issues[i].Daily = byID[issues[i].ID]
+		issues[i].Daily, issues[i].Hourly = daily[issues[i].ID], hourly[issues[i].ID]
 	}
 	return nil
 }
 
 // checkIssueFilter refuses a filter ListIssues can't apply.
 func checkIssueFilter(f IssueFilter) error {
-	if (f.State != "" && !slices.Contains(issueStates, f.State)) || (f.Platform != "" && f.Platform != "android" && f.Platform != "ios") ||
-		(f.Priority != "" && !slices.Contains(issuePriorities, f.Priority)) || (f.Substatus != "" && !slices.Contains(issueSubstatuses, f.Substatus)) ||
-		(f.Assignee != "" && f.Assignee != "none" && f.Assignee != "me" && uuid.Validate(f.Assignee) != nil) || !slices.Contains(issueSorts, f.Sort) || len(f.AppVersion) > 64 {
-		return fmt.Errorf("%w: unknown state, platform, priority, substatus, assignee or sort", ErrInvalidArgument)
-	}
-	if _, err := paging.Pattern(f.Search); err != nil {
-		return fmt.Errorf("%w: search is at most %d characters", ErrInvalidArgument, paging.MaxSearch)
-	}
-	return nil
+	_, err := filterQuery(f)
+	return err
 }
 
 // ListIssues returns a page of an app's issues seen in the period, most recently seen first.
@@ -212,11 +220,10 @@ func (s *Service) ListIssues(ctx context.Context, a Actor, orgID, appID uuid.UUI
 	if err != nil {
 		return IssuePage{}, err
 	}
-	if err := checkIssueFilter(f); err != nil {
+	query, err := filterQuery(f)
+	if err != nil {
 		return IssuePage{}, err
 	}
-	pattern, _ := paging.Pattern(f.Search)
-	numberSearch := strings.TrimPrefix(strings.TrimSpace(f.Search), "#")
 	keyset := f.Sort == "" || f.Sort == "last_seen"
 	afterSeen, afterID, cursorErr := paging.TimeArgs(p.Token)
 	skip := 0
@@ -240,8 +247,8 @@ func (s *Service) ListIssues(ctx context.Context, a Actor, orgID, appID uuid.UUI
 			return err
 		}
 		rows, err := q.ListIssues(ctx, tenantstore.ListIssuesParams{OrgID: orgID, AppID: appID, Since: pgtype.Timestamptz{Time: since, Valid: true},
-			VerifiedOnly: f.VerifiedOnly, State: f.State, Platform: f.Platform, AppVersion: f.AppVersion, Priority: f.Priority, Substatus: f.Substatus, Assignee: f.Assignee,
-			Search: pattern, NumberSearch: numberSearch, Sort: f.Sort, Me: m.identityID, BookmarkedOnly: f.BookmarkedOnly, Skip: int32(skip), AfterSeen: afterSeen, AfterID: afterID, MaxRows: size + 1})
+			VerifiedOnly: f.VerifiedOnly, IssueTerms: termsJSON(query.Issue), EventTerms: termsJSON(query.Event),
+			Sort: f.Sort, Me: m.identityID, Skip: int32(skip), AfterSeen: afterSeen, AfterID: afterID, MaxRows: size + 1})
 		if err != nil {
 			return fmt.Errorf("list issues: %w", err)
 		}
@@ -254,7 +261,7 @@ func (s *Service) ListIssues(ctx context.Context, a Actor, orgID, appID uuid.UUI
 		for _, r := range rows {
 			out.Issues = append(out.Issues, issueFromRow(r))
 		}
-		return addDaily(ctx, q, orgID, appID, since, f.VerifiedOnly, out.Issues)
+		return addCounts(ctx, q, orgID, appID, since, f.VerifiedOnly, out.Issues)
 	})
 	return out, err
 }
@@ -282,7 +289,7 @@ func (s *Service) GetIssue(ctx context.Context, a Actor, orgID, appID uuid.UUID,
 		}
 		out = issueFromRow(tenantstore.ListIssuesRow(row))
 		list := []Issue{out}
-		if err := addDaily(ctx, q, orgID, appID, since, verified, list); err != nil {
+		if err := addCounts(ctx, q, orgID, appID, since, verified, list); err != nil {
 			return err
 		}
 		out = list[0]
@@ -292,18 +299,6 @@ func (s *Service) GetIssue(ctx context.Context, a Actor, orgID, appID uuid.UUID,
 		}
 		for _, v := range vs {
 			versions = append(versions, VersionCount{AppVersion: v.AppVersion, Events: v.Events, FirstSeen: v.FirstSeen.Time})
-		}
-		hourStart := time.Now().UTC().Truncate(time.Hour).Add(-23 * time.Hour)
-		hours, err := q.IssueHourly(ctx, tenantstore.IssueHourlyParams{OrgID: orgID, AppID: appID, Number: int32(number),
-			Since: pgtype.Timestamptz{Time: hourStart, Valid: true}, VerifiedOnly: verified})
-		if err != nil {
-			return fmt.Errorf("issue hourly: %w", err)
-		}
-		out.Hourly = make([]int64, 24)
-		for _, h := range hours {
-			if i := int(h.Hour.Time.Sub(hourStart).Hours()); i >= 0 && i < 24 {
-				out.Hourly[i] = h.Events
-			}
 		}
 		if m.actorType == "" {
 			if err := q.MarkIssueSeen(ctx, tenantstore.MarkIssueSeenParams{OrgID: orgID, AppID: appID, Number: int32(number), IdentityID: m.identityID}); err != nil {
@@ -456,6 +451,79 @@ func (s *Service) SetIssueState(ctx context.Context, a Actor, orgID, appID uuid.
 		return audit(ctx, q, m, "issue."+state, "success", "app", appID)
 	})
 	return changed, err
+}
+
+// MarkIssuesReviewed marks 1 to 100 open issues reviewed, taking them off
+// "for review" until they regress. Members with issues.manage; audited.
+func (s *Service) MarkIssuesReviewed(ctx context.Context, a Actor, orgID, appID uuid.UUID, numbers []int32) (int, error) {
+	if len(numbers) == 0 || len(numbers) > 100 {
+		return 0, fmt.Errorf("%w: mark 1 to 100 issues", ErrInvalidArgument)
+	}
+	marked := 0
+	err := s.as(ctx, a, orgID, needIssuesManage, "issue.reviewed", func(q *tenantstore.Queries, m member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		done, err := q.MarkIssuesReviewed(ctx, tenantstore.MarkIssuesReviewedParams{OrgID: orgID, AppID: appID, Numbers: numbers})
+		if err != nil {
+			return fmt.Errorf("mark reviewed: %w", err)
+		}
+		marked = len(done)
+		if marked > 0 {
+			if err := q.AddIssuesActivity(ctx, tenantstore.AddIssuesActivityParams{OrgID: orgID, AppID: appID, Numbers: done, Kind: "reviewed",
+				ActorID: m.identityID}); err != nil {
+				return fmt.Errorf("issue activity: %w", err)
+			}
+		}
+		return audit(ctx, q, m, "issue.reviewed", "success", "app", appID)
+	})
+	return marked, err
+}
+
+// SearchValue is a value an Issues query key took, with how many kept events had it.
+type SearchValue struct {
+	Value  string
+	Events int64
+}
+
+// SuggestIssueSearch suggests up to ten values of an Issues query key that
+// is checked on events (release, build, channel, device, os or a custom tag)
+// from the app's newest 5,000 kept events in the period, most common first,
+// each containing text. With key "" it suggests custom tag keys.
+func (s *Service) SuggestIssueSearch(ctx context.Context, a Actor, orgID, appID uuid.UUID, key, text string, days int) ([]SearchValue, error) {
+	since, err := issueSince(days)
+	if err != nil {
+		return nil, err
+	}
+	field, ok := eventKeys[key]
+	if !ok && key != "" {
+		if _, issueKey := isValues[key]; issueKey || !queryKeyPattern.MatchString(key) || slices.Contains([]string{"is", "assigned", "assigned_to", "priority", "level", "platform", "type", "message", "culprit"}, key) {
+			return nil, fmt.Errorf("%w: suggestions are for release, build, channel, device, os and custom tags", ErrInvalidArgument)
+		}
+		field = "tag:" + key
+	}
+	pattern := "%"
+	if strings.TrimSpace(text) != "" {
+		if pattern, err = paging.Pattern(text); err != nil || utf8.RuneCountInString(text) > 64 {
+			return nil, fmt.Errorf("%w: text is at most 64 characters", ErrInvalidArgument)
+		}
+	}
+	var out []SearchValue
+	err = s.as(ctx, a, orgID, needMonitoringRead, "issue.search_values", func(q *tenantstore.Queries, _ member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		rows, err := q.IssueSearchValues(ctx, tenantstore.IssueSearchValuesParams{OrgID: orgID, AppID: appID,
+			Since: pgtype.Timestamptz{Time: since, Valid: true}, Field: field, Prefix: pattern})
+		if err != nil {
+			return fmt.Errorf("issue search values: %w", err)
+		}
+		for _, r := range rows {
+			out = append(out, SearchValue{Value: r.Value, Events: r.Events})
+		}
+		return nil
+	})
+	return out, err
 }
 
 // SetIssuePriority sets an issue's priority (high, medium or low). Members

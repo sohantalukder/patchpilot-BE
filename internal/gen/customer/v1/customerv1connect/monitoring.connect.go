@@ -49,6 +49,12 @@ const (
 	// MonitoringSetIssueStateProcedure is the fully-qualified name of the Monitoring's SetIssueState
 	// RPC.
 	MonitoringSetIssueStateProcedure = "/customer.v1.Monitoring/SetIssueState"
+	// MonitoringMarkIssuesReviewedProcedure is the fully-qualified name of the Monitoring's
+	// MarkIssuesReviewed RPC.
+	MonitoringMarkIssuesReviewedProcedure = "/customer.v1.Monitoring/MarkIssuesReviewed"
+	// MonitoringSuggestIssueSearchProcedure is the fully-qualified name of the Monitoring's
+	// SuggestIssueSearch RPC.
+	MonitoringSuggestIssueSearchProcedure = "/customer.v1.Monitoring/SuggestIssueSearch"
 	// MonitoringSetIssuePriorityProcedure is the fully-qualified name of the Monitoring's
 	// SetIssuePriority RPC.
 	MonitoringSetIssuePriorityProcedure = "/customer.v1.Monitoring/SetIssuePriority"
@@ -67,6 +73,9 @@ const (
 	// MonitoringListIssueTagsProcedure is the fully-qualified name of the Monitoring's ListIssueTags
 	// RPC.
 	MonitoringListIssueTagsProcedure = "/customer.v1.Monitoring/ListIssueTags"
+	// MonitoringGetBuildPackagesProcedure is the fully-qualified name of the Monitoring's
+	// GetBuildPackages RPC.
+	MonitoringGetBuildPackagesProcedure = "/customer.v1.Monitoring/GetBuildPackages"
 	// MonitoringMergeIssuesProcedure is the fully-qualified name of the Monitoring's MergeIssues RPC.
 	MonitoringMergeIssuesProcedure = "/customer.v1.Monitoring/MergeIssues"
 	// MonitoringSetIssueBookmarkProcedure is the fully-qualified name of the Monitoring's
@@ -131,6 +140,10 @@ type MonitoringClient interface {
 	ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error)
 	// SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
 	SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error)
+	// MarkIssuesReviewed takes open issues off "for review" until they regress. Audited as issue.reviewed.
+	MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error)
+	// SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
+	SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error)
 	// SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
 	SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error)
 	// SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
@@ -143,6 +156,8 @@ type MonitoringClient interface {
 	DeleteIssueComment(context.Context, *connect.Request[v1.DeleteIssueCommentRequest]) (*connect.Response[v1.DeleteIssueCommentResponse], error)
 	// ListIssueTags is the top values of each dimension over an issue's kept events.
 	ListIssueTags(context.Context, *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error)
+	// GetBuildPackages is the packages an app build was made with, as its CI uploaded them; not_found when none were.
+	GetBuildPackages(context.Context, *connect.Request[v1.GetBuildPackagesRequest]) (*connect.Response[v1.GetBuildPackagesResponse], error)
 	// MergeIssues merges issues into one; their numbers lead to it from then on. Audited as issue.merge.
 	MergeIssues(context.Context, *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error)
 	// SetIssueBookmark bookmarks an issue for the caller, or removes the bookmark.
@@ -232,6 +247,18 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("SetIssueState")),
 			connect.WithClientOptions(opts...),
 		),
+		markIssuesReviewed: connect.NewClient[v1.MarkIssuesReviewedRequest, v1.MarkIssuesReviewedResponse](
+			httpClient,
+			baseURL+MonitoringMarkIssuesReviewedProcedure,
+			connect.WithSchema(monitoringMethods.ByName("MarkIssuesReviewed")),
+			connect.WithClientOptions(opts...),
+		),
+		suggestIssueSearch: connect.NewClient[v1.SuggestIssueSearchRequest, v1.SuggestIssueSearchResponse](
+			httpClient,
+			baseURL+MonitoringSuggestIssueSearchProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SuggestIssueSearch")),
+			connect.WithClientOptions(opts...),
+		),
 		setIssuePriority: connect.NewClient[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse](
 			httpClient,
 			baseURL+MonitoringSetIssuePriorityProcedure,
@@ -266,6 +293,12 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MonitoringListIssueTagsProcedure,
 			connect.WithSchema(monitoringMethods.ByName("ListIssueTags")),
+			connect.WithClientOptions(opts...),
+		),
+		getBuildPackages: connect.NewClient[v1.GetBuildPackagesRequest, v1.GetBuildPackagesResponse](
+			httpClient,
+			baseURL+MonitoringGetBuildPackagesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetBuildPackages")),
 			connect.WithClientOptions(opts...),
 		),
 		mergeIssues: connect.NewClient[v1.MergeIssuesRequest, v1.MergeIssuesResponse](
@@ -381,12 +414,15 @@ type monitoringClient struct {
 	getIssue                  *connect.Client[v1.GetIssueRequest, v1.GetIssueResponse]
 	listIssueEvents           *connect.Client[v1.ListIssueEventsRequest, v1.ListIssueEventsResponse]
 	setIssueState             *connect.Client[v1.SetIssueStateRequest, v1.SetIssueStateResponse]
+	markIssuesReviewed        *connect.Client[v1.MarkIssuesReviewedRequest, v1.MarkIssuesReviewedResponse]
+	suggestIssueSearch        *connect.Client[v1.SuggestIssueSearchRequest, v1.SuggestIssueSearchResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
 	setIssueAssignee          *connect.Client[v1.SetIssueAssigneeRequest, v1.SetIssueAssigneeResponse]
 	listIssueActivity         *connect.Client[v1.ListIssueActivityRequest, v1.ListIssueActivityResponse]
 	addIssueComment           *connect.Client[v1.AddIssueCommentRequest, v1.AddIssueCommentResponse]
 	deleteIssueComment        *connect.Client[v1.DeleteIssueCommentRequest, v1.DeleteIssueCommentResponse]
 	listIssueTags             *connect.Client[v1.ListIssueTagsRequest, v1.ListIssueTagsResponse]
+	getBuildPackages          *connect.Client[v1.GetBuildPackagesRequest, v1.GetBuildPackagesResponse]
 	mergeIssues               *connect.Client[v1.MergeIssuesRequest, v1.MergeIssuesResponse]
 	setIssueBookmark          *connect.Client[v1.SetIssueBookmarkRequest, v1.SetIssueBookmarkResponse]
 	listSavedSearches         *connect.Client[v1.ListSavedSearchesRequest, v1.ListSavedSearchesResponse]
@@ -436,6 +472,16 @@ func (c *monitoringClient) SetIssueState(ctx context.Context, req *connect.Reque
 	return c.setIssueState.CallUnary(ctx, req)
 }
 
+// MarkIssuesReviewed calls customer.v1.Monitoring.MarkIssuesReviewed.
+func (c *monitoringClient) MarkIssuesReviewed(ctx context.Context, req *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error) {
+	return c.markIssuesReviewed.CallUnary(ctx, req)
+}
+
+// SuggestIssueSearch calls customer.v1.Monitoring.SuggestIssueSearch.
+func (c *monitoringClient) SuggestIssueSearch(ctx context.Context, req *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error) {
+	return c.suggestIssueSearch.CallUnary(ctx, req)
+}
+
 // SetIssuePriority calls customer.v1.Monitoring.SetIssuePriority.
 func (c *monitoringClient) SetIssuePriority(ctx context.Context, req *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error) {
 	return c.setIssuePriority.CallUnary(ctx, req)
@@ -464,6 +510,11 @@ func (c *monitoringClient) DeleteIssueComment(ctx context.Context, req *connect.
 // ListIssueTags calls customer.v1.Monitoring.ListIssueTags.
 func (c *monitoringClient) ListIssueTags(ctx context.Context, req *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error) {
 	return c.listIssueTags.CallUnary(ctx, req)
+}
+
+// GetBuildPackages calls customer.v1.Monitoring.GetBuildPackages.
+func (c *monitoringClient) GetBuildPackages(ctx context.Context, req *connect.Request[v1.GetBuildPackagesRequest]) (*connect.Response[v1.GetBuildPackagesResponse], error) {
+	return c.getBuildPackages.CallUnary(ctx, req)
 }
 
 // MergeIssues calls customer.v1.Monitoring.MergeIssues.
@@ -565,6 +616,10 @@ type MonitoringHandler interface {
 	ListIssueEvents(context.Context, *connect.Request[v1.ListIssueEventsRequest]) (*connect.Response[v1.ListIssueEventsResponse], error)
 	// SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
 	SetIssueState(context.Context, *connect.Request[v1.SetIssueStateRequest]) (*connect.Response[v1.SetIssueStateResponse], error)
+	// MarkIssuesReviewed takes open issues off "for review" until they regress. Audited as issue.reviewed.
+	MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error)
+	// SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
+	SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error)
 	// SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
 	SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error)
 	// SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
@@ -577,6 +632,8 @@ type MonitoringHandler interface {
 	DeleteIssueComment(context.Context, *connect.Request[v1.DeleteIssueCommentRequest]) (*connect.Response[v1.DeleteIssueCommentResponse], error)
 	// ListIssueTags is the top values of each dimension over an issue's kept events.
 	ListIssueTags(context.Context, *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error)
+	// GetBuildPackages is the packages an app build was made with, as its CI uploaded them; not_found when none were.
+	GetBuildPackages(context.Context, *connect.Request[v1.GetBuildPackagesRequest]) (*connect.Response[v1.GetBuildPackagesResponse], error)
 	// MergeIssues merges issues into one; their numbers lead to it from then on. Audited as issue.merge.
 	MergeIssues(context.Context, *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error)
 	// SetIssueBookmark bookmarks an issue for the caller, or removes the bookmark.
@@ -662,6 +719,18 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("SetIssueState")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringMarkIssuesReviewedHandler := connect.NewUnaryHandler(
+		MonitoringMarkIssuesReviewedProcedure,
+		svc.MarkIssuesReviewed,
+		connect.WithSchema(monitoringMethods.ByName("MarkIssuesReviewed")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSuggestIssueSearchHandler := connect.NewUnaryHandler(
+		MonitoringSuggestIssueSearchProcedure,
+		svc.SuggestIssueSearch,
+		connect.WithSchema(monitoringMethods.ByName("SuggestIssueSearch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	monitoringSetIssuePriorityHandler := connect.NewUnaryHandler(
 		MonitoringSetIssuePriorityProcedure,
 		svc.SetIssuePriority,
@@ -696,6 +765,12 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringListIssueTagsProcedure,
 		svc.ListIssueTags,
 		connect.WithSchema(monitoringMethods.ByName("ListIssueTags")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetBuildPackagesHandler := connect.NewUnaryHandler(
+		MonitoringGetBuildPackagesProcedure,
+		svc.GetBuildPackages,
+		connect.WithSchema(monitoringMethods.ByName("GetBuildPackages")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringMergeIssuesHandler := connect.NewUnaryHandler(
@@ -814,6 +889,10 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringListIssueEventsHandler.ServeHTTP(w, r)
 		case MonitoringSetIssueStateProcedure:
 			monitoringSetIssueStateHandler.ServeHTTP(w, r)
+		case MonitoringMarkIssuesReviewedProcedure:
+			monitoringMarkIssuesReviewedHandler.ServeHTTP(w, r)
+		case MonitoringSuggestIssueSearchProcedure:
+			monitoringSuggestIssueSearchHandler.ServeHTTP(w, r)
 		case MonitoringSetIssuePriorityProcedure:
 			monitoringSetIssuePriorityHandler.ServeHTTP(w, r)
 		case MonitoringSetIssueAssigneeProcedure:
@@ -826,6 +905,8 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringDeleteIssueCommentHandler.ServeHTTP(w, r)
 		case MonitoringListIssueTagsProcedure:
 			monitoringListIssueTagsHandler.ServeHTTP(w, r)
+		case MonitoringGetBuildPackagesProcedure:
+			monitoringGetBuildPackagesHandler.ServeHTTP(w, r)
 		case MonitoringMergeIssuesProcedure:
 			monitoringMergeIssuesHandler.ServeHTTP(w, r)
 		case MonitoringSetIssueBookmarkProcedure:
@@ -893,6 +974,14 @@ func (UnimplementedMonitoringHandler) SetIssueState(context.Context, *connect.Re
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssueState is not implemented"))
 }
 
+func (UnimplementedMonitoringHandler) MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.MarkIssuesReviewed is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SuggestIssueSearch is not implemented"))
+}
+
 func (UnimplementedMonitoringHandler) SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetIssuePriority is not implemented"))
 }
@@ -915,6 +1004,10 @@ func (UnimplementedMonitoringHandler) DeleteIssueComment(context.Context, *conne
 
 func (UnimplementedMonitoringHandler) ListIssueTags(context.Context, *connect.Request[v1.ListIssueTagsRequest]) (*connect.Response[v1.ListIssueTagsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListIssueTags is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetBuildPackages(context.Context, *connect.Request[v1.GetBuildPackagesRequest]) (*connect.Response[v1.GetBuildPackagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetBuildPackages is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) MergeIssues(context.Context, *connect.Request[v1.MergeIssuesRequest]) (*connect.Response[v1.MergeIssuesResponse], error) {

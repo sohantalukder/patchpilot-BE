@@ -15,8 +15,10 @@ ON CONFLICT (org_id, app_id) DO UPDATE SET monitoring = excluded.monitoring, upd
 -- ListIssues is a page of the app's issues seen since since, with their
 -- events and distinct installations in the period. sort is last_seen (most
 -- recent first, paged by after_seen and after_id), first_seen, events,
--- installations or priority (paged by skip). search is an ILIKE pattern over
--- type, message and culprit; number_search matches an issue number.
+-- installations or priority (paged by skip). The Issues query (ADR-0043)
+-- comes as two JSON arrays of {field, value, negated}: issue terms on the
+-- issue's own fields, event terms on a kept event's value in the period. A term fails when its
+-- negation equals whether it matched; an issue is listed when none fails.
 -- name: ListIssues :many
 WITH page AS (
     SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.handled, i.platforms, i.state, i.unsymbolicated, i.overflow,
@@ -26,6 +28,8 @@ WITH page AS (
            i.resolved_version, i.ignore_until, i.ignore_events_left, i.ignore_until_escalating,
        EXISTS (SELECT 1 FROM app_issue_bookmarks b WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id
                AND b.identity_id = sqlc.arg(me)::uuid) AS bookmarked,
+           (i.state = 'unresolved' AND issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) <> 'ongoing'
+            AND (i.reviewed_at IS NULL OR i.reviewed_at < coalesce(i.regressed_at, i.first_seen)))::boolean AS for_review,
            coalesce((SELECT sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
                      WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= sqlc.arg(since)::timestamptz), 0)::bigint AS events,
            (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
@@ -33,17 +37,36 @@ WITH page AS (
               AND (NOT sqlc.arg(verified_only)::boolean OR n.verified))::bigint AS installations
     FROM app_issues i LEFT JOIN auth.identities ai ON ai.id = i.assignee_id
     WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.last_seen >= sqlc.arg(since)::timestamptz
-      AND (sqlc.arg(state)::text = '' OR i.state = sqlc.arg(state)::text)
-      AND (sqlc.arg(platform)::text = '' OR sqlc.arg(platform)::text = ANY (i.platforms))
-      AND (sqlc.arg(priority)::text = '' OR i.priority = sqlc.arg(priority)::text)
-      AND (NOT sqlc.arg(bookmarked_only)::boolean OR EXISTS (SELECT 1 FROM app_issue_bookmarks b
-           WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id AND b.identity_id = sqlc.arg(me)::uuid))
-      AND (sqlc.arg(search)::text = '' OR i.type ILIKE sqlc.arg(search)::text OR i.message ILIKE sqlc.arg(search)::text
-           OR i.culprit ILIKE sqlc.arg(search)::text OR i.number::text = sqlc.arg(number_search)::text)
-      AND (sqlc.arg(assignee)::text = '' OR (sqlc.arg(assignee)::text = 'none' AND i.assignee_id IS NULL) OR i.assignee_id::text = sqlc.arg(assignee)::text)
-      AND (sqlc.arg(substatus)::text = '' OR issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) = sqlc.arg(substatus)::text)
-      AND (sqlc.arg(app_version)::text = '' OR EXISTS (SELECT 1 FROM app_error_events e
-           WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.app_version = sqlc.arg(app_version)::text))
+      AND NOT EXISTS (SELECT 1 FROM jsonb_to_recordset(sqlc.arg(issue_terms)::jsonb) t(field text, value text, negated boolean)
+          WHERE t.negated = coalesce(CASE t.field
+              WHEN 'state' THEN i.state = t.value
+              WHEN 'priority' THEN i.priority = t.value
+              WHEN 'substatus' THEN issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) = t.value
+              WHEN 'platform' THEN t.value = ANY (i.platforms)
+              WHEN 'level' THEN (t.value = 'fatal') = NOT i.handled
+              WHEN 'assigned' THEN (t.value = 'none' AND i.assignee_id IS NULL) OR (t.value = 'me' AND i.assignee_id = sqlc.arg(me)::uuid)
+                  OR i.assignee_id::text = t.value OR lower(ai.email) = t.value
+              WHEN 'bookmarked' THEN EXISTS (SELECT 1 FROM app_issue_bookmarks b
+                  WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id AND b.identity_id = sqlc.arg(me)::uuid)
+              WHEN 'for_review' THEN i.state = 'unresolved' AND issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) <> 'ongoing'
+                  AND (i.reviewed_at IS NULL OR i.reviewed_at < coalesce(i.regressed_at, i.first_seen))
+              WHEN 'text' THEN i.type ILIKE t.value OR i.message ILIKE t.value OR i.culprit ILIKE t.value OR i.number::text = trim(BOTH '%' FROM t.value)
+              WHEN 'type' THEN i.type ILIKE t.value
+              WHEN 'message' THEN i.message ILIKE t.value
+              WHEN 'culprit' THEN i.culprit ILIKE t.value
+              WHEN 'number' THEN i.number::text = t.value
+          END, false))
+      AND NOT EXISTS (SELECT 1 FROM jsonb_to_recordset(sqlc.arg(event_terms)::jsonb) t(field text, value text, negated boolean)
+          WHERE t.negated = EXISTS (SELECT 1 FROM app_error_events e
+              WHERE e.org_id = i.org_id AND e.app_id = i.app_id AND e.issue_id = i.id AND e.occurred_at >= sqlc.arg(since)::timestamptz
+                AND CASE t.field
+                    WHEN 'app_version' THEN e.app_version
+                    WHEN 'app_build' THEN e.session->>'app_build'
+                    WHEN 'channel' THEN e.channel
+                    WHEN 'device' THEN e.device->>'model'
+                    WHEN 'os_version' THEN e.os_version
+                    ELSE CASE WHEN jsonb_typeof(e.record->'tags') = 'object' THEN e.record->'tags'->>substr(t.field, 5) END
+                END = t.value))
       AND (sqlc.narg(after_seen)::timestamptz IS NULL OR (i.last_seen, i.id) < (sqlc.narg(after_seen)::timestamptz, sqlc.narg(after_id)::uuid))
 )
 SELECT * FROM page
@@ -64,6 +87,8 @@ SELECT i.id, i.number, i.type, i.message, i.culprit, i.language, i.mechanism, i.
        i.resolved_version, i.ignore_until, i.ignore_events_left, i.ignore_until_escalating,
        EXISTS (SELECT 1 FROM app_issue_bookmarks b WHERE b.org_id = i.org_id AND b.app_id = i.app_id AND b.issue_id = i.id
                AND b.identity_id = sqlc.arg(me)::uuid) AS bookmarked,
+       (i.state = 'unresolved' AND issue_substatus(i.org_id, i.app_id, i.id, i.first_seen, i.regressed_at) <> 'ongoing'
+            AND (i.reviewed_at IS NULL OR i.reviewed_at < coalesce(i.regressed_at, i.first_seen)))::boolean AS for_review,
        coalesce((SELECT sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END) FROM app_issue_hours h
                  WHERE h.org_id = i.org_id AND h.app_id = i.app_id AND h.issue_id = i.id AND h.hour >= sqlc.arg(since)::timestamptz), 0)::bigint AS events,
        (SELECT count(DISTINCT n.installation_hash) FROM app_issue_installations n
@@ -79,6 +104,45 @@ SELECT h.issue_id, date_trunc('day', h.hour AT TIME ZONE 'UTC')::date AS day,
 FROM app_issue_hours h
 WHERE h.org_id = sqlc.arg(org_id) AND h.app_id = sqlc.arg(app_id) AND h.issue_id = ANY (sqlc.arg(issue_ids)::uuid[]) AND h.hour >= sqlc.arg(since)::timestamptz
 GROUP BY 1, 2;
+
+-- IssuesHourly is each issue's events per UTC hour since since.
+-- name: IssuesHourly :many
+SELECT h.issue_id, h.hour, sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END)::bigint AS events
+FROM app_issue_hours h
+WHERE h.org_id = sqlc.arg(org_id) AND h.app_id = sqlc.arg(app_id) AND h.issue_id = ANY (sqlc.arg(issue_ids)::uuid[]) AND h.hour >= sqlc.arg(since)::timestamptz
+GROUP BY 1, 2;
+
+-- MarkIssuesReviewed marks the numbered open issues reviewed and returns the numbers marked.
+-- name: MarkIssuesReviewed :many
+UPDATE app_issues SET reviewed_at = now(), updated_at = now()
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND number = ANY (sqlc.arg(numbers)::int[]) AND state = 'unresolved'
+RETURNING number;
+
+-- IssueSearchValues suggests values for an Issues query key from the app's
+-- kept events since since: the most common values starting with prefix (an
+-- ILIKE pattern), or with field "" the custom tag keys seen.
+-- name: IssueSearchValues :many
+WITH ev AS (
+    SELECT e.app_version, e.session, e.channel, e.device, e.os_version, e.record FROM app_error_events e
+    WHERE e.org_id = sqlc.arg(org_id) AND e.app_id = sqlc.arg(app_id) AND e.occurred_at >= sqlc.arg(since)::timestamptz
+    ORDER BY e.occurred_at DESC LIMIT 5000
+), v AS (
+    SELECT CASE sqlc.arg(field)::text
+        WHEN '' THEN NULL
+        WHEN 'app_version' THEN ev.app_version
+        WHEN 'app_build' THEN ev.session->>'app_build'
+        WHEN 'channel' THEN ev.channel
+        WHEN 'device' THEN ev.device->>'model'
+        WHEN 'os_version' THEN ev.os_version
+        ELSE CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags'->>substr(sqlc.arg(field)::text, 5) END
+    END AS value FROM ev WHERE sqlc.arg(field)::text <> ''
+    UNION ALL
+    SELECT t.key FROM ev, jsonb_object_keys(CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags' ELSE '{}' END) t(key)
+    WHERE sqlc.arg(field)::text = ''
+)
+SELECT value::text, count(*)::bigint AS events FROM v
+WHERE value IS NOT NULL AND value <> '' AND value ILIKE sqlc.arg(prefix)::text
+GROUP BY value ORDER BY events DESC, value LIMIT 10;
 
 -- IssueVersions counts an issue's kept events by app version since since, with the first time each version was seen.
 -- name: IssueVersions :many
@@ -337,13 +401,6 @@ ORDER BY (occurred_at > now() - interval '7 days') DESC, (record ? 'screenshot')
          jsonb_array_length(CASE WHEN jsonb_typeof(record->'steps') = 'array' THEN record->'steps' ELSE '[]' END) DESC, occurred_at DESC
 LIMIT 1;
 
--- IssueHourly is an issue's events per UTC hour since since.
--- name: IssueHourly :many
-SELECT h.hour, sum(CASE WHEN sqlc.arg(verified_only)::boolean THEN h.verified ELSE h.events END)::bigint AS events
-FROM app_issue_hours h JOIN app_issues i ON i.org_id = h.org_id AND i.app_id = h.app_id AND i.id = h.issue_id
-WHERE h.org_id = sqlc.arg(org_id) AND h.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number) AND h.hour >= sqlc.arg(since)::timestamptz
-GROUP BY h.hour ORDER BY h.hour;
-
 -- MarkIssueSeen records that a member opened an issue.
 -- name: MarkIssueSeen :exec
 INSERT INTO app_issue_views (org_id, app_id, issue_id, identity_id)
@@ -359,3 +416,15 @@ FROM app_issue_views v JOIN app_issues i ON i.org_id = v.org_id AND i.app_id = v
 LEFT JOIN auth.identities who ON who.id = v.identity_id
 WHERE v.org_id = sqlc.arg(org_id) AND v.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
 ORDER BY v.seen_at DESC LIMIT 20;
+
+-- PutBuildPackages saves the packages of one app build, replacing an earlier list.
+-- name: PutBuildPackages :exec
+INSERT INTO app_build_packages (org_id, app_id, platform, app_version, app_build, packages)
+VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(platform), sqlc.arg(app_version), sqlc.arg(app_build), sqlc.arg(packages))
+ON CONFLICT (org_id, app_id, platform, app_version, app_build) DO UPDATE SET packages = EXCLUDED.packages, updated_at = now();
+
+-- BuildPackages is the packages of one app build.
+-- name: BuildPackages :one
+SELECT packages, updated_at FROM app_build_packages
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND platform = sqlc.arg(platform)
+  AND app_version = sqlc.arg(app_version) AND app_build = sqlc.arg(app_build);

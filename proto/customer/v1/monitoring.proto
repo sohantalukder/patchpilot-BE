@@ -25,6 +25,10 @@ service Monitoring {
   rpc ListIssueEvents(ListIssueEventsRequest) returns (ListIssueEventsResponse);
   // SetIssueState resolves, ignores or reopens issues. Audited as issue.<state>.
   rpc SetIssueState(SetIssueStateRequest) returns (SetIssueStateResponse);
+  // MarkIssuesReviewed takes open issues off "for review" until they regress. Audited as issue.reviewed.
+  rpc MarkIssuesReviewed(MarkIssuesReviewedRequest) returns (MarkIssuesReviewedResponse);
+  // SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
+  rpc SuggestIssueSearch(SuggestIssueSearchRequest) returns (SuggestIssueSearchResponse);
   // SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
   rpc SetIssuePriority(SetIssuePriorityRequest) returns (SetIssuePriorityResponse);
   // SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
@@ -37,6 +41,8 @@ service Monitoring {
   rpc DeleteIssueComment(DeleteIssueCommentRequest) returns (DeleteIssueCommentResponse);
   // ListIssueTags is the top values of each dimension over an issue's kept events.
   rpc ListIssueTags(ListIssueTagsRequest) returns (ListIssueTagsResponse);
+  // GetBuildPackages is the packages an app build was made with, as its CI uploaded them; not_found when none were.
+  rpc GetBuildPackages(GetBuildPackagesRequest) returns (GetBuildPackagesResponse);
   // MergeIssues merges issues into one; their numbers lead to it from then on. Audited as issue.merge.
   rpc MergeIssues(MergeIssuesRequest) returns (MergeIssuesResponse);
   // SetIssueBookmark bookmarks an issue for the caller, or removes the bookmark.
@@ -164,6 +170,15 @@ message IssueFilter {
   string sort = 9;
   // bookmarked_only keeps the issues the caller bookmarked.
   bool bookmarked_only = 10;
+  // query is an Issues query (ADR-0043), at most 500 characters and 20 terms, e.g.
+  // `is:unresolved !priority:low assigned:me release:4.2.0 device:"Pixel 8" timeout`.
+  // Keys: is (unresolved, resolved, ignored or archived, new, ongoing, escalating, regressed,
+  // for_review, reviewed, bookmarked, unhandled, handled, assigned, unassigned), assigned
+  // (me, none or a member's email), priority, level (fatal or error), platform, type, message,
+  // culprit; and checked on the period's kept events: release, build, channel (or environment),
+  // device, os, and any other key as a custom tag. "!" negates a term; quotes keep spaces;
+  // free words match type, message or culprit; "#12" is issue 12. It applies with the other members.
+  string query = 11;
 }
 
 // ListIssuesRequest names the app, the period and the filter.
@@ -243,10 +258,12 @@ message Issue {
   bool ignore_until_escalating = 29;
   // bookmarked says the caller bookmarked the issue.
   bool bookmarked = 30;
-  // hourly is the last 24 UTC hours' events, oldest first; GetIssue only.
+  // hourly is the last 24 UTC hours' events, oldest first.
   repeated int64 hourly = 31;
   // seen_by is who opened the issue, most recent first; GetIssue only.
   repeated IssueViewer seen_by = 32;
+  // for_review says it is unresolved, new, regressed or escalating, and not marked reviewed since it opened or last regressed.
+  bool for_review = 33;
 }
 
 // IssueViewer is a member who opened an issue.
@@ -383,6 +400,13 @@ message ErrorStep {
   string type = 2;
   // text is the step in a few words, built from its members.
   string text = 3;
+  // level is "debug", "info", "warning" or "error"; empty when the app sent none.
+  string level = 4;
+}
+
+// EventContext is one context group of an event: its members as text. Device input.
+message EventContext {
+  map<string, string> values = 1;
 }
 
 // IssueEvent is one kept error.
@@ -442,6 +466,10 @@ message IssueEvent {
   repeated ErrorThread threads = 27;
   // grouping is how this event joined its issue; absent for events kept before it was recorded.
   EventGrouping grouping = 28;
+  // contexts are the event's context groups by name: app, os, culture, accessibility, runtime.
+  map<string, EventContext> contexts = 29;
+  // sdk_integrations are what the SDK had turned on.
+  repeated string sdk_integrations = 30;
 }
 
 // ErrorThread is one thread of an error, with its frames, the innermost first.
@@ -515,6 +543,52 @@ message ListIssueEventsResponse {
 }
 
 // SetIssueStateRequest names the issues and their new state.
+message MarkIssuesReviewedRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // numbers are 1 to 100 issue numbers; those not unresolved are skipped.
+  repeated int32 numbers = 3;
+}
+message MarkIssuesReviewedData {
+  // marked counts the issues marked.
+  int32 marked = 1;
+}
+message MarkIssuesReviewedResponse {
+  // data is the result.
+  MarkIssuesReviewedData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SuggestIssueSearchRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // key is release, build, channel, device, os or a custom tag's key; empty suggests custom tag keys.
+  string key = 3;
+  // text narrows to values containing it, at most 64 characters.
+  string text = 4;
+  // days is the period, 1 to 90 (default 14).
+  int32 days = 5;
+}
+message SearchValue {
+  // value is the value, or the tag key.
+  string value = 1;
+  // events counts the kept events with it among the newest 5,000 of the period.
+  int64 events = 2;
+}
+message SuggestIssueSearchData {
+  // values are at most ten, most common first.
+  repeated SearchValue values = 1;
+}
+message SuggestIssueSearchResponse {
+  // data is the result.
+  SuggestIssueSearchData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
 message SetIssueStateRequest {
   // organization_id is the organization.
   string organization_id = 1;
@@ -1122,4 +1196,33 @@ message GetFramesResponse {
   GetFramesData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
+}
+
+message GetBuildPackagesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // platform is "android" or "ios".
+  string platform = 3;
+  // app_version and app_build name the build, as on its events.
+  string app_version = 4;
+  string app_build = 5;
+}
+message GetBuildPackagesResponse {
+  // data is the result.
+  GetBuildPackagesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetBuildPackagesData {
+  // packages are sorted by name. Uploaded by the app's CI; render as text.
+  repeated BuildPackage packages = 1;
+  // update_time is when they were uploaded.
+  google.protobuf.Timestamp update_time = 2;
+}
+// BuildPackage is one dependency of an app build.
+message BuildPackage {
+  string name = 1;
+  string version = 2;
 }

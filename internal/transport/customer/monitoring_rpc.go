@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -75,11 +76,9 @@ func (h monitoringRPC) ListIssues(ctx context.Context, r *connect.Request[custom
 		if err != nil {
 			return nil, err
 		}
-		f := m.GetFilter()
-		p, err := h.orgs.ListIssues(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()),
-			tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(), AppVersion: f.GetAppVersion(), Priority: f.GetPriority(),
-				Substatus: f.GetSubstatus(), Assignee: assigneeFilter(f.GetAssignee(), me), Search: f.GetSearch(), Sort: f.GetSort(), BookmarkedOnly: f.GetBookmarkedOnly(),
-				VerifiedOnly: f.GetVerifiedOnly()},
+		f := issueFilter(m.GetFilter())
+		f.Assignee = assigneeFilter(f.Assignee, me)
+		p, err := h.orgs.ListIssues(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()), f,
 			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()})
 		if err != nil {
 			return nil, err
@@ -142,6 +141,38 @@ func (h monitoringRPC) SetIssueState(ctx context.Context, r *connect.Request[cus
 			return nil, err
 		}
 		return &customerv1.SetIssueStateResponse{Data: &customerv1.SetIssueStateData{Changed: int32(n)}}, nil
+	})
+}
+
+func (h monitoringRPC) MarkIssuesReviewed(ctx context.Context, r *connect.Request[customerv1.MarkIssuesReviewedRequest]) (*connect.Response[customerv1.MarkIssuesReviewedResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.MarkIssuesReviewedRequest) (*customerv1.MarkIssuesReviewedResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		n, err := h.orgs.MarkIssuesReviewed(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetNumbers())
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.MarkIssuesReviewedResponse{Data: &customerv1.MarkIssuesReviewedData{Marked: int32(n)}}, nil
+	})
+}
+
+func (h monitoringRPC) SuggestIssueSearch(ctx context.Context, r *connect.Request[customerv1.SuggestIssueSearchRequest]) (*connect.Response[customerv1.SuggestIssueSearchResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SuggestIssueSearchRequest) (*customerv1.SuggestIssueSearchResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		values, err := h.orgs.SuggestIssueSearch(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetKey(), m.GetText(), int(m.GetDays()))
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.SuggestIssueSearchData{}
+		for _, v := range values {
+			out.Values = append(out.Values, &customerv1.SearchValue{Value: v.Value, Events: v.Events})
+		}
+		return &customerv1.SuggestIssueSearchResponse{Data: out}, nil
 	})
 }
 
@@ -262,6 +293,24 @@ func (h monitoringRPC) ListIssueTags(ctx context.Context, r *connect.Request[cus
 	})
 }
 
+func (h monitoringRPC) GetBuildPackages(ctx context.Context, r *connect.Request[customerv1.GetBuildPackagesRequest]) (*connect.Response[customerv1.GetBuildPackagesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetBuildPackagesRequest) (*customerv1.GetBuildPackagesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		b, err := h.orgs.GetBuildPackages(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetPlatform(), m.GetAppVersion(), m.GetAppBuild())
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.GetBuildPackagesData{UpdateTime: optTimestamp(b.UpdatedAt)}
+		for _, p := range b.Packages {
+			out.Packages = append(out.Packages, &customerv1.BuildPackage{Name: p.Name, Version: p.Version})
+		}
+		return &customerv1.GetBuildPackagesResponse{Data: out}, nil
+	})
+}
+
 func (h monitoringRPC) MergeIssues(ctx context.Context, r *connect.Request[customerv1.MergeIssuesRequest]) (*connect.Response[customerv1.MergeIssuesResponse], error) {
 	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.MergeIssuesRequest) (*customerv1.MergeIssuesResponse, error) {
 		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
@@ -293,7 +342,13 @@ func savedSearchToProto(x tenancy.SavedSearch) *customerv1.SavedSearch {
 	f := x.Filter
 	return &customerv1.SavedSearch{Id: x.ID.String(), Name: x.Name, Days: int32(x.Days), CreateTime: optTimestamp(x.CreatedAt),
 		Filter: &customerv1.IssueFilter{State: f.State, Platform: f.Platform, AppVersion: f.AppVersion, Priority: f.Priority, Substatus: f.Substatus,
-			Assignee: f.Assignee, Search: f.Search, Sort: f.Sort, BookmarkedOnly: f.BookmarkedOnly, VerifiedOnly: f.VerifiedOnly}}
+			Assignee: f.Assignee, Search: f.Search, Sort: f.Sort, BookmarkedOnly: f.BookmarkedOnly, VerifiedOnly: f.VerifiedOnly, Query: f.Query}}
+}
+
+func issueFilter(f *customerv1.IssueFilter) tenancy.IssueFilter {
+	return tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(), AppVersion: f.GetAppVersion(), Priority: f.GetPriority(),
+		Substatus: f.GetSubstatus(), Assignee: f.GetAssignee(), Search: f.GetSearch(), Sort: f.GetSort(), BookmarkedOnly: f.GetBookmarkedOnly(),
+		VerifiedOnly: f.GetVerifiedOnly(), Query: f.GetQuery()}
 }
 
 func (h monitoringRPC) ListSavedSearches(ctx context.Context, r *connect.Request[customerv1.ListSavedSearchesRequest]) (*connect.Response[customerv1.ListSavedSearchesResponse], error) {
@@ -320,10 +375,7 @@ func (h monitoringRPC) SaveSearch(ctx context.Context, r *connect.Request[custom
 		if err != nil {
 			return nil, err
 		}
-		f := m.GetFilter()
-		x, err := h.orgs.SaveSearch(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetName(), tenancy.IssueFilter{State: f.GetState(), Platform: f.GetPlatform(),
-			AppVersion: f.GetAppVersion(), Priority: f.GetPriority(), Substatus: f.GetSubstatus(), Assignee: f.GetAssignee(), Search: f.GetSearch(), Sort: f.GetSort(),
-			BookmarkedOnly: f.GetBookmarkedOnly(), VerifiedOnly: f.GetVerifiedOnly()}, int(m.GetDays()))
+		x, err := h.orgs.SaveSearch(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetName(), issueFilter(m.GetFilter()), int(m.GetDays()))
 		if err != nil {
 			return nil, err
 		}
@@ -451,7 +503,7 @@ func issueToProto(i tenancy.Issue) *customerv1.Issue {
 		FirstSeenTime: optTimestamp(i.FirstSeen), LastSeenTime: optTimestamp(i.LastSeen), FirstAppVersion: i.FirstAppVersion, LastAppVersion: i.LastAppVersion,
 		RegressedTime: optTimestamp(i.RegressedAt), ResolvedTime: optTimestamp(i.ResolvedAt), Events: i.Events, Installations: i.Installations,
 		Daily: i.Daily, TotalEvents: i.TotalEvents, ResolvedVersion: i.ResolvedVersion, IgnoreUntilTime: optTimestamp(i.IgnoreUntil),
-		IgnoreEventsLeft: int32(i.IgnoreEventsLeft), IgnoreUntilEscalating: i.IgnoreUntilEscalating, Bookmarked: i.Bookmarked}
+		IgnoreEventsLeft: int32(i.IgnoreEventsLeft), IgnoreUntilEscalating: i.IgnoreUntilEscalating, Bookmarked: i.Bookmarked, ForReview: i.ForReview}
 	out.Hourly = i.Hourly
 	for _, v := range i.SeenBy {
 		out.SeenBy = append(out.SeenBy, &customerv1.IssueViewer{IdentityId: v.IdentityID.String(), Name: v.Name, SeenTime: optTimestamp(v.At)})
@@ -498,7 +550,22 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 		}
 	}
 	for k, v := range e.Device {
-		out.Device[k] = fmt.Sprint(v)
+		out.Device[k] = jsonText(v)
+	}
+	out.SdkIntegrations = x.SDKIntegrations
+	for group, raw := range x.Contexts {
+		var m map[string]any
+		if json.Unmarshal(raw, &m) != nil {
+			continue
+		}
+		c := &customerv1.EventContext{Values: map[string]string{}}
+		for k, v := range m {
+			c.Values[k] = jsonText(v)
+		}
+		if out.Contexts == nil {
+			out.Contexts = map[string]*customerv1.EventContext{}
+		}
+		out.Contexts[group] = c
 	}
 	for k, v := range x.State {
 		out.State[k] = strings.Trim(string(v), `"`)
@@ -629,16 +696,23 @@ func stepToProto(raw []byte) *customerv1.ErrorStep {
 		Severity   string `json:"severity"`
 		Body       string `json:"body"`
 		Target     string `json:"target"`
+		From       string `json:"from"`
+		Level      string `json:"level"`
+		Orient     string `json:"orientation"`
 	}
 	if json.Unmarshal(raw, &s) != nil {
 		return nil
 	}
+	screen := s.Name
+	if s.From != "" {
+		screen = s.From + " → " + s.Name
+	}
 	text := map[string]string{
-		"screen": s.Name, "lifecycle": s.Event, "network": s.State, "log": strings.TrimSpace(s.Severity + ": " + s.Body),
+		"screen": screen, "orientation": s.Orient, "device": s.Event, "lifecycle": s.Event, "network": s.State, "log": strings.TrimSpace(s.Severity + ": " + s.Body),
 		"step": s.Body, "tap": s.Target,
 		"http": fmt.Sprintf("%s %s%s → %d in %d ms", s.Method, s.Host, s.Path, s.Status, s.DurationMs),
 	}[s.Type]
-	return &customerv1.ErrorStep{Time: optTimestamp(time.UnixMilli(s.Time)), Type: s.Type, Text: text}
+	return &customerv1.ErrorStep{Time: optTimestamp(time.UnixMilli(s.Time)), Type: s.Type, Text: text, Level: s.Level}
 }
 
 func (h monitoringRPC) ListSymbolFiles(ctx context.Context, r *connect.Request[customerv1.ListSymbolFilesRequest]) (*connect.Response[customerv1.ListSymbolFilesResponse], error) {
@@ -661,4 +735,12 @@ func (h monitoringRPC) ListSymbolFiles(ctx context.Context, r *connect.Request[c
 		}
 		return &customerv1.ListSymbolFilesResponse{Data: out}, nil
 	})
+}
+
+// jsonText writes a decoded JSON value as text: numbers in full, never in exponent form.
+func jsonText(v any) string {
+	if f, ok := v.(float64); ok {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return fmt.Sprint(v)
 }
