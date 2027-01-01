@@ -186,3 +186,19 @@ Not built and for the founder: a public link to one event. It would be the first
 - Grouping lines are device input (types, function and module names, a normalised message). The console shows them as plain text, like every other field of an event.
 - "Seen by" names members to other members of the same organization, who can already see each other on the Members page. Rows go when a member leaves (foreign key to memberships). Only identity sessions are recorded; API tokens are not.
 - `app_issue_views` has forced row-level security by organization and the app lock policy, and customer-api may only insert and update `seen_at`.
+
+## U2: contexts and build packages (2027-01-01)
+
+- `contexts` accepts five named groups with listed members only (ADR-0042). Anything else an app puts there is dropped at decode, so the field can't carry arbitrary personal data to the console. Text members are cleaned and limited like other device strings and shown as plain text.
+- Accessibility settings are sent only when the app passes `accessibilityContext: true`; screen-reader use can reveal a disability.
+- `sdkIntegrations` is copied by the server from the batch; a record that carries it is refused, so a record can't claim another SDK's set.
+- Build packages come from CI with an API token holding `symbols:write`, never from devices, because a device can't prove which build it runs. The upload is limited to 1 MiB and 2,000 entries, names and versions are refused when they hold control or formatting characters, the table has forced row security and the app lock policy, and each upload is audited as `monitoring.packages`.
+- Reading packages needs the same role as reading monitoring; a build of another organization answers not found.
+
+## U3: the Issues query and review state (2027-01-01)
+
+- The query is parsed on the server (ADR-0043) and limited to 500 characters and 20 terms, with values of at most 200 characters. It reaches Postgres as two JSON parameters read by `jsonb_to_recordset` in one fixed query; no SQL text is built from input. Text terms go through the same LIKE escaping as the S1 search.
+- Event terms run one `EXISTS` per term and issue over the issue's kept events in the period, on the existing `(org_id, app_id, issue_id, occurred_at)` index. The term limit bounds that work per page.
+- `assigned:<email>` matches only the issue's own assignee, so it can't be used to find out whether an email belongs to some account: a non-member's email matches nothing, the same as an unknown one.
+- Suggestions read the newest 5,000 kept events of the caller's app, need the same role as reading monitoring, and return values members can already see in the tag breakdown. Another organization's app answers not found.
+- `MarkIssuesReviewed` needs issues.manage, skips issues that aren't unresolved, writes an activity entry and is audited as `issue.reviewed`. customer-api may update only `reviewed_at` among the new columns.
