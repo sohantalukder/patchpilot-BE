@@ -62,7 +62,7 @@ Order follows Sentry's. "Have" is what PatchPilot can show today; "Needs" is new
 | U4 Logs on the issue (built 2027-01-01) | S3 (Logs product) and the issue's log section | S3 |
 | U5 Trace preview (built 2027-01-01) | S5 tracing in the SDKs and the waterfall | S5 |
 | U6 Explore (built 2027-01-01) | Query engine and builder | U3's query language |
-| U7 Dashboards (built 2027-01-01, awaiting review) | Widgets and templates | U6 |
-| U8 Monitors | Alert rules, channels, history, guardrail | U6 for metric alerts |
+| U7 Dashboards (built 2027-01-01) | Widgets and templates | U6 |
+| U8 Monitors (built 2027-01-01, awaiting review) | Alert rules, channels, history, guardrail | U6 for metric alerts |
 
 Each phase ends at a gate with tests, a browser check of every changed screen at desktop and phone widths, and a stop for review. Before building U1, U3, U6, U7 and U8, the founder sees a layout preview of each screen.
