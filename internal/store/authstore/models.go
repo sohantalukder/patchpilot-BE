@@ -115,6 +115,20 @@ type AppBuildPackage struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type AppDashboard struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	ID        uuid.UUID
+	Name      string
+	Days      int16
+	Widgets   []byte
+	Version   int32
+	CreatedBy uuid.NullUUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedBy uuid.NullUUID
+	UpdatedAt pgtype.Timestamptz
+}
+
 type AppErrorEvent struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID

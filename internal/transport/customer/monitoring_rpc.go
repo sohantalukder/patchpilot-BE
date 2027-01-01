@@ -317,6 +317,110 @@ func (h monitoringRPC) DeleteExploreQuery(ctx context.Context, r *connect.Reques
 	})
 }
 
+func widgetsFromProto(in []*customerv1.DashboardWidget) []tenancy.Widget {
+	out := make([]tenancy.Widget, 0, len(in))
+	for _, w := range in {
+		out = append(out, tenancy.Widget{ID: w.GetId(), Title: w.GetTitle(), Kind: w.GetKind(), Width: int(w.GetWidth()), Dataset: w.GetDataset(),
+			Measure: w.GetMeasure(), GroupBy: w.GetGroupBy(), Query: w.GetQuery()})
+	}
+	return out
+}
+
+func dashboardToProto(d tenancy.Dashboard) *customerv1.Dashboard {
+	out := &customerv1.Dashboard{Id: d.ID.String(), Name: d.Name, Days: int32(d.Days), WidgetCount: int32(d.WidgetCount), Version: int32(d.Version),
+		UpdateTime: optTimestamp(d.UpdatedAt), UpdatedBy: d.UpdatedBy}
+	for _, w := range d.Widgets {
+		out.Widgets = append(out.Widgets, &customerv1.DashboardWidget{Id: w.ID, Title: w.Title, Kind: w.Kind, Width: int32(w.Width), Dataset: w.Dataset,
+			Measure: w.Measure, GroupBy: w.GroupBy, Query: w.Query})
+	}
+	return out
+}
+
+func (h monitoringRPC) ListDashboards(ctx context.Context, r *connect.Request[customerv1.ListDashboardsRequest]) (*connect.Response[customerv1.ListDashboardsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListDashboardsRequest) (*customerv1.ListDashboardsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		list, err := h.orgs.ListDashboards(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListDashboardsData{}
+		for _, d := range list {
+			out.Dashboards = append(out.Dashboards, dashboardToProto(d))
+		}
+		return &customerv1.ListDashboardsResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) GetDashboard(ctx context.Context, r *connect.Request[customerv1.GetDashboardRequest]) (*connect.Response[customerv1.GetDashboardResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetDashboardRequest) (*customerv1.GetDashboardResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		d, err := h.orgs.GetDashboard(ctx, tenancy.IdentityActor(me), orgID, appID, id)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.GetDashboardResponse{Data: &customerv1.GetDashboardData{Dashboard: dashboardToProto(d)}}, nil
+	})
+}
+
+func (h monitoringRPC) CreateDashboard(ctx context.Context, r *connect.Request[customerv1.CreateDashboardRequest]) (*connect.Response[customerv1.CreateDashboardResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.CreateDashboardRequest) (*customerv1.CreateDashboardResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		d, err := h.orgs.CreateDashboard(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetTemplate(), m.GetName(), int(m.GetDays()), widgetsFromProto(m.GetWidgets()))
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.CreateDashboardResponse{Data: &customerv1.CreateDashboardData{Dashboard: dashboardToProto(d)}}, nil
+	})
+}
+
+func (h monitoringRPC) UpdateDashboard(ctx context.Context, r *connect.Request[customerv1.UpdateDashboardRequest]) (*connect.Response[customerv1.UpdateDashboardResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.UpdateDashboardRequest) (*customerv1.UpdateDashboardResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		d, err := h.orgs.UpdateDashboard(ctx, tenancy.IdentityActor(me), orgID, appID, id, int(m.GetVersion()), m.GetName(), int(m.GetDays()), widgetsFromProto(m.GetWidgets()))
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.UpdateDashboardResponse{Data: &customerv1.UpdateDashboardData{Dashboard: dashboardToProto(d)}}, nil
+	})
+}
+
+func (h monitoringRPC) DeleteDashboard(ctx context.Context, r *connect.Request[customerv1.DeleteDashboardRequest]) (*connect.Response[customerv1.DeleteDashboardResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.DeleteDashboardRequest) (*customerv1.DeleteDashboardResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.DeleteDashboard(ctx, tenancy.IdentityActor(me), orgID, appID, id); err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteDashboardResponse{Data: &customerv1.DeleteDashboardData{Deleted: true}}, nil
+	})
+}
+
 func (h monitoringRPC) ListLogs(ctx context.Context, r *connect.Request[customerv1.ListLogsRequest]) (*connect.Response[customerv1.ListLogsResponse], error) {
 	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListLogsRequest) (*customerv1.ListLogsResponse, error) {
 		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())

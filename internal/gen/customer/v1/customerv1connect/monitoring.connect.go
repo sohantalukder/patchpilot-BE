@@ -71,6 +71,20 @@ const (
 	// MonitoringDeleteExploreQueryProcedure is the fully-qualified name of the Monitoring's
 	// DeleteExploreQuery RPC.
 	MonitoringDeleteExploreQueryProcedure = "/customer.v1.Monitoring/DeleteExploreQuery"
+	// MonitoringListDashboardsProcedure is the fully-qualified name of the Monitoring's ListDashboards
+	// RPC.
+	MonitoringListDashboardsProcedure = "/customer.v1.Monitoring/ListDashboards"
+	// MonitoringGetDashboardProcedure is the fully-qualified name of the Monitoring's GetDashboard RPC.
+	MonitoringGetDashboardProcedure = "/customer.v1.Monitoring/GetDashboard"
+	// MonitoringCreateDashboardProcedure is the fully-qualified name of the Monitoring's
+	// CreateDashboard RPC.
+	MonitoringCreateDashboardProcedure = "/customer.v1.Monitoring/CreateDashboard"
+	// MonitoringUpdateDashboardProcedure is the fully-qualified name of the Monitoring's
+	// UpdateDashboard RPC.
+	MonitoringUpdateDashboardProcedure = "/customer.v1.Monitoring/UpdateDashboard"
+	// MonitoringDeleteDashboardProcedure is the fully-qualified name of the Monitoring's
+	// DeleteDashboard RPC.
+	MonitoringDeleteDashboardProcedure = "/customer.v1.Monitoring/DeleteDashboard"
 	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
 	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
 	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
@@ -177,6 +191,16 @@ type MonitoringClient interface {
 	SaveExploreQuery(context.Context, *connect.Request[v1.SaveExploreQueryRequest]) (*connect.Response[v1.SaveExploreQueryResponse], error)
 	// DeleteExploreQuery deletes one of the caller's saved Explore queries.
 	DeleteExploreQuery(context.Context, *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error)
+	// ListDashboards lists the app's dashboards by name, without their widgets (ADR-0047).
+	ListDashboards(context.Context, *connect.Request[v1.ListDashboardsRequest]) (*connect.Response[v1.ListDashboardsResponse], error)
+	// GetDashboard returns one dashboard with its widgets.
+	GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error)
+	// CreateDashboard makes a dashboard from a template or from given widgets (issues.manage). Audited as dashboard.create.
+	CreateDashboard(context.Context, *connect.Request[v1.CreateDashboardRequest]) (*connect.Response[v1.CreateDashboardResponse], error)
+	// UpdateDashboard saves a dashboard at the version it was read (issues.manage). Audited as dashboard.update.
+	UpdateDashboard(context.Context, *connect.Request[v1.UpdateDashboardRequest]) (*connect.Response[v1.UpdateDashboardResponse], error)
+	// DeleteDashboard deletes a dashboard (issues.manage). Audited as dashboard.delete.
+	DeleteDashboard(context.Context, *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -330,6 +354,36 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MonitoringDeleteExploreQueryProcedure,
 			connect.WithSchema(monitoringMethods.ByName("DeleteExploreQuery")),
+			connect.WithClientOptions(opts...),
+		),
+		listDashboards: connect.NewClient[v1.ListDashboardsRequest, v1.ListDashboardsResponse](
+			httpClient,
+			baseURL+MonitoringListDashboardsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListDashboards")),
+			connect.WithClientOptions(opts...),
+		),
+		getDashboard: connect.NewClient[v1.GetDashboardRequest, v1.GetDashboardResponse](
+			httpClient,
+			baseURL+MonitoringGetDashboardProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		createDashboard: connect.NewClient[v1.CreateDashboardRequest, v1.CreateDashboardResponse](
+			httpClient,
+			baseURL+MonitoringCreateDashboardProcedure,
+			connect.WithSchema(monitoringMethods.ByName("CreateDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		updateDashboard: connect.NewClient[v1.UpdateDashboardRequest, v1.UpdateDashboardResponse](
+			httpClient,
+			baseURL+MonitoringUpdateDashboardProcedure,
+			connect.WithSchema(monitoringMethods.ByName("UpdateDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteDashboard: connect.NewClient[v1.DeleteDashboardRequest, v1.DeleteDashboardResponse](
+			httpClient,
+			baseURL+MonitoringDeleteDashboardProcedure,
+			connect.WithSchema(monitoringMethods.ByName("DeleteDashboard")),
 			connect.WithClientOptions(opts...),
 		),
 		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
@@ -507,6 +561,11 @@ type monitoringClient struct {
 	listExploreQueries        *connect.Client[v1.ListExploreQueriesRequest, v1.ListExploreQueriesResponse]
 	saveExploreQuery          *connect.Client[v1.SaveExploreQueryRequest, v1.SaveExploreQueryResponse]
 	deleteExploreQuery        *connect.Client[v1.DeleteExploreQueryRequest, v1.DeleteExploreQueryResponse]
+	listDashboards            *connect.Client[v1.ListDashboardsRequest, v1.ListDashboardsResponse]
+	getDashboard              *connect.Client[v1.GetDashboardRequest, v1.GetDashboardResponse]
+	createDashboard           *connect.Client[v1.CreateDashboardRequest, v1.CreateDashboardResponse]
+	updateDashboard           *connect.Client[v1.UpdateDashboardRequest, v1.UpdateDashboardResponse]
+	deleteDashboard           *connect.Client[v1.DeleteDashboardRequest, v1.DeleteDashboardResponse]
 	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
 	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
@@ -603,6 +662,31 @@ func (c *monitoringClient) SaveExploreQuery(ctx context.Context, req *connect.Re
 // DeleteExploreQuery calls customer.v1.Monitoring.DeleteExploreQuery.
 func (c *monitoringClient) DeleteExploreQuery(ctx context.Context, req *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error) {
 	return c.deleteExploreQuery.CallUnary(ctx, req)
+}
+
+// ListDashboards calls customer.v1.Monitoring.ListDashboards.
+func (c *monitoringClient) ListDashboards(ctx context.Context, req *connect.Request[v1.ListDashboardsRequest]) (*connect.Response[v1.ListDashboardsResponse], error) {
+	return c.listDashboards.CallUnary(ctx, req)
+}
+
+// GetDashboard calls customer.v1.Monitoring.GetDashboard.
+func (c *monitoringClient) GetDashboard(ctx context.Context, req *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error) {
+	return c.getDashboard.CallUnary(ctx, req)
+}
+
+// CreateDashboard calls customer.v1.Monitoring.CreateDashboard.
+func (c *monitoringClient) CreateDashboard(ctx context.Context, req *connect.Request[v1.CreateDashboardRequest]) (*connect.Response[v1.CreateDashboardResponse], error) {
+	return c.createDashboard.CallUnary(ctx, req)
+}
+
+// UpdateDashboard calls customer.v1.Monitoring.UpdateDashboard.
+func (c *monitoringClient) UpdateDashboard(ctx context.Context, req *connect.Request[v1.UpdateDashboardRequest]) (*connect.Response[v1.UpdateDashboardResponse], error) {
+	return c.updateDashboard.CallUnary(ctx, req)
+}
+
+// DeleteDashboard calls customer.v1.Monitoring.DeleteDashboard.
+func (c *monitoringClient) DeleteDashboard(ctx context.Context, req *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error) {
+	return c.deleteDashboard.CallUnary(ctx, req)
 }
 
 // ListLogs calls customer.v1.Monitoring.ListLogs.
@@ -765,6 +849,16 @@ type MonitoringHandler interface {
 	SaveExploreQuery(context.Context, *connect.Request[v1.SaveExploreQueryRequest]) (*connect.Response[v1.SaveExploreQueryResponse], error)
 	// DeleteExploreQuery deletes one of the caller's saved Explore queries.
 	DeleteExploreQuery(context.Context, *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error)
+	// ListDashboards lists the app's dashboards by name, without their widgets (ADR-0047).
+	ListDashboards(context.Context, *connect.Request[v1.ListDashboardsRequest]) (*connect.Response[v1.ListDashboardsResponse], error)
+	// GetDashboard returns one dashboard with its widgets.
+	GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error)
+	// CreateDashboard makes a dashboard from a template or from given widgets (issues.manage). Audited as dashboard.create.
+	CreateDashboard(context.Context, *connect.Request[v1.CreateDashboardRequest]) (*connect.Response[v1.CreateDashboardResponse], error)
+	// UpdateDashboard saves a dashboard at the version it was read (issues.manage). Audited as dashboard.update.
+	UpdateDashboard(context.Context, *connect.Request[v1.UpdateDashboardRequest]) (*connect.Response[v1.UpdateDashboardResponse], error)
+	// DeleteDashboard deletes a dashboard (issues.manage). Audited as dashboard.delete.
+	DeleteDashboard(context.Context, *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -914,6 +1008,36 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringDeleteExploreQueryProcedure,
 		svc.DeleteExploreQuery,
 		connect.WithSchema(monitoringMethods.ByName("DeleteExploreQuery")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListDashboardsHandler := connect.NewUnaryHandler(
+		MonitoringListDashboardsProcedure,
+		svc.ListDashboards,
+		connect.WithSchema(monitoringMethods.ByName("ListDashboards")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetDashboardHandler := connect.NewUnaryHandler(
+		MonitoringGetDashboardProcedure,
+		svc.GetDashboard,
+		connect.WithSchema(monitoringMethods.ByName("GetDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringCreateDashboardHandler := connect.NewUnaryHandler(
+		MonitoringCreateDashboardProcedure,
+		svc.CreateDashboard,
+		connect.WithSchema(monitoringMethods.ByName("CreateDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringUpdateDashboardHandler := connect.NewUnaryHandler(
+		MonitoringUpdateDashboardProcedure,
+		svc.UpdateDashboard,
+		connect.WithSchema(monitoringMethods.ByName("UpdateDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringDeleteDashboardHandler := connect.NewUnaryHandler(
+		MonitoringDeleteDashboardProcedure,
+		svc.DeleteDashboard,
+		connect.WithSchema(monitoringMethods.ByName("DeleteDashboard")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringListLogsHandler := connect.NewUnaryHandler(
@@ -1102,6 +1226,16 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringSaveExploreQueryHandler.ServeHTTP(w, r)
 		case MonitoringDeleteExploreQueryProcedure:
 			monitoringDeleteExploreQueryHandler.ServeHTTP(w, r)
+		case MonitoringListDashboardsProcedure:
+			monitoringListDashboardsHandler.ServeHTTP(w, r)
+		case MonitoringGetDashboardProcedure:
+			monitoringGetDashboardHandler.ServeHTTP(w, r)
+		case MonitoringCreateDashboardProcedure:
+			monitoringCreateDashboardHandler.ServeHTTP(w, r)
+		case MonitoringUpdateDashboardProcedure:
+			monitoringUpdateDashboardHandler.ServeHTTP(w, r)
+		case MonitoringDeleteDashboardProcedure:
+			monitoringDeleteDashboardHandler.ServeHTTP(w, r)
 		case MonitoringListLogsProcedure:
 			monitoringListLogsHandler.ServeHTTP(w, r)
 		case MonitoringListEventLogsProcedure:
@@ -1217,6 +1351,26 @@ func (UnimplementedMonitoringHandler) SaveExploreQuery(context.Context, *connect
 
 func (UnimplementedMonitoringHandler) DeleteExploreQuery(context.Context, *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteExploreQuery is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListDashboards(context.Context, *connect.Request[v1.ListDashboardsRequest]) (*connect.Response[v1.ListDashboardsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListDashboards is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetDashboard is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) CreateDashboard(context.Context, *connect.Request[v1.CreateDashboardRequest]) (*connect.Response[v1.CreateDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.CreateDashboard is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) UpdateDashboard(context.Context, *connect.Request[v1.UpdateDashboardRequest]) (*connect.Response[v1.UpdateDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.UpdateDashboard is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) DeleteDashboard(context.Context, *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteDashboard is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {

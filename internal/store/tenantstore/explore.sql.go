@@ -12,6 +12,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addDashboard = `-- name: AddDashboard :one
+INSERT INTO app_dashboards (org_id, app_id, name, days, widgets, created_by, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $6)
+RETURNING id, version, updated_at
+`
+
+type AddDashboardParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Name    string
+	Days    int16
+	Widgets []byte
+	Actor   uuid.NullUUID
+}
+
+type AddDashboardRow struct {
+	ID        uuid.UUID
+	Version   int32
+	UpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) AddDashboard(ctx context.Context, arg AddDashboardParams) (AddDashboardRow, error) {
+	row := q.db.QueryRow(ctx, addDashboard,
+		arg.OrgID,
+		arg.AppID,
+		arg.Name,
+		arg.Days,
+		arg.Widgets,
+		arg.Actor,
+	)
+	var i AddDashboardRow
+	err := row.Scan(&i.ID, &i.Version, &i.UpdatedAt)
+	return i, err
+}
+
 const addExploreQuery = `-- name: AddExploreQuery :one
 INSERT INTO app_explore_queries (org_id, app_id, identity_id, name, spec)
 VALUES ($1, $2, $3, $4, $5)
@@ -44,6 +79,22 @@ func (q *Queries) AddExploreQuery(ctx context.Context, arg AddExploreQueryParams
 	return i, err
 }
 
+const countDashboards = `-- name: CountDashboards :one
+SELECT count(*)::int FROM app_dashboards WHERE org_id = $1 AND app_id = $2
+`
+
+type CountDashboardsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+func (q *Queries) CountDashboards(ctx context.Context, arg CountDashboardsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countDashboards, arg.OrgID, arg.AppID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countExploreQueries = `-- name: CountExploreQueries :one
 SELECT count(*)::int FROM app_explore_queries WHERE org_id = $1 AND app_id = $2 AND identity_id = $3
 `
@@ -59,6 +110,24 @@ func (q *Queries) CountExploreQueries(ctx context.Context, arg CountExploreQueri
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const deleteDashboard = `-- name: DeleteDashboard :execrows
+DELETE FROM app_dashboards WHERE org_id = $1 AND app_id = $2 AND id = $3
+`
+
+type DeleteDashboardParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+func (q *Queries) DeleteDashboard(ctx context.Context, arg DeleteDashboardParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDashboard, arg.OrgID, arg.AppID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteExploreQuery = `-- name: DeleteExploreQuery :execrows
@@ -501,6 +570,95 @@ func (q *Queries) ExploreTimeout(ctx context.Context) error {
 	return err
 }
 
+const getDashboard = `-- name: GetDashboard :one
+SELECT d.id, d.name, d.days, d.widgets, d.version, d.updated_at,
+       coalesce(nullif(u.display_name, ''), u.email, '')::text AS updated_by_name
+FROM app_dashboards d LEFT JOIN auth.identities u ON u.id = d.updated_by
+WHERE d.org_id = $1 AND d.app_id = $2 AND d.id = $3
+`
+
+type GetDashboardParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	ID    uuid.UUID
+}
+
+type GetDashboardRow struct {
+	ID            uuid.UUID
+	Name          string
+	Days          int16
+	Widgets       []byte
+	Version       int32
+	UpdatedAt     pgtype.Timestamptz
+	UpdatedByName string
+}
+
+func (q *Queries) GetDashboard(ctx context.Context, arg GetDashboardParams) (GetDashboardRow, error) {
+	row := q.db.QueryRow(ctx, getDashboard, arg.OrgID, arg.AppID, arg.ID)
+	var i GetDashboardRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Days,
+		&i.Widgets,
+		&i.Version,
+		&i.UpdatedAt,
+		&i.UpdatedByName,
+	)
+	return i, err
+}
+
+const listDashboards = `-- name: ListDashboards :many
+SELECT d.id, d.name, d.days, jsonb_array_length(d.widgets)::int AS widget_count, d.version, d.updated_at,
+       coalesce(nullif(u.display_name, ''), u.email, '')::text AS updated_by_name
+FROM app_dashboards d LEFT JOIN auth.identities u ON u.id = d.updated_by
+WHERE d.org_id = $1 AND d.app_id = $2
+ORDER BY d.name, d.id
+`
+
+type ListDashboardsParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type ListDashboardsRow struct {
+	ID            uuid.UUID
+	Name          string
+	Days          int16
+	WidgetCount   int32
+	Version       int32
+	UpdatedAt     pgtype.Timestamptz
+	UpdatedByName string
+}
+
+func (q *Queries) ListDashboards(ctx context.Context, arg ListDashboardsParams) ([]ListDashboardsRow, error) {
+	rows, err := q.db.Query(ctx, listDashboards, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDashboardsRow
+	for rows.Next() {
+		var i ListDashboardsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Days,
+			&i.WidgetCount,
+			&i.Version,
+			&i.UpdatedAt,
+			&i.UpdatedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExploreQueries = `-- name: ListExploreQueries :many
 SELECT id, name, spec, created_at FROM app_explore_queries
 WHERE org_id = $1 AND app_id = $2 AND identity_id = $3
@@ -543,4 +701,44 @@ func (q *Queries) ListExploreQueries(ctx context.Context, arg ListExploreQueries
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateDashboard = `-- name: UpdateDashboard :one
+UPDATE app_dashboards SET name = $1, days = $2, widgets = $3, version = version + 1,
+       updated_by = $4, updated_at = now()
+WHERE org_id = $5 AND app_id = $6 AND id = $7 AND version = $8
+RETURNING version, updated_at
+`
+
+type UpdateDashboardParams struct {
+	Name    string
+	Days    int16
+	Widgets []byte
+	Actor   uuid.NullUUID
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	ID      uuid.UUID
+	Version int32
+}
+
+type UpdateDashboardRow struct {
+	Version   int32
+	UpdatedAt pgtype.Timestamptz
+}
+
+// UpdateDashboard saves a dashboard only at the version the editor read; no row means it changed or doesn't exist.
+func (q *Queries) UpdateDashboard(ctx context.Context, arg UpdateDashboardParams) (UpdateDashboardRow, error) {
+	row := q.db.QueryRow(ctx, updateDashboard,
+		arg.Name,
+		arg.Days,
+		arg.Widgets,
+		arg.Actor,
+		arg.OrgID,
+		arg.AppID,
+		arg.ID,
+		arg.Version,
+	)
+	var i UpdateDashboardRow
+	err := row.Scan(&i.Version, &i.UpdatedAt)
+	return i, err
 }

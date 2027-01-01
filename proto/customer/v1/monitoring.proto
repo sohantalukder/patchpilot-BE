@@ -41,6 +41,16 @@ service Monitoring {
   rpc SaveExploreQuery(SaveExploreQueryRequest) returns (SaveExploreQueryResponse);
   // DeleteExploreQuery deletes one of the caller's saved Explore queries.
   rpc DeleteExploreQuery(DeleteExploreQueryRequest) returns (DeleteExploreQueryResponse);
+  // ListDashboards lists the app's dashboards by name, without their widgets (ADR-0047).
+  rpc ListDashboards(ListDashboardsRequest) returns (ListDashboardsResponse);
+  // GetDashboard returns one dashboard with its widgets.
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse);
+  // CreateDashboard makes a dashboard from a template or from given widgets (issues.manage). Audited as dashboard.create.
+  rpc CreateDashboard(CreateDashboardRequest) returns (CreateDashboardResponse);
+  // UpdateDashboard saves a dashboard at the version it was read (issues.manage). Audited as dashboard.update.
+  rpc UpdateDashboard(UpdateDashboardRequest) returns (UpdateDashboardResponse);
+  // DeleteDashboard deletes a dashboard (issues.manage). Audited as dashboard.delete.
+  rpc DeleteDashboard(DeleteDashboardRequest) returns (DeleteDashboardResponse);
   // ListLogs lists the app's log records in the period, newest first.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
   // ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -841,6 +851,138 @@ message DeleteExploreQueryData {
 message DeleteExploreQueryResponse {
   // data is the result.
   DeleteExploreQueryData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DashboardWidget {
+  // id is 1 to 16 lowercase letters and digits, unique in the dashboard.
+  string id = 1;
+  // title is 1 to 64 characters.
+  string title = 2;
+  // kind is "number", "line", "bar" or "table".
+  string kind = 3;
+  // width is 1, 2 or 4 of the dashboard's 4 columns.
+  int32 width = 4;
+  // dataset, measure, group_by and query are an Explore query without its period.
+  string dataset = 5;
+  string measure = 6;
+  string group_by = 7;
+  string query = 8;
+}
+message Dashboard {
+  // id names the dashboard.
+  string id = 1;
+  // name is 1 to 64 characters.
+  string name = 2;
+  // days is the default period, 1 to 90.
+  int32 days = 3;
+  // widgets are in order; empty on ListDashboards.
+  repeated DashboardWidget widgets = 4;
+  // widget_count counts the widgets.
+  int32 widget_count = 5;
+  // version is what UpdateDashboard must name.
+  int32 version = 6;
+  // update_time and updated_by say who saved it last.
+  google.protobuf.Timestamp update_time = 7;
+  string updated_by = 8;
+}
+message ListDashboardsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message ListDashboardsData {
+  // dashboards are by name.
+  repeated Dashboard dashboards = 1;
+}
+message ListDashboardsResponse {
+  // data is the result.
+  ListDashboardsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetDashboardRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the dashboard.
+  string id = 3;
+}
+message GetDashboardData {
+  // dashboard is the dashboard with its widgets.
+  Dashboard dashboard = 1;
+}
+message GetDashboardResponse {
+  // data is the result.
+  GetDashboardData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message CreateDashboardRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // template is empty, "session-health", "errors" or "performance"; a template's widgets replace widgets.
+  string template = 3;
+  // name is 1 to 64 characters; with a template, empty takes the template's name.
+  string name = 4;
+  // days is the default period, 1 to 90 (default 7).
+  int32 days = 5;
+  // widgets are the widgets, at most 24, checked as Explore queries.
+  repeated DashboardWidget widgets = 6;
+}
+message CreateDashboardData {
+  // dashboard is the new dashboard.
+  Dashboard dashboard = 1;
+}
+message CreateDashboardResponse {
+  // data is the result.
+  CreateDashboardData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message UpdateDashboardRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the dashboard.
+  string id = 3;
+  // version is the version read; a newer save refuses this one.
+  int32 version = 4;
+  // name, days and widgets replace the dashboard's.
+  string name = 5;
+  int32 days = 6;
+  repeated DashboardWidget widgets = 7;
+}
+message UpdateDashboardData {
+  // dashboard is the saved dashboard.
+  Dashboard dashboard = 1;
+}
+message UpdateDashboardResponse {
+  // data is the result.
+  UpdateDashboardData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DeleteDashboardRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the dashboard.
+  string id = 3;
+}
+message DeleteDashboardData {
+  // deleted is true.
+  bool deleted = 1;
+}
+message DeleteDashboardResponse {
+  // data is the result.
+  DeleteDashboardData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }
