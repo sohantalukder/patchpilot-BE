@@ -86,6 +86,8 @@ func buildUIVectors() []uiVector {
 		v("strings at the size limit", screen(`{"type":"text","props":{"value":"`+strings.Repeat("a", signing.MaxScreenString)+`"}}`), "ok"),
 		v("nesting at the depth limit", screen(nested(signing.MaxScreenDepth)), "ok"),
 		v("a container at the children limit", screen(siblings(signing.MaxChildren)), "ok"),
+		v("null members count as absent", screen(`{"type":"column","props":{"gap":null,"align":null},"action":null,"children":[{"type":"text","props":{"value":"Hi","style":null}},{"type":"divider","children":null}]}`), "ok"),
+		v("a negative zero gap", screen(`{"type":"column","props":{"gap":-0},"children":[]}`), "ok"),
 
 		v("not JSON", `{"ui":1,`, "parse"),
 		v("trailing data", screen(`{"type":"divider"}`)+` {}`, "parse"),
@@ -123,6 +125,12 @@ func buildUIVectors() []uiVector {
 		v("args on navigate", screen(`{"type":"card","action":{"navigate":"/a","args":{"x":1}},"children":[]}`), "action"),
 		v("a route that is a URL", screen(`{"type":"card","action":{"navigate":"https://evil.example/"},"children":[]}`), "action"),
 		v("a call with a bad name", screen(`{"type":"card","action":{"call":"rm -rf"},"children":[]}`), "action"),
+		v("an integer written with an exponent", screen(`{"type":"column","props":{"gap":1e1},"children":[]}`), "parse"),
+		v("a required prop set to null", screen(`{"type":"text","props":{"value":null}}`), "parse"),
+		v("props that are not an object", screen(`{"type":"divider","props":[]}`), "parse"),
+		v("a malformed node deep in the tree before a bad component", screen(`{"type":"column","children":[{"type":"blink"},{"type":"divider","onTap":1}]}`), "parse"),
+		v("nesting far past the depth limit", screen(nested(40)), "limit"),
+		v("too many call args", screen(`{"type":"card","action":{"call":"add","args":{`+args(signing.MaxCallArgs+1)+`}},"children":[]}`), "action"),
 		v("a call arg that is a float", screen(`{"type":"card","action":{"call":"add","args":{"qty":1.5}},"children":[]}`), "action"),
 
 		v("a binding with a bad key", screen(`{"type":"text","props":{"value":{"$config":"9lives"}}}`), "binding"),
@@ -212,4 +220,35 @@ func FuzzParseScreen(f *testing.F) {
 			_ = s.Resolve(okConfig(), okResources())
 		}
 	})
+}
+
+// TestResolvedJSON checks the resolved form against the fixture the Kotlin and Swift SDKs also produce.
+func TestResolvedJSON(t *testing.T) {
+	b, err := os.ReadFile(uiVectorsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f uiVectorFile
+	if err := json.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	v := f.Vectors[0]
+	s, err := signing.ParseScreen([]byte(v.Document), 1)
+	if err == nil {
+		err = s.Resolve(v.Config, v.Resources)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.ResolvedJSON(v.Config, func(src string) string { return "/files/" + src })
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile("../../docs/spec/vectors/ui-v1-resolved.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != strings.TrimSpace(string(want)) {
+		t.Fatalf("resolved form:\n got %s\nwant %s", got, want)
+	}
 }

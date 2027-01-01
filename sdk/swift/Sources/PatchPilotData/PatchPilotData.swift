@@ -151,6 +151,28 @@ public final class PatchPilotData: @unchecked Sendable {
     /// The active revision ID, or nil while the embedded defaults are in use.
     public var revisionId: String? { locked { snapshot.revisionId } }
 
+    // MARK: screens
+
+    /// The signed UI screen `id` (ADR-0035, `ui/<id>.json` in the active revision), parsed and resolved for catalog
+    /// `Screens.catalog`, or nil. nil means show the app's built-in screen: there is no such screen, or it failed a
+    /// check; `screenFailure(_:)` says which. The file was checked against the signed manifest when it was downloaded.
+    public func screen(_ id: String) -> SignedScreen? { try? loadScreen(id) }
+
+    /// Why `screen(_:)` returns nil for `id` ("missing", or a ui-v1 failure class), or nil when it returns a screen.
+    public func screenFailure(_ id: String) -> String? {
+        do { _ = try loadScreen(id); return nil } catch let f as Fail { return f.code } catch { return "missing" }
+    }
+
+    private func loadScreen(_ id: String) throws -> SignedScreen {
+        let snap = locked { snapshot }
+        guard let files = snap.files, let r = snap.resources["ui/\(id).json"] else { throw Fail("missing") }
+        guard r.sizeBytes <= Screens.maxBytes else { throw Fail("limit") }
+        guard let doc = try? Data(contentsOf: files.appendingPathComponent(r.path)) else { throw Fail("missing") }
+        let s = try Screens.parse(doc)
+        guard s.id == id else { throw Fail("parse") }
+        return try Screens.resolve(s, config: snap.config, contentTypes: snap.resources.mapValues(\.contentType)) { files.appendingPathComponent($0) }
+    }
+
     // MARK: refresh and changes
 
     /// Checks for new data. On success the new values replace the old ones at once and `changes` reports it; any
@@ -213,6 +235,7 @@ public final class PatchPilotDataModel {
     public func json(_ key: String) -> Data? { _ = revisionId; return sdk.json(key) }
     public func flag(_ key: String, context: FlagContext = FlagContext()) -> FlagValue? { _ = revisionId; return sdk.flag(key, context: context) }
     public func resource(_ path: String) -> URL? { _ = revisionId; return sdk.resource(path) }
+    public func screen(_ id: String) -> SignedScreen? { _ = revisionId; return sdk.screen(id) }
     public func refresh() async { await sdk.refresh() }
 }
 #endif

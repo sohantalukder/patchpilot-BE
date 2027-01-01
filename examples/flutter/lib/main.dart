@@ -8,7 +8,11 @@ import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Monitor.start(sendDebug: true, appPackage: 'patchpilot_data_demo', accessibilityContext: true);
+  await Monitor.start(
+    sendDebug: true,
+    appPackage: 'patchpilot_data_demo',
+    accessibilityContext: true,
+  );
   runApp(
     MaterialApp(
       title: 'PatchPilot Data',
@@ -36,6 +40,8 @@ class DemoValues {
       checkout: (await data.flag('checkout.v2'))?.variant,
       promo: promo,
       catalog: catalog == null ? null : await catalog.readAsString(),
+      screen: await data.screen('promo'),
+      screenFailure: await data.screenFailure('promo'),
     );
   }
 
@@ -50,6 +56,8 @@ class DemoValues {
     required this.checkout,
     required this.promo,
     required this.catalog,
+    required this.screen,
+    required this.screenFailure,
   });
 
   /// `home.title`.
@@ -81,6 +89,12 @@ class DemoValues {
 
   /// The catalog JSON text of the active revision.
   final String? catalog;
+
+  /// The signed UI screen `ui/promo.json` (ADR-0035), or null.
+  final SignedScreen? screen;
+
+  /// Why [screen] is null.
+  final String? screenFailure;
 }
 
 /// One screen: config values, the flagged checkout section, both resources and a Refresh button.
@@ -96,6 +110,12 @@ class _DemoPageState extends State<DemoPage> {
   final _data = PatchPilotData.instance;
   late Future<DemoValues> _values = DemoValues.load(_data);
   String _status = 'Not refreshed yet';
+
+  /// The last action a tap on the signed screen handed to the app.
+  ///
+  /// A real app would route `navigate`, open `openUrl` and run its `call`
+  /// handlers.
+  String _screenAction = 'none';
   bool _refreshing = false;
 
   /// Runs Refresh once at launch when the iOS host says PATCHPILOT_DEMO_REFRESH is set.
@@ -107,11 +127,11 @@ class _DemoPageState extends State<DemoPage> {
     super.initState();
     // One session report per launch, for the dashboard's insights (ADR-0039).
     _data.reportSession();
-    const MethodChannel(
-      'patchpilot_data_demo/launch',
-    ).invokeMethod<bool>('refreshAtLaunch').then((yes) {
-      if (yes == true && mounted) _refresh();
-    }, onError: (_) {});
+    const MethodChannel('patchpilot_data_demo/launch')
+        .invokeMethod<bool>('refreshAtLaunch')
+        .then((yes) {
+          if (yes == true && mounted) _refresh();
+        }, onError: (_) {});
   }
 
   Future<void> _refresh() async {
@@ -191,6 +211,19 @@ class _DemoPageState extends State<DemoPage> {
                 Text(
                   'Catalog: ${v.catalog ?? 'none'}',
                   style: const TextStyle(fontFamily: 'monospace'),
+                ),
+                const SizedBox(height: 12),
+                PatchPilotScreen(
+                  screen: v.screen,
+                  onAction: (a) => setState(() => _screenAction = '$a'),
+                  fallback: Text(
+                    'Signed screen: built-in fallback (${v.screenFailure})',
+                    style: text.bodySmall,
+                  ),
+                ),
+                Text(
+                  'Last screen action: $_screenAction',
+                  style: text.bodySmall,
                 ),
                 const SizedBox(height: 12),
                 Text('Last refresh: $_status', style: text.bodySmall),

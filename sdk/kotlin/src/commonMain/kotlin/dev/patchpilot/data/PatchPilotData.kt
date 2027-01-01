@@ -32,6 +32,16 @@ public class DataSnapshot internal constructor(
 
     internal fun resource(path: String): String? =
         remote?.resources?.firstOrNull { it.path == path }?.let { "$resourceDir/${it.path}" }
+
+    /** The screen `ui/<id>.json` of the active revision, checked and resolved; throws [Fail] when it isn't usable. */
+    internal fun screen(id: String): SignedScreen {
+        val m = remote ?: throw Fail("missing")
+        val r = m.resources.firstOrNull { it.path == "ui/$id.json" } ?: throw Fail("missing")
+        if (r.sizeBytes > Screens.MAX_BYTES) throw Fail("limit")
+        val s = Screens.parse(Fs.read("$resourceDir/${r.path}") ?: throw Fail("missing"))
+        if (s.id != id) throw Fail("parse")
+        return Screens.resolve(s, m.config, m.resources.associate { it.path to it.contentType }) { "$resourceDir/$it" }
+    }
 }
 
 /**
@@ -101,6 +111,17 @@ public class PatchPilotData internal constructor(
 
     /** The local file of a resource of the active revision, or null. Hand SVG to an image decoder, never a web view. */
     public fun resource(path: String): String? = state.value.resource(path)
+
+    /**
+     * The signed UI screen [id] (ADR-0035, `ui/<id>.json` in the active revision), parsed and resolved for catalog
+     * [Screens.CATALOG], or null. Null means show the app's built-in screen: there is no such screen, or it failed a
+     * check; [screenFailure] says which. The resource file was verified against the signed manifest when it was
+     * downloaded.
+     */
+    public fun screen(id: String): SignedScreen? = try { state.value.screen(id) } catch (_: Fail) { null }
+
+    /** Why [screen] returns null for [id] ("missing", or a ui-v1 failure class), or null when it returns a screen. */
+    public fun screenFailure(id: String): String? = try { state.value.screen(id); null } catch (f: Fail) { f.code }
 
     /** Checks for new signed data and switches to it when everything verifies. Never throws. */
     public suspend fun refresh(): RefreshResult = lock.withLock {

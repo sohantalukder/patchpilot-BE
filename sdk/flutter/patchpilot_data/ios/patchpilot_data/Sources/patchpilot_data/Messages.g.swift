@@ -608,6 +608,49 @@ struct ChangeMessage: Hashable, CustomStringConvertible {
   }
 }
 
+/// A signed UI screen: its resolved JSON (ui-v1 "Resolved form"), or why it
+/// can't be shown.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct ScreenMessage: Hashable, CustomStringConvertible {
+  var json: String? = nil
+  var failure: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> ScreenMessage? {
+    let json: String? = nilOrValue(pigeonVar_list[0])
+    let failure: String? = nilOrValue(pigeonVar_list[1])
+
+    return ScreenMessage(
+      json: json,
+      failure: failure
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      json,
+      failure,
+    ]
+  }
+  static func == (lhs: ScreenMessage, rhs: ScreenMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.json, rhs.json) && MessagesPigeonInternal.deepEquals(lhs.failure, rhs.failure)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("ScreenMessage")
+    MessagesPigeonInternal.deepHash(value: json, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: failure, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "ScreenMessage(json: \(String(describing: json)), failure: \(String(describing: failure)))"
+  }
+}
+
 /// A newer store build; priority and stalenessDays come from Play (Android).
 ///
 /// Generated class from Pigeon that represents data sent in messages.
@@ -665,6 +708,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 131:
       return ChangeMessage.fromList(self.readValue() as! [Any?])
     case 132:
+      return ScreenMessage.fromList(self.readValue() as! [Any?])
+    case 133:
       return StoreUpdateMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -683,8 +728,11 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? ChangeMessage {
       super.writeByte(131)
       super.writeValue(value.toList())
-    } else if let value = value as? StoreUpdateMessage {
+    } else if let value = value as? ScreenMessage {
       super.writeByte(132)
+      super.writeValue(value.toList())
+    } else if let value = value as? StoreUpdateMessage {
+      super.writeByte(133)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -721,6 +769,8 @@ protocol PatchPilotDataHostApi {
   /// The local file path of a resource of the active revision.
   func resource(path: String) throws -> String?
   func revisionId() throws -> String?
+  /// The screen `ui/<id>.json`, checked and resolved by the native SDK.
+  func screen(id: String) throws -> ScreenMessage
   func refresh() async throws -> RefreshMessage
   /// Reports one app session (ADR-0039); true when delivery-api took it.
   func reportSession() async throws -> Bool
@@ -876,6 +926,24 @@ class PatchPilotDataHostApiSetup {
       }
     } else {
       revisionIdChannel.setMessageHandler(nil)
+    }
+    /// The screen `ui/<id>.json`, checked and resolved by the native SDK.
+    let screenChannel = taskQueue == nil
+      ? FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.screen\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+      : FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.screen\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
+    if let api = api {
+      screenChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let idArg = args[0] as! String
+        do {
+          let result = try api.screen(id: idArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      screenChannel.setMessageHandler(nil)
     }
     let refreshChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.refresh\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

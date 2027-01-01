@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sets up one data demo app (DEMO_APP, see common.sh) against the LOCAL stack, in an existing organization
-# (ORG_NAME, default "sohan"): the app and an API token, local test keys and root, schema demo@1, two resources,
+# (ORG_NAME, default "sohan"): the app and an API token, local test keys and root, schema demo@1, three resources (one a signed UI screen),
 # revision 1 on production at 100% for each of its platforms, the demo app's PatchPilotData.embedded.json, and a
 # production store release 2.0.0 so its "Update available" banner shows. Safe to run again: it reuses what
 # .local/<app>/ remembers and publishes a fresh revision. setup-all.sh runs every app.
@@ -140,6 +140,8 @@ fi
 resource() { pp data resource add "$here/resources/$1" | sed -n 's/.*"artifactId": "\([^"]*\)".*/\1/p'; }
 [ -n "${PROMO_ID:-}" ] || save PROMO_ID "$(resource promo.png)"
 [ -n "${CATALOG_ID:-}" ] || save CATALOG_ID "$(resource catalog.json)"
+# A signed UI screen (ADR-0035); the CLI checks it against ui-v1 before it uploads.
+[ -n "${SCREEN_ID:-}" ] || save SCREEN_ID "$(resource ui/promo.json)"
 
 publish "Spring sale" "#1E88E5"
 echo "Revision deployed. Tap Refresh in the $app_name demo."

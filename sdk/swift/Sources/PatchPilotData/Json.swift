@@ -26,8 +26,9 @@ enum JSONReader {
     static func parse(_ data: Data, maxDepth: Int = 32) throws -> JSON { try parseKeepingValues(data, maxDepth: maxDepth).0 }
 
     /// The tree and the raw bytes of each "value" member, keyed by `path(...)` of its location.
-    static func parseKeepingValues(_ data: Data, maxDepth: Int) throws -> (JSON, [String: Data]) {
-        var p = Parser(bytes: [UInt8](data), maxDepth: maxDepth)
+    /// `deepFail` is the failure class for nesting past `maxDepth`; ui-v1 screens report it as "limit".
+    static func parseKeepingValues(_ data: Data, maxDepth: Int, deepFail: String = "parse") throws -> (JSON, [String: Data]) {
+        var p = Parser(bytes: [UInt8](data), maxDepth: maxDepth, deepFail: deepFail)
         let v = try p.value(depth: 0)
         p.ws()
         guard p.i == p.bytes.count else { throw Fail("parse") }
@@ -39,13 +40,15 @@ enum JSONReader {
     private struct Parser {
         let bytes: [UInt8]
         let maxDepth: Int
+        let deepFail: String
         var i = 0
         var at: [String] = []
         var raws: [String: Data] = [:]
 
-        init(bytes: [UInt8], maxDepth: Int) {
+        init(bytes: [UInt8], maxDepth: Int, deepFail: String) {
             self.bytes = bytes
             self.maxDepth = maxDepth
+            self.deepFail = deepFail
         }
 
         mutating func ws() {
@@ -58,7 +61,7 @@ enum JSONReader {
         }
 
         mutating func value(depth: Int) throws -> JSON {
-            guard depth <= maxDepth else { throw Fail("parse") }
+            guard depth <= maxDepth else { throw Fail(deepFail) }
             ws()
             switch try peek() {
             case UInt8(ascii: "{"): return try object(depth: depth)

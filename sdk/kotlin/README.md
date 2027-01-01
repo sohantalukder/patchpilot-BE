@@ -90,6 +90,26 @@ Create one instance per app and keep it. `refresh()` is a suspend function that 
 
 Where values come from: the active signed revision first, then the embedded defaults, then the default you pass in. A signed value of a different type than the getter asks for is skipped, never cast. Flags exist only in signed revisions; with none active, `flag()` returns null and your code picks its own default. Flag attributes stay on the device; the check request never carries them.
 
+## Signed UI screens
+
+A resource at `ui/<id>.json` in a revision is a screen (ADR-0035, `docs/spec/ui-v1.md`). `screen(id)` returns it checked and resolved, or null; `screenFailure(id)` says why it is null (`missing`, or a failure class such as `binding`). Draw it with the separate artifact `io.github.sohantalukder:patchpilot-ui` (Compose Multiplatform 1.11.1; Android, JVM and iOS):
+
+```kotlin
+val snapshot by data.changes.collectAsState()
+val promo = remember(snapshot.revisionId) { data.screen("promo") }
+PatchPilotScreen(promo, onAction = { action ->
+    when (action) {
+        is ScreenAction.Navigate -> router.open(action.route)
+        is ScreenAction.OpenUrl -> openInBrowser(action.url)
+        is ScreenAction.Call -> handlers[action.name]?.invoke(action.args)
+    }
+}, custom = mapOf("loyaltyBadge" to { node, _ -> LoyaltyBadge(node.args) })) {
+    BuiltInPromo()
+}
+```
+
+The fallback draws when there is no screen, it failed a check, or it names a custom component you didn't register. The screen uses your `MaterialTheme` and doesn't scroll: put it in your own scrolling layout. Treat `Call` args as untrusted input.
+
 ## Sessions
 
 ```kotlin

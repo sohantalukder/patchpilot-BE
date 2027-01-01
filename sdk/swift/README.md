@@ -99,6 +99,26 @@ struct Home: View {
 }
 ```
 
+## Signed UI screens
+
+A resource at `ui/<id>.json` in a revision is a screen (ADR-0035, `docs/spec/ui-v1.md`). `screen(_:)` returns it checked and resolved, or nil; `screenFailure(_:)` says why it is nil (`missing`, or a failure class such as `binding`). Draw it with the `PatchPilotUI` library of this package (SwiftUI):
+
+```swift
+import PatchPilotUI
+
+PatchPilotScreen(model.screen("promo"), custom: ["loyaltyBadge": { args, _, _ in AnyView(LoyaltyBadge(args)) }]) { action in
+    switch action {
+    case .navigate(let route): router.open(route)
+    case .openURL(_, let url): openURL(URL(string: url)!)
+    case .call(let name, let args): handlers[name]?(args)
+    }
+} fallback: {
+    BuiltInPromo()
+}
+```
+
+The fallback draws when there is no screen, it failed a check, or it names a custom component you didn't register. The screen uses your environment's fonts and tint and doesn't scroll: put it in your own `ScrollView`. Reading it through `PatchPilotDataModel.screen(_:)` redraws it when new data arrives. Treat `.call` args as untrusted input.
+
 ## Sessions
 
 ```swift

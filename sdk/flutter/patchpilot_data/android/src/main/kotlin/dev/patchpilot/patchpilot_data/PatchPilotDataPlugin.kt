@@ -8,6 +8,7 @@ import dev.patchpilot.data.JsonValue
 import dev.patchpilot.data.PatchPilotData
 import dev.patchpilot.data.StringValue
 import dev.patchpilot.data.create
+import dev.patchpilot.data.toJson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -78,6 +79,9 @@ class PatchPilotDataPlugin : FlutterPlugin, ActivityAware, PatchPilotDataHostApi
     override fun resource(path: String): String? = data.resource(path)
 
     override fun revisionId(): String? = data.changes.value.revisionId
+
+    override fun screen(id: String): ScreenMessage =
+        data.screen(id)?.let { ScreenMessage(json = it.toJson()) } ?: ScreenMessage(failure = data.screenFailure(id) ?: "missing")
 
     override suspend fun refresh(): RefreshMessage =
         data.refresh().let { RefreshMessage(it.status, it.revisionId, it.error) }

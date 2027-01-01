@@ -545,6 +545,52 @@ data class ChangeMessage (
 }
 
 /**
+ * A signed UI screen: its resolved JSON (ui-v1 "Resolved form"), or why it
+ * can't be shown.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ScreenMessage (
+  val json: String? = null,
+  val failure: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ScreenMessage {
+      val json = pigeonVar_list[0] as String?
+      val failure = pigeonVar_list[1] as String?
+      return ScreenMessage(json, failure)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      json,
+      failure,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ScreenMessage
+    return MessagesPigeonUtils.deepEquals(this.json, other.json) && MessagesPigeonUtils.deepEquals(this.failure, other.failure)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.json)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.failure)
+    return result
+  }
+  override fun toString(): String {
+    return "ScreenMessage(json=$json, failure=$failure)"
+  }
+}
+
+/**
  * A newer store build; priority and stalenessDays come from Play (Android).
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -612,6 +658,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          ScreenMessage.fromList(it)
+        }
+      }
+      133.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           StoreUpdateMessage.fromList(it)
         }
       }
@@ -632,8 +683,12 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is StoreUpdateMessage -> {
+      is ScreenMessage -> {
         stream.write(132)
+        writeValue(stream, value.toList())
+      }
+      is StoreUpdateMessage -> {
+        stream.write(133)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -658,6 +713,8 @@ interface PatchPilotDataHostApi {
   /** The local file path of a resource of the active revision. */
   fun resource(path: String): String?
   fun revisionId(): String?
+  /** The screen `ui/<id>.json`, checked and resolved by the native SDK. */
+  fun screen(id: String): ScreenMessage
   suspend fun refresh(): RefreshMessage
   /** Reports one app session (ADR-0039); true when delivery-api took it. */
   suspend fun reportSession(): Boolean
@@ -802,6 +859,23 @@ interface PatchPilotDataHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.revisionId())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.screen$separatedMessageChannelSuffix", codec, taskQueue)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.screen(idArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

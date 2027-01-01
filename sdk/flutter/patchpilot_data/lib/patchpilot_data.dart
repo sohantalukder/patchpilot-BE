@@ -11,7 +11,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'src/messages.g.dart';
+import 'src/screen.dart';
 
+export 'src/screen.dart'
+    show CustomComponent, PatchPilotScreen, ScreenAction, SignedScreen;
 export 'src/store.dart' show PatchPilotStore, StoreUpdate;
 
 /// The variant a flag serves on this device and its value.
@@ -120,6 +123,22 @@ class PatchPilotData {
     final p = await _api.resource(path);
     return p == null ? null : File(p);
   }
+
+  /// The signed UI screen [id] (ADR-0035), or null.
+  ///
+  /// The native SDK reads `ui/<id>.json` from the active revision, checks it
+  /// against ui-v1 and resolves its texts, URLs and images. Null means show
+  /// the app's built-in screen; [screenFailure] says why.
+  Future<SignedScreen?> screen(String id) async {
+    final json = (await _api.screen(id)).json;
+    return json == null ? null : SignedScreen.fromJson(json);
+  }
+
+  /// Why [screen] returns null for [id]: `missing`, or a ui-v1 failure class.
+  ///
+  /// Null when [screen] returns a screen.
+  Future<String?> screenFailure(String id) async =>
+      (await _api.screen(id)).failure;
 
   /// Checks for new signed data and switches to it when it all verifies.
   ///

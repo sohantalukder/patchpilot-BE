@@ -1,5 +1,6 @@
 import PatchPilotData
 import PatchPilotStore
+import PatchPilotUI
 import SwiftUI
 import UIKit
 
@@ -8,10 +9,13 @@ struct ContentView: View {
     /// The last refresh outcome; changing it redraws the screen with the SDK's current values.
     @State private var status = "Not refreshed yet"
     @State private var refreshing = false
+    /// The last action a tap on the signed screen handed to the app.
+    @State private var screenAction = "none"
 
     var body: some View {
         let colorHex = data.string("banner.color") ?? "#9E9E9E"
         let banner = Color(hex: colorHex) ?? .gray
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 UpdateBanner()
@@ -38,6 +42,12 @@ struct ContentView: View {
                 }
                 Text("Catalog: \(data.resource("catalog.json").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "none")")
                     .font(.body.monospaced())
+                // The signed UI screen ui/promo.json (ADR-0035). Taps only show their action here; a real app would
+                // route navigate, open openURL and run its call handlers.
+                PatchPilotScreen(data.screen("promo"), onAction: { screenAction = "\($0)" }) {
+                    Text("Signed screen: built-in fallback (\(data.screenFailure("promo") ?? ""))").font(.caption)
+                }
+                Text("Last screen action: \(screenAction)").font(.caption).id("screen")
                 Text("Last refresh: \(status)").font(.caption)
                 Button(action: refresh) {
                     Text(refreshing ? "Refreshing…" : "Refresh").frame(maxWidth: .infinity, minHeight: 44)
@@ -50,6 +60,11 @@ struct ContentView: View {
         // PATCHPILOT_DEMO_REFRESH=1 in the launch environment runs Refresh once at launch, for scripted runs:
         // the iOS simulator has no tap command.
         .task { if ProcessInfo.processInfo.environment["PATCHPILOT_DEMO_REFRESH"] != nil { refresh() } }
+        // PATCHPILOT_DEMO_SCROLL=1 scrolls to the signed screen after each refresh, for the same scripted runs.
+        .onChange(of: status) { _ in
+            if ProcessInfo.processInfo.environment["PATCHPILOT_DEMO_SCROLL"] != nil { proxy.scrollTo("screen", anchor: .bottom) }
+        }
+        }
     }
 
     private func refresh() {

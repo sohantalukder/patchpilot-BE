@@ -92,6 +92,27 @@ if (update != null) {
 
 `check()` asks delivery-api's `/v1/store/check`. On Android it returns an update only when Play also offers one to this device; priority and staleness come from Play. The plugin doesn't report Play's download progress, so call `completeUpdate()` at a moment that suits the app, for example on the next resume. Nothing here blocks the app or forces an update: the app decides whether and when to ask.
 
+## Signed UI screens
+
+A resource at `ui/<id>.json` in a revision is a screen (ADR-0035). The native SDK checks and resolves it; `screen(id)` returns it, or null, and `screenFailure(id)` says why it is null. Draw it with `PatchPilotScreen`:
+
+```dart
+final promo = await PatchPilotData.instance.screen('promo');
+
+PatchPilotScreen(
+  screen: promo,
+  onAction: (a) => switch (a.kind) {
+    'navigate' => router.go(a.value),
+    'openUrl' => launchUrl(Uri.parse(a.value)),
+    _ => handlers[a.value]?.call(a.args),
+  },
+  custom: {'loyaltyBadge': (context, args, _) => LoyaltyBadge(args)},
+  fallback: const BuiltInPromo(),
+)
+```
+
+The fallback draws when there is no screen, it failed a check, or it names a custom component you didn't register. The widget uses your `Theme` and doesn't scroll: put it in your own scroll view. Load the screen again after a `changes` event. Treat `call` args as untrusted input.
+
 ## Sessions
 
 ```dart

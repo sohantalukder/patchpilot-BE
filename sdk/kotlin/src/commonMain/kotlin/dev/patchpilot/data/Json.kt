@@ -27,21 +27,22 @@ internal class JsonObject(
  * numbers, raw control characters, lone surrogate escapes, malformed UTF-8 and nesting deeper than 64 (deeper
  * documents fail the protocol's own limits anyway). Values are JsonObject, List, String, JsonNumber, Boolean or null.
  */
-internal class Json private constructor(private val s: String) {
+internal class Json private constructor(private val s: String, private val deepFail: String) {
     private var i = 0
 
     companion object {
         const val MAX_DEPTH = 64
 
-        fun parse(text: String): Any? {
-            val p = Json(text)
+        /** deepFail is the failure class for nesting past [MAX_DEPTH]; ui-v1 screens report it as "limit". */
+        fun parse(text: String, deepFail: String = "parse"): Any? {
+            val p = Json(text, deepFail)
             val v = p.value(0)
             p.ws()
             if (p.i != text.length) throw Fail("parse")
             return v
         }
 
-        fun parse(bytes: ByteArray): Any? = parse(Codec.utf8(bytes))
+        fun parse(bytes: ByteArray, deepFail: String = "parse"): Any? = parse(Codec.utf8(bytes), deepFail)
     }
 
     private fun ws() {
@@ -51,7 +52,7 @@ internal class Json private constructor(private val s: String) {
     private fun peek(): Char = if (i < s.length) s[i] else throw Fail("parse")
 
     private fun value(depth: Int): Any? {
-        if (depth > MAX_DEPTH) throw Fail("parse")
+        if (depth > MAX_DEPTH) throw Fail(deepFail)
         ws()
         return when (peek()) {
             '{' -> obj(depth)

@@ -10,7 +10,7 @@
 | `flutter/` | Flutter | `sdk/flutter/patchpilot_data` by path |
 | `data-demo/` | the scripts that set up and change the data | the `patchpilot` CLI |
 
-Every app has the same screen: an "Update available" banner when the store has a newer build, the title, a banner in the configured colour, an item count and ratio, the theme JSON, the `checkout.v2` flag's variant, the promo image and the catalog JSON from the resources, the active revision, and a Refresh button. Until a signed revision arrives it shows the defaults embedded in the build. It never refreshes by itself, so you see exactly when new data lands.
+Every app has the same screen: an "Update available" banner when the store has a newer build, the title, a banner in the configured colour, an item count and ratio, the theme JSON, the `checkout.v2` flag's variant, the promo image and the catalog JSON from the resources, a signed UI screen (`ui/promo.json`, ADR-0035) drawn by the SDK's renderer with the last action a tap handed the app, the active revision, and a Refresh button. The Android, iOS and Flutter demos draw the screen; the KMP and React Native demos don't yet. Until a signed revision arrives it shows the defaults embedded in the build. It never refreshes by itself, so you see exactly when new data lands.
 
 None of this is production setup. The keys are throwaway local test keys, the apps allow plain http to the device's own loopback, and the SDKs haven't had their security review (ADR-0005).
 
@@ -87,6 +87,7 @@ The simulator has no tap command. Launching an app with `PATCHPILOT_DEMO_REFRESH
 
 ```sh
 SIMCTL_CHILD_PATCHPILOT_DEMO_REFRESH=1 xcrun simctl launch booted dev.patchpilot.demo.swift
+# the Swift demo also takes PATCHPILOT_DEMO_SCROLL=1, which scrolls to the signed screen after each refresh
 ```
 
 The Flutter app reads the variable on the iOS side and passes it over a method channel, because Dart's `Platform.environment` is empty on iOS.

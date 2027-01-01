@@ -35,6 +35,15 @@ class ChangeMessage {
   String? revisionId;
 }
 
+/// A signed UI screen: its resolved JSON (ui-v1 "Resolved form"), or why it
+/// can't be shown.
+class ScreenMessage {
+  ScreenMessage({this.json, this.failure});
+
+  String? json;
+  String? failure;
+}
+
 /// Calls into the native data SDK; every getter is an in-memory read there.
 @HostApi()
 abstract class PatchPilotDataHostApi {
@@ -58,6 +67,10 @@ abstract class PatchPilotDataHostApi {
   String? resource(String path);
   @TaskQueue(type: TaskQueueType.serialBackgroundThread)
   String? revisionId();
+
+  /// The screen `ui/<id>.json`, checked and resolved by the native SDK.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  ScreenMessage screen(String id);
   @async
   RefreshMessage refresh();
 

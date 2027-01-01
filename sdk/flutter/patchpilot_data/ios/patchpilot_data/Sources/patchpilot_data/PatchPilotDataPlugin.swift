@@ -55,6 +55,12 @@ public final class PatchPilotDataPlugin: NSObject, FlutterPlugin, PatchPilotData
 
     func revisionId() throws -> String? { try ready().revisionId }
 
+    func screen(id: String) throws -> ScreenMessage {
+        let sdk = try ready()
+        guard let s = sdk.screen(id) else { return ScreenMessage(failure: sdk.screenFailure(id) ?? "missing") }
+        return ScreenMessage(json: String(decoding: s.json(), as: UTF8.self))
+    }
+
     func refresh() async throws -> RefreshMessage {
         let r = await (try ready()).refresh()
         return RefreshMessage(status: r.status, revisionId: r.revisionId, error: r.error)

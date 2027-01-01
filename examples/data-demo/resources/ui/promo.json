@@ -1,0 +1,29 @@
+{
+  "ui": 1,
+  "screen": "promo",
+  "catalog": 1,
+  "root": {
+    "type": "column",
+    "props": { "gap": 12, "padding": 16, "align": "stretch" },
+    "children": [
+      { "type": "text", "props": { "value": "Signed screen", "style": "caption", "tone": "accent" } },
+      { "type": "text", "props": { "value": { "$config": "home.title" }, "style": "headline" } },
+      { "type": "image", "props": { "src": "img/promo.png", "alt": "The promotion banner", "width": 2, "height": 1 } },
+      {
+        "type": "text",
+        "props": {
+          "value": "This section comes from ui/promo.json in the signed revision. A new revision changes it without a store release.",
+          "tone": "muted"
+        }
+      },
+      {
+        "type": "row",
+        "props": { "gap": 8, "align": "center" },
+        "children": [
+          { "type": "button", "props": { "label": "Shop the sale", "style": "primary" }, "action": { "navigate": "/sale" } },
+          { "type": "button", "props": { "label": "Remind me", "style": "secondary" }, "action": { "call": "remind", "args": { "days": 3 } } }
+        ]
+      }
+    ]
+  }
+}

@@ -143,6 +143,62 @@
 			"expect": "ok"
 		},
 		{
+			"name": "null members count as absent",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"column\",\"props\":{\"gap\":null,\"align\":null},\"action\":null,\"children\":[{\"type\":\"text\",\"props\":{\"value\":\"Hi\",\"style\":null}},{\"type\":\"divider\",\"children\":null}]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "ok"
+		},
+		{
+			"name": "a negative zero gap",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"column\",\"props\":{\"gap\":-0},\"children\":[]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "ok"
+		},
+		{
 			"name": "not JSON",
 			"document": "{\"ui\":1,",
 			"config": {
@@ -1041,6 +1097,174 @@
 		{
 			"name": "a call with a bad name",
 			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"card\",\"action\":{\"call\":\"rm -rf\"},\"children\":[]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "action"
+		},
+		{
+			"name": "an integer written with an exponent",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"column\",\"props\":{\"gap\":1e1},\"children\":[]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "parse"
+		},
+		{
+			"name": "a required prop set to null",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"text\",\"props\":{\"value\":null}}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "parse"
+		},
+		{
+			"name": "props that are not an object",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"divider\",\"props\":[]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "parse"
+		},
+		{
+			"name": "a malformed node deep in the tree before a bad component",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"column\",\"children\":[{\"type\":\"blink\"},{\"type\":\"divider\",\"onTap\":1}]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "parse"
+		},
+		{
+			"name": "nesting far past the depth limit",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"column\",\"children\":[{\"type\":\"divider\"}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}}",
+			"config": {
+				"promo.count": {
+					"type": "int",
+					"value": 3
+				},
+				"promo.http_url": {
+					"type": "string",
+					"value": "http://example.com/terms"
+				},
+				"promo.subtitle": {
+					"type": "string",
+					"value": "Free delivery on orders over $20"
+				},
+				"promo.terms_url": {
+					"type": "string",
+					"value": "https://example.com/terms"
+				}
+			},
+			"resources": {
+				"images/brunch.png": "image/png",
+				"notes.txt": "text/plain",
+				"ui/home.json": "application/json"
+			},
+			"expect": "limit"
+		},
+		{
+			"name": "too many call args",
+			"document": "{\"ui\":1,\"screen\":\"home\",\"catalog\":1,\"root\":{\"type\":\"card\",\"action\":{\"call\":\"add\",\"args\":{\"a0\":0,\"a1\":1,\"a2\":2,\"a3\":3,\"a4\":4,\"a5\":5,\"a6\":6,\"a7\":7,\"a8\":8,\"a9\":9,\"a10\":10,\"a11\":11,\"a12\":12,\"a13\":13,\"a14\":14,\"a15\":15,\"a16\":16}},\"children\":[]}}",
 			"config": {
 				"promo.count": {
 					"type": "int",

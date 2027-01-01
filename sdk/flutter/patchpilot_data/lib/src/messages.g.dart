@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
+  List<Object?>? replyList,
+  String channelName, {
+  required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,7 +34,6 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
-
 class _PigeonStreamSubscriptionHandler {
   _PigeonStreamSubscriptionHandler({
     required this.onData,
@@ -55,8 +54,8 @@ class _PigeonChannelStreamRouter {
   static const int _doneFrameKind = 2;
 
   static int _nextSubscriptionId = 0;
-  static final Map<(BinaryMessenger, String), _PigeonChannelStreamRouter> _routers =
-      <(BinaryMessenger, String), _PigeonChannelStreamRouter>{};
+  static final Map<(BinaryMessenger, String), _PigeonChannelStreamRouter>
+  _routers = <(BinaryMessenger, String), _PigeonChannelStreamRouter>{};
 
   final BasicMessageChannel<Object?> channel;
   final Map<int, _PigeonStreamSubscriptionHandler> _subscriptions =
@@ -99,7 +98,9 @@ class _PigeonChannelStreamRouter {
     (BinaryMessenger, String) key,
     int subscriptionId,
   ) {
-    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(subscriptionId);
+    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(
+      subscriptionId,
+    );
     if (_subscriptions.isEmpty) {
       _routers.remove(key);
       channel.setMessageHandler(null);
@@ -114,18 +115,15 @@ class _PigeonChannelStreamRouter {
       final int kind = frame[1]! as int;
       switch (kind) {
         case _dataFrameKind:
-          final _PigeonStreamSubscriptionHandler? handler = _subscriptions[subscriptionId];
+          final _PigeonStreamSubscriptionHandler? handler =
+              _subscriptions[subscriptionId];
           handler?.onData(frame[2]);
         case _errorFrameKind:
           final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
             key,
             subscriptionId,
           );
-          handler?.onError(
-            frame[2]! as String,
-            frame[3] as String?,
-            frame[4],
-          );
+          handler?.onError(frame[2]! as String, frame[3] as String?, frame[4]);
         case _doneFrameKind:
           final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
             key,
@@ -146,11 +144,12 @@ Stream<T> _pigeonChannelStream<T>({
   required T Function(Object? event) decodeEvent,
 }) {
   final String eventsChannelName = '$controlChannelName.events';
-  final BasicMessageChannel<Object?> controlChannel = BasicMessageChannel<Object?>(
-    controlChannelName,
-    codec,
-    binaryMessenger: binaryMessenger,
-  );
+  final BasicMessageChannel<Object?> controlChannel =
+      BasicMessageChannel<Object?>(
+        controlChannelName,
+        codec,
+        binaryMessenger: binaryMessenger,
+      );
   late final StreamController<T> controller;
   int? subscriptionId;
   bool terminatedFromHost = false;
@@ -177,7 +176,11 @@ Stream<T> _pigeonChannelStream<T>({
               terminatedFromHost = true;
               if (!controller.isClosed) {
                 controller.addError(
-                  PlatformException(code: code, message: message, details: details),
+                  PlatformException(
+                    code: code,
+                    message: message,
+                    details: details,
+                  ),
                 );
                 unawaited(controller.close());
               }
@@ -192,16 +195,19 @@ Stream<T> _pigeonChannelStream<T>({
         );
         id = registeredId;
         subscriptionId = registeredId;
-        final List<Object?>? replyList =
-            await controlChannel.send(<Object?>['listen', registeredId, ...arguments])
-                as List<Object?>?;
+        final List<Object?>? replyList = await controlChannel.send(<Object?>[
+          'listen',
+          registeredId,
+          ...arguments,
+        ]) as List<Object?>?;
         _extractReplyValueOrThrow(
           replyList,
           controlChannelName,
           isNullValid: true,
         );
       } catch (e, st) {
-        final bool wasActive = id == null ||
+        final bool wasActive =
+            id == null ||
             _PigeonChannelStreamRouter.unregister(
               eventsChannelName: eventsChannelName,
               binaryMessenger: controlChannel.binaryMessenger,
@@ -251,8 +257,9 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -301,14 +308,9 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-
 /// A flag's variant and value; `value` is JSON text when `type` is `json`.
 class FlagMessage {
-  FlagMessage({
-    required this.variant,
-    required this.type,
-    this.value,
-  });
+  FlagMessage({required this.variant, required this.type, this.value});
 
   String variant;
 
@@ -317,15 +319,12 @@ class FlagMessage {
   Object? value;
 
   List<Object?> _toList() {
-    return <Object?>[
-      variant,
-      type,
-      value,
-    ];
+    return <Object?>[variant, type, value];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static FlagMessage decode(Object result) {
     result as List<Object?>;
@@ -345,7 +344,9 @@ class FlagMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(variant, other.variant) && _deepEquals(type, other.type) && _deepEquals(value, other.value);
+    return _deepEquals(variant, other.variant) &&
+        _deepEquals(type, other.type) &&
+        _deepEquals(value, other.value);
   }
 
   @override
@@ -360,11 +361,7 @@ class FlagMessage {
 
 /// The outcome of one native refresh.
 class RefreshMessage {
-  RefreshMessage({
-    required this.status,
-    this.revisionId,
-    this.error,
-  });
+  RefreshMessage({required this.status, this.revisionId, this.error});
 
   String status;
 
@@ -373,15 +370,12 @@ class RefreshMessage {
   String? error;
 
   List<Object?> _toList() {
-    return <Object?>[
-      status,
-      revisionId,
-      error,
-    ];
+    return <Object?>[status, revisionId, error];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static RefreshMessage decode(Object result) {
     result as List<Object?>;
@@ -401,7 +395,9 @@ class RefreshMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(status, other.status) && _deepEquals(revisionId, other.revisionId) && _deepEquals(error, other.error);
+    return _deepEquals(status, other.status) &&
+        _deepEquals(revisionId, other.revisionId) &&
+        _deepEquals(error, other.error);
   }
 
   @override
@@ -416,26 +412,21 @@ class RefreshMessage {
 
 /// The active revision after a switch; null means the embedded defaults.
 class ChangeMessage {
-  ChangeMessage({
-    this.revisionId,
-  });
+  ChangeMessage({this.revisionId});
 
   String? revisionId;
 
   List<Object?> _toList() {
-    return <Object?>[
-      revisionId,
-    ];
+    return <Object?>[revisionId];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ChangeMessage decode(Object result) {
     result as List<Object?>;
-    return ChangeMessage(
-      revisionId: result[0] as String?,
-    );
+    return ChangeMessage(revisionId: result[0] as String?);
   }
 
   @override
@@ -460,6 +451,53 @@ class ChangeMessage {
   }
 }
 
+/// A signed UI screen: its resolved JSON (ui-v1 "Resolved form"), or why it
+/// can't be shown.
+class ScreenMessage {
+  ScreenMessage({this.json, this.failure});
+
+  String? json;
+
+  String? failure;
+
+  List<Object?> _toList() {
+    return <Object?>[json, failure];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ScreenMessage decode(Object result) {
+    result as List<Object?>;
+    return ScreenMessage(
+      json: result[0] as String?,
+      failure: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ScreenMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(json, other.json) && _deepEquals(failure, other.failure);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ScreenMessage(json: $json, failure: $failure)';
+  }
+}
+
 /// A newer store build; priority and stalenessDays come from Play (Android).
 class StoreUpdateMessage {
   StoreUpdateMessage({
@@ -475,15 +513,12 @@ class StoreUpdateMessage {
   int? stalenessDays;
 
   List<Object?> _toList() {
-    return <Object?>[
-      latestVersion,
-      priority,
-      stalenessDays,
-    ];
+    return <Object?>[latestVersion, priority, stalenessDays];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static StoreUpdateMessage decode(Object result) {
     result as List<Object?>;
@@ -503,7 +538,9 @@ class StoreUpdateMessage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(latestVersion, other.latestVersion) && _deepEquals(priority, other.priority) && _deepEquals(stalenessDays, other.stalenessDays);
+    return _deepEquals(latestVersion, other.latestVersion) &&
+        _deepEquals(priority, other.priority) &&
+        _deepEquals(stalenessDays, other.stalenessDays);
   }
 
   @override
@@ -516,7 +553,6 @@ class StoreUpdateMessage {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -524,17 +560,20 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is FlagMessage) {
+    } else if (value is FlagMessage) {
       buffer.putUint8(129);
       writeValue(buffer, value.encode());
-    }    else if (value is RefreshMessage) {
+    } else if (value is RefreshMessage) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    }    else if (value is ChangeMessage) {
+    } else if (value is ChangeMessage) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is StoreUpdateMessage) {
+    } else if (value is ScreenMessage) {
       buffer.putUint8(132);
+      writeValue(buffer, value.encode());
+    } else if (value is StoreUpdateMessage) {
+      buffer.putUint8(133);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -551,6 +590,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 131:
         return ChangeMessage.decode(readValue(buffer)!);
       case 132:
+        return ScreenMessage.decode(readValue(buffer)!);
+      case 133:
         return StoreUpdateMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -564,148 +605,163 @@ class PatchPilotDataHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   PatchPilotDataHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
   Future<bool?> getBool(String key) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getBool$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getBool$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as bool?;
   }
 
   Future<int?> getInt(String key) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getInt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getInt$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as int?;
   }
 
   Future<double?> getDouble(String key) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getDouble$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getDouble$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as double?;
   }
 
   Future<String?> getString(String key) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getString$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getString$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   /// The signed JSON text of a `json` value.
   Future<String?> getJson(String key) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getJson$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.getJson$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<FlagMessage?> flag(String key, Map<String, String> attributes) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.flag$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.flag$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key, attributes]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key, attributes],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as FlagMessage?;
   }
 
   /// The local file path of a resource of the active revision.
   Future<String?> resource(String path) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.resource$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.resource$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[path],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<String?> revisionId() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.revisionId$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.revisionId$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -714,16 +770,37 @@ class PatchPilotDataHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
+  /// The screen `ui/<id>.json`, checked and resolved by the native SDK.
+  Future<ScreenMessage> screen(String id) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.screen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[id],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as ScreenMessage;
+  }
+
   Future<RefreshMessage> refresh() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.refresh$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.refresh$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -732,17 +809,17 @@ class PatchPilotDataHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as RefreshMessage;
   }
 
   /// Reports one app session (ADR-0039); true when delivery-api took it.
   Future<bool> reportSession() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.reportSession$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.reportSession$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -751,23 +828,24 @@ class PatchPilotDataHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   /// The active revision ID, starting with the current one.
   Stream<ChangeMessage> changes() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.changes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotDataHostApi.changes$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<ChangeMessage>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
       arguments: const <Object?>[],
-      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as ChangeMessage,
+      decodeEvent: (Object? pigeonVar_event) =>
+          pigeonVar_event! as ChangeMessage,
     );
   }
 }
@@ -778,20 +856,21 @@ class PatchPilotStoreHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   PatchPilotStoreHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
   Future<StoreUpdateMessage?> check() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.check$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.check$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -800,17 +879,17 @@ class PatchPilotStoreHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as StoreUpdateMessage?;
   }
 
   /// Play's flexible flow; true when the user accepted. False on iOS.
   Future<bool> startFlexible() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startFlexible$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startFlexible$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -819,17 +898,17 @@ class PatchPilotStoreHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   /// Play's immediate flow; false when the user left it. False on iOS.
   Future<bool> startImmediate() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startImmediate$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.startImmediate$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -838,17 +917,17 @@ class PatchPilotStoreHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   /// Installs a downloaded flexible update (Android).
   Future<void> completeUpdate() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.completeUpdate$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.completeUpdate$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -857,16 +936,16 @@ class PatchPilotStoreHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Opens the app's store page; false when it can't (no appStoreId on iOS).
   Future<bool> openStore() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.openStore$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_data.PatchPilotStoreHostApi.openStore$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -875,11 +954,10 @@ class PatchPilotStoreHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 }

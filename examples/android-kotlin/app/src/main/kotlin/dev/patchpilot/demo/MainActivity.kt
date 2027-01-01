@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import dev.patchpilot.data.PatchPilotData
 import dev.patchpilot.data.create
 import dev.patchpilot.store.StoreUpdates
+import dev.patchpilot.ui.PatchPilotScreen
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -102,6 +103,7 @@ fun DemoScreen(data: PatchPilotData) {
             Text("No promo image")
         }
         Text("Catalog: ${catalog ?: "none"}", fontFamily = FontFamily.Monospace)
+        SignedScreenSection(data, snapshot.revisionId)
         Text("Last refresh: $status", style = MaterialTheme.typography.bodySmall)
         Button(onClick = {
             status = "refreshing…"
@@ -144,4 +146,18 @@ fun UpdateBanner(data: PatchPilotData) {
             if (offered) scope.launch { store.startFlexible(activity) } else store.openStore(activity)
         }, modifier = Modifier.fillMaxWidth()) { Text(if (offered) "Update" else "Open Play listing") }
     }
+}
+
+/**
+ * The signed UI screen `ui/promo.json` (ADR-0035) drawn by patchpilot-ui, or the built-in fallback with the reason.
+ * Taps only show their action here; a real app would route `navigate`, open `openUrl` and run its `call` handlers.
+ */
+@Composable
+fun SignedScreenSection(data: PatchPilotData, revisionId: String?) {
+    val screen = remember(revisionId) { data.screen("promo") }
+    var tapped by remember { mutableStateOf("none") }
+    PatchPilotScreen(screen, onAction = { tapped = it.toString() }) {
+        Text("Signed screen: built-in fallback (${data.screenFailure("promo")})", style = MaterialTheme.typography.bodySmall)
+    }
+    Text("Last screen action: $tapped", style = MaterialTheme.typography.bodySmall)
 }

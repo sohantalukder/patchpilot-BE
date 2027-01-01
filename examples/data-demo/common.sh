@@ -62,14 +62,15 @@ pp() { PATCHPILOT_API_URL="$API_URL" PATCHPILOT_TOKEN="${TOKEN:-}" "$cli" "$@" -
 # publish TITLE COLOR: draft, sign and deploy one revision per platform to production at 100%.
 publish() {
   for platform in $platforms; do
-    jq -n --arg p "$platform" --arg title "$1" --arg color "$2" --arg promo "$PROMO_ID" --arg catalog "$CATALOG_ID" '{
+    jq -n --arg p "$platform" --arg title "$1" --arg color "$2" --arg promo "$PROMO_ID" --arg catalog "$CATALOG_ID" --arg screen "$SCREEN_ID" '{
       platform: $p, schema: {name: "demo", major: 1},
       values: {"home.title": $title, "banner.enabled": true, "banner.color": $color, maxItems: 12, ratio: 0.75,
                theme: {accent: "blue", rounded: true}},
       flags: [{key: "checkout.v2", default: "off", seed: "checkout-v2-demo-seed",
                variants: {on: {type: "bool", value: true}, off: {type: "bool", value: false}},
                rules: [{conditions: [], split: [{variant: "on", basisPoints: 5000}, {variant: "off", basisPoints: 5000}]}]}],
-      resources: [{path: "catalog.json", artifactId: $catalog}, {path: "img/promo.png", artifactId: $promo}]
+      resources: [{path: "catalog.json", artifactId: $catalog}, {path: "img/promo.png", artifactId: $promo},
+                  {path: "ui/promo.json", artifactId: $screen}]
     }' > "$project/data-$platform.json"
     n=$(pp data push --file "$project/data-$platform.json" | sed -n 's/^Revision #\([0-9]*\) drafted.*/\1/p')
     pp data sign "$n" --key "$keys/content.pem" --file "$project/data-$platform.json"
