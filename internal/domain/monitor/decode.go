@@ -148,6 +148,7 @@ type Record struct {
 	Session int
 	Log     *Log
 	Error   *Error
+	Span    *Span
 	Status  string
 	// DurationMs is a session record's duration, -1 when absent.
 	DurationMs int64
@@ -171,6 +172,7 @@ type Log struct {
 	Logger     string                    `json:"logger,omitzero"`
 	RawAttrs   map[string]jsontext.Value `json:"attributes,omitzero"`
 	Attributes map[string]any            `json:"-"`
+	Trace      *TraceRef                 `json:"trace,omitzero"`
 }
 
 type sessionRecord struct {
@@ -256,6 +258,8 @@ type Error struct {
 	Contexts map[string]jsontext.Value `json:"contexts,omitzero"`
 	// SDKIntegrations is copied from the batch's sdk member; a device can't send it on a record.
 	SDKIntegrations []string `json:"sdkIntegrations,omitzero"`
+	// Trace is the span open when the error was captured (since U5).
+	Trace *TraceRef `json:"trace,omitzero"`
 }
 
 // Screenshot names the masked screen captured with an error (monitor-v1
@@ -435,6 +439,11 @@ func decodeRecord(raw jsontext.Value, sessions int, platform string, now time.Ti
 		if json.Unmarshal(raw, &e, strict) == nil {
 			ok, c, out.Error = e.check(platform, at), &e.common, &e
 		}
+	case "span":
+		var sp Span
+		if json.Unmarshal(raw, &sp, strict) == nil {
+			ok, c, out.Span = sp.check(), &sp.common, &sp
+		}
 	case "session":
 		var s sessionRecord
 		if json.Unmarshal(raw, &s, strict) == nil && statuses[s.Status] && (s.DurationMs == nil || *s.DurationMs >= 0) {
@@ -455,10 +464,10 @@ func decodeRecord(raw jsontext.Value, sessions int, platform string, now time.Ti
 	return out
 }
 
-var statusKinds = map[string]bool{"log": true, "error": true, "session": true}
+var statusKinds = map[string]bool{"log": true, "error": true, "session": true, "span": true}
 
 func (l *Log) check() bool {
-	if !severities[l.Severity] || len(l.RawAttrs) > 32 {
+	if !severities[l.Severity] || len(l.RawAttrs) > 32 || !l.Trace.valid() {
 		return false
 	}
 	if l.Body = redactText(clean(l.Body, 8192)); l.Body == "" {
@@ -507,7 +516,7 @@ func (e *Error) check(platform string, at func(int64) time.Time) bool {
 	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil || e.Grouping != nil || e.SDKIntegrations != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
 		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) ||
-		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) {
+		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) || !e.Trace.valid() {
 		return false
 	}
 	for i := range e.Images {

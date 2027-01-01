@@ -3889,6 +3889,330 @@
   "out": {
    "contexts": {}
   }
+ },
+ {
+  "name": "U5 spans and trace references",
+  "now": 1798675200000,
+  "body": {
+   "protocol": 1,
+   "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+   "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+   "appId": "0193f1c2-0000-7000-8000-000000000002",
+   "platform": "android",
+   "installationId": "install-0001",
+   "sdk": {
+    "name": "flutter",
+    "version": "0.1.0"
+   },
+   "sentAt": 1798675200000,
+   "device": {
+    "osVersion": "15",
+    "model": "Pixel 8"
+   },
+   "sessions": [
+    {
+     "id": "0193f1c2-0000-7000-8000-0000000000aa",
+     "startedAt": 1798675140000,
+     "foreground": true,
+     "channel": "production",
+     "code": {
+      "appVersion": "4.2.0 (beta)",
+      "appBuild": "412"
+     }
+    }
+   ],
+   "records": [
+    {
+     "id": "0193f1c2-0501-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/users/me@example.com",
+     "durationMs": 30000,
+     "status": "deadline_exceeded",
+     "parentSpanId": "a3ce929d0e0e4736",
+     "data": {
+      "http.method": "POST",
+      "http.status_code": 504,
+      "http.host": "API.Example.com",
+      "http.url": "https://api.example.com/x?token=1",
+      "extra": 1
+     }
+    },
+    {
+     "id": "0193f1c2-0502-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "a3ce929d0e0e4736",
+     "op": "ui.load",
+     "description": "CheckoutPage",
+     "durationMs": 640,
+     "status": "ok",
+     "data": {
+      "http.method": "FETCH",
+      "http.status_code": 99.5,
+      "http.host": "bad host/"
+     }
+    },
+    {
+     "id": "0193f1c2-0503-7000-8000-000000000000",
+     "kind": "log",
+     "time": 1798675190000,
+     "session": 0,
+     "severity": "error",
+     "body": "POST /v1/checkout timed out",
+     "trace": {
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "spanId": "00f067aa0ba902b7"
+     }
+    },
+    {
+     "id": "0193f1c2-0504-7000-8000-000000000000",
+     "kind": "error",
+     "time": 1798675190000,
+     "session": 0,
+     "handled": true,
+     "mechanism": "captured",
+     "exceptions": [
+      {
+       "type": "CheckoutTimeout",
+       "language": "dart",
+       "frames": []
+      }
+     ],
+     "trace": {
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "spanId": "00f067aa0ba902b7"
+     }
+    }
+   ]
+  },
+  "expect": [
+   "valid",
+   "valid",
+   "valid",
+   "valid"
+  ],
+  "out": {
+   "span": {
+    "description": "POST /v1/users/[email]",
+    "data": {
+     "http.method": "POST",
+     "http.status_code": 504,
+     "http.host": "api.example.com"
+    }
+   },
+   "trace": {
+    "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "spanId": "00f067aa0ba902b7"
+   }
+  }
+ },
+ {
+  "name": "U5 invalid spans and trace references",
+  "now": 1798675200000,
+  "body": {
+   "protocol": 1,
+   "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+   "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+   "appId": "0193f1c2-0000-7000-8000-000000000002",
+   "platform": "android",
+   "installationId": "install-0001",
+   "sdk": {
+    "name": "flutter",
+    "version": "0.1.0"
+   },
+   "sentAt": 1798675200000,
+   "device": {
+    "osVersion": "15",
+    "model": "Pixel 8"
+   },
+   "sessions": [
+    {
+     "id": "0193f1c2-0000-7000-8000-0000000000aa",
+     "startedAt": 1798675140000,
+     "foreground": true,
+     "channel": "production",
+     "code": {
+      "appVersion": "4.2.0 (beta)",
+      "appBuild": "412"
+     }
+    }
+   ],
+   "records": [
+    {
+     "id": "0193f1c2-050b-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "deadline_exceeded",
+     "parentSpanId": "00f067aa0ba902b7"
+    },
+    {
+     "id": "0193f1c2-050c-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "00000000000000000000000000000000",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-050d-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4BF92F3577B34DA6A3CE929D0E0E4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-050e-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-050f-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "db.query",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-0510-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "unknown"
+    },
+    {
+     "id": "0193f1c2-0511-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-0512-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 3600001,
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-0513-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "",
+     "durationMs": 30000,
+     "status": "deadline_exceeded"
+    },
+    {
+     "id": "0193f1c2-0514-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "00f067aa0ba902b7",
+     "op": "http.client",
+     "description": "POST /v1/checkout",
+     "durationMs": 30000,
+     "status": "deadline_exceeded",
+     "sampled": true
+    },
+    {
+     "id": "0193f1c2-0515-7000-8000-000000000000",
+     "kind": "log",
+     "time": 1798675190000,
+     "session": 0,
+     "severity": "info",
+     "body": "x",
+     "trace": {
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "spanId": "0000000000000000"
+     }
+    },
+    {
+     "id": "0193f1c2-0516-7000-8000-000000000000",
+     "kind": "error",
+     "time": 1798675190000,
+     "session": 0,
+     "handled": true,
+     "mechanism": "captured",
+     "exceptions": [
+      {
+       "type": "X",
+       "language": "dart",
+       "frames": []
+      }
+     ],
+     "trace": {
+      "traceId": "abc",
+      "spanId": "00f067aa0ba902b7"
+     }
+    }
+   ]
+  },
+  "expect": [
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid",
+   "invalid"
+  ]
  }
  ],
   "grouping": {

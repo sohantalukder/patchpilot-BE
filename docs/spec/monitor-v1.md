@@ -38,7 +38,7 @@ Answer, `200`:
 {
   "protocols": [1],
   "monitoring": "on",
-  "capture": { "screenshot": false, "video": false, "taps": false },
+  "capture": { "screenshot": false, "video": false, "taps": false, "traces": 0 },
   "launchCrashWaitMs": 2000,
   "token": "ppmt_…",
   "expiresAt": 1798761600000
@@ -49,7 +49,7 @@ Answer, `200`:
 |---|---|
 | `protocols` | Versions this server accepts. The SDK uses the highest it also speaks. |
 | `monitoring` | `on`. `paused`: collect nothing new, keep the queue, send nothing. `off`: collect nothing and delete the queue, the timeline and any frames. |
-| `capture` | What the app's console settings allow. The SDK captures an option only when its embedded flag, this answer, consent and the host app's start call all allow it. |
+| `capture` | What the app's console settings allow. The SDK captures an option only when its embedded flag, this answer, consent and the host app's start call all allow it. `traces` (since U5) is the share of traces to send, 0 to 1; an older server leaves it out, which means 0. |
 | `launchCrashWaitMs` | 0 to 2,000. How long a start may wait to send a previous launch crash. 0 turns the wait off. |
 | `token` | The installation token. See below. |
 | `expiresAt` | When the SDK must stop relying on this answer. At most 7 days ahead. |
@@ -131,7 +131,7 @@ Common members:
 | Member | Rule |
 |---|---|
 | `id` | UUIDv7 made on the device; the deduplication key. |
-| `kind` | `log`, `error` or `session`. An unknown kind makes the record invalid. |
+| `kind` | `log`, `error`, `session` or, since U5, `span`. An unknown kind makes the record invalid. |
 | `time` | When it happened. |
 | `session` | Index into `sessions`. |
 | `screen` | Optional. At most 128 bytes. |
@@ -147,6 +147,7 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `body` | 1 to 8,192 bytes. |
 | `logger` | Optional. At most 64 bytes. |
 | `attributes` | Optional open map, at most 32 members. Keys at most 64 bytes. Values: a string of at most 1,024 bytes, a finite number or a boolean. |
+| `trace` | Optional, since U5. The span open when it was written; see "Span". |
 
 ### Error
 
@@ -172,6 +173,7 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `report` | Optional, since B1. The OS report of an exit record; see "Exit records". |
 | `contexts` | Optional, since U2. Details of the app, OS, culture, accessibility and runtime when the error happened; see "Contexts". |
 | `sdkIntegrations` | Set by the server from `sdk.integrations`. A record that carries it is invalid. |
+| `trace` | Optional, since U5. The span open when the error was captured; see "Span". |
 
 An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
 
@@ -194,6 +196,25 @@ A step is `{ "time", "type", "level", … }` with the members its type allows. `
 | `device` | `event`: `batteryLow`, `powerConnected`, `powerDisconnected`, `thermalWarning` (since U2) |
 
 A step of an unknown type is dropped; the record stays valid.
+
+### Span
+
+Since U5 (ADR-0045). One timed piece of work in a trace. `time` is when it started.
+
+| Member | Rule |
+|---|---|
+| `traceId` | 32 lowercase hexadecimal characters, not all zero. |
+| `spanId` | 16 lowercase hexadecimal characters, not all zero. |
+| `parentSpanId` | Optional. 16 lowercase hexadecimal characters, not all zero, different from `spanId`. |
+| `op` | `ui.load`, `ui.action`, `http.client`, `app.start.cold`, `app.start.warm` or `custom`. |
+| `description` | 1 to 200 bytes, cleaned and redacted like a log body. For `http.client`, the method and the path with the query and fragment removed: `POST /v1/checkout`. |
+| `durationMs` | 0 to 3,600,000. |
+| `status` | `ok`, `error`, `cancelled` or `deadline_exceeded`. |
+| `data` | Optional. Known members only: `http.method` (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`), `http.status_code` (100 to 599), `http.host` (a host name of at most 255 bytes, no scheme, port or path). Anything else is dropped; the record stays valid. |
+
+A `trace` member on a log or an error is `{ "traceId", "spanId" }` with the same rules. A wrong one makes the record invalid.
+
+Spans count against the app's daily record cap and may use at most 40% of it. An SDK sends spans only for sampled traces (config `capture.traces`, 0 to 1).
 
 ### Contexts
 

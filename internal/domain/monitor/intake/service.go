@@ -40,6 +40,9 @@ var dailyCaps = map[string]int64{billing.FreePlan: 10_000, "starter": 100_000, "
 
 const logShare = 0.8
 
+// spanShare is the share of a cap spans may use (ADR-0045).
+const spanShare = 0.4
+
 // Config answer expiry: a day for a known app, an hour for an unknown one (monitor-v1).
 const (
 	knownExpiry   = 24 * time.Hour
@@ -63,6 +66,8 @@ type Capture struct {
 	Screenshot bool `json:"screenshot"`
 	Video      bool `json:"video"`
 	Taps       bool `json:"taps"`
+	// Traces is the share of traces the SDK sends, 0 to 1 (since U5, ADR-0045).
+	Traces float32 `json:"traces"`
 }
 
 // ConfigAnswer is the answer to a config call. monitor.Token is "" for an unknown app.
@@ -100,7 +105,7 @@ func settings(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID)
 	switch {
 	case err == nil:
 		a.monitoring, a.waitMs = row.Monitoring, int(row.LaunchCrashWaitMs)
-		a.capture = Capture{Screenshot: row.CaptureScreenshot, Video: row.CaptureVideo, Taps: row.CaptureTaps}
+		a.capture = Capture{Screenshot: row.CaptureScreenshot, Video: row.CaptureVideo, Taps: row.CaptureTaps, Traces: row.TraceSampleRate}
 	case !errors.Is(err, pgx.ErrNoRows):
 		return app{}, err
 	}
@@ -256,6 +261,7 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 		_, verified = s.keys.Verify(b.Token, b.Org, b.App, b.Installation, now)
 	}
 	var logs []logRow
+	var spans []spanRow
 	var errs []errorRow
 	var slots []slot
 	testError := false
@@ -271,7 +277,8 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 		}
 		delete(fresh, r.ID)
 		sess := b.Sessions[r.Session]
-		capped := used >= limit || (r.Kind == "log" && float64(used) >= logShare*float64(limit))
+		capped := used >= limit || (r.Kind == "log" && float64(used) >= logShare*float64(limit)) ||
+			(r.Kind == "span" && float64(used) >= spanShare*float64(limit))
 		if capped || a.state(sess.Code.AppVersion, osVersion, b.SDK) != On {
 			out.Refused++
 			tally.add(r.Kind, "refused")
@@ -283,6 +290,8 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 		switch r.Kind {
 		case "log":
 			logs = append(logs, newLogRow(r, sess))
+		case "span":
+			spans = append(spans, newSpanRow(r, sess))
 		case "error":
 			if r.Error.Screenshot != nil && (!a.capture.Screenshot || !verified) {
 				r.Error.Screenshot = nil
@@ -324,6 +333,16 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 			return Answer{}, err
 		}
 		if err := q.InsertLogs(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(spans) > 0 {
+		p := ingeststore.InsertSpansParams{OrgID: b.Org, AppID: b.App, RetentionDays: retention, Day: today, InstallationHash: hash,
+			Platform: b.Platform, Verified: verified, SdkName: b.SDK.Name, SdkVersion: b.SDK.Version, Device: device}
+		if p.Records, err = json.Marshal(spans); err != nil {
+			return Answer{}, err
+		}
+		if err := q.InsertSpans(ctx, p); err != nil {
 			return Answer{}, err
 		}
 	}
@@ -437,13 +456,44 @@ type logRow struct {
 	Body       string         `json:"body"`
 	Attributes map[string]any `json:"attributes,omitzero"`
 	Truncated  bool           `json:"truncated"`
+	TraceID    string         `json:"trace_id,omitzero"`
+	SpanID     string         `json:"span_id,omitzero"`
 	codeColumns
 }
 
 func newLogRow(r monitor.Record, s monitor.Session) logRow {
 	l := r.Log
-	return logRow{ID: r.ID, OccurredAt: r.Time, SessionID: s.ID, Screen: l.Screen, Severity: l.Severity, Logger: l.Logger,
+	row := logRow{ID: r.ID, OccurredAt: r.Time, SessionID: s.ID, Screen: l.Screen, Severity: l.Severity, Logger: l.Logger,
 		Body: l.Body, Attributes: l.Attributes, Truncated: l.Truncated, codeColumns: columnsOf(s)}
+	if l.Trace != nil {
+		row.TraceID, row.SpanID = l.Trace.TraceID, l.Trace.SpanID
+	}
+	return row
+}
+
+type spanRow struct {
+	ID           uuid.UUID      `json:"id"`
+	OccurredAt   time.Time      `json:"occurred_at"`
+	SessionID    uuid.UUID      `json:"session_id"`
+	AppVersion   string         `json:"app_version"`
+	AppBuild     string         `json:"app_build"`
+	Channel      string         `json:"channel,omitzero"`
+	Screen       string         `json:"screen,omitzero"`
+	TraceID      string         `json:"trace_id"`
+	SpanID       string         `json:"span_id"`
+	ParentSpanID string         `json:"parent_span_id,omitzero"`
+	Op           string         `json:"op"`
+	Description  string         `json:"description"`
+	DurationMs   int64          `json:"duration_ms"`
+	Status       string         `json:"status"`
+	Data         map[string]any `json:"data,omitzero"`
+}
+
+func newSpanRow(r monitor.Record, s monitor.Session) spanRow {
+	sp := r.Span
+	return spanRow{ID: r.ID, OccurredAt: r.Time, SessionID: s.ID, AppVersion: s.Code.AppVersion, AppBuild: s.Code.AppBuild, Channel: s.Channel,
+		Screen: sp.Screen, TraceID: sp.TraceID, SpanID: sp.SpanID, ParentSpanID: sp.ParentSpanID, Op: sp.Op, Description: sp.Description,
+		DurationMs: *sp.DurationMs, Status: sp.Status, Data: sp.Data}
 }
 
 type errorRow struct {

@@ -107,10 +107,13 @@ func TestVectors(t *testing.T) {
 func checkOut(t *testing.T, name string, out map[string]jsontext.Value, b Batch) {
 	t.Helper()
 	var e *Error
+	var sp *Span
 	for _, r := range b.Records {
-		if r.Error != nil {
+		if r.Error != nil && e == nil {
 			e = r.Error
-			break
+		}
+		if r.Span != nil && sp == nil {
+			sp = r.Span
 		}
 	}
 	for k, want := range out {
@@ -122,6 +125,10 @@ func checkOut(t *testing.T, name string, out map[string]jsontext.Value, b Batch)
 			got = e.Steps
 		case "sdkIntegrations":
 			got = e.SDKIntegrations
+		case "span":
+			got = map[string]any{"description": sp.Description, "data": sp.Data}
+		case "trace":
+			got = e.Trace
 		}
 		g, err := json.Marshal(got, json.Deterministic(true))
 		if err != nil {
