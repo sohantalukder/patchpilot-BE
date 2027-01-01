@@ -90,9 +90,9 @@ The app ships a fixed catalog of components in its store build. PatchPilot deliv
 | Phase | Work | Exit criteria | Rough size |
 |---|---|---|---|
 | B0 design | ADR-0035, `ui-v1` spec, Go reference parser, 51 shared vectors, `patchpilot ui validate` | Done 2026-12-28; founder and security sign-off pending | done |
-| B1 renderers | Kotlin and Swift parsers passing the vectors; Compose, SwiftUI and Dart renderers | The demo apps render the same signed screen on all platforms | 6 to 8 weeks |
-| B2 tooling | CLI to validate and sign screens; console preview and deployments of `ui-v1` | A screen change rolled out to 25% from the console with both keys | 3 to 4 weeks |
-| B3 release | Docs, the site's platform table gains a "UI updates" column | Shipped on the four data SDKs | 1 to 2 weeks |
+| B1 renderers | Kotlin and Swift parsers passing the vectors; Compose, SwiftUI and Dart renderers | Built 2027-01-01: the Kotlin, Swift and Flutter demos drew the same signed screen on the Android emulator and the iOS simulator; physical phones pending | 6 to 8 weeks |
+| B2 tooling | CLI to validate and sign screens; console preview and deployments of `ui-v1` | Built 2027-01-01: drafts refuse a screen a device would refuse, and the Revisions tab previews each screen. Signing and rollout steps stay in the CLI, where the keys are (ADR-0005); the console approves and watches the rollout | 3 to 4 weeks |
+| B3 release | Docs, the site's platform table gains a "UI updates" column | Docs and the column done 2027-01-01 (not React Native); shipping waits for the external review and publishing (F14) | 1 to 2 weeks |
 
 Track B never says "code updates" on the site; it says "UI updates".
 

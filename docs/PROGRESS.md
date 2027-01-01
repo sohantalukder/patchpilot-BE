@@ -20,8 +20,8 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED. VERIFIED needs recor
 | P10.1 Store release adapters | VERIFIED (founder approved gate 2026-12-26; real-store smoke test pending credentials) | P10; a Google Play service account and an App Store Connect API key | Founder 2026-12-26: next phase. Deferred from P10: CLI uploads an .aab/.ipa to Google Play / App Store Connect, Android in-app updates, the Swift store link |
 | P11 Flutter code updates (engine fork) | IN PROGRESS: P11.0 (founder started it 2026-12-30 and chose the engine-fork route) | specialist + policy | ADR-0037, `docs/plans/p11-flutter-engine-fork.md`; gate G0 waits on budgets, counsel, staffing and disk. Not an MVP dependency |
 | P12 Hardening and launch | VERIFIED (founder approved gate 2026-12-30; external go-live items open) | P1–P9 | Pentest, legal reading, real-host drills and the physical iPhone test stay open in `docs/launch/go-live-checklist.md` |
-| P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30) | P10 | ADR-0035; next B1, the Kotlin parser and Compose renderer. External security sign-off still open |
-| P14 App monitoring | A0 VERIFIED; A1 to A3 DONE 2026-12-31 (pushed; the founder moved on to A4, which approves A3); A4 DONE 2026-12-31 on an Android emulator (founder reviewed 2026-12-31; phone run pending); A5 DONE 2027-01-01 on an Android emulator, phone run pending, awaiting review | P7, P12 | Release 1 built: ingest, the cores and wrappers, issues with alerts, readable JavaScript and Dart, masked screenshots and the 30 seconds of frames before an error. Next: review of A5 and the phone script (A4 and A5), then Release 2 (B1, Android crashes). Caps vs disk open for the founder. Lawyer's reading before real users send data |
+| P13 Signed UI screens (Track B) | B0 VERIFIED (founder approved 2026-12-30); B1 to B3 DONE 2027-01-01 on emulators and simulators, awaiting review | P10 | ADR-0035 and its amendment: Kotlin and Swift parsers, Compose, SwiftUI and Flutter renderers, draft-time checks and the console preview, docs and the site's UI updates column. Open: founder and external security sign-off, physical phones, publishing (F14) |
+| P14 App monitoring | A0 VERIFIED; A1 to A5, B1, U1 to U8, S1, S2, S5 to S11, S13 and B2 DONE by 2027-01-01 and pushed; S12 skipped (founder) | P7, P12 | Releases 1 and 2 plus the Sentry-parity phases (`docs/plans/sentry-parity.md`, `sentry-ui-parity.md`). Open: the phone scripts (A4, A5, S5, B2), caps vs disk, OAuth tracker integrations, iOS and Dart profiling, and the lawyer's reading before real users send data |
 
 ## P0
 
@@ -2116,3 +2116,32 @@ Not built: iOS profiles (they need Mach thread sampling), Dart and Hermes frames
 Browser check of S11 and S13 (2027-01-01): dev database migrated to 00075 and services restarted. One error, a Checkout profile (60 samples) and two feedback messages (one with a name and email about the error) were sent to the dev Flutter app through local ingest. At 1440 and 390 px, with no horizontal overflow: the Feedback page (open list, "Show names and emails", the linked issue), the issue page's User feedback section, and the Performance page's Profiles (self time, the profile list, the flame graph). Fixed from the screenshots: numbers in the Performance tables (S5) no longer wrap at 390 px.
 
 Gates for S11 and S13 (2027-01-01): backend gate passed for S11 (integration 227.2 s). For S13, lint, unit tests, proto and API lint and security passed; the first integration run failed `TestMonitorExits` and `TestRPCsAreRateLimitedPerIdentity`, both of which passed alone twice and in a full rerun (227.9 s), so they look timing-dependent under load and are worth watching. `make sdk-monitor-test` passed (Kotlin 51, Swift 48 with 1 skipped, the iOS simulator build, React Native 21, Flutter 30 and analyze). patchpilot-FE `pnpm run ci` passed (20 of 20 tasks).
+
+### P13 Track B slices B1 to B3: signed UI screens on the devices and in the console (2027-01-01)
+
+The founder asked for all of P13 ("start p13 full") before signing off ADR-0035. Built without stopping between slices; ADR-0035 has an amendment for what changed.
+
+B1, parsers and renderers:
+- Kotlin (`Screen.kt`, common code) and Swift (`Screen.swift`) parsers and resolvers that mirror `internal/signing/ui.go`; `screen(id)` and `screenFailure(id)` on both SDKs. 8 vectors added (59 now) for null members, exponent integers, decode-before-check order and deep nesting. The resolved form (`toJson()`, `json()`, Go's `ResolvedJSON`) is pinned by `docs/spec/vectors/ui-v1-resolved.json`, byte for byte in all three.
+- Renderers: `patchpilot-ui` (Compose Multiplatform 1.11.1; 1.12 needs compileSdk 37 in apps, 1.13 Kotlin 2.4 on iOS), `PatchPilotUI` (SwiftUI), and the Flutter `PatchPilotScreen` widget fed by a new Pigeon call. None scrolls by itself; each falls back when a custom component isn't registered.
+- Demos: `examples/data-demo/resources/ui/promo.json` (binds `home.title`, the promo image, a navigate and a call button) goes into every demo revision; the Android, iOS and Flutter demos draw it.
+
+B2, tooling:
+- Migration 00076: the worker keeps a verified JSON resource with a top-level `ui` member (at most 256 KiB) in `data_screen_docs`, while it already holds the bytes. No storage credential changed.
+- Drafting a revision refuses a `ui/<id>.json` a device would refuse, with the failure class. `GetRevision` returns each screen's resolved form or failure (RPC package 0.44.0). The console's Revisions tab previews each screen, lists what each tap does and names required custom components.
+- Signing and rollout steps stay in the CLI (ADR-0005); `patchpilot ui validate` and the `data resource add` check were already there from B0.
+
+B3, docs: the public data docs have a Signed UI screens section and limit; the site's platform table has a UI updates column (Flutter, Kotlin, Swift, KMP). SDK READMEs, `docs/spec/ui-v1.md` (resolved form), the security note and `CHANGELOG-sdk.md` are updated.
+
+Checks (2027-01-01):
+- `go test ./internal/signing` ok (59 vectors, resolved form); `FuzzParseScreen` 20 s, 1.35 million inputs, no failure; `make lint`, `make test`, `make proto-lint api-lint`, `make security` ok; `make integration` ok (257.8 s, migrations through 00076).
+- `make sdk-data-test` ok: Kotlin 55 data tests (JVM, Android host, iOS simulator), `patchpilot-ui` 5 (headless desktop Compose) and store 4; Swift all suites; Flutter 18; React Native data 5. `patchpilot-ui` compiled for Android, iosArm64 and iosSimulatorArm64; `PatchPilotUI` built for the iOS simulator.
+- `TestDataScreens` (integration): refusals for a binding to an int, a screen under another id, plain JSON under `ui/` and a missing image; a screen document outside `ui/` accepted; the exact resolved JSON from `GetRevision`.
+- patchpilot-FE `pnpm run ci` ok (20 tasks), with `screen-rules.test.ts`, `screen-preview.test.tsx`, the data docs and platform table tests.
+- Emulator and simulator run against the local stack: Kotlin demo on the Android emulator showed the built-in fallback (`missing`) before the revision and the signed screen after Refresh, and a Remind me tap reached the app as `Call(name=remind, args={days=3})`. Swift demo on the iPhone 18 Pro simulator drew the same screen (taps not driven: no tap command). Flutter demo on the emulator drew it, a Shop the sale tap arrived as `navigate /sale`, and `change.sh`'s second revision changed the bound title to "Summer sale"; on the simulator the Flutter demo applied the revision and started drawing the signed section (below the fold).
+- Browser check, signed in, Chromium at 1440 and 390 px: the Kotlin demo app's Revisions tab previews `ui/promo.json` with its taps listed; no sideways scroll. The dev database's three demo screen documents were backfilled by hand (they were uploaded before 00076).
+
+Not built or not run: a KMP demo screen; React Native rendering; fuzzing of the Kotlin and Swift parsers; physical phones; real images in the console preview (the console doesn't download resource files).
+
+Open: founder and external security sign-off on ADR-0035 and its amendment; publishing `patchpilot-ui`, `PatchPilotUI` and the Flutter changes (F14); physical-phone run.
+

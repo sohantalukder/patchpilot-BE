@@ -12,11 +12,21 @@ PatchPilot is a working name and not a cleared trademark. Package names that con
 | `@sohantalukder/patchpilot-react-native-data` | `sdk/react-native-data` | 0.1.0 | npm (`private: true` today) | No. Needs founder approval |
 | `io.github.sohantalukder:patchpilot-data` (Kotlin, KMP) | `sdk/kotlin` | 0.1.0 | Maven Central | No. Signed bundle built; needs the founder's Central Portal upload |
 | `io.github.sohantalukder:patchpilot-store` (Kotlin, KMP) | `sdk/kotlin/store` | 0.1.0 | Maven Central | No. Unsigned bundle built; a signed one has not been made |
-| `PatchPilotData`, `PatchPilotStore` (Swift) | `sdk/swift` | 0.1.0 (podspec; SwiftPM has no version until a tag exists) | SwiftPM from a separate tagged repository; `PatchPilotData.podspec` on CocoaPods trunk | No. Needs a separate public repository |
+| `io.github.sohantalukder:patchpilot-ui` (Compose and Compose Multiplatform) | `sdk/kotlin/ui` | 0.1.0 | Maven Central | No. New 2027-01-01; unsigned, not bundled |
+| `PatchPilotData`, `PatchPilotStore`, `PatchPilotUI` (Swift) | `sdk/swift` | 0.1.0 (podspec; SwiftPM has no version until a tag exists) | SwiftPM from a separate tagged repository; `PatchPilotData.podspec` on CocoaPods trunk | No. Needs a separate public repository |
 | `patchpilot_data` (Flutter) | `sdk/flutter/patchpilot_data` | 0.1.0 | pub.dev (`publish_to: none` today) | No. Needs the founder's pub.dev sign-in and the Kotlin and Swift SDKs published first |
 | `@sohantalukder/patchpilot-rpc` (Connect RPC types for the first-party dashboards, not for app integrators) | `sdk/ts` | 0.12.0 | GitHub Packages | 0.12.0 no. Earlier versions: see below |
 
 All app SDKs are MIT licensed (founder decision 2026-12-26). The RPC package is `UNLICENSED` and only the PatchPilot frontends use it. Publishing steps and order: `docs/sdk/publishing.md`.
+
+## Signed UI screens (2027-01-01, unreleased, under 0.1.0)
+
+P13 slices B1 to B3 (ADR-0035 amendment). Rendering stays off for customer apps until the external review (ADR-0005).
+
+- `patchpilot-data` (Kotlin) and `PatchPilotData` (Swift): `screen(id)`, `screenFailure(id)`, the `SignedScreen` model and its resolved JSON (`toJson()`, `json()`).
+- New `patchpilot-ui` (Kotlin, Compose Multiplatform 1.11.1) and `PatchPilotUI` (Swift, SwiftUI): `PatchPilotScreen`.
+- `patchpilot_data` (Flutter): `screen()`, `screenFailure()`, `SignedScreen`, `ScreenAction` and the `PatchPilotScreen` widget, through a new Pigeon call.
+- `@sohantalukder/patchpilot-rpc` 0.44.0: `GetRevisionData.screens` (`DataScreen`).
 
 ## React Native OTA SDK (`@sohantalukder/patchpilot-react-native`)
 

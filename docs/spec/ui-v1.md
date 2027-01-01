@@ -87,4 +87,10 @@ The SDK never acts on its own: it hands the action to the app. Routes and call n
 3. Each node, depth first: count and depth (`limit`); a known type (`component`); children only on containers (`parse`); props decoded strictly against the type with ranges and enums (`parse`), string sizes (`limit`), binding keys (`binding`), image paths as data-protocol artifact paths and not under `ui/` (`path`); action rules (`action`, or `binding` for an `openUrl` key that is not key-shaped).
 4. Resolve against the revision: every text binding names a `string` config value; every `openUrl` names a `string` value holding an `https` URL (`binding`); every image `src` is a resource of the revision with an `image/*` content type (`path`).
 
-Vectors list the first failure class each document must produce. The Kotlin and Swift SDKs must pass every vector before they render screens.
+Vectors list the first failure class each document must produce. The Kotlin and Swift SDKs must pass every vector before they render screens. As Go's decoder does, a member set to `null` counts as absent, and the whole document is decoded (step 1) before any node is checked.
+
+PatchPilot runs the same checks, for catalog 1, when a revision that carries the screen is drafted, and refuses the draft with the failure class (ADR-0035 amendment).
+
+## Resolved form
+
+Hosts that draw a screen outside the SDK that checked it (the Flutter plugin, the console preview) receive it resolved: the same document shape with every prop present (the defaults above filled in), each text as a plain string, an image's `src` replaced by `file` (a local file path on a device, the resource path in the console), `openUrl` holding the checked URL, a node's `action` and `children` only where they apply, and `args` in key order with integers in canonical form. Only `"`, `\` and control characters are escaped. `docs/spec/vectors/ui-v1-resolved.json` is the first vector resolved with files under `/files/`; the Go, Kotlin and Swift writers must produce it byte for byte.

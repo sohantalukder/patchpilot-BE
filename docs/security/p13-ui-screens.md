@@ -34,7 +34,23 @@ A screen is shown only after its data revision passes every data-protocol check:
 - `go test ./internal/cli`: ok, including `TestUIValidate` and `TestResourceAddRefusesABadScreenBeforeUploading`.
 - `make lint`: ok.
 
+## Slices B1 to B3 (2027-01-01)
+
+| Risk | Control |
+|---|---|
+| The Kotlin or Swift parser drifts from Go's | 59 shared vectors in all three; eight new ones pin null members, exponent integers, decode-before-check order and deep nesting. One resolved-form fixture checked byte for byte in Go, Kotlin and Swift, and read by the Flutter and console tests |
+| Stack exhaustion from deep JSON on a device | The SDK readers stop at depth 64 (a `limit` failure) before the 24-deep component check, so recursion stays shallow |
+| Dart or the console trusting unchecked input | Flutter receives only the native SDK's resolved JSON after verification and checks; the console receives only what customer-api resolved with the reference parser |
+| A renderer acting on a tap | All three renderers hand every action to the app's `onAction`; none opens a URL, routes or calls a handler itself |
+| A screen naming a component the app lacks | Checked before drawing; the whole screen falls back to the built-in one |
+| A broken screen reaching devices from the console | Drafts are refused when a device would refuse a `ui/` screen, using the worker's kept copy of the document |
+| Widening storage access for the check | None: the worker keeps the document while it already holds the bytes during verification; customer-api reads only the database row, under RLS with tenant and purge policies |
+| An image the platform can't decode (SVG on Android) | The renderer keeps the space and the alt text; nothing is handed to a web view |
+
+Checks (2027-01-01): `go test ./internal/signing` (59 vectors, resolved form); Kotlin `ScreenTest` and `PatchPilotScreenTest` (JVM, headless Compose); Swift `ScreenTests` and `PatchPilotScreenTests`; Flutter `screen_test.dart`; integration `TestDataScreens`; the demo apps on the Android emulator and the iOS simulator (see PROGRESS).
+
 ## Open
 
-- External review of the grammar and the renderers before any customer app renders screens.
-- Server-side parsing of `ui/` resources at revision draft (ADR-0035, options not taken).
+- External review of the grammar, the three parsers and the three renderers before any customer app renders screens.
+- The Kotlin and Swift parsers have no fuzzing of their own; only Go's parser is fuzzed.
+- A physical-device run of the demo screens (founder, with the A4/A5 script's phones).
