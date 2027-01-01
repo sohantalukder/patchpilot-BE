@@ -107,9 +107,22 @@ class MonitoredClient extends http.BaseClient {
 
 `recordHttp` never sends the URL's query or fragment.
 
+## More calls
+
+```dart
+Monitor.captureMessage('Checkout took the slow path', level: MonitorLevel.warning);
+Monitor.setExtra('cartSize', 3);                                   // sent with later errors, up to 20 keys
+Monitor.addAttachment('cart.json', bytes, 'application/json');     // up to 256 KiB, 3 per error
+Monitor.increment('checkout.started', tags: {'plan': 'pro'});      // also distribution(...) and gauge(...)
+Monitor.captureFeedback('The pay button did nothing', email: email, errorId: await Monitor.lastErrorId());
+showMonitorFeedback(context, aboutLastError: true);                // a ready-made feedback dialog
+```
+
+Metrics (ADR-0053) take a unit and up to 10 tags, at most 120 a minute per device. Feedback (ADR-0057) sends a name and email only if the user typed them.
+
 ## Not yet
 
-- Readable obfuscated Dart type names. An obfuscated or `--split-debug-info` AOT trace has no readable frames on the device, so the error carries the trace as `rawTrace` (cut to 32,768 bytes by the core) and no frames; since B1 the server turns it into frames when the build's `app.android-*.symbols` were uploaded with `patchpilot symbols upload --native` (Android only).
+- Readable obfuscated Dart traces on iOS. An obfuscated or `--split-debug-info` AOT trace has no readable frames on the device, so the error carries the trace as `rawTrace` (cut to 32,768 bytes by the core) and no frames. On Android the server turns it into frames when the build's `app.android-*.symbols` were uploaded with `patchpilot symbols upload --native`, and restores the original type names with `--dart-obfuscation-map` (S6).
 - `sendTestError` comes from the native core, so its frames are JVM frames on Android.
 
 ## Limits

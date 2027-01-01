@@ -12,12 +12,26 @@ PatchPilot is a working name and not a cleared trademark. Package names that con
 | `@sohantalukder/patchpilot-react-native-data` | `sdk/react-native-data` | 0.1.0 | npm (`private: true` today) | No. Needs founder approval |
 | `io.github.sohantalukder:patchpilot-data` (Kotlin, KMP) | `sdk/kotlin` | 0.1.0 | Maven Central | No. Signed bundle built; needs the founder's Central Portal upload |
 | `io.github.sohantalukder:patchpilot-store` (Kotlin, KMP) | `sdk/kotlin/store` | 0.1.0 | Maven Central | No. Unsigned bundle built; a signed one has not been made |
+| `@sohantalukder/patchpilot-react-native-monitor` | `sdk/react-native-monitor` | 0.1.0 | npm | No |
+| `io.github.sohantalukder:patchpilot-monitor` (Android, JVM) | `sdk/kotlin/monitor` | 0.1.0 | Maven Central | No |
+| `PatchPilotMonitor` (Swift) | `sdk/swift` | 0.1.0 (podspec) | SwiftPM, CocoaPods | No |
+| `patchpilot_monitor` (Flutter) | `sdk/flutter/patchpilot_monitor` | 0.1.0 | pub.dev | No |
 | `io.github.sohantalukder:patchpilot-ui` (Compose and Compose Multiplatform) | `sdk/kotlin/ui` | 0.1.0 | Maven Central | No. New 2027-01-01; unsigned, not bundled |
 | `PatchPilotData`, `PatchPilotStore`, `PatchPilotUI` (Swift) | `sdk/swift` | 0.1.0 (podspec; SwiftPM has no version until a tag exists) | SwiftPM from a separate tagged repository; `PatchPilotData.podspec` on CocoaPods trunk | No. Needs a separate public repository |
 | `patchpilot_data` (Flutter) | `sdk/flutter/patchpilot_data` | 0.1.0 | pub.dev (`publish_to: none` today) | No. Needs the founder's pub.dev sign-in and the Kotlin and Swift SDKs published first |
 | `@sohantalukder/patchpilot-rpc` (Connect RPC types for the first-party dashboards, not for app integrators) | `sdk/ts` | 0.12.0 | GitHub Packages | 0.12.0 no. Earlier versions: see below |
 
 All app SDKs are MIT licensed (founder decision 2026-12-26). The RPC package is `UNLICENSED` and only the PatchPilot frontends use it. Publishing steps and order: `docs/sdk/publishing.md`.
+
+## App monitoring SDKs (0.1.0, unreleased)
+
+ADR-0036 and its amendments, ADR-0040 to ADR-0058. None is published, and a lawyer's reading is needed before a customer's real users send data.
+
+- Logs, errors and sessions with consent, redaction, a device queue and a per-installation token (A1, A2); readable JavaScript, Dart, R8, native and iOS frames with `patchpilot symbols` (A3, B1, B2, S6).
+- Masked screenshots and frames with errors (A4, A5), session replay (S10) and user feedback (S11).
+- Android crashes and ANRs from `ApplicationExitInfo` (B1); iOS crashes and hangs from MetricKit (B2).
+- Traces, app starts, screen loads and frames, HTTP timing (U5, S5), custom metrics (S8) and Android profiles (S13).
+- Messages, extra data and app attachments (S6).
 
 ## Signed UI screens (2027-01-01, unreleased, under 0.1.0)
 

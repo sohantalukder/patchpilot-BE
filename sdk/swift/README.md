@@ -178,7 +178,7 @@ The tests run all 95 data vectors and 34 flag cases from `docs/spec/vectors/data
 
 ## PatchPilotMonitor
 
-A separate library in this package, with no dependency on `PatchPilotData`: an app's logs, errors and sessions to PatchPilot's ingest API (ADR-0036, `docs/spec/monitor-v1.md`). It shares the engine rules and test vectors of the Kotlin `patchpilot-monitor` module. Free text is redacted before anything is written, and nothing is sent until consent is granted. Native crash capture (signals, Mach exceptions, MetricKit) comes in Release 2; this version records what the app or a wrapper reports.
+A separate library in this package, with no dependency on `PatchPilotData`: an app's logs, errors and sessions to PatchPilot's ingest API (ADR-0036, `docs/spec/monitor-v1.md`). It shares the engine rules and test vectors of the Kotlin `patchpilot-monitor` module. Free text is redacted before anything is written, and nothing is sent until consent is granted. Crashes and hangs come from MetricKit on iOS 14 and later and arrive at a later launch (ADR-0054); the library installs no signal or Mach exception handlers, so it sits next to other crash reporters. Upload each store build's dSYMs to read their frames (`patchpilot symbols upload --dsym`, `docs/sdk/symbols.md`).
 
 Write the embedded file with `patchpilot monitor embed --platform ios --ingest-url https://ingest.example.com` and add `PatchPilotMonitor.embedded.json` to the app target's resources. Then, in `application(_:didFinishLaunchingWithOptions:)`:
 
@@ -200,6 +200,18 @@ PatchPilotMonitor.captureError(error)
 
 Files live in Application Support, excluded from backup and protected until first unlock; before the device's first unlock the SDK waits. `swift test --filter PatchPilotMonitorTests` runs the vectors and the engine scenarios.
 
+
+### More calls
+
+```swift
+PatchPilotMonitor.captureMessage("Checkout took the slow path", level: "warning")   // an issue without an exception
+PatchPilotMonitor.setExtra("cartSize", 3)                                            // sent with later errors, up to 20 keys
+PatchPilotMonitor.addAttachment(name: "cart.json", data: data, contentType: "application/json")   // up to 256 KiB, 3 per error
+PatchPilotMonitor.increment("checkout.started", tags: ["plan": "pro"])              // also distribution(...) and gauge(...)
+PatchPilotMonitor.captureFeedback("The pay button did nothing", email: email, errorId: PatchPilotMonitor.lastErrorId())
+```
+
+Metrics (ADR-0053) take a unit and up to 10 tags, at most 120 a minute per device. Feedback (ADR-0057) sends a name and email only if you pass what the user typed. Session replay is turned on with a sample rate in the console (ADR-0056); profiling isn't available on iOS.
 
 ### Traces
 

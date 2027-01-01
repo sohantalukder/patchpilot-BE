@@ -8,15 +8,15 @@ No SDK is published yet (`CHANGELOG-sdk.md`). Nothing here has been tested on a 
 
 Each app records its framework at registration (ADR-0030). The API refuses runtimes, releases and updates for any app that is not React Native.
 
-| Framework | Over-the-air code updates | Signed config, flags and resources | Store release management (CLI, console) | In-app store update prompts | Device telemetry |
-|---|---|---|---|---|---|
-| Bare React Native 0.89.x | Yes: signed Hermes bytecode bundle and assets, next-launch activation, embedded fallback | Yes, with `@sohantalukder/patchpilot-react-native-data` | Yes | Yes | Yes, opt-in |
-| Native Android (Kotlin) | No | Yes | Yes | Yes (Play In-App Updates) | No |
-| Native iOS (Swift) | No | Yes | Yes | Yes (opens the App Store page) | No |
-| Kotlin Multiplatform | No | Yes, from shared code | Yes | Yes | No |
-| Flutter | No | Yes, through the native SDKs | Yes | Yes | No |
-| Expo (managed or with Expo modules) | No | No | No | No | No |
-| React Native below 0.89, or the legacy architecture | No | No | No | No | No |
+| Framework | Over-the-air code updates | Signed config, flags and resources | Store release management (CLI, console) | In-app store update prompts | Device telemetry | App monitoring |
+|---|---|---|---|---|---|---|
+| Bare React Native 0.89.x | Yes: signed Hermes bytecode bundle and assets, next-launch activation, embedded fallback | Yes, with `@sohantalukder/patchpilot-react-native-data` | Yes | Yes | Yes, opt-in | Yes, `@sohantalukder/patchpilot-react-native-monitor` |
+| Native Android (Kotlin) | No | Yes | Yes | Yes (Play In-App Updates) | No | Yes, `patchpilot-monitor` |
+| Native iOS (Swift) | No | Yes | Yes | Yes (opens the App Store page) | No | Yes, `PatchPilotMonitor` |
+| Kotlin Multiplatform | No | Yes, from shared code | Yes | Yes | No | Not from shared code: the Android and iOS apps use the Kotlin and Swift monitor SDKs |
+| Flutter | No | Yes, through the native SDKs | Yes | Yes | No | Yes, `patchpilot_monitor` |
+| Expo (managed or with Expo modules) | No | No | No | No | No | No |
+| React Native below 0.89, or the legacy architecture | No | No | No | No | No | No |
 
 Store release management works through the customer's own Play service account or App Store Connect key, from the CLI or sealed in the console (ADR-0031). It stops at "submitted for review" on iOS.
 
@@ -30,6 +30,10 @@ Store release management works through the customer's own Play service account o
 | Kotlin `patchpilot-store` | 0.1.0 | Android minSdk 24, `iosArm64`, `iosSimulatorArm64` (no JVM) | Same as above; Play app-update 2.1.0 from Google's Maven repository |
 | Swift `PatchPilotData`, `PatchPilotStore` | 0.1.0 | iOS 16 and later; macOS 13 for tests | Swift tools 5.9; built here with Xcode 27.0 and Swift 6.4; no third-party dependencies |
 | Flutter `patchpilot_data` | 0.1.0 | Android minSdk 24; iOS 16 and later through Swift Package Manager | Flutter 3.47.0 or later, Dart ^3.13.0, Pigeon 31.1.0 |
+| React Native monitor | 0.1.0 | React Native 0.89.x, New Architecture. Android minSdk 24. iOS 16.0 and later, CocoaPods | The Kotlin and Swift monitor cores |
+| Kotlin `patchpilot-monitor` | 0.1.0 | Android minSdk 24 (compileSdk 36), JVM 17; no iOS targets | Same as `patchpilot-data`; no dependencies |
+| Swift `PatchPilotMonitor` | 0.1.0 | iOS 16 and later (crashes and hangs need MetricKit, iOS 14 and later); macOS 13 for tests | Swift tools 5.9; links zlib |
+| Flutter `patchpilot_monitor` | 0.1.0 | Android minSdk 24; iOS 16 and later through Swift Package Manager | Flutter 3.47 or later, Dart 3.13 or later, Pigeon 31.1.0 |
 
 React Native ships a minor version about every two months. Each one needs a new SDK release after release builds pass on both platforms; until then the CLI refuses the new version (`sdk/react-native/README.md`).
 

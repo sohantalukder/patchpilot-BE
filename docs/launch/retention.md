@@ -2,7 +2,7 @@
 
 DRAFT for legal review. Not legal advice. Not in force.
 
-Last checked: 2026-12-28, against the worker jobs, the SQL queries and the ADRs cited in each row. A period is listed only where code enforces it. "No window" means nothing deletes the data today.
+Last checked: 2026-12-28, and the app monitoring rows 2027-01-02, against the worker jobs, the SQL queries and the ADRs cited in each row. A period is listed only where code enforces it. "No window" means nothing deletes the data today.
 
 ## Periods enforced in code
 
@@ -20,6 +20,14 @@ Last checked: 2026-12-28, against the worker jobs, the SQL queries and the ADRs 
 | Approval requests for deployments and store actions | 7 days, then unusable (rows stay) | ADR-0015, ADR-0031 |
 | Rate-limit counters (keyed by a SHA-256 of the client address or token) | Twice the limit's window | `internal/platform/ratelimit/ratelimit.go` (Valkey key expiry) |
 | Staged uploads of abandoned upload intents | Until the expiry job deletes them | ADR-0013; a bucket lifecycle rule on R2 is planned as a backstop |
+| Monitoring logs, spans, metrics and profiles | The plan's days, at most 90 (Free 7, Starter 30, Pro and Business 90), by partition | Migration 00046 `retention_days`, `migrate partitions` (ADR-0044, ADR-0045, ADR-0053, ADR-0058) |
+| Monitoring session rows | 8 days | Monitor worker (ADR-0049) |
+| Release health counters, affected installations, hourly issue counts | 90 days | Monitor worker (ADR-0041, ADR-0049) |
+| Screenshots, frames and app attachments | 14 days, with a 15-day bucket rule as a backstop | Monitor worker (ADR-0036 A4 and A5, ADR-0051) |
+| Session replays | 14 days | Monitor worker (ADR-0056) |
+| User feedback | 90 days | `expireFeedback` in the monitor worker (ADR-0057) |
+| Monitor firings | 90 days | Monitor worker (ADR-0048) |
+| Monitoring records waiting for consent on a device | 7 days | The SDK cores (`docs/spec/monitor-v1.md`, "Consent") |
 
 ## What the dashboard shows versus what is stored
 

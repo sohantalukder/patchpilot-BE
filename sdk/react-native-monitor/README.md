@@ -113,10 +113,24 @@ A crash before the first `start` of a new binary has resolved can still lack the
 
 With tracing on for the app (Stability settings), the core keeps one trace per screen you pass to `Monitor.addScreen`, and sends spans for the share of traces the console sets (ADR-0045). Report taps with `Monitor.addTap("Pay")`, and make HTTP calls with `Monitor.fetch` (same arguments as `fetch`) or report them with `Monitor.recordHttp(method, url, { status, startMs, durationMs })`. The URL's query and fragment are never sent.
 
+## More calls
+
+```ts
+Monitor.captureMessage("Checkout took the slow path", "warning");   // an issue without an exception
+Monitor.setExtra("cartSize", 3);                                     // sent with later errors, up to 20 keys
+Monitor.addAttachment("cart.json", base64, "application/json");     // up to 256 KiB, 3 per error
+Monitor.increment("checkout.started", 1, { plan: "pro" });          // also distribution(...) and gauge(...)
+Monitor.captureFeedback("The pay button did nothing", { email, errorId: Monitor.lastErrorId() });
+```
+
+Metrics (ADR-0053) take a unit (`none`, `ms`, `s`, `byte`, `kb`, `mb`, `percent`, `count`) and up to 10 tags, at most 120 a minute per device. Feedback (ADR-0057) sends a name and email only if you pass what the user typed.
+
 ## Not yet
 
-- Symbolication: frames name the bundle, and a Hermes release frame carries line 1 and the bytecode offset; source maps come in phase A3.
-- Screenshots, video and tap steps.
+- Masking or unmasking a single view: React Native has no per-view `mask` or `unmask` (screenshots, frames and replay mask text, inputs and images by default).
+- Custom spans: the trace format has them, the API doesn't.
+
+Stack traces are read with the bundle's source map (`docs/sdk/symbols.md`). Screenshots and frames are covered below; session replay is turned on with a sample rate in the console (ADR-0056).
 
 ## Tests
 

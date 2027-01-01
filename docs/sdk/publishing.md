@@ -4,6 +4,8 @@ Nothing is published yet. This page lists what is ready and what still needs the
 
 The SDKs (`sdk/kotlin`, `sdk/swift`, `sdk/flutter/patchpilot_data`, `sdk/react-native`, `sdk/react-native-data`) are MIT licensed (founder decision 2026-12-26), each with its own LICENSE file. The backend and consoles are not.
 
+The monitor SDKs (`sdk/react-native-monitor`, `sdk/flutter/patchpilot_monitor`, `io.github.sohantalukder:patchpilot-monitor`, `PatchPilotMonitor`) and the UI screen renderers (`io.github.sohantalukder:patchpilot-ui`, `PatchPilotUI`) are also MIT licensed and unpublished. They aren't covered below yet. They publish through the same channels once the data SDKs are out. The monitor SDKs also need a lawyer's reading before a customer's real users send data (ADR-0036), and the UI renderers need the external review in ADR-0035.
+
 ## Ready
 
 - **Kotlin / KMP (`io.github.sohantalukder:patchpilot-data`).** `sdk/kotlin` writes a Central Portal bundle with

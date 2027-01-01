@@ -2,7 +2,7 @@
 
 DRAFT for legal review. Not legal advice. Not in force.
 
-Last checked: 2026-12-28. Written from the code, the migrations and ADR-0007, ADR-0017, ADR-0019, ADR-0022 and `docs/security/data-classification.md`. A lawyer has to decide the legal basis for each use, the controller and processor roles, the operator's legal entity and address, the governing law and the rights section. Those parts are TBD.
+Last checked: 2026-12-28; the app monitoring section added 2027-01-02. Written from the code, the migrations and ADR-0007, ADR-0017, ADR-0019, ADR-0022, ADR-0036 and its amendments, and `docs/security/data-classification.md`. A lawyer has to decide the legal basis for each use, the controller and processor roles, the operator's legal entity and address, the governing law and the rights section. Those parts are TBD.
 
 PatchPilot is a working name and not a cleared trademark (risk R10). The operator's legal name: TBD.
 
@@ -38,9 +38,25 @@ Only the React Native OTA SDK sends usage events, and only when the customer tur
 
 When an event batch arrives, the delivery API looks its client address up in a local country file (DB-IP Country Lite) and stores only the two-letter country code with the events, unless the customer turned this off for the app. The address itself is not stored. Customers who leave it on declare approximate location in their store privacy labels.
 
-The SDKs never send a device model, advertising ID, IMEI, IP address in the payload, account identifiers, user content, logs or stack traces (ADR-0007 §6, ADR-0017). The installation ID changes when the app is reinstalled.
+The update and data SDKs never send a device model, advertising ID, IMEI, IP address in the payload, account identifiers, user content, logs or stack traces (ADR-0007 §6, ADR-0017). The installation ID changes when the app is reinstalled. The monitor SDKs are different: see the next section.
 
 Customers can delete one installation's events from the console.
+
+## What the monitor SDKs send from app users' devices
+
+App monitoring (ADR-0036, `docs/spec/monitor-v1.md`) is a separate set of SDKs a customer adds to collect logs, errors, crashes and performance data from their own app. Here the customer decides what is collected and PatchPilot stores it for them; a lawyer has to settle the controller and processor roles, and whether this notice or a DPA covers it.
+
+- Nothing is sent until the app sets the user's consent to granted, and monitoring is off for an app until the customer turns it on. Records waiting for consent stay on the device for up to 7 days.
+- Sent when on: the app's log lines and their attributes; errors with stack traces, the steps before them (screens, taps with a label the app chose, HTTP method, host, path and status, lifecycle), device details (OS version, manufacturer, model, architecture, locale, time zone, screen, memory, thermal state), app state and the feature flags in use; session starts and ends; Android crash and ANR reports from the OS, and iOS MetricKit crash and hang reports.
+- Only if the customer turns each on: traces and their timings, custom metrics, Android profiles, accessibility settings, masked screenshots and the frames before an error, masked session replays.
+- User feedback: the message, and a name and email only if the user types them.
+- A user ID the app sets is stored as a keyed hash per organization. The installation ID is random and app-scoped.
+- Never sent: HTTP query strings, fragments, headers and bodies; typed text; the text of views. The SDKs and the server redact secrets, email addresses and card numbers in free text, and customers can add their own scrubbing rules. Redaction catches known shapes only: text an app logs in plain words is stored as logged.
+- The client address is not stored. If the app's Country setting is on (the default), the server keeps the two-letter country looked up from a local file.
+- Screenshots, frames, replays, source lines, user ID hashes and feedback contact details are shown only to the customer's owners, admins and developers, and each view is audited. PatchPilot staff and MCP agents have no access.
+- The app can delete an installation's data (`deleteData()`), and customers can do it from the console.
+
+Kept as listed in `retention.md`. Monitoring data is not in the backups or the organization export.
 
 ## Website visitors
 
