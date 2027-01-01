@@ -53,6 +53,9 @@ public enum PatchPilotMonitor {
 
     public static func addScreen(_ name: String) { current?.addScreen(name) }
 
+    /// An orientation or device step from the platform glue (monitor-v1, "Error", steps).
+    static func event(_ type: String, _ member: String, _ value: String, _ level: String?) { current?.addEvent(type, member, value, level: level) }
+
     /// A handled error.
     public static func captureError(_ error: Error) { current?.captureError(error) }
 
@@ -141,9 +144,14 @@ extension PatchPilotMonitor {
             debugBuild: options.debugBuild,
             foregroundAtStart: app.applicationState == .active,
             screenCapture: options.nativeScreenshots ? UIKitScreens() : nil,
-            frameIntervalMs: options.nativeScreenshots ? 1_000 : 0
+            frameIntervalMs: options.nativeScreenshots ? 1_000 : 0,
+            deviceDetails: uikitDevice(),
+            contexts: { uikitContexts($0) },
+            state: { uikitState() },
+            integrations: ["appLifecycle", "deviceEvents"] + (options.nativeScreenshots ? ["screenshots", "frames"] : [])
         )
         guard start(env, options: options) else { return false }
+        watchUIKitDevice { event($0, $1, $2, $3) }
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in onForeground() }
         center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in onBackground() }

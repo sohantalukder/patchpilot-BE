@@ -10,14 +10,20 @@ public final class PatchPilotMonitorBridge: NSObject {
     /// Once per process: a reloaded React instance must not add the lifecycle observers again.
     ///
     /// A first start also names the session's code (`BundleCode`) off the main thread and calls `done` once it is saved.
-    @MainActor @objc public static func start(sendDebug: Bool, sdkVersion: String, done: @escaping (Bool) -> Void) {
+    @MainActor @objc public static func start(sendDebug: Bool, sdkVersion: String, accessibilityContext: Bool, integrations: [Any], runtime: [AnyHashable: Any],
+                                              done: @escaping (Bool) -> Void) {
         if let s = started { return done(s) }
         #if DEBUG
         let debugBuild = true
         #else
         let debugBuild = false
         #endif
-        let s = PatchPilotMonitor.start(options: MonitorOptions(sendDebug: sendDebug, debugBuild: debugBuild, sdkName: "react-native", sdkVersion: sdkVersion))
+        let s = PatchPilotMonitor.start(options: MonitorOptions(
+            sendDebug: sendDebug, debugBuild: debugBuild, sdkName: "react-native", sdkVersion: sdkVersion, accessibilityContext: accessibilityContext,
+            integrations: integrations.compactMap { $0 as? String },
+            runtime: runtime.reduce(into: [String: String]()) { out, kv in
+                if let k = kv.key as? String, let v = kv.value as? String { out[k] = v }
+            }))
         started = s
         guard s else { return done(false) }
         DispatchQueue.global(qos: .utility).async {

@@ -270,6 +270,49 @@ class CoreTest {
     }
 
     @Test
+    fun errorsCarryContextsStateLevelsAndIntegrations() {
+        val contexts = mapOf(
+            "culture" to mapOf<String, Any>("locale" to "en-BD", "is24Hour" to true),
+            "accessibility" to mapOf<String, Any>("screenReader" to true),
+            "runtime" to mapOf<String, Any>("name" to "android", "engine" to "art"),
+        )
+        val env = MonitorEnvironment(dir, null, "4.2.0", "412", "15", mapOf("model" to "Pixel 8", "processorCount" to 8, "simulator" to true),
+            contexts = { contexts }, state = { mapOf("battery" to 40, "charging" to false) }, integrations = listOf("exitReasons", "not valid!"))
+        fun run(options: MonitorOptions): Pair<Map<String, Any?>, Map<String, Any?>> {
+            sent.clear()
+            val c = Core(env, embedded, options, http, Executors.newSingleThreadExecutor(), { now }).also { cores.add(it) }
+            c.start(); c.onForeground(); c.drain()
+            c.setConsent(Consent.GRANTED)
+            c.addScreen("Cart")
+            c.addScreen("Checkout")
+            c.log(Severity.WARNING, "slow", emptyMap())
+            c.addEvent("device", "event", "batteryLow", "warning")
+            c.captureError(RuntimeException("x"))
+            c.drain()
+            val b = batches().last { b -> records(b).any { it["kind"] == "error" } }
+            return b to records(b).single { it["kind"] == "error" }
+        }
+        val (b, e) = run(MonitorOptions(appPackage = "dev.patchpilot"))
+        assertEquals(listOf("uncaughtExceptions", "sessions", "timeline", "exitReasons"), (b["sdk"] as Map<*, *>)["integrations"])
+        assertEquals(8L, (b["device"] as Map<*, *>)["processorCount"])
+        assertEquals(true, (b["device"] as Map<*, *>)["simulator"])
+        val c = e["contexts"] as Map<String, Map<String, Any?>>
+        assertEquals(setOf("culture", "runtime"), c.keys, "accessibility only when the app allows it")
+        assertEquals(true, c["culture"]!!["is24Hour"])
+        assertEquals(40L, (e["state"] as Map<*, *>)["battery"])
+        val steps = (e["steps"] as List<Map<String, Any?>>).filter { it["type"] != "lifecycle" }
+        assertEquals(listOf(null, "Cart"), steps.filter { it["type"] == "screen" }.map { it["from"] })
+        assertEquals("warning", steps.single { it["type"] == "log" }["level"])
+        assertEquals(mapOf("time" to now, "type" to "device", "event" to "batteryLow", "level" to "warning"), steps.single { it["type"] == "device" })
+
+        dir.deleteRecursively()
+        val (_, e2) = run(MonitorOptions(appPackage = "dev.patchpilot", accessibilityContext = true, runtime = mapOf("name" to "flutter", "version" to "3.44.2")))
+        val c2 = e2["contexts"] as Map<String, Map<String, Any?>>
+        assertEquals(true, c2["accessibility"]!!["screenReader"])
+        assertEquals(mapOf("name" to "flutter", "version" to "3.44.2"), c2["runtime"], "a wrapper's runtime replaces the platform's")
+    }
+
+    @Test
     fun fatalIsOnDiskAtOnceAndSentAtNextStartWithinTheWait() {
         configAnswer = { config("on", wait = 2_000) }
         val c = started()

@@ -33,15 +33,20 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
         appVersion = info.versionName ?: build,
         appBuild = build,
         osVersion = Build.VERSION.RELEASE,
-        device = mapOf("manufacturer" to Build.MANUFACTURER, "model" to Build.MODEL, "arch" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "")),
+        device = androidDevice(app),
         debugBuild = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         foregroundAtStart = process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND,
         screenCapture = if (options.nativeScreenshots) AndroidScreens else null,
         frameIntervalMs = if (options.nativeScreenshots) 1_000 else 0,
         exits = if (Build.VERSION.SDK_INT >= 30) exits(app) else emptyList(),
         processSummary = if (Build.VERSION.SDK_INT >= 30) { id -> app.getSystemService(ActivityManager::class.java).setProcessStateSummary(id.toByteArray()) } else null,
+        contexts = { accessibility -> androidContexts(app, accessibility) },
+        state = { androidState(app) },
+        integrations = listOfNotNull("activityLifecycle", "deviceEvents", "exitReasons".takeIf { Build.VERSION.SDK_INT >= 30 },
+            "screenshots".takeIf { options.nativeScreenshots }, "frames".takeIf { options.nativeScreenshots }),
     )
     if (!start(env, options)) return false
+    watchDevice(app, ::event)
     app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
         private var started = 0
         override fun onActivityStarted(activity: Activity) {

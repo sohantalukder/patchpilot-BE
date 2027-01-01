@@ -27,8 +27,13 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
     }
 
     /** Runs on the main thread, where the core registers its activity callbacks. The core starts once per process. */
-    override fun start(sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String): Boolean =
-        PatchPilotMonitor.start(context, MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion, nativeScreenshots = false))
+    override fun start(
+        sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String, accessibilityContext: Boolean, integrations: List<String>, runtime: Map<String, String>,
+    ): Boolean = PatchPilotMonitor.start(
+        context,
+        MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion, nativeScreenshots = false,
+            accessibilityContext = accessibilityContext, integrations = integrations, runtime = runtime),
+    )
 
     override fun setConsent(consent: String) = PatchPilotMonitor.setConsent(Consent.valueOf(consent.uppercase()))
 

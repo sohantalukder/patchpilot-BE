@@ -30,12 +30,16 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
      *
      * A first start also names the session's code ([BundleCode]) on a worker thread and resolves once that is saved.
      */
-    override fun start(sendDebug: Boolean, sdkVersion: String, promise: Promise) {
+    override fun start(sendDebug: Boolean, sdkVersion: String, accessibilityContext: Boolean, integrations: ReadableArray, runtime: ReadableMap, promise: Promise) {
         var first = false
         val active = synchronized(Companion) {
             started ?: PatchPilotMonitor.start(
                 context.applicationContext,
-                MonitorOptions(sendDebug, context.packageName, sdkName = "react-native", sdkVersion = sdkVersion),
+                MonitorOptions(
+                    sendDebug, context.packageName, sdkName = "react-native", sdkVersion = sdkVersion, accessibilityContext = accessibilityContext,
+                    integrations = (0 until integrations.size()).mapNotNull { integrations.getString(it) },
+                    runtime = runtime.toHashMap().mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap(),
+                ),
             ).also { started = it; first = true }
         }
         if (!(active && first)) return promise.resolve(active)

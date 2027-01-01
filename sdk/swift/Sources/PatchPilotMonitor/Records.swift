@@ -32,6 +32,10 @@ public struct MonitorException: Sendable {
 enum Records {
     static let maxRecordBytes = 131_072
     static let maxSteps = 100
+
+    /// Text members of a context group and their byte limits (monitor-v1, "Contexts"); the rest are cut at 64.
+    private static let contextText = ["name": 128, "identifier": 128, "locale": 35, "timezone": 64, "calendar": 32,
+                                      "version": 64, "engine": 32, "engineVersion": 64]
     static let languages: Set<String> = ["javascript", "dart", "jvm", "native"]
     static let mechanisms: Set<String> = [
         "captured", "jsGlobal", "jsPromise", "dartFlutter", "dartPlatform", "dartIsolate", "jvmUncaught", "kotlinNative",
@@ -82,9 +86,10 @@ enum Records {
         return .object(r)
     }
 
+    /// A step; an empty field is left out.
     static func step(_ time: Int64, _ type: String, _ fields: [String: String]) -> MJSON {
         var s: [String: MJSON] = ["time": .int(time), "type": .string(type)]
-        for (k, v) in fields {
+        for (k, v) in fields where !v.isEmpty {
             switch (type, k) {
             case ("screen", _): s[k] = .string(Text.clean(v, 128))
             case ("log", "body"): s[k] = .string(Text.clean(Text.redact(v), 512))
@@ -124,7 +129,7 @@ enum Records {
     }
 
     static func error(_ id: String, _ time: Int64, _ input: ErrorInput, steps: [MJSON], state: [String: MJSON], user: String?,
-                      screen: String?, launchCrash: Bool) -> MJSON {
+                      screen: String?, launchCrash: Bool, contexts: [String: [String: MJSON]] = [:]) -> MJSON {
         var r = common(id, "error", time)
         if let s = screen { r["screen"] = .string(Text.clean(s, 128)) }
         let ex = input.exceptions.prefix(8).map(exception)
@@ -138,6 +143,20 @@ enum Records {
         if !steps.isEmpty { r["steps"] = .array(Array(steps.suffix(maxSteps))) }
         if !state.isEmpty { r["state"] = .object(state) }
         if let u = user.map({ Text.clean($0, 128) }), !u.isEmpty { r["user"] = .object(["id": .string(u)]) }
+        var groups: [String: [String: MJSON]] = [:]
+        for (name, g) in contexts {
+            var kept: [String: MJSON] = [:]
+            for (k, v) in g {
+                if case .string(let s) = v {
+                    let t = Text.clean(s, contextText[k] ?? 64)
+                    if !t.isEmpty { kept[k] = .string(t) }
+                } else {
+                    kept[k] = v
+                }
+            }
+            if !kept.isEmpty { groups[name] = kept }
+        }
+        if !groups.isEmpty { r["contexts"] = .object(groups.mapValues { .object($0) }) }
         if launchCrash { r["launchCrash"] = .bool(true) }
         return fit(.object(r))
     }

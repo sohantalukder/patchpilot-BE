@@ -42,6 +42,9 @@ public object PatchPilotMonitor {
 
     @JvmStatic public fun addScreen(name: String): Unit = core?.addScreen(name) ?: Unit
 
+    /** An orientation or device step from the platform glue (monitor-v1, "Error", steps). */
+    internal fun event(type: String, member: String, value: String, level: String?): Unit = core?.addEvent(type, member, value, level) ?: Unit
+
     /** A handled error with its causes. */
     @JvmStatic public fun captureError(error: Throwable): Unit = core?.captureError(error) ?: Unit
 

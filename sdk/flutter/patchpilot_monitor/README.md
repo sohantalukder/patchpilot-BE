@@ -70,7 +70,7 @@ Monitor.sendTestError();                  // shows up in the console's setup che
 Monitor.flush();
 ```
 
-Nothing leaves the device until consent is granted. Debug builds send nothing unless you pass `start(sendDebug: true)`. Log attribute values may be strings, booleans, ints or finite doubles; the core drops other values. `navigatorObserver` adds a screen step for each named route on push, replace and pop, and skips routes without a name; add it to one navigator only.
+Nothing leaves the device until consent is granted. Debug builds send nothing unless you pass `start(sendDebug: true)`. Each error carries the app, culture, theme and Flutter runtime details and the device's battery, memory, storage and orientation; `start(accessibilityContext: true)` also sends the accessibility settings (font scale, bold text, reduced motion, screen reader), which stay off by default because screen-reader use can reveal a disability. Log attribute values may be strings, booleans, ints or finite doubles; the core drops other values. `navigatorObserver` adds a screen step for each named route on push, replace and pop, and skips routes without a name; add it to one navigator only.
 
 After a successful start, `start` installs handlers for uncaught errors, once: `FlutterError.onError` (mechanism `dartFlutter`, silent errors skipped), `PlatformDispatcher.instance.onError` (`dartPlatform`) and the root isolate's error listener (`dartIsolate`). Each is sent unhandled and not fatal, then the handler installed before it runs, so Flutter's own reporting still happens. Set your own handlers before calling `start` to keep that order. An error both Flutter handlers see is sent once.
 

@@ -234,6 +234,43 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(steps[2]["body"], .string("Tapped Pay for [email]"))
     }
 
+    func testErrorsCarryContextsStateLevelsAndIntegrations() {
+        let env = MonitorEnvironment(
+            dir: dir, embeddedJSON: nil, appVersion: "4.2.0", appBuild: "412", osVersion: "18.2", device: ["model": "iPhone17,1"],
+            deviceDetails: ["processorCount": .integer(6), "simulator": .flag(true)],
+            contexts: { _ in ["culture": ["locale": .text("en_BD"), "is24Hour": .flag(true)], "accessibility": ["screenReader": .flag(true)]] },
+            state: { ["battery": .integer(40)] }, integrations: ["appLifecycle", "not valid!"])
+        func run(_ options: MonitorOptions) -> (MJSON, MJSON) {
+            ingest.sent = []
+            let c = Core(env: env, embedded: embedded, options: options, http: ingest, clock: { [unowned self] in now })
+            c.start(); c.onForeground(); c.drain()
+            c.setConsent(.granted)
+            c.addScreen("Cart")
+            c.addScreen("Checkout")
+            c.log(.warning, "slow", [])
+            c.addEvent("device", "event", "thermalWarning", level: "warning")
+            c.captureException(Records.ErrorInput(exceptions: [MonitorException(type: "Error", message: "x", language: "native")], handled: true, mechanism: "captured"), fatal: false)
+            c.drain()
+            let b = batches().last { records($0).contains { $0["kind"] == .string("error") } }!
+            return (b, records(b).first { $0["kind"] == .string("error") }!)
+        }
+        let (b, e) = run(MonitorOptions())
+        XCTAssertEqual(b["sdk"]?["integrations"], .array(["uncaughtExceptions", "sessions", "timeline", "appLifecycle"].map { .string($0) }))
+        XCTAssertEqual(b["device"]?["processorCount"], .int(6))
+        XCTAssertEqual(b["device"]?["simulator"], .bool(true))
+        XCTAssertEqual(e["contexts"]?.object?.keys.sorted(), ["culture"], "accessibility only when the app allows it")
+        XCTAssertEqual(e["state"]?["battery"], .int(40))
+        let steps = (e["steps"]?.array ?? []).filter { $0["type"] != .string("lifecycle") }
+        XCTAssertEqual(steps.filter { $0["type"] == .string("screen") }.map { $0["from"] }, [nil, .string("Cart")])
+        XCTAssertEqual(steps.first { $0["type"] == .string("log") }?["level"], .string("warning"))
+        XCTAssertEqual(steps.first { $0["type"] == .string("device") }, .object(["time": .int(now), "type": .string("device"), "event": .string("thermalWarning"), "level": .string("warning")]))
+
+        try? FileManager.default.removeItem(at: dir)
+        let (_, e2) = run(MonitorOptions(accessibilityContext: true, runtime: ["name": "flutter"]))
+        XCTAssertEqual(e2["contexts"]?["accessibility"]?["screenReader"], .bool(true))
+        XCTAssertEqual(e2["contexts"]?["runtime"], .object(["name": .string("flutter")]))
+    }
+
     func testFatalIsOnDiskAtOnceAndSentAtNextStartWithinTheWait() throws {
         ingest.config = { [unowned self] in config("on", wait: 2_000) }
         let c = started()

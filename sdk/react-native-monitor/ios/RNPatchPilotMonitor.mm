@@ -22,11 +22,19 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
 }
 
 - (void)start:(BOOL)sendDebug
-    sdkVersion:(NSString *)sdkVersion
-       resolve:(RCTPromiseResolveBlock)resolve
-        reject:(RCTPromiseRejectBlock)reject
+              sdkVersion:(NSString *)sdkVersion
+    accessibilityContext:(BOOL)accessibilityContext
+            integrations:(NSArray *)integrations
+                 runtime:(NSDictionary *)runtime
+                 resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject
 {
-  [PatchPilotMonitorBridge startWithSendDebug:sendDebug sdkVersion:sdkVersion done:^(BOOL active) { resolve(@(active)); }];
+  [PatchPilotMonitorBridge startWithSendDebug:sendDebug
+                                   sdkVersion:sdkVersion
+                         accessibilityContext:accessibilityContext
+                                 integrations:integrations
+                                      runtime:runtime
+                                         done:^(BOOL active) { resolve(@(active)); }];
 }
 
 - (void)setConsent:(NSString *)consent

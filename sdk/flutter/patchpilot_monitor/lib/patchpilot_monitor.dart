@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 import 'dart:developer' show NativeRuntime;
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -52,6 +53,29 @@ abstract final class Monitor {
   /// Routes without a name are skipped. Add it to one navigator only.
   static final NavigatorObserver navigatorObserver = _ScreenObserver();
 
+  /// What this wrapper turns on, sent as the SDK's integrations.
+  @visibleForTesting
+  static const integrations = [
+    'flutterError',
+    'platformDispatcher',
+    'isolateErrors',
+    'navigatorObserver',
+    'dartScreenshots',
+    'dartFrames',
+  ];
+
+  /// The Flutter runtime context: the Flutter version when the tool passes
+  /// it, Dart's version and the build mode.
+  @visibleForTesting
+  static Map<String, String> runtime() => {
+    'name': 'flutter',
+    if (const String.fromEnvironment('FLUTTER_VERSION').isNotEmpty)
+      'version': const String.fromEnvironment('FLUTTER_VERSION'),
+    'engine': 'dart',
+    'engineVersion': Platform.version.split(' ').first,
+    'mode': kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug'),
+  };
+
   static String? _appPackage;
   static bool _handlersInstalled = false;
   static bool _capturing = false;
@@ -70,15 +94,28 @@ abstract final class Monitor {
   /// `package:<appPackage>/` are in the app. Without it, every frame outside
   /// `dart:`, Flutter and this plugin is.
   ///
+  /// [accessibilityContext] sends the device's accessibility settings (font
+  /// scale, bold text, reduced motion, screen reader and others) with each
+  /// error. It is off unless you turn it on, because screen-reader use can
+  /// reveal a disability.
+  ///
   /// False when `PatchPilotMonitor.embedded.json` is missing or invalid, when
   /// this is a debug build without [sendDebug], or when the last three starts
   /// of this app version died during start-up.
   static Future<bool> start({
     bool sendDebug = false,
     String? appPackage,
+    bool accessibilityContext = false,
   }) async {
     _appPackage = appPackage;
-    final started = await api.start(sendDebug, kDebugMode, version);
+    final started = await api.start(
+      sendDebug,
+      kDebugMode,
+      version,
+      accessibilityContext,
+      integrations,
+      runtime(),
+    );
     if (!started) return false;
     final buildId = NativeRuntime.buildId;
     if (buildId != null) await api.setCode(buildId);

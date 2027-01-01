@@ -167,6 +167,7 @@ import PatchPilotMonitor
 
 #if DEBUG
 PatchPilotMonitor.start(options: MonitorOptions(debugBuild: true))   // sends nothing unless sendDebug is also true
+PatchPilotMonitor.start(options: MonitorOptions(accessibilityContext: true))   // also send accessibility settings with errors (off by default)
 #else
 PatchPilotMonitor.start()
 #endif

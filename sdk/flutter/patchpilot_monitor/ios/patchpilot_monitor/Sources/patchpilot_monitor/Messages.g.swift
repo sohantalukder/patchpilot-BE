@@ -438,7 +438,7 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol PatchPilotMonitorHostApi {
   /// Starts the core once; [debugBuild] is read on iOS only.
-  func start(sendDebug: Bool, debugBuild: Bool, sdkVersion: String) throws -> Bool
+  func start(sendDebug: Bool, debugBuild: Bool, sdkVersion: String, accessibilityContext: Bool, integrations: [String], runtime: [String: String]) throws -> Bool
   /// `pending`, `granted` or `refused`.
   func setConsent(consent: String) throws
   /// [severity] is `debug`, `info`, `warning` or `error`.
@@ -478,8 +478,11 @@ class PatchPilotMonitorHostApiSetup {
         let sendDebugArg = args[0] as! Bool
         let debugBuildArg = args[1] as! Bool
         let sdkVersionArg = args[2] as! String
+        let accessibilityContextArg = args[3] as! Bool
+        let integrationsArg = args[4] as! [String]
+        let runtimeArg = args[5] as! [String: String]
         do {
-          let result = try api.start(sendDebug: sendDebugArg, debugBuild: debugBuildArg, sdkVersion: sdkVersionArg)
+          let result = try api.start(sendDebug: sendDebugArg, debugBuild: debugBuildArg, sdkVersion: sdkVersionArg, accessibilityContext: accessibilityContextArg, integrations: integrationsArg, runtime: runtimeArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))

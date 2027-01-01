@@ -379,7 +379,14 @@ class PatchPilotMonitorHostApi {
   final String pigeonVar_messageChannelSuffix;
 
   /// Starts the core once; [debugBuild] is read on iOS only.
-  Future<bool> start(bool sendDebug, bool debugBuild, String sdkVersion) async {
+  Future<bool> start(
+    bool sendDebug,
+    bool debugBuild,
+    String sdkVersion,
+    bool accessibilityContext,
+    List<String> integrations,
+    Map<String, String> runtime,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.start$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -388,7 +395,14 @@ class PatchPilotMonitorHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sendDebug, debugBuild, sdkVersion],
+      <Object?>[
+        sendDebug,
+        debugBuild,
+        sdkVersion,
+        accessibilityContext,
+        integrations,
+        runtime,
+      ],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(

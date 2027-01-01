@@ -1,5 +1,19 @@
 import Foundation
 
+/// A context, state or device value the platform glue reports (monitor-v1, "Contexts").
+public enum MonitorValue: Sendable, Equatable {
+    case text(String), integer(Int64), number(Double), flag(Bool)
+
+    var json: MJSON {
+        switch self {
+        case .text(let s): return .string(s)
+        case .integer(let n): return .int(n)
+        case .number(let d): return .double(d)
+        case .flag(let b): return .bool(b)
+        }
+    }
+}
+
 /// What the platform glue knows about the app and device.
 public struct MonitorEnvironment: Sendable {
     public var dir: URL
@@ -12,12 +26,23 @@ public struct MonitorEnvironment: Sendable {
     public var screenCapture: ScreenCapture?
     /// How often the frame ring captures; 0 runs no timer (tests and wrappers that keep their own ring).
     public var frameIntervalMs: Int
+    /// Device members that aren't text: screen size, processors, memory, simulator (monitor-v1, "records").
+    public var deviceDetails: [String: MonitorValue]
+    /// An error's context groups, read when one is captured; the argument says whether accessibility is allowed.
+    public var contexts: @Sendable (Bool) -> [String: [String: MonitorValue]]
+    /// More of an error's state, read when one is captured.
+    public var state: @Sendable () -> [String: MonitorValue]
+    /// What the platform glue turned on, for the batch's sdk.integrations.
+    public var integrations: [String]
 
     public init(dir: URL, embeddedJSON: Data?, appVersion: String, appBuild: String, osVersion: String, device: [String: String] = [:],
-                debugBuild: Bool = false, foregroundAtStart: Bool = false, screenCapture: ScreenCapture? = nil, frameIntervalMs: Int = 0) {
+                debugBuild: Bool = false, foregroundAtStart: Bool = false, screenCapture: ScreenCapture? = nil, frameIntervalMs: Int = 0,
+                deviceDetails: [String: MonitorValue] = [:], contexts: @escaping @Sendable (Bool) -> [String: [String: MonitorValue]] = { _ in [:] },
+                state: @escaping @Sendable () -> [String: MonitorValue] = { [:] }, integrations: [String] = []) {
         self.dir = dir; self.embeddedJSON = embeddedJSON; self.appVersion = appVersion; self.appBuild = appBuild
         self.osVersion = osVersion; self.device = device; self.debugBuild = debugBuild; self.foregroundAtStart = foregroundAtStart
         self.screenCapture = screenCapture; self.frameIntervalMs = frameIntervalMs
+        self.deviceDetails = deviceDetails; self.contexts = contexts; self.state = state; self.integrations = integrations
     }
 }
 
@@ -28,11 +53,18 @@ public struct MonitorOptions: Sendable {
     public var sdkName: String, sdkVersion: String
     /// Native screen capture for screenshots. The Flutter wrapper turns it off and captures in Dart.
     public var nativeScreenshots: Bool
+    /// Send accessibility settings with errors (monitor-v1, "Contexts"). Off unless the app turns it on.
+    public var accessibilityContext: Bool
+    /// What the wrapper turned on, added to the core's own in sdk.integrations.
+    public var integrations: [String]
+    /// The wrapper's runtime context (Flutter, React Native), sent in place of the platform's.
+    public var runtime: [String: String]
 
     public init(sendDebug: Bool = false, debugBuild: Bool = false, sdkName: String = "ios", sdkVersion: String = PatchPilotMonitor.version,
-                nativeScreenshots: Bool = true) {
+                nativeScreenshots: Bool = true, accessibilityContext: Bool = false, integrations: [String] = [], runtime: [String: String] = [:]) {
         self.sendDebug = sendDebug; self.debugBuild = debugBuild; self.sdkName = sdkName; self.sdkVersion = sdkVersion
-        self.nativeScreenshots = nativeScreenshots
+        self.nativeScreenshots = nativeScreenshots; self.accessibilityContext = accessibilityContext
+        self.integrations = integrations; self.runtime = runtime
     }
 }
 
@@ -202,15 +234,23 @@ final class Core: @unchecked Sendable {
     func log(_ severity: Severity, _ body: String, _ attributes: [(String, Any)]) {
         let now = clock()
         guard let r = Records.log(Store.uuid7(now), now, severity, body, attributes) else { return }
-        addStep(Records.step(now, "log", ["severity": severity.rawValue, "body": body]))
+        addStep(Records.step(now, "log", ["severity": severity.rawValue, "body": body, "level": severity.rawValue]))
         enqueue(r)
     }
 
     func addStep(_ body: String) { addStep(Records.step(clock(), "step", ["body": body])) }
 
     func addScreen(_ name: String) {
-        locked { screen = Text.clean(name, 128) }
-        addStep(Records.step(clock(), "screen", ["name": name]))
+        let from: String? = locked {
+            defer { screen = Text.clean(name, 128) }
+            return screen
+        }
+        addStep(Records.step(clock(), "screen", ["name": name, "from": from ?? ""]))
+    }
+
+    /// A step the platform glue saw: an `orientation` or `device` change (monitor-v1, "Error", steps).
+    func addEvent(_ type: String, _ member: String, _ value: String, level: String? = nil) {
+        addStep(Records.step(clock(), type, [member: value, "level": level ?? ""]))
     }
 
     func setUser(_ id: String?) { locked { user = id } }
@@ -395,14 +435,20 @@ final class Core: @unchecked Sendable {
             frames = []
             ring.clear()
         }
+        var contexts = env.contexts(options.accessibilityContext).mapValues { $0.mapValues { $0.json } }
+        if !options.accessibilityContext { contexts["accessibility"] = nil }
+        if !options.runtime.isEmpty { contexts["runtime"] = options.runtime.mapValues { .string($0) } }
+        let platformState = env.state()
         locked {
             guard collecting() else { return }
             let now = clock()
             let stepValues = steps.compactMap { try? MJSON.parse($0) }
-            let st: [String: MJSON] = ["foreground": .bool(sessionStarted && backgroundAt == nil), "uptimeMs": .int(now - startedAt)]
+            var st = platformState.mapValues { $0.json }
+            st["foreground"] = .bool(sessionStarted && backgroundAt == nil)
+            st["uptimeMs"] = .int(now - startedAt)
             let id = Store.uuid7(now)
             var r = Records.error(id, now, input, steps: stepValues, state: st, user: user, screen: screen,
-                                  launchCrash: now - startedAt < 5_000)
+                                  launchCrash: now - startedAt < 5_000, contexts: contexts)
             let shotId = Store.uuid7(now)
             let member = shot.flatMap { Screenshots.member(shotId, $0) }
             if let member, case .object(var o) = r {
@@ -446,10 +492,18 @@ final class Core: @unchecked Sendable {
 
     // MARK: network (on io only)
 
+    /// The batch's sdk.integrations: the core's own, the platform glue's and the wrapper's, at most 32.
+    private var integrations: [String] {
+        var seen = Set<String>()
+        return (["uncaughtExceptions", "sessions", "timeline"] + env.integrations + options.integrations)
+            .filter { $0.range(of: "^[A-Za-z][A-Za-z0-9]{0,39}$", options: .regularExpression) != nil && seen.insert($0).inserted }
+            .prefix(32).map { $0 }
+    }
+
     private func base() -> [String: MJSON] {
         ["protocol": .int(1), "organizationId": .string(embedded.organizationId), "appId": .string(embedded.appId),
          "platform": .string(embedded.platform), "installationId": state["installationId"] ?? .null,
-         "sdk": .object(["name": .string(options.sdkName), "version": .string(options.sdkVersion)])]
+         "sdk": .object(["name": .string(options.sdkName), "version": .string(options.sdkVersion), "integrations": .array(integrations.map { .string($0) })])]
     }
 
     private func token() -> MJSON { state["config"]?["token"] ?? .null }
@@ -652,7 +706,9 @@ final class Core: @unchecked Sendable {
         head["sentAt"] = .int(now)
         var device = env.device
         device["osVersion"] = env.osVersion
-        head["device"] = .object(device.mapValues { .string(Text.clean($0, 64)) })
+        var deviceJSON = device.mapValues { MJSON.string(Text.clean($0, 64)) }
+        for (k, v) in env.deviceDetails { deviceJSON[k] = v.json }
+        head["device"] = .object(deviceJSON)
         if !dropped.isEmpty { head["dropped"] = .object(dropped.mapValues { .int($0) }) }
         var size = MJSON.object(head).data.count + 64
         var expired = 0

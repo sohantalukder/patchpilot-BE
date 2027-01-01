@@ -11,7 +11,15 @@ export type Attributes = { [key: string]: string | number | boolean };
 export type StartOptions = {
   /** Send from a debug build too. Off by default, so development runs stay off the console. */
   sendDebug?: boolean;
+  /**
+   * Send the device's accessibility settings (font scale, bold text, reduced motion, screen reader and others) with each error. Off
+   * unless you turn it on, because screen-reader use can reveal a disability.
+   */
+  accessibilityContext?: boolean;
 };
+
+/** What this wrapper turns on, sent as the SDK's integrations. */
+export const INTEGRATIONS = ["errorUtils", "promiseRejections", "bundleCode"] as const;
 
 type Handler = (error: unknown, isFatal?: boolean) => void;
 
@@ -24,9 +32,24 @@ export type Runtime = {
       onUnhandled: (id: number, rejection: unknown) => void;
       onHandled: (id: number) => void;
     }): void;
+    getRuntimeProperties?(): Record<string, string | undefined>;
   };
   __DEV__?: boolean;
 };
+
+/** The React Native runtime context: React Native's version, the JavaScript engine and its version, and the build mode. */
+export function runtimeContext(runtime: Runtime, reactNativeVersion: string): Record<string, string> {
+  const out: Record<string, string> = { name: "react-native", mode: runtime.__DEV__ ? "debug" : "release" };
+  if (reactNativeVersion) out.version = reactNativeVersion;
+  if (runtime.HermesInternal) {
+    out.engine = "hermes";
+    const v = runtime.HermesInternal.getRuntimeProperties?.()?.["OSS Release Version"];
+    if (v) out.engineVersion = v;
+  } else {
+    out.engine = "jsc";
+  }
+  return out;
+}
 
 const CONSENTS: readonly string[] = ["pending", "granted", "refused"];
 
@@ -97,7 +120,7 @@ function exceptions(error: unknown): ExceptionMessage[] {
 }
 
 /** The JavaScript API over one native module, in one JavaScript runtime. */
-export function createMonitor(native: Spec, runtime: Runtime = globalThis as Runtime) {
+export function createMonitor(native: Spec, runtime: Runtime = globalThis as Runtime, reactNativeVersion = "") {
   const log = (severity: string) => (body: string, attributes: Attributes = {}) => native.log(severity, body, attributes);
   const capture = (error: unknown, handled: boolean, mechanism: string, fatal: boolean) =>
     native.captureException(exceptions(error), handled, mechanism, error instanceof Error ? error.stack ?? null : null, fatal);
@@ -135,7 +158,13 @@ export function createMonitor(native: Spec, runtime: Runtime = globalThis as Run
      * After a successful start it installs the uncaught error handlers once; each one calls the handler installed before it.
      */
     async start(options: StartOptions = {}): Promise<boolean> {
-      const active = await native.start(options.sendDebug ?? false, VERSION);
+      const active = await native.start(
+        options.sendDebug ?? false,
+        VERSION,
+        options.accessibilityContext ?? false,
+        INTEGRATIONS,
+        runtimeContext(runtime, reactNativeVersion),
+      );
       if (active && !installed) {
         installed = true;
         install();

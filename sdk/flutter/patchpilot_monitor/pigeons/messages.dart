@@ -64,7 +64,14 @@ class FrameMessage {
 @HostApi()
 abstract class PatchPilotMonitorHostApi {
   /// Starts the core once; [debugBuild] is read on iOS only.
-  bool start(bool sendDebug, bool debugBuild, String sdkVersion);
+  bool start(
+    bool sendDebug,
+    bool debugBuild,
+    String sdkVersion,
+    bool accessibilityContext,
+    List<String> integrations,
+    Map<String, String> runtime,
+  );
 
   /// `pending`, `granted` or `refused`.
   void setConsent(String consent);

@@ -75,9 +75,11 @@ internal object Records {
         return r
     }
 
-    fun step(time: Long, type: String, fields: Map<String, String>): Map<String, Any?> {
+    /** A step; a null field is left out, and an empty screen `from` too. */
+    fun step(time: Long, type: String, fields: Map<String, String?>): Map<String, Any?> {
         val s = linkedMapOf<String, Any?>("time" to time, "type" to type)
-        for ((k, v) in fields) {
+        for ((k, value) in fields) {
+            val v = value?.takeIf { it.isNotEmpty() } ?: continue
             s[k] = when {
                 type == "screen" -> Text.clean(v, 128)
                 type == "log" && k == "body" -> Text.clean(Text.redact(v), 512)
@@ -125,7 +127,7 @@ internal object Records {
 
     fun error(
         id: String, time: Long, input: ErrorInput, steps: List<Map<String, Any?>>, state: Map<String, Any?>,
-        user: String?, screen: String?, launchCrash: Boolean,
+        user: String?, screen: String?, launchCrash: Boolean, contexts: Map<String, Map<String, Any>> = emptyMap(),
     ): Map<String, Any?> {
         val r = common(id, "error", time)
         screen?.let { r["screen"] = Text.clean(it, 128) }
@@ -138,10 +140,21 @@ internal object Records {
         if (state.isNotEmpty()) r["state"] = state
         user?.let { Text.clean(it, 128) }?.takeIf { it.isNotEmpty() }?.let { r["user"] = mapOf("id" to it) }
         if (launchCrash) r["launchCrash"] = true
+        contexts(contexts)?.let { r["contexts"] = it }
         return fit(r)
     }
 
     private fun size(r: Map<String, Any?>) = Text.utf8Length(Json.write(r))
+
+    /** Text members of a context group and their byte limits (monitor-v1, "Contexts"); other members pass as given. */
+    private val CONTEXT_TEXT = mapOf("name" to 128, "identifier" to 128, "locale" to 35, "timezone" to 64, "calendar" to 32,
+        "version" to 64, "engine" to 32, "engineVersion" to 64)
+
+    /** Non-empty groups with their text cleaned; the server checks every member again. */
+    private fun contexts(groups: Map<String, Map<String, Any>>): Map<String, Map<String, Any>>? = groups.mapValues { (group, m) ->
+        m.mapValues { (k, v) -> if (v is String && group != "os" && k != "mode") Text.clean(v, CONTEXT_TEXT[k] ?: 64) else v }
+            .filterValues { it !is String || it.isNotEmpty() }
+    }.filterValues { it.isNotEmpty() }.takeIf { it.isNotEmpty() }
 
     /**
      * Shrinks an error to MAX_RECORD_BYTES in the spec's order: steps, oldest first; rawTrace, from the end; then the

@@ -8,10 +8,11 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
     }
 
     /// Pigeon calls this on the main thread, which the core's start needs. The core starts once per process.
-    func start(sendDebug: Bool, debugBuild: Bool, sdkVersion: String) throws -> Bool {
+    func start(sendDebug: Bool, debugBuild: Bool, sdkVersion: String, accessibilityContext: Bool, integrations: [String], runtime: [String: String]) throws -> Bool {
         MainActor.assumeIsolated {
             PatchPilotMonitor.start(options: MonitorOptions(sendDebug: sendDebug, debugBuild: debugBuild, sdkName: "flutter", sdkVersion: sdkVersion,
-                                                            nativeScreenshots: false))
+                                                            nativeScreenshots: false, accessibilityContext: accessibilityContext,
+                                                            integrations: integrations, runtime: runtime))
         }
     }
 

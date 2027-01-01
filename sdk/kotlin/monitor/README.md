@@ -29,7 +29,7 @@ Status: unreleased. A lawyer's reading is still needed before a customer's real 
    PatchPilotMonitor.deleteData()      // a user asked to delete their data
    ```
 
-A debug build sends nothing unless you pass `MonitorOptions(sendDebug = true)`. Files live in the app's no-backup directory.
+A debug build sends nothing unless you pass `MonitorOptions(sendDebug = true)`. Errors carry app, culture, theme and runtime details and the device's battery, memory, storage, orientation and (when the app holds ACCESS_NETWORK_STATE) network; `MonitorOptions(accessibilityContext = true)` also sends accessibility settings, off by default because screen-reader use can reveal a disability. Files live in the app's no-backup directory.
 
 `deleteData()` deletes the queue, timeline and session on the device at once, then asks the server to delete this installation's logs, sessions and kept errors (`POST /v1/monitor/delete`, with the installation token). It works whatever the consent or monitoring state. Until the server accepts, the request is retried at each start and nothing else is sent; once accepted, the device gets a new installation ID. Consent stays as it was.
 

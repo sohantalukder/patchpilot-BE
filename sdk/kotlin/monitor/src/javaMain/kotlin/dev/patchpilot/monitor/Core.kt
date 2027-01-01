@@ -12,7 +12,8 @@ public class MonitorEnvironment(
     public val appVersion: String,
     public val appBuild: String,
     public val osVersion: String,
-    public val device: Map<String, String> = emptyMap(),
+    /** Batch-level device members (monitor-v1, "records"): text, numbers and booleans. */
+    public val device: Map<String, Any> = emptyMap(),
     public val debugBuild: Boolean = false,
     public val foregroundAtStart: Boolean = false,
     /** Captures and masks the screen for an error's screenshot and frames; null where the platform has none. */
@@ -23,6 +24,15 @@ public class MonitorEnvironment(
     public val exits: List<ProcessExit> = emptyList(),
     /** Writes the session ID where the next start's [exits] can read it back; null where the OS keeps no summary. */
     public val processSummary: ((String) -> Unit)? = null,
+    /**
+     * The context groups of an error, read when one is captured (monitor-v1, "Contexts"); the argument says whether
+     * the app allowed accessibility settings. Runs outside the core's lock.
+     */
+    public val contexts: (accessibility: Boolean) -> Map<String, Map<String, Any>> = { emptyMap() },
+    /** More of an error's state, read when one is captured: free memory and storage, battery, network, orientation. */
+    public val state: () -> Map<String, Any> = { emptyMap() },
+    /** What the platform glue turned on, for the batch's sdk.integrations. */
+    public val integrations: List<String> = emptyList(),
 )
 
 /** What the app chooses at start (monitor-v1, "API"). Wrappers set [sdkName] and [sdkVersion]. */
@@ -33,6 +43,12 @@ public class MonitorOptions(
     public val sdkVersion: String = PatchPilotMonitor.VERSION,
     /** Native screen capture for screenshots. The Flutter wrapper turns it off and captures in Dart. */
     public val nativeScreenshots: Boolean = true,
+    /** Send accessibility settings with errors (monitor-v1, "Contexts"). Off unless the app turns it on. */
+    public val accessibilityContext: Boolean = false,
+    /** What the wrapper turned on, added to the core's own in sdk.integrations. */
+    public val integrations: List<String> = emptyList(),
+    /** The wrapper's runtime context (Flutter, React Native), sent in place of the platform's. */
+    public val runtime: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -227,16 +243,20 @@ internal class Core(
     fun log(severity: Severity, body: String, attributes: Map<String, Any?>) {
         val now = clock()
         val r = Records.log(Store.uuid7(now), now, severity, body, attributes) ?: return
-        addStep(Records.step(now, "log", mapOf("severity" to severity.wire, "body" to body)))
+        addStep(Records.step(now, "log", mapOf("severity" to severity.wire, "body" to body, "level" to severity.wire)))
         enqueue(r)
     }
 
     fun addStep(body: String) = addStep(Records.step(clock(), "step", mapOf("body" to body)))
 
     fun addScreen(name: String) {
-        synchronized(lock) { screen = Text.clean(name, 128) }
-        addStep(Records.step(clock(), "screen", mapOf("name" to name)))
+        val from = synchronized(lock) { screen.also { screen = Text.clean(name, 128) } }
+        addStep(Records.step(clock(), "screen", mapOf("name" to name, "from" to from)))
     }
+
+    /** A step the platform glue saw: an `orientation` or `device` change (monitor-v1, "Error", steps). */
+    fun addEvent(type: String, member: String, value: String, level: String? = null) =
+        addStep(Records.step(clock(), type, mapOf(member to value, "level" to level)))
 
     fun setUser(id: String?) = synchronized(lock) { user = id }
 
@@ -417,13 +437,17 @@ internal class Core(
         // Outside the lock: native capture waits for the main thread.
         val shot = if (screenshotAllowed()) given ?: env.screenCapture?.let { runCatching { it.capture(Screenshots.MAX_SIDE) }.getOrNull() } else null
         val frames = if (framesAllowed()) givenFrames ?: ring.take() else emptyList<CapturedFrame>().also { ring.clear() }
+        val contexts = runCatching { env.contexts(options.accessibilityContext) }.getOrDefault(emptyMap()).toMutableMap()
+        if (!options.accessibilityContext) contexts.remove("accessibility")
+        if (options.runtime.isNotEmpty()) contexts["runtime"] = options.runtime
+        val platformState = runCatching { env.state() }.getOrDefault(emptyMap())
         synchronized(lock) {
             if (!collecting()) return
             val now = clock()
             val steps = this.steps.map { Json.parse(it) as Map<String, Any?> }
-            val state = mapOf("foreground" to (sessionStarted && backgroundAt == null), "uptimeMs" to now - startedAt)
+            val state = platformState + mapOf("foreground" to (sessionStarted && backgroundAt == null), "uptimeMs" to now - startedAt)
             val id = Store.uuid7(now)
-            var r = Records.error(id, now, input, steps, state, user, screen, now - startedAt < 5_000)
+            var r = Records.error(id, now, input, steps, state, user, screen, now - startedAt < 5_000, contexts)
             val shotId = Store.uuid7(now)
             val member = shot?.let { Screenshots.member(shotId, it) }
             if (member != null) r = LinkedHashMap(r).also { it["screenshot"] = member }
@@ -481,8 +505,13 @@ internal class Core(
 
     private fun base(): LinkedHashMap<String, Any?> = linkedMapOf(
         "protocol" to 1L, "organizationId" to embedded.organizationId, "appId" to embedded.appId, "platform" to embedded.platform,
-        "installationId" to state["installationId"], "sdk" to mapOf("name" to options.sdkName, "version" to options.sdkVersion),
+        "installationId" to state["installationId"],
+        "sdk" to mapOf("name" to options.sdkName, "version" to options.sdkVersion, "integrations" to integrations),
     )
+
+    /** The batch's sdk.integrations: the core's own, the platform glue's and the wrapper's, at most 32. */
+    private val integrations: List<String> = (listOf("uncaughtExceptions", "sessions", "timeline") + env.integrations + options.integrations)
+        .filter { INTEGRATION.matches(it) }.distinct().take(32)
 
     @Suppress("UNCHECKED_CAST")
     private fun token(): String? = (state["config"] as? Map<String, Any?>)?.get("token") as? String
@@ -691,7 +720,7 @@ internal class Core(
             put("batchId", Store.uuid7(now))
             put("token", token())
             put("sentAt", now)
-            put("device", (env.device + ("osVersion" to env.osVersion)).mapValues { Text.clean(it.value, 64) })
+            put("device", (env.device + ("osVersion" to env.osVersion)).mapValues { (_, v) -> if (v is String) Text.clean(v, 64) else v })
             if (dropped.isNotEmpty()) put("dropped", dropped)
         }
         var size = Text.utf8Length(Json.write(head)) + 64
@@ -798,3 +827,6 @@ internal const val REACT_JS_EXCEPTION = "com.facebook.react.common.JavascriptExc
 
 /** The content type of a frames bundle upload (monitor-v1, "Frames"). */
 internal const val FRAMES_TYPE = "application/vnd.patchpilot.frames"
+
+/** An integration name the server keeps (monitor-v1, "records"). */
+private val INTEGRATION = Regex("^[A-Za-z][A-Za-z0-9]{0,39}$")

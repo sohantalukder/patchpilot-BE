@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { createMonitor, parseStack, type Runtime, VERSION } from "../src/client.ts";
+import { createMonitor, INTEGRATIONS, parseStack, type Runtime, runtimeContext, VERSION } from "../src/client.ts";
 import type { Spec } from "../src/NativePatchPilotMonitor.ts";
 
 function fakeNative() {
@@ -10,9 +10,11 @@ function fakeNative() {
   const record = (name: string) => (...args: unknown[]) => {
     calls.push([name, ...args]);
   };
+  const starts: unknown[][] = [];
   const native = {
-    start: (sendDebug: boolean, version: string) => {
+    start: (sendDebug: boolean, version: string, ...extras: unknown[]) => {
       calls.push(["start", sendDebug, version]);
+      starts.push(extras);
       return Promise.resolve(true);
     },
     setConsent: record("setConsent"),
@@ -29,7 +31,7 @@ function fakeNative() {
     deleteData: record("deleteData"),
     setCapture: record("setCapture"),
   } as unknown as Spec;
-  return { native, calls };
+  return { native, calls, starts };
 }
 
 test("start passes sendDebug and the package version", async () => {
@@ -39,6 +41,16 @@ test("start passes sendDebug and the package version", async () => {
   await m.start({ sendDebug: true });
   assert.deepEqual(f.calls, [["start", false, VERSION], ["start", true, VERSION]]);
   assert.equal(VERSION, JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
+});
+
+test("start passes accessibilityContext, the integrations and the runtime context", async () => {
+  const f = fakeNative();
+  const hermes = { HermesInternal: { getRuntimeProperties: () => ({ "OSS Release Version": "0.79.2" }) }, __DEV__: false } as Runtime;
+  await createMonitor(f.native, hermes, "0.79.2").start({ accessibilityContext: true });
+  assert.deepEqual(f.starts[0], [true, INTEGRATIONS, { name: "react-native", version: "0.79.2", engine: "hermes", engineVersion: "0.79.2", mode: "release" }]);
+  await createMonitor(f.native, {}).start();
+  assert.deepEqual(f.starts[1], [false, INTEGRATIONS, { name: "react-native", mode: "release", engine: "jsc" }]);
+  assert.deepEqual(runtimeContext({ __DEV__: true }, ""), { name: "react-native", mode: "debug", engine: "jsc" });
 });
 
 test("log severities and attributes", () => {

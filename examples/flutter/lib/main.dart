@@ -8,7 +8,7 @@ import 'package:patchpilot_monitor/patchpilot_monitor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Monitor.start(sendDebug: true, appPackage: 'patchpilot_data_demo');
+  await Monitor.start(sendDebug: true, appPackage: 'patchpilot_data_demo', accessibilityContext: true);
   runApp(
     MaterialApp(
       title: 'PatchPilot Data',

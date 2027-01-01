@@ -79,7 +79,7 @@ Monitor.sendTestError();
 
 | Function | Does |
 |---|---|
-| `start({ sendDebug? })` | Starts the core once per process and resolves true when it runs, after naming the session's bundle (see "Which bundle ran"). False when the embedded file is missing or invalid, in a debug build without `sendDebug: true`, or after three starts of this app version died during start-up. A reloaded JavaScript bundle gets the first answer again. |
+| `start({ sendDebug?, accessibilityContext? })` | `accessibilityContext: true` also sends the device's accessibility settings with each error (off by default; screen-reader use can reveal a disability). Starts the core once per process and resolves true when it runs, after naming the session's bundle (see "Which bundle ran"). False when the embedded file is missing or invalid, in a debug build without `sendDebug: true`, or after three starts of this app version died during start-up. A reloaded JavaScript bundle gets the first answer again. |
 | `setConsent(consent)` | `pending` keeps records on the device for at most 7 days, `granted` lets them leave, `refused` deletes them and stops collecting. Saved across starts. Any other value throws a `TypeError`. |
 | `log.debug`, `log.info`, `log.warning`, `log.error(body, attributes?)` | A log record and a step. Attribute values are strings, numbers or booleans; numbers arrive as doubles. |
 | `addStep(body)`, `addScreen(name)` | A step, or the current screen, in the timeline sent with the next error. |

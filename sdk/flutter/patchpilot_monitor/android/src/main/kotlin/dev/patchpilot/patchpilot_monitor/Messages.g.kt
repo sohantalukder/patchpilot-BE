@@ -449,7 +449,7 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
  */
 interface PatchPilotMonitorHostApi {
   /** Starts the core once; [debugBuild] is read on iOS only. */
-  fun start(sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String): Boolean
+  fun start(sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String, accessibilityContext: Boolean, integrations: List<String>, runtime: Map<String, String>): Boolean
   /** `pending`, `granted` or `refused`. */
   fun setConsent(consent: String)
   /** [severity] is `debug`, `info`, `warning` or `error`. */
@@ -493,8 +493,11 @@ interface PatchPilotMonitorHostApi {
             val sendDebugArg = args[0] as Boolean
             val debugBuildArg = args[1] as Boolean
             val sdkVersionArg = args[2] as String
+            val accessibilityContextArg = args[3] as Boolean
+            val integrationsArg = args[4] as List<String>
+            val runtimeArg = args[5] as Map<String, String>
             val wrapped: List<Any?> = try {
-              listOf(api.start(sendDebugArg, debugBuildArg, sdkVersionArg))
+              listOf(api.start(sendDebugArg, debugBuildArg, sdkVersionArg, accessibilityContextArg, integrationsArg, runtimeArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

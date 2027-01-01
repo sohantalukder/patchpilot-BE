@@ -23,10 +23,20 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
   bool allowed = true;
 
   @override
-  Future<bool> start(bool sendDebug, bool debugBuild, String sdkVersion) async {
+  Future<bool> start(
+    bool sendDebug,
+    bool debugBuild,
+    String sdkVersion,
+    bool accessibilityContext,
+    List<String> integrations,
+    Map<String, String> runtime,
+  ) async {
     calls.add(['start', sendDebug, debugBuild, sdkVersion]);
+    startExtras = [accessibilityContext, integrations, runtime];
     return started;
   }
+
+  List<Object?> startExtras = [];
 
   @override
   Future<void> setConsent(String consent) async =>
@@ -106,6 +116,18 @@ void main() {
     expect(await Monitor.start(sendDebug: true), isTrue);
     expect(api.calls.first, ['start', true, true, Monitor.version]);
     expect(api.calls.where((c) => c.first == 'setCode'), isEmpty);
+    expect(api.startExtras[0], isFalse);
+    expect(api.startExtras[1], Monitor.integrations);
+    final runtime = api.startExtras[2] as Map<String, String>;
+    expect(runtime['name'], 'flutter');
+    expect(runtime['engine'], 'dart');
+    expect(runtime['mode'], 'debug');
+    expect(runtime['engineVersion'], matches(RegExp(r'^\d+\.\d+')));
+  });
+
+  test('start passes accessibilityContext when the app turns it on', () async {
+    await Monitor.start(accessibilityContext: true);
+    expect(api.startExtras[0], isTrue);
   });
 
   test('start returns false when the core does not start', () async {
