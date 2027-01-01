@@ -10,18 +10,18 @@ import (
 func TestParseIssueQuery(t *testing.T) {
 	for _, c := range []struct {
 		query        string
-		issue, event []issueTerm
+		issue, event []queryTerm
 	}{
 		{query: ""},
-		{query: "is:unresolved !priority:low", issue: []issueTerm{{"state", "unresolved", false}, {"priority", "low", true}}},
-		{query: "is:archived is:reviewed !is:unassigned", issue: []issueTerm{{"state", "ignored", false}, {"for_review", "", true}, {"assigned", "none", true}}},
-		{query: "is:unhandled level:error assigned:Dev@Example.com", issue: []issueTerm{{"level", "fatal", false}, {"level", "error", false}, {"assigned", "dev@example.com", false}}},
+		{query: "is:unresolved !priority:low", issue: []queryTerm{{"state", "unresolved", false}, {"priority", "low", true}}},
+		{query: "is:archived is:reviewed !is:unassigned", issue: []queryTerm{{"state", "ignored", false}, {"for_review", "", true}, {"assigned", "none", true}}},
+		{query: "is:unhandled level:error assigned:Dev@Example.com", issue: []queryTerm{{"level", "fatal", false}, {"level", "error", false}, {"assigned", "dev@example.com", false}}},
 		{query: `release:4.2.0 device:"Pixel 8" !os:15 flavor:beta`,
-			event: []issueTerm{{"app_version", "4.2.0", false}, {"device", "Pixel 8", false}, {"os_version", "15", true}, {"tag:flavor", "beta", false}}},
-		{query: "no element #12 cart", issue: []issueTerm{{"number", "12", false}, {"text", "%no element cart%", false}}},
-		{query: `"50%_off" !timeout type:State`, issue: []issueTerm{{"text", `%50\%\_off%`, false}, {"text", "%timeout%", true}, {"type", "%State%", false}}},
-		{query: `message:"say \"hi\""`, issue: []issueTerm{{"message", `%say "hi"%`, false}}},
-		{query: `"http://x.io/a:b"`, issue: []issueTerm{{"text", "%http://x.io/a:b%", false}}},
+			event: []queryTerm{{"app_version", "4.2.0", false}, {"device", "Pixel 8", false}, {"os_version", "15", true}, {"tag:flavor", "beta", false}}},
+		{query: "no element #12 cart", issue: []queryTerm{{"number", "12", false}, {"text", "%no element cart%", false}}},
+		{query: `"50%_off" !timeout type:State`, issue: []queryTerm{{"text", `%50\%\_off%`, false}, {"text", "%timeout%", true}, {"type", "%State%", false}}},
+		{query: `message:"say \"hi\""`, issue: []queryTerm{{"message", `%say "hi"%`, false}}},
+		{query: `"http://x.io/a:b"`, issue: []queryTerm{{"text", "%http://x.io/a:b%", false}}},
 	} {
 		got, err := parseIssueQuery(c.query)
 		if err != nil {
@@ -58,8 +58,8 @@ func TestFilterQueryKeepsOlderFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantIssue := []issueTerm{{"platform", "ios", false}, {"state", "unresolved", false}, {"bookmarked", "", false}, {"number", "7", false}}
-	if !reflect.DeepEqual(got.Issue, wantIssue) || !reflect.DeepEqual(got.Event, []issueTerm{{"app_version", "4.2.0", false}}) {
+	wantIssue := []queryTerm{{"platform", "ios", false}, {"state", "unresolved", false}, {"bookmarked", "", false}, {"number", "7", false}}
+	if !reflect.DeepEqual(got.Issue, wantIssue) || !reflect.DeepEqual(got.Event, []queryTerm{{"app_version", "4.2.0", false}}) {
 		t.Fatalf("got %+v %+v", got.Issue, got.Event)
 	}
 	if string(termsJSON(nil)) != "[]" || string(termsJSON(got.Event)) != `[{"field":"app_version","value":"4.2.0","negated":false}]` {

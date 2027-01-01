@@ -21,9 +21,9 @@ const (
 	maxQueryTerms = 20
 )
 
-// issueTerm is one condition: an issue field, or for an event key, the value
-// on one of the issue's kept events in the period.
-type issueTerm struct {
+// queryTerm is one condition of a query: a field of the row, or for an event
+// key, the value on one of an issue's kept events in the period.
+type queryTerm struct {
 	Field string `json:"field"`
 	Value string `json:"value"`
 	Not   bool   `json:"negated"`
@@ -31,7 +31,7 @@ type issueTerm struct {
 
 // issueQuery is a parsed query, split by where each term is checked.
 type issueQuery struct {
-	Issue, Event []issueTerm
+	Issue, Event []queryTerm
 }
 
 var (
@@ -46,7 +46,7 @@ var (
 		"device": "device", "device.model": "device",
 		"os": "os_version", "os.version": "os_version", "os_version": "os_version",
 	}
-	isValues = map[string]issueTerm{
+	isValues = map[string]queryTerm{
 		"unresolved": {Field: "state", Value: "unresolved"}, "resolved": {Field: "state", Value: "resolved"},
 		"ignored": {Field: "state", Value: "ignored"}, "archived": {Field: "state", Value: "ignored"},
 		"new": {Field: "substatus", Value: "new"}, "ongoing": {Field: "substatus", Value: "ongoing"},
@@ -101,15 +101,15 @@ func parseIssueQuery(query string) (issueQuery, error) {
 }
 
 // textTerm matches type, message or culprit, or "#12" an issue number.
-func textTerm(text string, not bool) (issueTerm, error) {
+func textTerm(text string, not bool) (queryTerm, error) {
 	if numberPattern.MatchString(text) {
-		return issueTerm{Field: "number", Value: text[1:], Not: not}, nil
+		return queryTerm{Field: "number", Value: text[1:], Not: not}, nil
 	}
 	p, err := paging.Pattern(text)
 	if err != nil || p == "" {
-		return issueTerm{}, fmt.Errorf("%w: search text is 1 to %d characters", ErrInvalidArgument, paging.MaxSearch)
+		return queryTerm{}, fmt.Errorf("%w: search text is 1 to %d characters", ErrInvalidArgument, paging.MaxSearch)
 	}
-	return issueTerm{Field: "text", Value: p, Not: not}, nil
+	return queryTerm{Field: "text", Value: p, Not: not}, nil
 }
 
 func (q *issueQuery) add(t queryToken) error {
@@ -123,7 +123,7 @@ func (q *issueQuery) add(t queryToken) error {
 		if len(allowed) > 0 && !slices.Contains(allowed, t.value) {
 			return bad("use " + strings.Join(allowed, ", "))
 		}
-		q.Issue = append(q.Issue, issueTerm{Field: field, Value: t.value, Not: t.not})
+		q.Issue = append(q.Issue, queryTerm{Field: field, Value: t.value, Not: t.not})
 		return nil
 	}
 	switch t.key {
@@ -152,7 +152,7 @@ func (q *issueQuery) add(t queryToken) error {
 		if err != nil {
 			return bad(fmt.Sprintf("at most %d characters", paging.MaxSearch))
 		}
-		q.Issue = append(q.Issue, issueTerm{Field: t.key, Value: p, Not: t.not})
+		q.Issue = append(q.Issue, queryTerm{Field: t.key, Value: p, Not: t.not})
 		return nil
 	}
 	if utf8.RuneCountInString(t.value) > 200 {
@@ -162,7 +162,7 @@ func (q *issueQuery) add(t queryToken) error {
 	if !ok {
 		field = "tag:" + t.key
 	}
-	q.Event = append(q.Event, issueTerm{Field: field, Value: t.value, Not: t.not})
+	q.Event = append(q.Event, queryTerm{Field: field, Value: t.value, Not: t.not})
 	return nil
 }
 
@@ -236,17 +236,17 @@ func filterQuery(f IssueFilter) (issueQuery, error) {
 	if err != nil {
 		return q, err
 	}
-	for _, t := range []issueTerm{{"state", f.State, false}, {"platform", f.Platform, false}, {"priority", f.Priority, false},
+	for _, t := range []queryTerm{{"state", f.State, false}, {"platform", f.Platform, false}, {"priority", f.Priority, false},
 		{"substatus", f.Substatus, false}, {"assigned", f.Assignee, false}} {
 		if t.Value != "" {
 			q.Issue = append(q.Issue, t)
 		}
 	}
 	if f.BookmarkedOnly {
-		q.Issue = append(q.Issue, issueTerm{Field: "bookmarked"})
+		q.Issue = append(q.Issue, queryTerm{Field: "bookmarked"})
 	}
 	if f.AppVersion != "" {
-		q.Event = append(q.Event, issueTerm{Field: "app_version", Value: f.AppVersion})
+		q.Event = append(q.Event, queryTerm{Field: "app_version", Value: f.AppVersion})
 	}
 	if search := strings.TrimSpace(f.Search); search != "" {
 		term, err := textTerm(search, false)
@@ -259,9 +259,9 @@ func filterQuery(f IssueFilter) (issueQuery, error) {
 }
 
 // termsJSON is terms as the query takes them.
-func termsJSON(terms []issueTerm) []byte {
+func termsJSON(terms []queryTerm) []byte {
 	if terms == nil {
-		terms = []issueTerm{}
+		terms = []queryTerm{}
 	}
 	b, _ := json.Marshal(terms)
 	return b

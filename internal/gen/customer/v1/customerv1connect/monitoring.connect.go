@@ -55,6 +55,11 @@ const (
 	// MonitoringSuggestIssueSearchProcedure is the fully-qualified name of the Monitoring's
 	// SuggestIssueSearch RPC.
 	MonitoringSuggestIssueSearchProcedure = "/customer.v1.Monitoring/SuggestIssueSearch"
+	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
+	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
+	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
+	// RPC.
+	MonitoringListEventLogsProcedure = "/customer.v1.Monitoring/ListEventLogs"
 	// MonitoringSetIssuePriorityProcedure is the fully-qualified name of the Monitoring's
 	// SetIssuePriority RPC.
 	MonitoringSetIssuePriorityProcedure = "/customer.v1.Monitoring/SetIssuePriority"
@@ -144,6 +149,10 @@ type MonitoringClient interface {
 	MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error)
 	// SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
 	SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error)
+	// ListLogs lists the app's log records in the period, newest first.
+	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
+	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
+	ListEventLogs(context.Context, *connect.Request[v1.ListEventLogsRequest]) (*connect.Response[v1.ListEventLogsResponse], error)
 	// SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
 	SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error)
 	// SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
@@ -257,6 +266,18 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MonitoringSuggestIssueSearchProcedure,
 			connect.WithSchema(monitoringMethods.ByName("SuggestIssueSearch")),
+			connect.WithClientOptions(opts...),
+		),
+		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
+			httpClient,
+			baseURL+MonitoringListLogsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListLogs")),
+			connect.WithClientOptions(opts...),
+		),
+		listEventLogs: connect.NewClient[v1.ListEventLogsRequest, v1.ListEventLogsResponse](
+			httpClient,
+			baseURL+MonitoringListEventLogsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListEventLogs")),
 			connect.WithClientOptions(opts...),
 		),
 		setIssuePriority: connect.NewClient[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse](
@@ -416,6 +437,8 @@ type monitoringClient struct {
 	setIssueState             *connect.Client[v1.SetIssueStateRequest, v1.SetIssueStateResponse]
 	markIssuesReviewed        *connect.Client[v1.MarkIssuesReviewedRequest, v1.MarkIssuesReviewedResponse]
 	suggestIssueSearch        *connect.Client[v1.SuggestIssueSearchRequest, v1.SuggestIssueSearchResponse]
+	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
+	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
 	setIssueAssignee          *connect.Client[v1.SetIssueAssigneeRequest, v1.SetIssueAssigneeResponse]
 	listIssueActivity         *connect.Client[v1.ListIssueActivityRequest, v1.ListIssueActivityResponse]
@@ -480,6 +503,16 @@ func (c *monitoringClient) MarkIssuesReviewed(ctx context.Context, req *connect.
 // SuggestIssueSearch calls customer.v1.Monitoring.SuggestIssueSearch.
 func (c *monitoringClient) SuggestIssueSearch(ctx context.Context, req *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error) {
 	return c.suggestIssueSearch.CallUnary(ctx, req)
+}
+
+// ListLogs calls customer.v1.Monitoring.ListLogs.
+func (c *monitoringClient) ListLogs(ctx context.Context, req *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {
+	return c.listLogs.CallUnary(ctx, req)
+}
+
+// ListEventLogs calls customer.v1.Monitoring.ListEventLogs.
+func (c *monitoringClient) ListEventLogs(ctx context.Context, req *connect.Request[v1.ListEventLogsRequest]) (*connect.Response[v1.ListEventLogsResponse], error) {
+	return c.listEventLogs.CallUnary(ctx, req)
 }
 
 // SetIssuePriority calls customer.v1.Monitoring.SetIssuePriority.
@@ -620,6 +653,10 @@ type MonitoringHandler interface {
 	MarkIssuesReviewed(context.Context, *connect.Request[v1.MarkIssuesReviewedRequest]) (*connect.Response[v1.MarkIssuesReviewedResponse], error)
 	// SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
 	SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error)
+	// ListLogs lists the app's log records in the period, newest first.
+	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
+	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
+	ListEventLogs(context.Context, *connect.Request[v1.ListEventLogsRequest]) (*connect.Response[v1.ListEventLogsResponse], error)
 	// SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
 	SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error)
 	// SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
@@ -729,6 +766,18 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringSuggestIssueSearchProcedure,
 		svc.SuggestIssueSearch,
 		connect.WithSchema(monitoringMethods.ByName("SuggestIssueSearch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListLogsHandler := connect.NewUnaryHandler(
+		MonitoringListLogsProcedure,
+		svc.ListLogs,
+		connect.WithSchema(monitoringMethods.ByName("ListLogs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListEventLogsHandler := connect.NewUnaryHandler(
+		MonitoringListEventLogsProcedure,
+		svc.ListEventLogs,
+		connect.WithSchema(monitoringMethods.ByName("ListEventLogs")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringSetIssuePriorityHandler := connect.NewUnaryHandler(
@@ -893,6 +942,10 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringMarkIssuesReviewedHandler.ServeHTTP(w, r)
 		case MonitoringSuggestIssueSearchProcedure:
 			monitoringSuggestIssueSearchHandler.ServeHTTP(w, r)
+		case MonitoringListLogsProcedure:
+			monitoringListLogsHandler.ServeHTTP(w, r)
+		case MonitoringListEventLogsProcedure:
+			monitoringListEventLogsHandler.ServeHTTP(w, r)
 		case MonitoringSetIssuePriorityProcedure:
 			monitoringSetIssuePriorityHandler.ServeHTTP(w, r)
 		case MonitoringSetIssueAssigneeProcedure:
@@ -980,6 +1033,14 @@ func (UnimplementedMonitoringHandler) MarkIssuesReviewed(context.Context, *conne
 
 func (UnimplementedMonitoringHandler) SuggestIssueSearch(context.Context, *connect.Request[v1.SuggestIssueSearchRequest]) (*connect.Response[v1.SuggestIssueSearchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SuggestIssueSearch is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListLogs is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListEventLogs(context.Context, *connect.Request[v1.ListEventLogsRequest]) (*connect.Response[v1.ListEventLogsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListEventLogs is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) SetIssuePriority(context.Context, *connect.Request[v1.SetIssuePriorityRequest]) (*connect.Response[v1.SetIssuePriorityResponse], error) {

@@ -29,6 +29,10 @@ service Monitoring {
   rpc MarkIssuesReviewed(MarkIssuesReviewedRequest) returns (MarkIssuesReviewedResponse);
   // SuggestIssueSearch suggests values for an Issues query key from the app's kept events.
   rpc SuggestIssueSearch(SuggestIssueSearchRequest) returns (SuggestIssueSearchResponse);
+  // ListLogs lists the app's log records in the period, newest first.
+  rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
+  // ListEventLogs lists the log records of a kept error's session around the error, newest first.
+  rpc ListEventLogs(ListEventLogsRequest) returns (ListEventLogsResponse);
   // SetIssuePriority sets one issue's priority. Audited as issue.priority_<priority>.
   rpc SetIssuePriority(SetIssuePriorityRequest) returns (SetIssuePriorityResponse);
   // SetIssueAssignee assigns one issue to a member, or to nobody. Audited as issue.assign.
@@ -586,6 +590,89 @@ message SuggestIssueSearchData {
 message SuggestIssueSearchResponse {
   // data is the result.
   SuggestIssueSearchData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message LogRecord {
+  // id is the record's ID.
+  string id = 1;
+  // time is when the app wrote it.
+  google.protobuf.Timestamp time = 2;
+  // severity is "debug", "info", "warning" or "error".
+  string severity = 3;
+  // logger is the logger's name, or empty.
+  string logger = 4;
+  // body is the message, at most 8 KiB.
+  string body = 5;
+  // truncated says the device cut the body.
+  bool truncated = 6;
+  // attributes are the record's attributes, numbers and booleans as text.
+  map<string, string> attributes = 7;
+  // session_id is the session it was written in.
+  string session_id = 8;
+  // installation is the installation's short ID.
+  string installation = 9;
+  // platform is "android" or "ios".
+  string platform = 10;
+  // app_version, app_build and channel describe the code that ran.
+  string app_version = 11;
+  string app_build = 12;
+  string channel = 13;
+  // screen is the screen on show, or empty.
+  string screen = 14;
+  // device is the batch's device members, as text.
+  map<string, string> device = 15;
+  // sdk is the SDK's name and version.
+  string sdk = 16;
+  // verified says the installation token was valid; debug that it came from a debug build.
+  bool verified = 17;
+  bool debug = 18;
+}
+message ListLogsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // days is the period, 1 to 90 (default 1), today included.
+  int32 days = 3;
+  // query is a Logs query (ADR-0044), at most 500 characters and 20 terms: the Issues query's syntax with the keys
+  // severity (or level), logger, release, build, channel, device, os, platform, screen, session (an ID) and installation
+  // (a short ID), any other key as an attribute, and free words matching the message.
+  string query = 4;
+  // page_size is 1 to 200 (default 50).
+  int32 page_size = 5;
+  // page_token is the previous page's next_page_token.
+  string page_token = 6;
+}
+message ListLogsData {
+  // logs are the page, newest first.
+  repeated LogRecord logs = 1;
+  // next_page_token is empty on the last page.
+  string next_page_token = 2;
+}
+message ListLogsResponse {
+  // data is the result.
+  ListLogsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message ListEventLogsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue's number.
+  int32 number = 3;
+  // event_id is one of the issue's kept events.
+  string event_id = 4;
+}
+message ListEventLogsData {
+  // logs are the event's session's records from 15 minutes before it to a minute after, newest first, at most 200.
+  repeated LogRecord logs = 1;
+}
+message ListEventLogsResponse {
+  // data is the result.
+  ListEventLogsData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

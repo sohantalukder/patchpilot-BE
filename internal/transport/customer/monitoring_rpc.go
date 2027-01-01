@@ -176,6 +176,60 @@ func (h monitoringRPC) SuggestIssueSearch(ctx context.Context, r *connect.Reques
 	})
 }
 
+func logToProto(l tenancy.LogRecord) *customerv1.LogRecord {
+	out := &customerv1.LogRecord{Id: l.ID.String(), Time: optTimestamp(l.Time), Severity: l.Severity, Logger: l.Logger, Body: l.Body, Truncated: l.Truncated,
+		Attributes: map[string]string{}, SessionId: l.SessionID.String(), Installation: l.Installation, Platform: l.Platform, AppVersion: l.AppVersion,
+		AppBuild: l.AppBuild, Channel: l.Channel, Screen: l.Screen, Device: map[string]string{}, Sdk: l.SDK, Verified: l.Verified, Debug: l.Debug}
+	for k, v := range l.Attributes {
+		out.Attributes[k] = jsonText(v)
+	}
+	for k, v := range l.Device {
+		out.Device[k] = jsonText(v)
+	}
+	return out
+}
+
+func (h monitoringRPC) ListLogs(ctx context.Context, r *connect.Request[customerv1.ListLogsRequest]) (*connect.Response[customerv1.ListLogsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListLogsRequest) (*customerv1.ListLogsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		logs, next, err := h.orgs.ListLogs(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetDays()), m.GetQuery(),
+			paging.Request{Size: m.GetPageSize(), Token: m.GetPageToken()})
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListLogsData{NextPageToken: next}
+		for _, l := range logs {
+			out.Logs = append(out.Logs, logToProto(l))
+		}
+		return &customerv1.ListLogsResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) ListEventLogs(ctx context.Context, r *connect.Request[customerv1.ListEventLogsRequest]) (*connect.Response[customerv1.ListEventLogsResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListEventLogsRequest) (*customerv1.ListEventLogsResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		eventID, err := parseID(m.GetEventId())
+		if err != nil {
+			return nil, err
+		}
+		logs, err := h.orgs.EventLogs(ctx, tenancy.IdentityActor(me), orgID, appID, int(m.GetNumber()), eventID)
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListEventLogsData{}
+		for _, l := range logs {
+			out.Logs = append(out.Logs, logToProto(l))
+		}
+		return &customerv1.ListEventLogsResponse{Data: out}, nil
+	})
+}
+
 func (h monitoringRPC) SetIssuePriority(ctx context.Context, r *connect.Request[customerv1.SetIssuePriorityRequest]) (*connect.Response[customerv1.SetIssuePriorityResponse], error) {
 	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetIssuePriorityRequest) (*customerv1.SetIssuePriorityResponse, error) {
 		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())

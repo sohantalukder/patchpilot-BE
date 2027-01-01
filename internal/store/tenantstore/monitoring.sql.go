@@ -273,6 +273,94 @@ func (q *Queries) DeleteSavedSearch(ctx context.Context, arg DeleteSavedSearchPa
 	return result.RowsAffected(), nil
 }
 
+const eventLogs = `-- name: EventLogs :many
+SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated
+FROM app_error_events e
+JOIN app_issues i ON i.org_id = e.org_id AND i.app_id = e.app_id AND i.id = e.issue_id
+JOIN app_log_records l ON l.org_id = e.org_id AND l.app_id = e.app_id AND l.installation_hash = e.installation_hash AND l.session_id = e.session_id
+    AND l.occurred_at >= e.occurred_at - interval '15 minutes' AND l.occurred_at <= e.occurred_at + interval '1 minute'
+WHERE e.org_id = $1 AND e.app_id = $2 AND i.number = $3 AND e.id = $4
+ORDER BY l.occurred_at DESC, l.id DESC
+LIMIT 200
+`
+
+type EventLogsParams struct {
+	OrgID   uuid.UUID
+	AppID   uuid.UUID
+	Number  int32
+	EventID uuid.UUID
+}
+
+type EventLogsRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	SessionID        uuid.UUID
+	InstallationHash []byte
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+}
+
+// EventLogs is the log records of a kept error's session from 15 minutes
+// before it to one minute after, newest first, at most 200.
+func (q *Queries) EventLogs(ctx context.Context, arg EventLogsParams) ([]EventLogsRow, error) {
+	rows, err := q.db.Query(ctx, eventLogs,
+		arg.OrgID,
+		arg.AppID,
+		arg.Number,
+		arg.EventID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EventLogsRow
+	for rows.Next() {
+		var i EventLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.SessionID,
+			&i.InstallationHash,
+			&i.Platform,
+			&i.Verified,
+			&i.SdkName,
+			&i.SdkVersion,
+			&i.AppVersion,
+			&i.AppBuild,
+			&i.Channel,
+			&i.Debug,
+			&i.Device,
+			&i.Screen,
+			&i.Severity,
+			&i.Logger,
+			&i.Body,
+			&i.Attributes,
+			&i.Truncated,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const eventScreenshots = `-- name: EventScreenshots :many
 SELECT error_id, id, state FROM app_attachments
 WHERE org_id = $1 AND app_id = $2 AND error_id = ANY ($3::uuid[]) AND kind IN ('screenshot', 'frames')
@@ -1366,6 +1454,115 @@ func (q *Queries) ListIssues(ctx context.Context, arg ListIssuesParams) ([]ListI
 			&i.ForReview,
 			&i.Events,
 			&i.Installations,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLogs = `-- name: ListLogs :many
+SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.verified, l.sdk_name, l.sdk_version, l.app_version, l.app_build,
+       l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated
+FROM app_log_records l
+WHERE l.org_id = $1 AND l.app_id = $2 AND l.occurred_at >= $3::timestamptz
+  AND ($4::timestamptz IS NULL OR (l.occurred_at, l.id) < ($4::timestamptz, $5::uuid))
+  AND NOT EXISTS (SELECT 1 FROM jsonb_to_recordset($6::jsonb) t(field text, value text, negated boolean)
+      WHERE t.negated = coalesce(CASE t.field
+          WHEN 'text' THEN l.body ILIKE t.value
+          WHEN 'severity' THEN l.severity = t.value
+          WHEN 'logger' THEN l.logger = t.value
+          WHEN 'app_version' THEN l.app_version = t.value
+          WHEN 'app_build' THEN l.app_build = t.value
+          WHEN 'channel' THEN l.channel = t.value
+          WHEN 'device' THEN l.device->>'model' = t.value
+          WHEN 'os_version' THEN l.device->>'osVersion' = t.value
+          WHEN 'platform' THEN l.platform = t.value
+          WHEN 'screen' THEN l.screen = t.value
+          WHEN 'session' THEN l.session_id::text = t.value
+          WHEN 'installation' THEN encode(substring(l.installation_hash FROM 1 FOR 8), 'hex') = t.value
+          ELSE CASE WHEN jsonb_typeof(l.attributes) = 'object' THEN l.attributes->>substr(t.field, 6) = t.value END
+      END, false))
+ORDER BY l.occurred_at DESC, l.id DESC
+LIMIT $7::int
+`
+
+type ListLogsParams struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	Since     pgtype.Timestamptz
+	AfterTime pgtype.Timestamptz
+	AfterID   uuid.NullUUID
+	Terms     []byte
+	MaxRows   int32
+}
+
+type ListLogsRow struct {
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	SessionID        uuid.UUID
+	InstallationHash []byte
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Debug            bool
+	Device           []byte
+	Screen           pgtype.Text
+	Severity         string
+	Logger           pgtype.Text
+	Body             string
+	Attributes       []byte
+	Truncated        bool
+}
+
+// ListLogs is a page of the app's log records since since, newest first,
+// paged by after_time and after_id. The Logs query (ADR-0044) comes as a
+// JSON array of {field, value, negated}; a record is listed when no term fails.
+func (q *Queries) ListLogs(ctx context.Context, arg ListLogsParams) ([]ListLogsRow, error) {
+	rows, err := q.db.Query(ctx, listLogs,
+		arg.OrgID,
+		arg.AppID,
+		arg.Since,
+		arg.AfterTime,
+		arg.AfterID,
+		arg.Terms,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLogsRow
+	for rows.Next() {
+		var i ListLogsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OccurredAt,
+			&i.SessionID,
+			&i.InstallationHash,
+			&i.Platform,
+			&i.Verified,
+			&i.SdkName,
+			&i.SdkVersion,
+			&i.AppVersion,
+			&i.AppBuild,
+			&i.Channel,
+			&i.Debug,
+			&i.Device,
+			&i.Screen,
+			&i.Severity,
+			&i.Logger,
+			&i.Body,
+			&i.Attributes,
+			&i.Truncated,
 		); err != nil {
 			return nil, err
 		}
