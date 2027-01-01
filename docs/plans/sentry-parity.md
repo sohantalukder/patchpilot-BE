@@ -165,7 +165,7 @@ Every Sentry capability that applies to monitoring mobile apps, and where PatchP
 | Phase | Customer gets |
 |---|---|
 | S1 | Issue triage (slices below) |
-| S2 | Release health (was B3) |
+| S2 | Release health (was B3); built 2027-01-01, awaiting review |
 | S3 | Logs (was C1) |
 | S4 | Alerts, notifications, integrations for chat and paging, guardrail (was C2, C3) |
 | S5 | Mobile vitals and performance issues |

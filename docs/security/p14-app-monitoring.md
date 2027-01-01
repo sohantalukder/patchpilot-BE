@@ -241,3 +241,11 @@ Not built and for the founder: a public link to one event. It would be the first
 - Firings are kept 90 days and the per-issue quiet-period rows 8 days, deleted by the evaluator in each tenant. All five new tables have forced row security with tenant and purge policies, and the app tables have app-live policies.
 
 Not built in U8: a Slack app with sign-in and per-user routing, alerts on errors as a number (issue monitors count every error instead), and a test send for Slack channels.
+
+## S2: release health (2027-01-01)
+
+- Release health is read with `monitoring.read` and written only by ingest (the errored flag and dirty days) and the worker (the counters). Another organization's app answers not found. Filters are checked: a period of 1 to 90 days, a known platform, a channel of at most 100 characters passed as a query parameter.
+- Only sessions from verified installations and not from debug builds count, so a forged install ID can't move an app's crash-free rate.
+- `app_release_installations` holds installation hashes (not IDs) for 90 days, with forced row security, tenant, purge and app-live policies. Deleting an installation's data (ADR-0036 §27) deletes its rows there and queues its days, so days still within the 8 days of session rows are recounted without it; older day totals keep it, as issue counts do.
+- The worker claims dirty days across tenants but recounts each in the day's tenant transaction; the cross-tenant policy exposes only organization, app and day.
+- The release page doesn't link the store release: store data needs `store.read`, which some roles that read monitoring don't have.
