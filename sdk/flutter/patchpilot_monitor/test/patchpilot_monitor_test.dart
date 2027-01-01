@@ -56,6 +56,29 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
   Future<void> addScreen(String name) async => calls.add(['addScreen', name]);
 
   @override
+  Future<void> addTap(String? target) async => calls.add(['addTap', target]);
+
+  @override
+  Future<void> recordHttp(
+    String method,
+    String? host,
+    String path,
+    int? status,
+    int startMs,
+    int durationMs,
+    String? failure,
+  ) async => calls.add([
+    'recordHttp',
+    method,
+    host,
+    path,
+    status,
+    startMs,
+    durationMs,
+    failure,
+  ]);
+
+  @override
   Future<void> captureError(
     String type,
     String message,
@@ -264,6 +287,51 @@ void main() {
       ['deleteData'],
     ]);
   });
+
+  test(
+    'taps and HTTP calls go to the core for tracing, without the query',
+    () async {
+      final start = DateTime.fromMillisecondsSinceEpoch(1798675200000);
+      await Monitor.addTap('Pay');
+      await Monitor.recordHttp(
+        'POST',
+        Uri.parse('https://api.example.com/v1/checkout?token=1#x'),
+        status: 504,
+        start: start,
+        duration: const Duration(milliseconds: 30000),
+      );
+      await Monitor.recordHttp(
+        'GET',
+        Uri.parse('/v1/cart'),
+        start: start,
+        duration: Duration.zero,
+        failure: 'timeout',
+      );
+      expect(api.calls, [
+        ['addTap', 'Pay'],
+        [
+          'recordHttp',
+          'POST',
+          'api.example.com',
+          '/v1/checkout',
+          504,
+          1798675200000,
+          30000,
+          null,
+        ],
+        [
+          'recordHttp',
+          'GET',
+          null,
+          '/v1/cart',
+          null,
+          1798675200000,
+          0,
+          'timeout',
+        ],
+      ]);
+    },
+  );
 
   test('screenshots go with errors only after startCapture and while the core allows them', () async {
     final shot = ScreenshotMessage(png: Uint8List(1), masks: []);

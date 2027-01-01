@@ -33,6 +33,10 @@ export interface Spec extends TurboModule {
   log(severity: string, body: string, attributes: CodegenTypes.UnsafeObject): void;
   addStep(body: string): void;
   addScreen(name: string): void;
+  /** A tap on a label (never typed text), since U5. */
+  addTap(target: string | null): void;
+  /** A finished HTTP call for tracing (ADR-0045); status is -1 when no response came, failure is then set. */
+  recordHttp(method: string, host: string | null, path: string, status: number, startMs: number, durationMs: number, failure: string | null): void;
   /** Synchronous, so a fatal error and its crashed session are on disk before the previous handler can end the process; always true. */
   captureException(exceptions: ExceptionMessage[], handled: boolean, mechanism: string, rawTrace: string | null, fatal: boolean): boolean;
   setUser(id: string | null): void;

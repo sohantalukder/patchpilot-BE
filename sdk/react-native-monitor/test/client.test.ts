@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { createMonitor, INTEGRATIONS, parseStack, type Runtime, runtimeContext, VERSION } from "../src/client.ts";
+import { createMonitor, INTEGRATIONS, parseStack, type Runtime, runtimeContext, urlParts, VERSION } from "../src/client.ts";
 import type { Spec } from "../src/NativePatchPilotMonitor.ts";
 
 function fakeNative() {
@@ -21,6 +21,8 @@ function fakeNative() {
     log: record("log"),
     addStep: record("addStep"),
     addScreen: record("addScreen"),
+    addTap: record("addTap"),
+    recordHttp: record("recordHttp"),
     captureException: (...args: unknown[]) => {
       calls.push(["captureException", ...args]);
       return true;
@@ -272,4 +274,37 @@ test("unhandled rejections are jsPromise, not fatal, in a release build only", a
   await createMonitor(fakeNative().native, dev.runtime).start();
   assert.equal(dev.tracker(), undefined);
   assert.notEqual(dev.handler(), devOriginal);
+});
+
+test("urlParts keeps the host and path, never the query, fragment, user or port", () => {
+  assert.deepEqual(urlParts("https://me:pw@API.example.com:8443/v1/cart?id=4#top"), { host: "api.example.com", path: "/v1/cart" });
+  assert.deepEqual(urlParts("https://example.com"), { host: "example.com", path: "/" });
+  assert.deepEqual(urlParts("/v1/checkout?t=1"), { host: null, path: "/v1/checkout" });
+  assert.deepEqual(urlParts("v1/items"), { host: null, path: "/v1/items" });
+  assert.deepEqual(urlParts("http://[::1]:3000/x"), { host: "[::1]", path: "/x" });
+});
+
+test("taps, recorded calls and the fetch wrapper reach the core for tracing", async () => {
+  const { native, calls } = fakeNative();
+  let fail = false;
+  const runtime = {
+    fetch: async (input: string | { url: string }) => {
+      if (fail) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      return { status: typeof input === "string" && input.endsWith("missing") ? 404 : 200 };
+    },
+  } as Runtime;
+  const m = createMonitor(native as unknown as Spec, runtime);
+  m.addTap("Pay");
+  m.recordHttp("POST", "https://api.example.com/v1/checkout?token=1", { startMs: 1000, durationMs: 30000, failure: "timeout" });
+  const res = await m.fetch("https://api.example.com/missing", { method: "GET" });
+  assert.equal(res.status, 404);
+  fail = true;
+  await assert.rejects(m.fetch({ url: "https://api.example.com/v1/cart" }, { method: "POST" }));
+  const http = calls.filter((c) => c[0] === "recordHttp");
+  assert.deepEqual(calls[0], ["addTap", "Pay"]);
+  assert.deepEqual(http[0], ["recordHttp", "POST", "api.example.com", "/v1/checkout", -1, 1000, 30000, "timeout"]);
+  assert.deepEqual(http[1].slice(0, 5), ["recordHttp", "GET", "api.example.com", "/missing", 404]);
+  assert.equal(http[1][7], null);
+  assert.deepEqual([http[2][1], http[2][3], http[2][4], http[2][7]], ["POST", "/v1/cart", -1, "cancelled"]);
+  await assert.rejects(createMonitor(native as unknown as Spec, {} as Runtime).fetch("/x"), TypeError);
 });

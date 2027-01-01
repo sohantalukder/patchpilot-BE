@@ -35,6 +35,12 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
 
     func addScreen(name: String) throws { PatchPilotMonitor.addScreen(name) }
 
+    func addTap(target: String?) throws { PatchPilotMonitor.addTap(target) }
+
+    func recordHttp(method: String, host: String?, path: String, status: Int64?, startMs: Int64, durationMs: Int64, failure: String?) throws {
+        PatchPilotMonitor.recordHttp(method: method, host: host, path: path, status: status.map { Int($0) }, startMs: startMs, durationMs: durationMs, failure: failure)
+    }
+
     func captureError(type: String, message: String, frames: [DartFrame], handled: Bool, mechanism: String, rawTrace: String?,
                       fatal: Bool, screenshot: ScreenshotMessage?, ring: [FrameMessage]?) throws {
         let monitorFrames = frames.map { MonitorFrame(function: $0.function, file: $0.file, line: $0.line, column: $0.column, inApp: $0.inApp) }

@@ -456,6 +456,10 @@ interface PatchPilotMonitorHostApi {
   fun log(severity: String, body: String, attributes: Map<String, Any?>)
   fun addStep(body: String)
   fun addScreen(name: String)
+  /** A tap on [target], a label: a `tap` step when the taps option is on, and a `ui.action` span (since U5). */
+  fun addTap(target: String?)
+  /** A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came. */
+  fun recordHttp(method: String, host: String?, path: String, status: Long?, startMs: Long, durationMs: Long, failure: String?)
   /**
    * One Dart exception of language `dart`, its frames failing frame first.
    *
@@ -571,6 +575,48 @@ interface PatchPilotMonitorHostApi {
             val nameArg = args[0] as String
             val wrapped: List<Any?> = try {
               api.addScreen(nameArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addTap$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val targetArg = args[0] as String?
+            val wrapped: List<Any?> = try {
+              api.addTap(targetArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.recordHttp$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val methodArg = args[0] as String
+            val hostArg = args[1] as String?
+            val pathArg = args[2] as String
+            val statusArg = args[3] as Long?
+            val startMsArg = args[4] as Long
+            val durationMsArg = args[5] as Long
+            val failureArg = args[6] as String?
+            val wrapped: List<Any?> = try {
+              api.recordHttp(methodArg, hostArg, pathArg, statusArg, startMsArg, durationMsArg, failureArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

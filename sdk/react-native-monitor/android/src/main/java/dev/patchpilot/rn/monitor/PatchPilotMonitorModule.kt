@@ -62,6 +62,11 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
 
     override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
 
+    override fun addTap(target: String?) = PatchPilotMonitor.addTap(target)
+
+    override fun recordHttp(method: String, host: String?, path: String, status: Double, startMs: Double, durationMs: Double, failure: String?) =
+        PatchPilotMonitor.recordHttp(method, host, path, status.toInt().takeIf { it >= 0 }, startMs.toLong(), durationMs.toLong(), failure)
+
     /** Synchronous on the JavaScript thread: with [fatal] the core writes the error and the crashed session before returning. */
     override fun captureException(exceptions: ReadableArray, handled: Boolean, mechanism: String, rawTrace: String?, fatal: Boolean): Boolean {
         val list = (0 until exceptions.size()).mapNotNull { i ->

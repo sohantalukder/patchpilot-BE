@@ -25,6 +25,7 @@ type Handler = (error: unknown, isFatal?: boolean) => void;
 
 /** The parts of React Native's global scope the uncaught handlers use; tests pass fakes. */
 export type Runtime = {
+  fetch?: (input: string | { url: string }, init?: unknown) => Promise<{ status: number }>;
   ErrorUtils?: { getGlobalHandler(): Handler | undefined; setGlobalHandler(handler: Handler): void };
   HermesInternal?: {
     enablePromiseRejectionTracker?(options: {
@@ -120,8 +121,19 @@ function exceptions(error: unknown): ExceptionMessage[] {
 }
 
 /** The JavaScript API over one native module, in one JavaScript runtime. */
+/** A URL's host (no user, password or port) and path, without its query or fragment; a relative URL has no host. */
+export function urlParts(url: string): { host: string | null; path: string } {
+  const m = /^(?:[a-z][a-z0-9+.-]*:)?\/\/(?:[^@/?#]*@)?(\[[^\]]*\]|[^:/?#]*)(?::\d*)?([^?#]*)/i.exec(url);
+  const path = (m ? m[2] : url.split(/[?#]/)[0]) || "/";
+  return { host: m && m[1] ? m[1].toLowerCase() : null, path: path.startsWith("/") ? path : `/${path}` };
+}
+
 export function createMonitor(native: Spec, runtime: Runtime = globalThis as Runtime, reactNativeVersion = "") {
   const log = (severity: string) => (body: string, attributes: Attributes = {}) => native.log(severity, body, attributes);
+  const recordHttp = (method: string, url: string, call: { status?: number; startMs: number; durationMs: number; failure?: string }) => {
+    const { host, path } = urlParts(url);
+    native.recordHttp(method, host, path, call.status ?? -1, call.startMs, call.durationMs, call.failure ?? null);
+  };
   const capture = (error: unknown, handled: boolean, mechanism: string, fatal: boolean) =>
     native.captureException(exceptions(error), handled, mechanism, error instanceof Error ? error.stack ?? null : null, fatal);
   /** An uncaught error must never stop the app's own handling, so a failed capture is dropped. */
@@ -181,6 +193,30 @@ export function createMonitor(native: Spec, runtime: Runtime = globalThis as Run
 
     addStep: (body: string) => native.addStep(body),
     addScreen: (name: string) => native.addScreen(name),
+
+    /** A tap on `target`, a label and never typed text: a `tap` step when the taps option is on, and a `ui.action` span in the current trace. */
+    addTap: (target: string | null) => native.addTap(target),
+
+    /** A finished HTTP call, as an `http.client` span in the current trace when tracing samples it (ADR-0045). The URL's query and fragment are never sent. */
+    recordHttp,
+
+    /** `fetch` that records each call with {@link recordHttp}; the app's own `fetch` is left as it is. */
+    fetch: async (input: string | { url: string }, init?: { method?: string; signal?: unknown }) => {
+      const fetcher = runtime.fetch;
+      if (!fetcher) throw new TypeError("fetch is not available");
+      const url = typeof input === "string" ? input : input.url;
+      const method = init?.method ?? (typeof input === "string" ? undefined : (input as { method?: string }).method) ?? "GET";
+      const startMs = Date.now();
+      try {
+        const res = await fetcher(input, init);
+        recordHttp(method, url, { status: res.status, startMs, durationMs: Date.now() - startMs });
+        return res;
+      } catch (e) {
+        const failure = (e as { name?: string })?.name === "AbortError" ? "cancelled" : "error";
+        recordHttp(method, url, { startMs, durationMs: Date.now() - startMs, failure });
+        throw e;
+      }
+    },
 
     /** A handled error with its causes and their parsed frames. The stack also goes along as text; the core cuts it to 32 KiB. */
     captureError(error: unknown) {

@@ -57,6 +57,16 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
   [PatchPilotMonitorBridge addScreen:name];
 }
 
+- (void)addTap:(NSString *)target
+{
+  [PatchPilotMonitorBridge addTap:target];
+}
+
+- (void)recordHttp:(NSString *)method host:(NSString *)host path:(NSString *)path status:(double)status startMs:(double)startMs durationMs:(double)durationMs failure:(NSString *)failure
+{
+  [PatchPilotMonitorBridge recordHttp:method host:host path:path status:status startMs:startMs durationMs:durationMs failure:failure];
+}
+
 /// Synchronous, on the JavaScript thread rather than methodQueue, so a fatal error is on disk before JavaScript goes on.
 - (NSNumber *)captureException:(NSArray *)exceptions
                        handled:(BOOL)handled

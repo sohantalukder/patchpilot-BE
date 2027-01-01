@@ -445,6 +445,10 @@ protocol PatchPilotMonitorHostApi {
   func log(severity: String, body: String, attributes: [String: Any?]) throws
   func addStep(body: String) throws
   func addScreen(name: String) throws
+  /// A tap on [target], a label: a `tap` step when the taps option is on, and a `ui.action` span (since U5).
+  func addTap(target: String?) throws
+  /// A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came.
+  func recordHttp(method: String, host: String?, path: String, status: Int64?, startMs: Int64, durationMs: Int64, failure: String?) throws
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
@@ -554,6 +558,44 @@ class PatchPilotMonitorHostApiSetup {
       }
     } else {
       addScreenChannel.setMessageHandler(nil)
+    }
+    /// A tap on [target], a label: a `tap` step when the taps option is on, and a `ui.action` span (since U5).
+    let addTapChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addTap\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      addTapChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let targetArg: String? = nilOrValue(args[0])
+        do {
+          try api.addTap(target: targetArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      addTapChannel.setMessageHandler(nil)
+    }
+    /// A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came.
+    let recordHttpChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.recordHttp\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      recordHttpChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let methodArg = args[0] as! String
+        let hostArg: String? = nilOrValue(args[1])
+        let pathArg = args[2] as! String
+        let statusArg: Int64? = nilOrValue(args[3])
+        let startMsArg = args[4] as! Int64
+        let durationMsArg = args[5] as! Int64
+        let failureArg: String? = nilOrValue(args[6])
+        do {
+          try api.recordHttp(method: methodArg, host: hostArg, path: pathArg, status: statusArg, startMs: startMsArg, durationMs: durationMsArg, failure: failureArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      recordHttpChannel.setMessageHandler(nil)
     }
     /// One Dart exception of language `dart`, its frames failing frame first.
     ///

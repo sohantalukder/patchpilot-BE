@@ -138,6 +138,32 @@ abstract final class Monitor {
   /// Adds a `screen` step and names the screen errors happen on.
   static Future<void> addScreen(String name) => api.addScreen(name);
 
+  /// Records a tap on [target], a label and never typed text: a `tap` step
+  /// when the taps option is on, and a `ui.action` span in the current trace.
+  static Future<void> addTap(String? target) => api.addTap(target);
+
+  /// Records a finished HTTP call as an `http.client` span in the current
+  /// trace, when tracing samples it (ADR-0045).
+  ///
+  /// [url]'s query and fragment are never sent. Give [status] when a response
+  /// came, else [failure]: `cancelled`, `timeout` or another reason.
+  static Future<void> recordHttp(
+    String method,
+    Uri url, {
+    int? status,
+    required DateTime start,
+    required Duration duration,
+    String? failure,
+  }) => api.recordHttp(
+    method,
+    url.host.isEmpty ? null : url.host,
+    url.path,
+    status,
+    start.millisecondsSinceEpoch,
+    duration.inMilliseconds,
+    failure,
+  );
+
   /// Records a handled error with the frames of [stack].
   ///
   /// A trace without readable frames, such as an obfuscated AOT trace, is

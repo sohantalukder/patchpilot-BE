@@ -44,6 +44,11 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
 
     override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
 
+    override fun addTap(target: String?) = PatchPilotMonitor.addTap(target)
+
+    override fun recordHttp(method: String, host: String?, path: String, status: Long?, startMs: Long, durationMs: Long, failure: String?) =
+        PatchPilotMonitor.recordHttp(method, host, path, status?.toInt(), startMs, durationMs, failure)
+
     override fun captureError(
         type: String, message: String, frames: List<DartFrame>, handled: Boolean, mechanism: String, rawTrace: String?,
         fatal: Boolean, screenshot: ScreenshotMessage?, ring: List<FrameMessage>?,

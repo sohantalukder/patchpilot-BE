@@ -81,6 +81,12 @@ abstract class PatchPilotMonitorHostApi {
   void addStep(String body);
   void addScreen(String name);
 
+  /// A tap on [target], a label: a `tap` step when the taps option is on, and a `ui.action` span (since U5).
+  void addTap(String? target);
+
+  /// A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came.
+  void recordHttp(String method, String? host, String path, int? status, int startMs, int durationMs, String? failure);
+
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).

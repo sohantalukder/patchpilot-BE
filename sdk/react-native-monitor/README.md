@@ -109,6 +109,10 @@ Each session names the JavaScript it ran (`code.updateId` and `code.bundleDigest
 
 A crash before the first `start` of a new binary has resolved can still lack the digest. Errors in that window aren't tied to a source map.
 
+## Traces
+
+With tracing on for the app (Stability settings), the core keeps one trace per screen you pass to `Monitor.addScreen`, and sends spans for the share of traces the console sets (ADR-0045). Report taps with `Monitor.addTap("Pay")`, and make HTTP calls with `Monitor.fetch` (same arguments as `fetch`) or report them with `Monitor.recordHttp(method, url, { status, startMs, durationMs })`. The URL's query and fragment are never sent.
+
 ## Not yet
 
 - Symbolication: frames name the bundle, and a Hermes release frame carries line 1 and the bytecode offset; source maps come in phase A3.

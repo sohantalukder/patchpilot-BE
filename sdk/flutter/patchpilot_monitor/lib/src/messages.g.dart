@@ -495,6 +495,54 @@ class PatchPilotMonitorHostApi {
     );
   }
 
+  /// A tap on [target], a label: a `tap` step when the taps option is on, and a `ui.action` span (since U5).
+  Future<void> addTap(String? target) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addTap$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[target],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came.
+  Future<void> recordHttp(
+    String method,
+    String? host,
+    String path,
+    int? status,
+    int startMs,
+    int durationMs,
+    String? failure,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.recordHttp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[method, host, path, status, startMs, durationMs, failure],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).

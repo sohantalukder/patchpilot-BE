@@ -52,6 +52,13 @@ public final class PatchPilotMonitorBridge: NSObject {
 
     @objc public static func addScreen(_ name: String) { PatchPilotMonitor.addScreen(name) }
 
+    @objc public static func addTap(_ target: String?) { PatchPilotMonitor.addTap(target) }
+
+    @objc public static func recordHttp(_ method: String, host: String?, path: String, status: Double, startMs: Double, durationMs: Double, failure: String?) {
+        PatchPilotMonitor.recordHttp(method: method, host: host, path: path, status: status >= 0 ? Int(status) : nil,
+                                     startMs: Int64(startMs), durationMs: Int64(durationMs), failure: failure)
+    }
+
     /// Called synchronously on the JavaScript thread: with `fatal` the core writes the error and the crashed session before returning.
     @objc public static func captureException(_ exceptions: [[String: Any]], handled: Bool, mechanism: String, rawTrace: String?, fatal: Bool) {
         let list = exceptions.map { e in

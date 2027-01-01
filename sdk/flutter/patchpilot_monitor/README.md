@@ -78,6 +78,35 @@ Errors carry Dart frames parsed from the stack trace, failing frame first, at mo
 
 `start` reports the sessions' code to the core: the Dart build ID (`NativeRuntime.buildId`) in AOT builds. Debug (JIT) builds have none.
 
+## Traces
+
+With tracing on for the app (Stability settings), the core keeps one trace per screen the navigator observer reports, and sends spans for the share of traces the console sets (ADR-0045). Report taps with `Monitor.addTap('Pay')`. The plugin has no `http` dependency; if your app uses `package:http`, wrap its client:
+
+```dart
+class MonitoredClient extends http.BaseClient {
+  MonitoredClient(this._inner);
+  final http.Client _inner;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final start = DateTime.now();
+    try {
+      final res = await _inner.send(request);
+      unawaited(Monitor.recordHttp(request.method, request.url, status: res.statusCode, start: start, duration: DateTime.now().difference(start)));
+      return res;
+    } on TimeoutException {
+      unawaited(Monitor.recordHttp(request.method, request.url, start: start, duration: DateTime.now().difference(start), failure: 'timeout'));
+      rethrow;
+    } catch (_) {
+      unawaited(Monitor.recordHttp(request.method, request.url, start: start, duration: DateTime.now().difference(start), failure: 'error'));
+      rethrow;
+    }
+  }
+}
+```
+
+`recordHttp` never sends the URL's query or fragment.
+
 ## Not yet
 
 - Readable obfuscated Dart type names. An obfuscated or `--split-debug-info` AOT trace has no readable frames on the device, so the error carries the trace as `rawTrace` (cut to 32,768 bytes by the core) and no frames; since B1 the server turns it into frames when the build's `app.android-*.symbols` were uploaded with `patchpilot symbols upload --native` (Android only).
