@@ -51,6 +51,8 @@ func (s server) GetMonitorConfig(w http.ResponseWriter, r *http.Request) {
 	out := MonitorConfig{Protocols: monitor.Protocols, Monitoring: MonitoringState(a.Monitoring), LaunchCrashWaitMs: a.LaunchCrashWaitMs,
 		ExpiresAt: a.ExpiresAt.UnixMilli()}
 	out.Capture.Screenshot, out.Capture.Video, out.Capture.Taps = a.Capture.Screenshot, a.Capture.Video, a.Capture.Taps
+	traces := a.Capture.Traces
+	out.Capture.Traces = &traces
 	if a.Token != "" {
 		out.Token = &a.Token
 	}

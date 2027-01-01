@@ -14,7 +14,7 @@ SELECT EXISTS (
 SELECT EXISTS (SELECT 1 FROM apps WHERE org_id = sqlc.arg(org_id) AND id = sqlc.arg(app_id) AND delete_after IS NULL);
 
 -- name: MonitoringSettings :one
-SELECT monitoring, capture_screenshot, capture_video, capture_taps, launch_crash_wait_ms
+SELECT monitoring, capture_screenshot, capture_video, capture_taps, trace_sample_rate, launch_crash_wait_ms
 FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id);
 
 -- MarkSDKSeen notes for the Setup screen that the app's SDK called config, at most once an hour.
@@ -41,7 +41,7 @@ SELECT retention_days FROM plans WHERE code = 'free' ORDER BY version DESC LIMIT
 -- name: AcceptedToday :one
 SELECT coalesce(sum(n), 0)::bigint FROM monitor_ingest_daily
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND day = sqlc.arg(day)
-  AND kind IN ('log', 'error', 'session') AND outcome = 'accepted';
+  AND kind IN ('log', 'error', 'session', 'span') AND outcome = 'accepted';
 
 -- ClaimIDs records the IDs that arrived on day and returns those not seen in
 -- the last three days, today's included. A repeated ID is returned once.
@@ -60,14 +60,26 @@ RETURNING id;
 -- name: InsertLogs :exec
 INSERT INTO app_log_records (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform, verified,
                              sdk_name, sdk_version, app_version, app_build, update_id, bundle_digest, dart_build_id, channel, debug,
-                             device, screen, severity, logger, body, attributes, truncated)
+                             device, screen, severity, logger, body, attributes, truncated, trace_id, span_id)
 SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sqlc.arg(retention_days)::smallint, sqlc.arg(day)::date, x.id, x.occurred_at,
        sqlc.arg(installation_hash)::bytea, x.session_id, sqlc.arg(platform)::text, sqlc.arg(verified)::boolean,
        sqlc.arg(sdk_name)::text, sqlc.arg(sdk_version)::text, x.app_version, x.app_build, x.update_id, x.bundle_digest, x.dart_build_id,
-       x.channel, x.debug, sqlc.arg(device)::jsonb, x.screen, x.severity, x.logger, x.body, x.attributes, x.truncated
+       x.channel, x.debug, sqlc.arg(device)::jsonb, x.screen, x.severity, x.logger, x.body, x.attributes, x.truncated, x.trace_id, x.span_id
 FROM jsonb_to_recordset(sqlc.arg(records)::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
      update_id uuid, bundle_digest text, dart_build_id text, channel text, debug boolean, screen text, severity text, logger text,
-     body text, attributes jsonb, truncated boolean);
+     body text, attributes jsonb, truncated boolean, trace_id text, span_id text);
+
+-- name: InsertSpans :exec
+INSERT INTO app_spans (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform, verified,
+                       sdk_name, sdk_version, app_version, app_build, channel, device, screen, trace_id, span_id, parent_span_id,
+                       op, description, duration_ms, status, data)
+SELECT sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sqlc.arg(retention_days)::smallint, sqlc.arg(day)::date, x.id, x.occurred_at,
+       sqlc.arg(installation_hash)::bytea, x.session_id, sqlc.arg(platform)::text, sqlc.arg(verified)::boolean,
+       sqlc.arg(sdk_name)::text, sqlc.arg(sdk_version)::text, x.app_version, x.app_build, x.channel, sqlc.arg(device)::jsonb, x.screen,
+       x.trace_id, x.span_id, x.parent_span_id, x.op, x.description, x.duration_ms, x.status, x.data
+FROM jsonb_to_recordset(sqlc.arg(records)::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
+     channel text, screen text, trace_id text, span_id text, parent_span_id text, op text, description text, duration_ms integer,
+     status text, data jsonb);
 
 -- UpsertSessions stores one row per session; a status only moves up
 -- (started, ok, abnormal, crashed) and the longest duration wins.

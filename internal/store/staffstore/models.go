@@ -137,6 +137,8 @@ type AppErrorEvent struct {
 	Session          []byte
 	Device           []byte
 	Record           []byte
+	TraceID          pgtype.Text
+	SpanID           pgtype.Text
 }
 
 type AppErrorEventsR30 struct {
@@ -357,6 +359,8 @@ type AppLogRecord struct {
 	Body             string
 	Attributes       []byte
 	Truncated        bool
+	TraceID          pgtype.Text
+	SpanID           pgtype.Text
 }
 
 type AppLogRecordsR30 struct {
@@ -461,6 +465,7 @@ type AppMonitoringSetting struct {
 	SdkSeenAt         pgtype.Timestamptz
 	TestErrorAt       pgtype.Timestamptz
 	GroupingRules     string
+	TraceSampleRate   float32
 }
 
 type AppMonitoringStop struct {
@@ -522,6 +527,122 @@ type AppSession struct {
 	Status           string
 	DurationMs       pgtype.Int8
 	UpdatedAt        pgtype.Timestamptz
+}
+
+type AppSpan struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Screen           pgtype.Text
+	TraceID          string
+	SpanID           string
+	ParentSpanID     pgtype.Text
+	Op               string
+	Description      string
+	DurationMs       int32
+	Status           string
+	Data             []byte
+}
+
+type AppSpansR30 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Screen           pgtype.Text
+	TraceID          string
+	SpanID           string
+	ParentSpanID     pgtype.Text
+	Op               string
+	Description      string
+	DurationMs       int32
+	Status           string
+	Data             []byte
+}
+
+type AppSpansR7 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Screen           pgtype.Text
+	TraceID          string
+	SpanID           string
+	ParentSpanID     pgtype.Text
+	Op               string
+	Description      string
+	DurationMs       int32
+	Status           string
+	Data             []byte
+}
+
+type AppSpansR90 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Screen           pgtype.Text
+	TraceID          string
+	SpanID           string
+	ParentSpanID     pgtype.Text
+	Op               string
+	Description      string
+	DurationMs       int32
+	Status           string
+	Data             []byte
 }
 
 type Artifact struct {

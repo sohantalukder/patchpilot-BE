@@ -328,6 +328,12 @@ components:
               type: boolean
             taps:
               type: boolean
+            traces:
+              description: Share of traces to send, 0 to 1 (since U5, ADR-0045). Absent from older servers, which means 0.
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
         launchCrashWaitMs:
           type: integer
           minimum: 0

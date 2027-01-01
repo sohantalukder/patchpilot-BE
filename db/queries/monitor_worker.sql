@@ -91,11 +91,12 @@ ON CONFLICT DO NOTHING;
 
 -- name: InsertErrorEvent :exec
 INSERT INTO app_error_events (org_id, app_id, retention_days, day, id, issue_id, occurred_at, received_at, installation_hash, session_id,
-                              platform, verified, sdk_name, sdk_version, app_version, update_id, channel, os_version, session, device, record)
+                              platform, verified, sdk_name, sdk_version, app_version, update_id, channel, os_version, session, device, record,
+                              trace_id, span_id)
 VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(retention_days), sqlc.arg(day), sqlc.arg(id), sqlc.arg(issue_id), sqlc.arg(occurred_at),
         sqlc.arg(received_at), sqlc.arg(installation_hash), sqlc.arg(session_id), sqlc.arg(platform), sqlc.arg(verified), sqlc.arg(sdk_name),
         sqlc.arg(sdk_version), sqlc.arg(app_version), sqlc.narg(update_id), sqlc.narg(channel), sqlc.narg(os_version), sqlc.arg(session),
-        sqlc.arg(device), sqlc.arg(record));
+        sqlc.arg(device), sqlc.arg(record), sqlc.arg(record)::jsonb #>> '{trace,traceId}', sqlc.arg(record)::jsonb #>> '{trace,spanId}');
 
 -- name: EmitIssueCreated :exec
 SELECT monitor_issue_created(sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sqlc.arg(issue_id)::uuid, sqlc.arg(number)::int, sqlc.arg(type)::text, sqlc.arg(platform)::text);
@@ -107,10 +108,13 @@ SELECT DISTINCT org_id FROM monitor_deletions LIMIT sqlc.arg(max_orgs)::int;
 SELECT app_id, installation_hash FROM monitor_deletions WHERE org_id = sqlc.arg(org_id)
 ORDER BY requested_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
 
--- The Delete* queries remove one installation's stored logs, sessions, kept
+-- The Delete* queries remove one installation's stored logs, spans, sessions, kept
 -- events and waiting errors, then its request. Issue counts stay.
 -- name: DeleteInstallationLogs :exec
 DELETE FROM app_log_records WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: DeleteInstallationSpans :exec
+DELETE FROM app_spans WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
 
 -- name: DeleteInstallationSessions :exec
 DELETE FROM app_sessions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);

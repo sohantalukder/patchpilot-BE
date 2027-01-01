@@ -22,6 +22,9 @@ var dayTables = []struct {
 	{"app_error_events_r7", 0, 7},
 	{"app_error_events_r30", 0, 30},
 	{"app_error_events_r90", 0, 90},
+	{"app_spans_r7", 0, 7},
+	{"app_spans_r30", 0, 30},
+	{"app_spans_r90", 0, 90},
 	{"app_issue_installations", 8, 90},
 }
 

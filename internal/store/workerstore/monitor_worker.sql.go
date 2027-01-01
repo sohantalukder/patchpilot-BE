@@ -494,7 +494,7 @@ type DeleteInstallationLogsParams struct {
 	InstallationHash []byte
 }
 
-// The Delete* queries remove one installation's stored logs, sessions, kept
+// The Delete* queries remove one installation's stored logs, spans, sessions, kept
 // events and waiting errors, then its request. Issue counts stay.
 func (q *Queries) DeleteInstallationLogs(ctx context.Context, arg DeleteInstallationLogsParams) error {
 	_, err := q.db.Exec(ctx, deleteInstallationLogs, arg.OrgID, arg.AppID, arg.InstallationHash)
@@ -513,6 +513,21 @@ type DeleteInstallationSessionsParams struct {
 
 func (q *Queries) DeleteInstallationSessions(ctx context.Context, arg DeleteInstallationSessionsParams) error {
 	_, err := q.db.Exec(ctx, deleteInstallationSessions, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
+}
+
+const deleteInstallationSpans = `-- name: DeleteInstallationSpans :exec
+DELETE FROM app_spans WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
+`
+
+type DeleteInstallationSpansParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+func (q *Queries) DeleteInstallationSpans(ctx context.Context, arg DeleteInstallationSpansParams) error {
+	_, err := q.db.Exec(ctx, deleteInstallationSpans, arg.OrgID, arg.AppID, arg.InstallationHash)
 	return err
 }
 
@@ -758,11 +773,12 @@ func (q *Queries) InboxOrgs(ctx context.Context, maxOrgs int32) ([]uuid.UUID, er
 
 const insertErrorEvent = `-- name: InsertErrorEvent :exec
 INSERT INTO app_error_events (org_id, app_id, retention_days, day, id, issue_id, occurred_at, received_at, installation_hash, session_id,
-                              platform, verified, sdk_name, sdk_version, app_version, update_id, channel, os_version, session, device, record)
+                              platform, verified, sdk_name, sdk_version, app_version, update_id, channel, os_version, session, device, record,
+                              trace_id, span_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12, $13,
         $14, $15, $16, $17, $18, $19,
-        $20, $21)
+        $20, $21, $21::jsonb #>> '{trace,traceId}', $21::jsonb #>> '{trace,spanId}')
 `
 
 type InsertErrorEventParams struct {

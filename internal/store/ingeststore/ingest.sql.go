@@ -15,7 +15,7 @@ import (
 const acceptedToday = `-- name: AcceptedToday :one
 SELECT coalesce(sum(n), 0)::bigint FROM monitor_ingest_daily
 WHERE org_id = $1 AND app_id = $2 AND day = $3
-  AND kind IN ('log', 'error', 'session') AND outcome = 'accepted'
+  AND kind IN ('log', 'error', 'session', 'span') AND outcome = 'accepted'
 `
 
 type AcceptedTodayParams struct {
@@ -252,14 +252,14 @@ func (q *Queries) InsertErrors(ctx context.Context, arg InsertErrorsParams) erro
 const insertLogs = `-- name: InsertLogs :exec
 INSERT INTO app_log_records (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform, verified,
                              sdk_name, sdk_version, app_version, app_build, update_id, bundle_digest, dart_build_id, channel, debug,
-                             device, screen, severity, logger, body, attributes, truncated)
+                             device, screen, severity, logger, body, attributes, truncated, trace_id, span_id)
 SELECT $1::uuid, $2::uuid, $3::smallint, $4::date, x.id, x.occurred_at,
        $5::bytea, x.session_id, $6::text, $7::boolean,
        $8::text, $9::text, x.app_version, x.app_build, x.update_id, x.bundle_digest, x.dart_build_id,
-       x.channel, x.debug, $10::jsonb, x.screen, x.severity, x.logger, x.body, x.attributes, x.truncated
+       x.channel, x.debug, $10::jsonb, x.screen, x.severity, x.logger, x.body, x.attributes, x.truncated, x.trace_id, x.span_id
 FROM jsonb_to_recordset($11::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
      update_id uuid, bundle_digest text, dart_build_id text, channel text, debug boolean, screen text, severity text, logger text,
-     body text, attributes jsonb, truncated boolean)
+     body text, attributes jsonb, truncated boolean, trace_id text, span_id text)
 `
 
 type InsertLogsParams struct {
@@ -278,6 +278,50 @@ type InsertLogsParams struct {
 
 func (q *Queries) InsertLogs(ctx context.Context, arg InsertLogsParams) error {
 	_, err := q.db.Exec(ctx, insertLogs,
+		arg.OrgID,
+		arg.AppID,
+		arg.RetentionDays,
+		arg.Day,
+		arg.InstallationHash,
+		arg.Platform,
+		arg.Verified,
+		arg.SdkName,
+		arg.SdkVersion,
+		arg.Device,
+		arg.Records,
+	)
+	return err
+}
+
+const insertSpans = `-- name: InsertSpans :exec
+INSERT INTO app_spans (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform, verified,
+                       sdk_name, sdk_version, app_version, app_build, channel, device, screen, trace_id, span_id, parent_span_id,
+                       op, description, duration_ms, status, data)
+SELECT $1::uuid, $2::uuid, $3::smallint, $4::date, x.id, x.occurred_at,
+       $5::bytea, x.session_id, $6::text, $7::boolean,
+       $8::text, $9::text, x.app_version, x.app_build, x.channel, $10::jsonb, x.screen,
+       x.trace_id, x.span_id, x.parent_span_id, x.op, x.description, x.duration_ms, x.status, x.data
+FROM jsonb_to_recordset($11::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
+     channel text, screen text, trace_id text, span_id text, parent_span_id text, op text, description text, duration_ms integer,
+     status text, data jsonb)
+`
+
+type InsertSpansParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	InstallationHash []byte
+	Platform         string
+	Verified         bool
+	SdkName          string
+	SdkVersion       string
+	Device           []byte
+	Records          []byte
+}
+
+func (q *Queries) InsertSpans(ctx context.Context, arg InsertSpansParams) error {
+	_, err := q.db.Exec(ctx, insertSpans,
 		arg.OrgID,
 		arg.AppID,
 		arg.RetentionDays,
@@ -325,7 +369,7 @@ func (q *Queries) MarkTestError(ctx context.Context, arg MarkTestErrorParams) er
 }
 
 const monitoringSettings = `-- name: MonitoringSettings :one
-SELECT monitoring, capture_screenshot, capture_video, capture_taps, launch_crash_wait_ms
+SELECT monitoring, capture_screenshot, capture_video, capture_taps, trace_sample_rate, launch_crash_wait_ms
 FROM app_monitoring_settings WHERE org_id = $1 AND app_id = $2
 `
 
@@ -339,6 +383,7 @@ type MonitoringSettingsRow struct {
 	CaptureScreenshot bool
 	CaptureVideo      bool
 	CaptureTaps       bool
+	TraceSampleRate   float32
 	LaunchCrashWaitMs int32
 }
 
@@ -350,6 +395,7 @@ func (q *Queries) MonitoringSettings(ctx context.Context, arg MonitoringSettings
 		&i.CaptureScreenshot,
 		&i.CaptureVideo,
 		&i.CaptureTaps,
+		&i.TraceSampleRate,
 		&i.LaunchCrashWaitMs,
 	)
 	return i, err
