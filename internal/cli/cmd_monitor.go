@@ -3,15 +3,21 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/sohantalukder/patchpilot/internal/cli/apiclient"
 )
 
 const monitorUsage = `usage:
   patchpilot monitor embed --platform <android|ios> --ingest-url <url> [--channel production]
                            [--allow-screenshot] [--allow-video] [--allow-taps] [--out <file>] [--dir <path>]
                                                            write PatchPilotMonitor.embedded.json for a store build
+  patchpilot monitor packages --platform <android|ios> --app-version <v> --app-build <b> --lockfile <file>... [--dir <path>]
+                                                           upload the packages of one build from its pubspec.lock,
+                                                           package-lock.json, yarn.lock or Podfile.lock (needs symbols:write)
 `
 
 // monitorEmbeddedFile is PatchPilotMonitor.embedded.json, what the monitor SDKs read at start (monitor-v1, "Device SDK").
@@ -33,11 +39,59 @@ type monitorCapture struct {
 
 // monitor handles the app monitoring commands (ADR-0036).
 func monitor(ctx context.Context, args []string, env Env) error {
-	if len(args) == 0 || args[0] != "embed" {
-		fmt.Fprint(env.Stderr, monitorUsage)
-		return errUsage
+	switch {
+	case len(args) > 0 && args[0] == "embed":
+		return monitorEmbed(ctx, args[1:], env)
+	case len(args) > 0 && args[0] == "packages":
+		return monitorPackages(ctx, args[1:], env)
 	}
-	return monitorEmbed(ctx, args[1:], env)
+	fmt.Fprint(env.Stderr, monitorUsage)
+	return errUsage
+}
+
+// monitorPackages uploads the packages one build was made with, read from its lockfiles (ADR-0042 §6).
+func monitorPackages(ctx context.Context, args []string, env Env) error {
+	fs := flags("monitor packages", env)
+	platform := fs.String("platform", "", "android or ios")
+	appVersion := fs.String("app-version", "", "the store version, as the SDK reports it")
+	appBuild := fs.String("app-build", "", "the build (versionCode or CFBundleVersion), as the SDK reports it")
+	var lockfiles listFlag
+	fs.Var(&lockfiles, "lockfile", "a pubspec.lock, package-lock.json, yarn.lock or Podfile.lock; repeat for more")
+	dir := fs.String("dir", env.WorkDir, "the project root")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if err := required(fs, map[string]string{"platform": *platform, "app-version": *appVersion, "app-build": *appBuild}); err != nil {
+		return err
+	}
+	if *platform != "android" && *platform != "ios" {
+		return fmt.Errorf("platform must be android or ios, not %q", *platform)
+	}
+	if len(lockfiles) == 0 {
+		return errors.New("give at least one --lockfile: pubspec.lock, package-lock.json, yarn.lock or Podfile.lock")
+	}
+	var all []apiclient.BuildPackage
+	for _, path := range lockfiles {
+		list, err := readLockfile(path)
+		if err != nil {
+			return err
+		}
+		all = append(all, list...)
+	}
+	project, c, err := projectClient(env, *dir)
+	if err != nil {
+		return err
+	}
+	res, err := c.PutBuildPackagesWithResponse(ctx, project.AppID, apiclient.PutBuildPackagesRequest{Platform: apiclient.Platform(*platform),
+		AppVersion: *appVersion, AppBuild: *appBuild, Packages: all})
+	if err != nil {
+		return fmt.Errorf("could not reach the API: %w", err)
+	}
+	if res.JSON200 == nil {
+		return apiError(res.StatusCode(), res.Body)
+	}
+	fmt.Fprintf(env.Stdout, "Uploaded %d packages for %s %s (%s).\n", res.JSON200.Packages, *appVersion, *appBuild, *platform)
+	return nil
 }
 
 // monitorEmbed writes the monitor SDKs' embedded file for one store build. The capture flags say what the build

@@ -1075,6 +1075,18 @@ type ArtifactUploadEnvelope struct {
 	Meta Meta `json:"meta"`
 }
 
+// BuildPackage defines model for BuildPackage.
+type BuildPackage struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// BuildPackagesSaved defines model for BuildPackagesSaved.
+type BuildPackagesSaved struct {
+	// Packages How many distinct packages were saved.
+	Packages int `json:"packages"`
+}
+
 // Channel defines model for Channel.
 type Channel struct {
 	CreateTime time.Time          `json:"createTime"`
@@ -1581,6 +1593,17 @@ type ProblemDevice struct {
 
 	// Tries How many downloads of the update failed.
 	Tries int `json:"tries"`
+}
+
+// PutBuildPackagesRequest defines model for PutBuildPackagesRequest.
+type PutBuildPackagesRequest struct {
+	// AppBuild The build (Android versionCode, iOS CFBundleVersion), as the SDK reports it.
+	AppBuild string `json:"appBuild"`
+
+	// AppVersion The store version, as the SDK reports it.
+	AppVersion string         `json:"appVersion"`
+	Packages   []BuildPackage `json:"packages"`
+	Platform   Platform       `json:"platform"`
 }
 
 // Readiness defines model for Readiness.
@@ -2232,6 +2255,9 @@ type PrepareDeploymentStepJSONRequestBody = PrepareStepRequest
 // PublishDeploymentStepJSONRequestBody defines body for PublishDeploymentStep for application/json ContentType.
 type PublishDeploymentStepJSONRequestBody = Envelope
 
+// PutBuildPackagesJSONRequestBody defines body for PutBuildPackages for application/json ContentType.
+type PutBuildPackagesJSONRequestBody = PutBuildPackagesRequest
+
 // RegisterReleaseJSONRequestBody defines body for RegisterRelease for application/json ContentType.
 type RegisterReleaseJSONRequestBody = RegisterReleaseRequest
 
@@ -2655,6 +2681,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature (the `PublishDeploymentStep` operationId).
 	PublishDeploymentStep(ctx context.Context, appId openapi_types.UUID, deploymentId openapi_types.UUID, stepId openapi_types.UUID, body PublishDeploymentStepJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutBuildPackagesWithBody Upload the packages an app build was made with
+	//
+	// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+	// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+	// most 1 MiB. A new upload for the same build replaces the list. Audited.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+	PutBuildPackagesWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutBuildPackages Upload the packages an app build was made with
+	//
+	// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+	// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+	// most 1 MiB. A new upload for the same build replaces the list. Audited.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+	PutBuildPackages(ctx context.Context, appId openapi_types.UUID, body PutBuildPackagesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListReleases List an app's store releases
 	//
@@ -3789,6 +3837,48 @@ func (c *Client) PublishDeploymentStepWithBody(ctx context.Context, appId openap
 // Corresponds with POST /v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature (the `PublishDeploymentStep` operationId).
 func (c *Client) PublishDeploymentStep(ctx context.Context, appId openapi_types.UUID, deploymentId openapi_types.UUID, stepId openapi_types.UUID, body PublishDeploymentStepJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishDeploymentStepRequest(c.Server, appId, deploymentId, stepId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutBuildPackagesWithBody Upload the packages an app build was made with
+//
+// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+// most 1 MiB. A new upload for the same build replaces the list. Audited.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+func (c *Client) PutBuildPackagesWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBuildPackagesRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutBuildPackages Upload the packages an app build was made with
+//
+// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+// most 1 MiB. A new upload for the same build replaces the list. Audited.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+func (c *Client) PutBuildPackages(ctx context.Context, appId openapi_types.UUID, body PutBuildPackagesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBuildPackagesRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5843,6 +5933,53 @@ func NewPublishDeploymentStepRequestWithBody(server string, appId openapi_types.
 	return req, nil
 }
 
+// NewPutBuildPackagesRequest calls the generic PutBuildPackages builder with application/json body
+func NewPutBuildPackagesRequest(server string, appId openapi_types.UUID, body PutBuildPackagesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutBuildPackagesRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewPutBuildPackagesRequestWithBody constructs an http.Request for the PutBuildPackages method, with any body, and a specified content type
+func NewPutBuildPackagesRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/packages"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListReleasesRequest constructs an http.Request for the ListReleases method
 func NewListReleasesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -7835,6 +7972,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/deployments/{deploymentId}/steps/{stepId}/signature (the `PublishDeploymentStep` operationId).
 	PublishDeploymentStepWithResponse(ctx context.Context, appId openapi_types.UUID, deploymentId openapi_types.UUID, stepId openapi_types.UUID, body PublishDeploymentStepJSONRequestBody, reqEditors ...RequestEditorFn) (*PublishDeploymentStepResponse, error)
+
+	// PutBuildPackagesWithBodyWithResponse Upload the packages an app build was made with
+	//
+	// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+	// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+	// most 1 MiB. A new upload for the same build replaces the list. Audited.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+	PutBuildPackagesWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBuildPackagesResponse, error)
+
+	// PutBuildPackagesWithResponse Upload the packages an app build was made with
+	//
+	// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+	// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+	// most 1 MiB. A new upload for the same build replaces the list. Audited.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+	PutBuildPackagesWithResponse(ctx context.Context, appId openapi_types.UUID, body PutBuildPackagesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBuildPackagesResponse, error)
 
 	// ListReleasesWithResponse List an app's store releases
 	//
@@ -10728,6 +10887,110 @@ func (r PublishDeploymentStepResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PublishDeploymentStepResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutBuildPackagesResponse401Headers the declared response headers of an HTTP 401 response for PutBuildPackages
+type PutBuildPackagesResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// PutBuildPackagesResponse429Headers the declared response headers of an HTTP 429 response for PutBuildPackages
+type PutBuildPackagesResponse429Headers struct {
+	RetryAfter *int
+}
+
+type PutBuildPackagesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BuildPackagesSaved
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON413 the response for an HTTP 413 `application/problem+json` response
+	ApplicationproblemJSON413 *InvalidBody
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutBuildPackagesResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutBuildPackagesResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutBuildPackagesResponse) GetJSON200() *BuildPackagesSaved {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON413 returns the response for an HTTP 413 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON413() *InvalidBody {
+	return r.ApplicationproblemJSON413
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r PutBuildPackagesResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r PutBuildPackagesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutBuildPackagesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutBuildPackagesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutBuildPackagesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14336,6 +14599,40 @@ func (c *ClientWithResponses) PublishDeploymentStepWithResponse(ctx context.Cont
 	return ParsePublishDeploymentStepResponse(rsp)
 }
 
+// PutBuildPackagesWithBodyWithResponse Upload the packages an app build was made with
+//
+// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+// most 1 MiB. A new upload for the same build replaces the list. Audited.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+func (c *ClientWithResponses) PutBuildPackagesWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBuildPackagesResponse, error) {
+	rsp, err := c.PutBuildPackagesWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutBuildPackagesResponse(rsp)
+}
+
+// PutBuildPackagesWithResponse Upload the packages an app build was made with
+//
+// Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+// app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+// most 1 MiB. A new upload for the same build replaces the list. Audited.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/apps/{appId}/packages (the `PutBuildPackages` operationId).
+func (c *ClientWithResponses) PutBuildPackagesWithResponse(ctx context.Context, appId openapi_types.UUID, body PutBuildPackagesJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBuildPackagesResponse, error) {
+	rsp, err := c.PutBuildPackages(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutBuildPackagesResponse(rsp)
+}
+
 // ListReleasesWithResponse List an app's store releases
 //
 // Needs apps:read. Newest first, at most 200.
@@ -17325,6 +17622,104 @@ func ParsePublishDeploymentStepResponse(rsp *http.Response) (*PublishDeploymentS
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers PublishDeploymentStepResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutBuildPackagesResponse parses an HTTP response from a PutBuildPackagesWithResponse call
+func ParsePutBuildPackagesResponse(rsp *http.Response) (*PutBuildPackagesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutBuildPackagesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BuildPackagesSaved
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers PutBuildPackagesResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutBuildPackagesResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

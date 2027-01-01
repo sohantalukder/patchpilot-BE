@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
@@ -110,5 +111,69 @@ func TestIssuePageData(t *testing.T) {
 	}
 	if v := d.GetVersions(); len(v) != 1 || v[0].GetFirstSeenTime() == nil {
 		t.Fatalf("versions = %v", v)
+	}
+}
+
+// TestEventContexts sends the U2 members (ADR-0042) and reads them back on the
+// issue page: context groups with only their known members, device members in
+// full, step levels and kinds, and the SDK's integrations from the batch.
+func TestEventContexts(t *testing.T) {
+	ctx := context.Background()
+	srv, in := customerServer(t), ingestServer(t)
+	owner := newCustomer(t, "owner")
+	org := newOrgFor(t, orgClient(srv, owner), "Contexts").GetId()
+	app := newApp(t, srv, owner, org, slugFor("cx")).GetId()
+	mon := monitoringClient(srv, owner)
+	if _, err := mon.SetMonitoring(ctx, req(&customerv1.SetMonitoringRequest{OrganizationId: org, AppId: app, Monitoring: "on"})); err != nil {
+		t.Fatal(err)
+	}
+	installation := "install-" + uuid.NewString()[:8]
+	_, ans, _ := postMonitor(t, in, "/v1/monitor/config", monitorConfig(org, app, installation, "4.2.0", ""))
+	now := time.Now().UnixMilli()
+	b := monitorBatch(t, org, app, installation, ans["token"].(string), newV7(t), monitorRecord(t, "error", map[string]any{
+		"handled": true, "mechanism": "captured",
+		"exceptions": []any{map[string]any{"type": "CartError", "language": "dart", "frames": []any{map[string]any{"function": "Cart.pay", "inApp": true}}}},
+		"contexts": map[string]any{
+			"culture":       map[string]any{"locale": "en_BD", "timezone": "Asia/Dhaka", "is24Hour": true, "email": "a@example.com"},
+			"accessibility": map[string]any{"fontScale": 1.3, "screenReader": false},
+			"runtime":       map[string]any{"name": "flutter", "version": "3.44.2", "mode": "release"},
+			"secrets":       map[string]any{"token": "x"},
+		},
+		"steps": []any{
+			map[string]any{"time": now - 3000, "type": "screen", "name": "/checkout", "from": "/cart"},
+			map[string]any{"time": now - 2000, "type": "device", "event": "batteryLow", "level": "warning"},
+			map[string]any{"time": now - 1000, "type": "orientation", "orientation": "landscape"},
+		},
+	}))
+	b["sdk"].(map[string]any)["integrations"] = []any{"flutterError", "screenshots", "not valid!"}
+	b["device"].(map[string]any)["memoryTotalBytes"] = 4_000_000_000
+	b["device"].(map[string]any)["thermalState"] = "serious"
+	if c, a, _ := postMonitor(t, in, "/v1/monitor/records", b); c != 202 {
+		t.Fatalf("records = %d %v", c, a)
+	}
+	drain(t)
+	list, err := mon.ListIssues(ctx, req(&customerv1.ListIssuesRequest{OrganizationId: org, AppId: app}))
+	if err != nil || len(list.Msg.GetData().GetIssues()) != 1 {
+		t.Fatalf("issues = %v, %v", list, err)
+	}
+	r, err := mon.ListIssueEvents(ctx, req(&customerv1.ListIssueEventsRequest{OrganizationId: org, AppId: app, Number: list.Msg.GetData().GetIssues()[0].GetNumber(), PageSize: 1}))
+	if err != nil || len(r.Msg.GetData().GetEvents()) != 1 {
+		t.Fatalf("events = %v, %v", r, err)
+	}
+	e := r.Msg.GetData().GetEvents()[0]
+	c := e.GetContexts()
+	if len(c) != 3 || c["culture"].GetValues()["locale"] != "en_BD" || c["culture"].GetValues()["is24Hour"] != "true" ||
+		c["culture"].GetValues()["email"] != "" || c["accessibility"].GetValues()["fontScale"] != "1.3" || c["runtime"].GetValues()["mode"] != "release" {
+		t.Fatalf("contexts = %v", c)
+	}
+	if e.GetDevice()["memoryTotalBytes"] != "4000000000" || e.GetDevice()["thermalState"] != "serious" {
+		t.Fatalf("device = %v", e.GetDevice())
+	}
+	s := e.GetSteps()
+	if len(s) != 3 || s[0].GetText() != "/cart → /checkout" || s[1].GetType() != "device" || s[1].GetLevel() != "warning" || s[2].GetText() != "landscape" {
+		t.Fatalf("steps = %v", s)
+	}
+	if got := e.GetSdkIntegrations(); len(got) != 2 || got[1] != "screenshots" {
+		t.Fatalf("integrations = %v", got)
 	}
 }

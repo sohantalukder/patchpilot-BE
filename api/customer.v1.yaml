@@ -909,6 +909,51 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/packages:
+    put:
+      operationId: putBuildPackages
+      summary: Upload the packages an app build was made with
+      description: |
+        Needs symbols:write (ADR-0042 §6). CI uploads the names and versions from the app's lockfiles for one platform,
+        app version and build; the issue page shows them with that build's events. 1 to 2,000 packages, the body at
+        most 1 MiB. A new upload for the same build replaces the list. Audited.
+      tags: [symbols]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutBuildPackagesRequest"
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildPackagesSaved"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /v1/apps/{appId}/symbols:
     post:
       operationId: createSymbolUpload
@@ -3667,6 +3712,50 @@ components:
         newRuntime:
           description: True when this call registered the runtime as well.
           type: boolean
+    PutBuildPackagesRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, appVersion, appBuild, packages]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        appVersion:
+          description: The store version, as the SDK reports it.
+          type: string
+          minLength: 1
+          maxLength: 64
+        appBuild:
+          description: The build (Android versionCode, iOS CFBundleVersion), as the SDK reports it.
+          type: string
+          minLength: 1
+          maxLength: 64
+        packages:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            $ref: "#/components/schemas/BuildPackage"
+    BuildPackage:
+      type: object
+      additionalProperties: false
+      required: [name, version]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 214
+        version:
+          type: string
+          minLength: 1
+          maxLength: 64
+    BuildPackagesSaved:
+      type: object
+      additionalProperties: false
+      required: [packages]
+      properties:
+        packages:
+          description: How many distinct packages were saved.
+          type: integer
     CreateSymbolUploadRequest:
       type: object
       additionalProperties: false

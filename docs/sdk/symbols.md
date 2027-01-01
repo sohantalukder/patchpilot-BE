@@ -97,3 +97,16 @@ patchpilot symbols upload --native build/debug-info/app.android-arm64.symbols --
 The CLI reads the file on your machine and uploads only a line table: function names, source files and line numbers by address. The library itself never leaves your machine. A file without a GNU build ID (link with `--build-id`, the NDK's default) or without symbols and DWARF is refused before anything is sent.
 
 For a Flutter app built with `--obfuscate --split-debug-info`, the same upload makes Dart stack traces readable again: function, file and line. Type names in error messages stay obfuscated.
+
+## Packages of a build
+
+The issue page lists the packages each event's build was made with. They come from your CI, not from devices: after the lockfiles are final, upload them for the version and build the app reports.
+
+```sh
+# Flutter
+patchpilot monitor packages --platform android --app-version 4.2.0 --app-build 412 --lockfile pubspec.lock
+# React Native on iOS, JavaScript and pods together
+patchpilot monitor packages --platform ios --app-version 4.2.0 --app-build 412 --lockfile package-lock.json --lockfile ios/Podfile.lock
+```
+
+The CLI reads `pubspec.lock`, `package-lock.json` (npm 7 or later), `yarn.lock` and `Podfile.lock`, and sends only names and versions: up to 2,000 packages, with an API token that has `symbols:write`. Uploading again for the same build replaces the list.
