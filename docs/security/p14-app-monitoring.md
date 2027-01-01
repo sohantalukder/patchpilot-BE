@@ -202,3 +202,10 @@ Not built and for the founder: a public link to one event. It would be the first
 - `assigned:<email>` matches only the issue's own assignee, so it can't be used to find out whether an email belongs to some account: a non-member's email matches nothing, the same as an unknown one.
 - Suggestions read the newest 5,000 kept events of the caller's app, need the same role as reading monitoring, and return values members can already see in the tag breakdown. Another organization's app answers not found.
 - `MarkIssuesReviewed` needs issues.manage, skips issues that aren't unresolved, writes an activity entry and is audited as `issue.reviewed`. customer-api may update only `reviewed_at` among the new columns.
+
+## U4: Logs (2027-01-01)
+
+- `ListLogs` and `ListEventLogs` need `monitoring.read`, like the timeline that already showed log lines. Another organization's app answers not found, and an event of another issue returns no lines.
+- The Logs query has the Issues query's limits (500 characters, 20 terms, values up to 200 characters) and reaches Postgres as one JSON parameter in a fixed query; text goes through the same LIKE escaping.
+- Log bodies and attributes are device input, redacted on the device before they're sent. The console shows them as plain text, isolated for right-to-left text, and never as HTML.
+- `installation:` takes only a 16-character short ID and `session:` only a UUID, so neither can be used to probe hashes.
