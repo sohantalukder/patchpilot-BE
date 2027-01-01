@@ -232,6 +232,16 @@ type AppErrorInbox struct {
 	HeldUntil        pgtype.Timestamptz
 }
 
+type AppExploreQuery struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	ID         uuid.UUID
+	IdentityID uuid.UUID
+	Name       string
+	Spec       []byte
+	CreatedAt  pgtype.Timestamptz
+}
+
 type AppIssue struct {
 	OrgID                 uuid.UUID
 	AppID                 uuid.UUID

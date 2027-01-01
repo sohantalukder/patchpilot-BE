@@ -33,6 +33,14 @@ service Monitoring {
   rpc GetTrace(GetTraceRequest) returns (GetTraceResponse);
   // SetTraceSampleRate sets the share of traces devices send (apps.manage). Audited as monitoring.trace_rate.
   rpc SetTraceSampleRate(SetTraceSampleRateRequest) returns (SetTraceSampleRateResponse);
+  // RunExplore counts, times or compares one dataset's records, grouped and over time (ADR-0046).
+  rpc RunExplore(RunExploreRequest) returns (RunExploreResponse);
+  // ListExploreQueries lists the caller's saved Explore queries for the app.
+  rpc ListExploreQueries(ListExploreQueriesRequest) returns (ListExploreQueriesResponse);
+  // SaveExploreQuery saves an Explore query for the caller, at most 20 per app.
+  rpc SaveExploreQuery(SaveExploreQueryRequest) returns (SaveExploreQueryResponse);
+  // DeleteExploreQuery deletes one of the caller's saved Explore queries.
+  rpc DeleteExploreQuery(DeleteExploreQueryRequest) returns (DeleteExploreQueryResponse);
   // ListLogs lists the app's log records in the period, newest first.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
   // ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -719,6 +727,120 @@ message SetTraceSampleRateData {
 message SetTraceSampleRateResponse {
   // data is the result.
   SetTraceSampleRateData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message ExploreSpec {
+  // dataset is "errors", "logs", "spans" or "sessions".
+  string dataset = 1;
+  // measure is "count" or "installations"; spans add "avg", "p50", "p95" and "max" of the duration, sessions "crash_free".
+  string measure = 2;
+  // group_by is empty or one of the dataset's group fields, "tag:<key>" for errors, "attr:<key>" for logs.
+  string group_by = 3;
+  // query filters the rows: the Issues query's syntax with the dataset's keys; logs take the Logs query.
+  string query = 4;
+  // days is the period, 1 to 90; sessions 1 to 8.
+  int32 days = 5;
+}
+message RunExploreRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // spec is the query.
+  ExploreSpec spec = 3;
+}
+message ExploreGroup {
+  // group is the group's value; empty when not grouped, or for rows without the field.
+  string group = 1;
+  // value is the measure over the period.
+  double value = 2;
+  // rows counts the records in the group.
+  int64 rows = 3;
+}
+message ExplorePoint {
+  // group is one of the top five groups.
+  string group = 1;
+  // time is the start of the bucket, UTC.
+  google.protobuf.Timestamp time = 2;
+  // value is the measure in the bucket.
+  double value = 3;
+}
+message RunExploreData {
+  // interval is "hour" (periods up to 2 days) or "day".
+  string interval = 1;
+  // groups are the top 50 by value.
+  repeated ExploreGroup groups = 2;
+  // points are the top five groups' values per bucket; buckets without records are missing.
+  repeated ExplorePoint points = 3;
+}
+message RunExploreResponse {
+  // data is the result.
+  RunExploreData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SavedExploreQuery {
+  // id names it for DeleteExploreQuery.
+  string id = 1;
+  // name is 1 to 64 characters.
+  string name = 2;
+  // spec is the query.
+  ExploreSpec spec = 3;
+  // create_time is when it was saved.
+  google.protobuf.Timestamp create_time = 4;
+}
+message ListExploreQueriesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message ListExploreQueriesData {
+  // queries are oldest first.
+  repeated SavedExploreQuery queries = 1;
+}
+message ListExploreQueriesResponse {
+  // data is the result.
+  ListExploreQueriesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SaveExploreQueryRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // name is 1 to 64 characters.
+  string name = 3;
+  // spec is checked as RunExplore checks it.
+  ExploreSpec spec = 4;
+}
+message SaveExploreQueryData {
+  // query is the saved query.
+  SavedExploreQuery query = 1;
+}
+message SaveExploreQueryResponse {
+  // data is the result.
+  SaveExploreQueryData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DeleteExploreQueryRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the saved query's ID.
+  string id = 3;
+}
+message DeleteExploreQueryData {
+  // deleted is true.
+  bool deleted = 1;
+}
+message DeleteExploreQueryResponse {
+  // data is the result.
+  DeleteExploreQueryData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

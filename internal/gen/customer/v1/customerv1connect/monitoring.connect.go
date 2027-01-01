@@ -60,6 +60,17 @@ const (
 	// MonitoringSetTraceSampleRateProcedure is the fully-qualified name of the Monitoring's
 	// SetTraceSampleRate RPC.
 	MonitoringSetTraceSampleRateProcedure = "/customer.v1.Monitoring/SetTraceSampleRate"
+	// MonitoringRunExploreProcedure is the fully-qualified name of the Monitoring's RunExplore RPC.
+	MonitoringRunExploreProcedure = "/customer.v1.Monitoring/RunExplore"
+	// MonitoringListExploreQueriesProcedure is the fully-qualified name of the Monitoring's
+	// ListExploreQueries RPC.
+	MonitoringListExploreQueriesProcedure = "/customer.v1.Monitoring/ListExploreQueries"
+	// MonitoringSaveExploreQueryProcedure is the fully-qualified name of the Monitoring's
+	// SaveExploreQuery RPC.
+	MonitoringSaveExploreQueryProcedure = "/customer.v1.Monitoring/SaveExploreQuery"
+	// MonitoringDeleteExploreQueryProcedure is the fully-qualified name of the Monitoring's
+	// DeleteExploreQuery RPC.
+	MonitoringDeleteExploreQueryProcedure = "/customer.v1.Monitoring/DeleteExploreQuery"
 	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
 	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
 	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
@@ -158,6 +169,14 @@ type MonitoringClient interface {
 	GetTrace(context.Context, *connect.Request[v1.GetTraceRequest]) (*connect.Response[v1.GetTraceResponse], error)
 	// SetTraceSampleRate sets the share of traces devices send (apps.manage). Audited as monitoring.trace_rate.
 	SetTraceSampleRate(context.Context, *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error)
+	// RunExplore counts, times or compares one dataset's records, grouped and over time (ADR-0046).
+	RunExplore(context.Context, *connect.Request[v1.RunExploreRequest]) (*connect.Response[v1.RunExploreResponse], error)
+	// ListExploreQueries lists the caller's saved Explore queries for the app.
+	ListExploreQueries(context.Context, *connect.Request[v1.ListExploreQueriesRequest]) (*connect.Response[v1.ListExploreQueriesResponse], error)
+	// SaveExploreQuery saves an Explore query for the caller, at most 20 per app.
+	SaveExploreQuery(context.Context, *connect.Request[v1.SaveExploreQueryRequest]) (*connect.Response[v1.SaveExploreQueryResponse], error)
+	// DeleteExploreQuery deletes one of the caller's saved Explore queries.
+	DeleteExploreQuery(context.Context, *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -287,6 +306,30 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MonitoringSetTraceSampleRateProcedure,
 			connect.WithSchema(monitoringMethods.ByName("SetTraceSampleRate")),
+			connect.WithClientOptions(opts...),
+		),
+		runExplore: connect.NewClient[v1.RunExploreRequest, v1.RunExploreResponse](
+			httpClient,
+			baseURL+MonitoringRunExploreProcedure,
+			connect.WithSchema(monitoringMethods.ByName("RunExplore")),
+			connect.WithClientOptions(opts...),
+		),
+		listExploreQueries: connect.NewClient[v1.ListExploreQueriesRequest, v1.ListExploreQueriesResponse](
+			httpClient,
+			baseURL+MonitoringListExploreQueriesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListExploreQueries")),
+			connect.WithClientOptions(opts...),
+		),
+		saveExploreQuery: connect.NewClient[v1.SaveExploreQueryRequest, v1.SaveExploreQueryResponse](
+			httpClient,
+			baseURL+MonitoringSaveExploreQueryProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SaveExploreQuery")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteExploreQuery: connect.NewClient[v1.DeleteExploreQueryRequest, v1.DeleteExploreQueryResponse](
+			httpClient,
+			baseURL+MonitoringDeleteExploreQueryProcedure,
+			connect.WithSchema(monitoringMethods.ByName("DeleteExploreQuery")),
 			connect.WithClientOptions(opts...),
 		),
 		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
@@ -460,6 +503,10 @@ type monitoringClient struct {
 	suggestIssueSearch        *connect.Client[v1.SuggestIssueSearchRequest, v1.SuggestIssueSearchResponse]
 	getTrace                  *connect.Client[v1.GetTraceRequest, v1.GetTraceResponse]
 	setTraceSampleRate        *connect.Client[v1.SetTraceSampleRateRequest, v1.SetTraceSampleRateResponse]
+	runExplore                *connect.Client[v1.RunExploreRequest, v1.RunExploreResponse]
+	listExploreQueries        *connect.Client[v1.ListExploreQueriesRequest, v1.ListExploreQueriesResponse]
+	saveExploreQuery          *connect.Client[v1.SaveExploreQueryRequest, v1.SaveExploreQueryResponse]
+	deleteExploreQuery        *connect.Client[v1.DeleteExploreQueryRequest, v1.DeleteExploreQueryResponse]
 	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
 	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
@@ -536,6 +583,26 @@ func (c *monitoringClient) GetTrace(ctx context.Context, req *connect.Request[v1
 // SetTraceSampleRate calls customer.v1.Monitoring.SetTraceSampleRate.
 func (c *monitoringClient) SetTraceSampleRate(ctx context.Context, req *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error) {
 	return c.setTraceSampleRate.CallUnary(ctx, req)
+}
+
+// RunExplore calls customer.v1.Monitoring.RunExplore.
+func (c *monitoringClient) RunExplore(ctx context.Context, req *connect.Request[v1.RunExploreRequest]) (*connect.Response[v1.RunExploreResponse], error) {
+	return c.runExplore.CallUnary(ctx, req)
+}
+
+// ListExploreQueries calls customer.v1.Monitoring.ListExploreQueries.
+func (c *monitoringClient) ListExploreQueries(ctx context.Context, req *connect.Request[v1.ListExploreQueriesRequest]) (*connect.Response[v1.ListExploreQueriesResponse], error) {
+	return c.listExploreQueries.CallUnary(ctx, req)
+}
+
+// SaveExploreQuery calls customer.v1.Monitoring.SaveExploreQuery.
+func (c *monitoringClient) SaveExploreQuery(ctx context.Context, req *connect.Request[v1.SaveExploreQueryRequest]) (*connect.Response[v1.SaveExploreQueryResponse], error) {
+	return c.saveExploreQuery.CallUnary(ctx, req)
+}
+
+// DeleteExploreQuery calls customer.v1.Monitoring.DeleteExploreQuery.
+func (c *monitoringClient) DeleteExploreQuery(ctx context.Context, req *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error) {
+	return c.deleteExploreQuery.CallUnary(ctx, req)
 }
 
 // ListLogs calls customer.v1.Monitoring.ListLogs.
@@ -690,6 +757,14 @@ type MonitoringHandler interface {
 	GetTrace(context.Context, *connect.Request[v1.GetTraceRequest]) (*connect.Response[v1.GetTraceResponse], error)
 	// SetTraceSampleRate sets the share of traces devices send (apps.manage). Audited as monitoring.trace_rate.
 	SetTraceSampleRate(context.Context, *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error)
+	// RunExplore counts, times or compares one dataset's records, grouped and over time (ADR-0046).
+	RunExplore(context.Context, *connect.Request[v1.RunExploreRequest]) (*connect.Response[v1.RunExploreResponse], error)
+	// ListExploreQueries lists the caller's saved Explore queries for the app.
+	ListExploreQueries(context.Context, *connect.Request[v1.ListExploreQueriesRequest]) (*connect.Response[v1.ListExploreQueriesResponse], error)
+	// SaveExploreQuery saves an Explore query for the caller, at most 20 per app.
+	SaveExploreQuery(context.Context, *connect.Request[v1.SaveExploreQueryRequest]) (*connect.Response[v1.SaveExploreQueryResponse], error)
+	// DeleteExploreQuery deletes one of the caller's saved Explore queries.
+	DeleteExploreQuery(context.Context, *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -815,6 +890,30 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringSetTraceSampleRateProcedure,
 		svc.SetTraceSampleRate,
 		connect.WithSchema(monitoringMethods.ByName("SetTraceSampleRate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringRunExploreHandler := connect.NewUnaryHandler(
+		MonitoringRunExploreProcedure,
+		svc.RunExplore,
+		connect.WithSchema(monitoringMethods.ByName("RunExplore")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListExploreQueriesHandler := connect.NewUnaryHandler(
+		MonitoringListExploreQueriesProcedure,
+		svc.ListExploreQueries,
+		connect.WithSchema(monitoringMethods.ByName("ListExploreQueries")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSaveExploreQueryHandler := connect.NewUnaryHandler(
+		MonitoringSaveExploreQueryProcedure,
+		svc.SaveExploreQuery,
+		connect.WithSchema(monitoringMethods.ByName("SaveExploreQuery")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringDeleteExploreQueryHandler := connect.NewUnaryHandler(
+		MonitoringDeleteExploreQueryProcedure,
+		svc.DeleteExploreQuery,
+		connect.WithSchema(monitoringMethods.ByName("DeleteExploreQuery")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringListLogsHandler := connect.NewUnaryHandler(
@@ -995,6 +1094,14 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringGetTraceHandler.ServeHTTP(w, r)
 		case MonitoringSetTraceSampleRateProcedure:
 			monitoringSetTraceSampleRateHandler.ServeHTTP(w, r)
+		case MonitoringRunExploreProcedure:
+			monitoringRunExploreHandler.ServeHTTP(w, r)
+		case MonitoringListExploreQueriesProcedure:
+			monitoringListExploreQueriesHandler.ServeHTTP(w, r)
+		case MonitoringSaveExploreQueryProcedure:
+			monitoringSaveExploreQueryHandler.ServeHTTP(w, r)
+		case MonitoringDeleteExploreQueryProcedure:
+			monitoringDeleteExploreQueryHandler.ServeHTTP(w, r)
 		case MonitoringListLogsProcedure:
 			monitoringListLogsHandler.ServeHTTP(w, r)
 		case MonitoringListEventLogsProcedure:
@@ -1094,6 +1201,22 @@ func (UnimplementedMonitoringHandler) GetTrace(context.Context, *connect.Request
 
 func (UnimplementedMonitoringHandler) SetTraceSampleRate(context.Context, *connect.Request[v1.SetTraceSampleRateRequest]) (*connect.Response[v1.SetTraceSampleRateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetTraceSampleRate is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) RunExplore(context.Context, *connect.Request[v1.RunExploreRequest]) (*connect.Response[v1.RunExploreResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.RunExplore is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListExploreQueries(context.Context, *connect.Request[v1.ListExploreQueriesRequest]) (*connect.Response[v1.ListExploreQueriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListExploreQueries is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SaveExploreQuery(context.Context, *connect.Request[v1.SaveExploreQueryRequest]) (*connect.Response[v1.SaveExploreQueryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SaveExploreQuery is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) DeleteExploreQuery(context.Context, *connect.Request[v1.DeleteExploreQueryRequest]) (*connect.Response[v1.DeleteExploreQueryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteExploreQuery is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {

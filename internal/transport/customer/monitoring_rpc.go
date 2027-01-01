@@ -237,6 +237,86 @@ func (h monitoringRPC) SetTraceSampleRate(ctx context.Context, r *connect.Reques
 	})
 }
 
+func exploreSpec(s *customerv1.ExploreSpec) tenancy.ExploreSpec {
+	return tenancy.ExploreSpec{Dataset: s.GetDataset(), Measure: s.GetMeasure(), GroupBy: s.GetGroupBy(), Query: s.GetQuery(), Days: int(s.GetDays())}
+}
+
+func savedExploreToProto(x tenancy.SavedExplore) *customerv1.SavedExploreQuery {
+	s := x.Spec
+	return &customerv1.SavedExploreQuery{Id: x.ID.String(), Name: x.Name, CreateTime: optTimestamp(x.CreatedAt),
+		Spec: &customerv1.ExploreSpec{Dataset: s.Dataset, Measure: s.Measure, GroupBy: s.GroupBy, Query: s.Query, Days: int32(s.Days)}}
+}
+
+func (h monitoringRPC) RunExplore(ctx context.Context, r *connect.Request[customerv1.RunExploreRequest]) (*connect.Response[customerv1.RunExploreResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.RunExploreRequest) (*customerv1.RunExploreResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		res, err := h.orgs.RunExplore(ctx, tenancy.IdentityActor(me), orgID, appID, exploreSpec(m.GetSpec()))
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.RunExploreData{Interval: res.Interval}
+		for _, g := range res.Groups {
+			out.Groups = append(out.Groups, &customerv1.ExploreGroup{Group: g.Group, Value: g.Value, Rows: g.Rows})
+		}
+		for _, p := range res.Points {
+			out.Points = append(out.Points, &customerv1.ExplorePoint{Group: p.Group, Time: optTimestamp(p.Time), Value: p.Value})
+		}
+		return &customerv1.RunExploreResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) ListExploreQueries(ctx context.Context, r *connect.Request[customerv1.ListExploreQueriesRequest]) (*connect.Response[customerv1.ListExploreQueriesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListExploreQueriesRequest) (*customerv1.ListExploreQueriesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		list, err := h.orgs.ListExploreQueries(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		out := &customerv1.ListExploreQueriesData{}
+		for _, x := range list {
+			out.Queries = append(out.Queries, savedExploreToProto(x))
+		}
+		return &customerv1.ListExploreQueriesResponse{Data: out}, nil
+	})
+}
+
+func (h monitoringRPC) SaveExploreQuery(ctx context.Context, r *connect.Request[customerv1.SaveExploreQueryRequest]) (*connect.Response[customerv1.SaveExploreQueryResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SaveExploreQueryRequest) (*customerv1.SaveExploreQueryResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		x, err := h.orgs.SaveExploreQuery(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetName(), exploreSpec(m.GetSpec()))
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.SaveExploreQueryResponse{Data: &customerv1.SaveExploreQueryData{Query: savedExploreToProto(x)}}, nil
+	})
+}
+
+func (h monitoringRPC) DeleteExploreQuery(ctx context.Context, r *connect.Request[customerv1.DeleteExploreQueryRequest]) (*connect.Response[customerv1.DeleteExploreQueryResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.DeleteExploreQueryRequest) (*customerv1.DeleteExploreQueryResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.DeleteExploreQuery(ctx, tenancy.IdentityActor(me), orgID, appID, id); err != nil {
+			return nil, err
+		}
+		return &customerv1.DeleteExploreQueryResponse{Data: &customerv1.DeleteExploreQueryData{Deleted: true}}, nil
+	})
+}
+
 func (h monitoringRPC) ListLogs(ctx context.Context, r *connect.Request[customerv1.ListLogsRequest]) (*connect.Response[customerv1.ListLogsResponse], error) {
 	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListLogsRequest) (*customerv1.ListLogsResponse, error) {
 		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
