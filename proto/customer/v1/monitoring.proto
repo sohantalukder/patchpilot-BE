@@ -51,6 +51,20 @@ service Monitoring {
   rpc UpdateDashboard(UpdateDashboardRequest) returns (UpdateDashboardResponse);
   // DeleteDashboard deletes a dashboard (issues.manage). Audited as dashboard.delete.
   rpc DeleteDashboard(DeleteDashboardRequest) returns (DeleteDashboardResponse);
+  // ListMonitors lists the app's monitors by name (ADR-0048).
+  rpc ListMonitors(ListMonitorsRequest) returns (ListMonitorsResponse);
+  // GetMonitor returns one monitor.
+  rpc GetMonitor(GetMonitorRequest) returns (GetMonitorResponse);
+  // CreateMonitor adds a monitor (issues.manage). Audited as monitor.create.
+  rpc CreateMonitor(CreateMonitorRequest) returns (CreateMonitorResponse);
+  // UpdateMonitor saves a monitor at the version it was read (issues.manage); its kind can't change. Audited as monitor.update.
+  rpc UpdateMonitor(UpdateMonitorRequest) returns (UpdateMonitorResponse);
+  // DeleteMonitor deletes a monitor and its history (issues.manage). Audited as monitor.delete.
+  rpc DeleteMonitor(DeleteMonitorRequest) returns (DeleteMonitorResponse);
+  // ListMonitorFirings pages the app's firings, newest first, for every monitor or one.
+  rpc ListMonitorFirings(ListMonitorFiringsRequest) returns (ListMonitorFiringsResponse);
+  // GetMonitorTargets returns the members, webhook endpoints (by host) and Slack channels a monitor can send to.
+  rpc GetMonitorTargets(GetMonitorTargetsRequest) returns (GetMonitorTargetsResponse);
   // ListLogs lists the app's log records in the period, newest first.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
   // ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -1670,4 +1684,240 @@ message GetBuildPackagesData {
 message BuildPackage {
   string name = 1;
   string version = 2;
+}
+// IssueMonitorRule is an issue monitor's rule: it fires for one issue when any trigger holds and every filter passes.
+message IssueMonitorRule {
+  // triggers are any of "new", "regressed", "escalating", "frequency" and "users".
+  repeated string triggers = 1;
+  // event_count and event_hours are the frequency trigger: seen that often (1 to 1,000,000) in that many hours (1 to 168).
+  int32 event_count = 2;
+  int32 event_hours = 3;
+  // user_count and user_days are the users trigger: that many installations (1 to 1,000,000) in that many days (1 to 30).
+  int32 user_count = 4;
+  int32 user_days = 5;
+  // priorities are any of "high", "medium" and "low"; empty lets every priority through.
+  repeated string priorities = 6;
+  // platform is "", "android" or "ios".
+  string platform = 7;
+  // unhandled_only skips handled errors.
+  bool unhandled_only = 8;
+}
+// MetricMonitorRule is a number monitor's rule: an Explore measure over a window and its levels.
+message MetricMonitorRule {
+  // dataset is "sessions", "spans" or "logs"; measure is one the dataset offers in Explore.
+  string dataset = 1;
+  string measure = 2;
+  // query is an Explore filter for the dataset.
+  string query = 3;
+  // window_minutes is 5 to 1440.
+  int32 window_minutes = 4;
+  // above fires when the value goes above the levels; otherwise below.
+  bool above = 5;
+  // critical is the critical level; warning, if set, comes first.
+  double critical = 6;
+  optional double warning = 7;
+  // resolve, if set, is where it resolves; otherwise when it leaves the first alert level.
+  optional double resolve = 8;
+  // min_rows is the sample a window needs before the monitor changes level, 1 to 1,000,000 (default 1).
+  int32 min_rows = 9;
+}
+// MonitorFields are what a member sets on a monitor.
+message MonitorFields {
+  // name is 1 to 64 characters.
+  string name = 1;
+  // kind is "issue" or "metric"; it takes issue or metric.
+  string kind = 2;
+  IssueMonitorRule issue = 3;
+  MetricMonitorRule metric = 4;
+  // email_to are members who can see monitoring; webhook_ids and slack_ids the organization's; 20 in all.
+  repeated string email_to = 5;
+  repeated string webhook_ids = 6;
+  repeated string slack_ids = 7;
+  // pause_deployments pauses the app's active deployments on the filter's channel and platform when a number monitor goes critical.
+  bool pause_deployments = 8;
+  // quiet_minutes is 5 to 10080 (default 30): per issue for issue monitors, per level for number monitors.
+  int32 quiet_minutes = 9;
+  // muted stops evaluating it.
+  bool muted = 10;
+}
+// Monitor is an app's alert rule.
+message Monitor {
+  // id names the monitor.
+  string id = 1;
+  MonitorFields fields = 2;
+  // level is "ok", "warning" or "critical" (issue monitors stay "ok"), since level_time.
+  string level = 3;
+  google.protobuf.Timestamp level_time = 4;
+  // last_fired_time is unset before it first fires.
+  google.protobuf.Timestamp last_fired_time = 5;
+  // version is what UpdateMonitor must name.
+  int32 version = 6;
+  // update_time and updated_by say who saved it last.
+  google.protobuf.Timestamp update_time = 7;
+  string updated_by = 8;
+}
+// PausedDeployment is a deployment the release guardrail paused.
+message PausedDeployment {
+  string id = 1;
+  string channel = 2;
+  string platform = 3;
+  // update_number is 0 for a data deployment.
+  int32 update_number = 4;
+}
+// MonitorFiring is one entry of a monitor's history.
+message MonitorFiring {
+  string id = 1;
+  string monitor_id = 2;
+  string monitor_name = 3;
+  string monitor_kind = 4;
+  // level is "fired" (issue monitors), "warning", "critical" or "resolved".
+  string level = 5;
+  // reason is "new", "regressed", "escalating", "frequency", "users" or "threshold".
+  string reason = 6;
+  // value is a number monitor's reading.
+  optional double value = 7;
+  // issue_number and issue_type name an issue monitor's issue.
+  int32 issue_number = 8;
+  string issue_type = 9;
+  // sent counts the emails, webhooks and Slack posts queued; quiet is true when a quiet period held them back.
+  int32 sent = 10;
+  bool quiet = 11;
+  repeated PausedDeployment paused = 12;
+  google.protobuf.Timestamp create_time = 13;
+}
+// MonitorTarget is a member, webhook endpoint or Slack channel.
+message MonitorTarget {
+  string id = 1;
+  string name = 2;
+}
+message ListMonitorsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message ListMonitorsData {
+  // monitors are by name.
+  repeated Monitor monitors = 1;
+}
+message ListMonitorsResponse {
+  // data is the result.
+  ListMonitorsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetMonitorRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the monitor.
+  string id = 3;
+}
+message GetMonitorData {
+  // monitor is the monitor.
+  Monitor monitor = 1;
+}
+message GetMonitorResponse {
+  // data is the result.
+  GetMonitorData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message CreateMonitorRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // fields are the new monitor's.
+  MonitorFields fields = 3;
+}
+message CreateMonitorData {
+  // monitor is the new monitor.
+  Monitor monitor = 1;
+}
+message CreateMonitorResponse {
+  // data is the result.
+  CreateMonitorData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message UpdateMonitorRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the monitor.
+  string id = 3;
+  // version is the version read; a newer save refuses this one.
+  int32 version = 4;
+  // fields replace the monitor's; kind must stay the same.
+  MonitorFields fields = 5;
+}
+message UpdateMonitorData {
+  // monitor is the saved monitor.
+  Monitor monitor = 1;
+}
+message UpdateMonitorResponse {
+  // data is the result.
+  UpdateMonitorData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DeleteMonitorRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the monitor.
+  string id = 3;
+}
+message DeleteMonitorData {
+  // deleted is true.
+  bool deleted = 1;
+}
+message DeleteMonitorResponse {
+  // data is the result.
+  DeleteMonitorData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message ListMonitorFiringsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // monitor_id limits the history to one monitor; empty is every monitor's.
+  string monitor_id = 3;
+  // page_size is 1 to 200 (default 50); page_token continues a listing.
+  int32 page_size = 4;
+  string page_token = 5;
+}
+message ListMonitorFiringsData {
+  // firings are newest first.
+  repeated MonitorFiring firings = 1;
+  // next_page_token is empty at the end.
+  string next_page_token = 2;
+}
+message ListMonitorFiringsResponse {
+  // data is the result.
+  ListMonitorFiringsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetMonitorTargetsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+message GetMonitorTargetsData {
+  // members can see monitoring, by name; webhooks are named by host; slack by their name.
+  repeated MonitorTarget members = 1;
+  repeated MonitorTarget webhooks = 2;
+  repeated MonitorTarget slack = 3;
+}
+message GetMonitorTargetsResponse {
+  // data is the result.
+  GetMonitorTargetsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
 }

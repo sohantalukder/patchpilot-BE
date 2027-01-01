@@ -22,6 +22,10 @@ func TestAlertEmailsDescribeEachKindOfEvent(t *testing.T) {
 			"[Acme] 80% of this month's activations used", base + "/settings/billing", [2]string{"Used", "8,000 of 10,000"}},
 		{webhooks.StoreHalted, `{"app":{"id":"a1","name":"Shop"},"storeRelease":{"platform":"android","version":"2.1.0","build":"210","track":"production","status":"halted","rolloutFraction":0.2}}`,
 			"[Acme] Store rollout halted: Shop", base + "/apps/a1/store", [2]string{"Rollout", "20%"}},
+		{webhooks.MonitorFired, `{"app":{"id":"a1","name":"Shop"},"monitor":{"id":"m1","name":"Regressions","kind":"issue"},"level":"fired","reason":"regressed","issue":{"number":12,"type":"StateError","platform":"ios"}}`,
+			"[Acme] Issue regressed #12 in Shop: StateError", base + "/apps/a1/stability/issues/12", [2]string{"Monitor", "Regressions"}},
+		{webhooks.MonitorFired, `{"app":{"id":"a1","name":"Shop"},"monitor":{"id":"m1","name":"Crash-free","kind":"metric"},"level":"critical","reason":"threshold","metric":{"dataset":"sessions","measure":"crash_free","windowMinutes":60,"value":97.1,"critical":98},"paused":[{"channel":"production","update":12}]}`,
+			"[Acme] Critical: Crash-free in Shop", base + "/apps/a1/stability/monitors/m1", [2]string{"Paused", "Update #12 on production"}},
 	} {
 		a, err := alertFor("https://app.example.com/", org, "Acme", c.typ, []byte(c.data))
 		if err != nil {
@@ -69,5 +73,13 @@ func TestNewIssueEmailCarriesNoMessage(t *testing.T) {
 	}
 	if strings.Contains(all, "evil") || strings.Contains(all, "password") || !strings.Contains(all, "Android") {
 		t.Fatalf("alert text = %q", all)
+	}
+}
+
+func TestSlackTextEscapesAndLinks(t *testing.T) {
+	got := slackText("Critical: <b> & co", "Value fell.", [][2]string{{"Value", "97.10%"}}, "https://app.example.com/x", "View monitor")
+	want := "*Critical: &lt;b&gt; &amp; co*\nValue fell.\nValue: 97.10%\n<https://app.example.com/x|View monitor>"
+	if got != want {
+		t.Errorf("slackText = %q, want %q", got, want)
 	}
 }

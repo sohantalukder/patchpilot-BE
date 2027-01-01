@@ -13,7 +13,7 @@ import (
 )
 
 // alertEvent is the union of the event data shapes migrations 00021, 00026
-// and 00033 and quotaAlerts write.
+// and 00033, quotaAlerts and monitor firings write.
 type alertEvent struct {
 	App struct {
 		ID   string `json:"id"`
@@ -48,6 +48,18 @@ type alertEvent struct {
 		Type     string `json:"type"`
 		Platform string `json:"platform"`
 	} `json:"issue"`
+	Monitor struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+		Kind string `json:"kind"`
+	} `json:"monitor"`
+	Level  string       `json:"level"`
+	Reason string       `json:"reason"`
+	Metric *metricEvent `json:"metric"`
+	Paused []struct {
+		Channel string `json:"channel"`
+		Update  int    `json:"update"`
+	} `json:"paused"`
 	Actor   string `json:"actor"`
 	Month   string `json:"month"`
 	Percent int    `json:"percent"`
@@ -99,6 +111,8 @@ func alertFor(consoleURL string, orgID uuid.UUID, org, typ string, data []byte) 
 		a.Details = [][2]string{{"App", ev.App.Name}, {"Issue", fmt.Sprintf("#%d", i.Number)}, {"Error type", i.Type}, {"Platform", platform(i.Platform)}}
 		a.Link, a.LinkLabel = fmt.Sprintf("%s/apps/%s/stability/issues/%d", base, url.PathEscape(ev.App.ID), i.Number), "View issue"
 		a.Subject = fmt.Sprintf("New issue #%d in %s: %s", i.Number, ev.App.Name, i.Type)
+	case typ == webhooks.MonitorFired:
+		monitorAlert(&a, base, ev)
 	case strings.HasPrefix(typ, "store."):
 		r := ev.StoreRelease
 		a.Heading = storeText[typ]
@@ -157,4 +171,83 @@ func thousands(n int64) string {
 		s = s[:i] + "," + s[i:]
 	}
 	return s
+}
+
+// issueReasons is each issue trigger's heading.
+var issueReasons = map[string]string{
+	"new": "New issue", "regressed": "Issue regressed", "escalating": "Issue escalating",
+	"frequency": "Issue seen often", "users": "Issue reaching many installations",
+}
+
+// measureNames are the measures a number monitor reads, as people say them.
+var measureNames = map[string]string{
+	"count": "Count", "installations": "Installations", "crash_free": "Crash-free rate",
+	"avg": "Average duration", "p50": "p50 duration", "p95": "p95 duration", "max": "Longest duration",
+}
+
+// monitorAlert fills a monitor firing's email (ADR-0048).
+func monitorAlert(a *notify.Alert, base string, ev alertEvent) {
+	app := base + "/apps/" + url.PathEscape(ev.App.ID) + "/stability"
+	a.Link, a.LinkLabel = app+"/monitors/"+url.PathEscape(ev.Monitor.ID), "View monitor"
+	if ev.Monitor.Kind == "issue" {
+		i := ev.Issue
+		a.Heading = issueReasons[ev.Reason] + " in " + ev.App.Name
+		a.Summary = fmt.Sprintf("Your monitor %q fired for issue #%d.", ev.Monitor.Name, i.Number)
+		a.Details = [][2]string{{"Monitor", ev.Monitor.Name}, {"Issue", fmt.Sprintf("#%d", i.Number)}, {"Error type", i.Type}, {"Platform", platform(i.Platform)}}
+		a.Link, a.LinkLabel = fmt.Sprintf("%s/issues/%d", app, i.Number), "View issue"
+		a.Subject = fmt.Sprintf("%s #%d in %s: %s", issueReasons[ev.Reason], i.Number, ev.App.Name, i.Type)
+		return
+	}
+	m := ev.Metric
+	if m == nil {
+		m = &metricEvent{}
+	}
+	level := map[string]string{"critical": "Critical", "warning": "Warning", "resolved": "Resolved"}[ev.Level]
+	a.Heading = level + ": " + ev.Monitor.Name
+	a.Subject = a.Heading + " in " + ev.App.Name
+	value := measureValue(m.Measure, m.Value)
+	a.Summary = fmt.Sprintf("%s of %s was %s over the last %s.", measureNames[m.Measure], m.Dataset, value, minutes(m.WindowMinutes))
+	side := "below"
+	if m.Above {
+		side = "above"
+	}
+	a.Details = [][2]string{{"App", ev.App.Name}, {"Value", value}, {"Critical", side + " " + measureValue(m.Measure, m.Critical)}}
+	if m.Warning != nil {
+		a.Details = append(a.Details, [2]string{"Warning", side + " " + measureValue(m.Measure, *m.Warning)})
+	}
+	if m.Query != "" {
+		a.Details = append(a.Details, [2]string{"Filter", m.Query})
+	}
+	for _, p := range ev.Paused {
+		what := "a data deployment"
+		if p.Update > 0 {
+			what = fmt.Sprintf("Update #%d", p.Update)
+		}
+		a.Details = append(a.Details, [2]string{"Paused", what + " on " + p.Channel})
+	}
+}
+
+// measureValue writes a measure's value with its unit.
+func measureValue(measure string, v float64) string {
+	switch measure {
+	case "crash_free":
+		return fmt.Sprintf("%.2f%%", v)
+	case "avg", "p50", "p95", "max":
+		if v >= 1000 {
+			return fmt.Sprintf("%.2f s", v/1000)
+		}
+		return fmt.Sprintf("%.0f ms", v)
+	}
+	return thousands(int64(v))
+}
+
+// minutes writes a window: 15 minutes, 1 hour, 6 hours.
+func minutes(n int) string {
+	switch {
+	case n%60 != 0:
+		return fmt.Sprintf("%d minutes", n)
+	case n == 60:
+		return "hour"
+	}
+	return fmt.Sprintf("%d hours", n/60)
 }

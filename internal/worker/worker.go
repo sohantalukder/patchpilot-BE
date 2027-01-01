@@ -1,7 +1,8 @@
 // Package worker runs PatchPilot's background jobs on River (ADR-0006):
 // artifact verification (ADR-0013), telemetry rollups, guardrails and
 // retention (ADR-0017), the usage ledger and billing events (ADR-0019),
-// alert webhooks and emails (ADR-0026) and store release syncs and actions (ADR-0031).
+// alert webhooks and emails (ADR-0026), store release syncs and actions
+// (ADR-0031) and monitors with their Slack posts (ADR-0048).
 // Jobs are idempotent: each one re-reads the current state and only acts
 // when that state still calls for it; store_execute claims its action first
 // and runs it at most once. Nothing here runs customer code.
@@ -61,6 +62,7 @@ func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.P
 	river.AddWorker(workers, &monitorDeletionsWorker{monitorJobs: mj})
 	river.AddWorker(workers, &monitorRetentionWorker{monitorJobs: mj})
 	river.AddWorker(workers, &screenshotWorker{pool: pool, monitor: monitorStore, log: log})
+	river.AddWorker(workers, &monitorAlertsWorker{pool: pool, log: log})
 	periodicJobs := []*river.PeriodicJob{
 		periodic(time.Minute, RollupArgs{}),
 		periodic(24*time.Hour, RetentionArgs{}),
@@ -74,11 +76,14 @@ func New(pool *pgxpool.Pool, store, monitorStore *objstore.Store, pay *billing.P
 		periodic(time.Minute, MonitorDeletionsArgs{}),
 		periodic(24*time.Hour, MonitorRetentionArgs{}),
 		periodic(10*time.Second, monitor.ScreenshotsArgs{}),
+		periodic(time.Minute, MonitorAlertsArgs{}),
 	}
 	if hooks.Secrets != nil {
 		river.AddWorker(workers, &webhookDispatchWorker{pool: pool, hooks: hooks, log: log})
 		river.AddWorker(workers, &webhookRetentionWorker{pool: pool})
-		periodicJobs = append(periodicJobs, periodic(5*time.Second, WebhookDispatchArgs{}), periodic(24*time.Hour, WebhookRetentionArgs{}))
+		river.AddWorker(workers, &slackDispatchWorker{pool: pool, hooks: hooks, alerts: alerts, log: log})
+		periodicJobs = append(periodicJobs, periodic(5*time.Second, WebhookDispatchArgs{}), periodic(24*time.Hour, WebhookRetentionArgs{}),
+			periodic(5*time.Second, SlackDispatchArgs{}))
 	}
 	if alerts.Mail != nil {
 		river.AddWorker(workers, &emailAlertWorker{pool: pool, alerts: alerts, log: log})

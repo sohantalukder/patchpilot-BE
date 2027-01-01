@@ -34,6 +34,9 @@ const (
 	// IssueCreated: a verified error opened a new monitoring issue (ADR-0036 §22).
 	// Its data names the issue's number, error type and platform, never its message.
 	IssueCreated = "issue.created"
+	// MonitorFired: a monitor fired, warned or resolved (ADR-0048). It goes only to the
+	// monitor's own targets, so it isn't in Types and nothing subscribes to it.
+	MonitorFired = "monitor.fired"
 	// Test is sent only by "send test event"; nobody subscribes to it.
 	Test = "webhook.test"
 )

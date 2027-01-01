@@ -11154,6 +11154,1894 @@ func (x *BuildPackage) GetVersion() string {
 	return ""
 }
 
+// IssueMonitorRule is an issue monitor's rule: it fires for one issue when any trigger holds and every filter passes.
+type IssueMonitorRule struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// triggers are any of "new", "regressed", "escalating", "frequency" and "users".
+	Triggers []string `protobuf:"bytes,1,rep,name=triggers,proto3" json:"triggers,omitempty"`
+	// event_count and event_hours are the frequency trigger: seen that often (1 to 1,000,000) in that many hours (1 to 168).
+	EventCount int32 `protobuf:"varint,2,opt,name=event_count,json=eventCount,proto3" json:"event_count,omitempty"`
+	EventHours int32 `protobuf:"varint,3,opt,name=event_hours,json=eventHours,proto3" json:"event_hours,omitempty"`
+	// user_count and user_days are the users trigger: that many installations (1 to 1,000,000) in that many days (1 to 30).
+	UserCount int32 `protobuf:"varint,4,opt,name=user_count,json=userCount,proto3" json:"user_count,omitempty"`
+	UserDays  int32 `protobuf:"varint,5,opt,name=user_days,json=userDays,proto3" json:"user_days,omitempty"`
+	// priorities are any of "high", "medium" and "low"; empty lets every priority through.
+	Priorities []string `protobuf:"bytes,6,rep,name=priorities,proto3" json:"priorities,omitempty"`
+	// platform is "", "android" or "ios".
+	Platform string `protobuf:"bytes,7,opt,name=platform,proto3" json:"platform,omitempty"`
+	// unhandled_only skips handled errors.
+	UnhandledOnly bool `protobuf:"varint,8,opt,name=unhandled_only,json=unhandledOnly,proto3" json:"unhandled_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IssueMonitorRule) Reset() {
+	*x = IssueMonitorRule{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[166]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssueMonitorRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssueMonitorRule) ProtoMessage() {}
+
+func (x *IssueMonitorRule) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[166]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssueMonitorRule.ProtoReflect.Descriptor instead.
+func (*IssueMonitorRule) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{166}
+}
+
+func (x *IssueMonitorRule) GetTriggers() []string {
+	if x != nil {
+		return x.Triggers
+	}
+	return nil
+}
+
+func (x *IssueMonitorRule) GetEventCount() int32 {
+	if x != nil {
+		return x.EventCount
+	}
+	return 0
+}
+
+func (x *IssueMonitorRule) GetEventHours() int32 {
+	if x != nil {
+		return x.EventHours
+	}
+	return 0
+}
+
+func (x *IssueMonitorRule) GetUserCount() int32 {
+	if x != nil {
+		return x.UserCount
+	}
+	return 0
+}
+
+func (x *IssueMonitorRule) GetUserDays() int32 {
+	if x != nil {
+		return x.UserDays
+	}
+	return 0
+}
+
+func (x *IssueMonitorRule) GetPriorities() []string {
+	if x != nil {
+		return x.Priorities
+	}
+	return nil
+}
+
+func (x *IssueMonitorRule) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *IssueMonitorRule) GetUnhandledOnly() bool {
+	if x != nil {
+		return x.UnhandledOnly
+	}
+	return false
+}
+
+// MetricMonitorRule is a number monitor's rule: an Explore measure over a window and its levels.
+type MetricMonitorRule struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// dataset is "sessions", "spans" or "logs"; measure is one the dataset offers in Explore.
+	Dataset string `protobuf:"bytes,1,opt,name=dataset,proto3" json:"dataset,omitempty"`
+	Measure string `protobuf:"bytes,2,opt,name=measure,proto3" json:"measure,omitempty"`
+	// query is an Explore filter for the dataset.
+	Query string `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	// window_minutes is 5 to 1440.
+	WindowMinutes int32 `protobuf:"varint,4,opt,name=window_minutes,json=windowMinutes,proto3" json:"window_minutes,omitempty"`
+	// above fires when the value goes above the levels; otherwise below.
+	Above bool `protobuf:"varint,5,opt,name=above,proto3" json:"above,omitempty"`
+	// critical is the critical level; warning, if set, comes first.
+	Critical float64  `protobuf:"fixed64,6,opt,name=critical,proto3" json:"critical,omitempty"`
+	Warning  *float64 `protobuf:"fixed64,7,opt,name=warning,proto3,oneof" json:"warning,omitempty"`
+	// resolve, if set, is where it resolves; otherwise when it leaves the first alert level.
+	Resolve *float64 `protobuf:"fixed64,8,opt,name=resolve,proto3,oneof" json:"resolve,omitempty"`
+	// min_rows is the sample a window needs before the monitor changes level, 1 to 1,000,000 (default 1).
+	MinRows       int32 `protobuf:"varint,9,opt,name=min_rows,json=minRows,proto3" json:"min_rows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MetricMonitorRule) Reset() {
+	*x = MetricMonitorRule{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[167]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MetricMonitorRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MetricMonitorRule) ProtoMessage() {}
+
+func (x *MetricMonitorRule) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[167]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MetricMonitorRule.ProtoReflect.Descriptor instead.
+func (*MetricMonitorRule) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{167}
+}
+
+func (x *MetricMonitorRule) GetDataset() string {
+	if x != nil {
+		return x.Dataset
+	}
+	return ""
+}
+
+func (x *MetricMonitorRule) GetMeasure() string {
+	if x != nil {
+		return x.Measure
+	}
+	return ""
+}
+
+func (x *MetricMonitorRule) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *MetricMonitorRule) GetWindowMinutes() int32 {
+	if x != nil {
+		return x.WindowMinutes
+	}
+	return 0
+}
+
+func (x *MetricMonitorRule) GetAbove() bool {
+	if x != nil {
+		return x.Above
+	}
+	return false
+}
+
+func (x *MetricMonitorRule) GetCritical() float64 {
+	if x != nil {
+		return x.Critical
+	}
+	return 0
+}
+
+func (x *MetricMonitorRule) GetWarning() float64 {
+	if x != nil && x.Warning != nil {
+		return *x.Warning
+	}
+	return 0
+}
+
+func (x *MetricMonitorRule) GetResolve() float64 {
+	if x != nil && x.Resolve != nil {
+		return *x.Resolve
+	}
+	return 0
+}
+
+func (x *MetricMonitorRule) GetMinRows() int32 {
+	if x != nil {
+		return x.MinRows
+	}
+	return 0
+}
+
+// MonitorFields are what a member sets on a monitor.
+type MonitorFields struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is 1 to 64 characters.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// kind is "issue" or "metric"; it takes issue or metric.
+	Kind   string             `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Issue  *IssueMonitorRule  `protobuf:"bytes,3,opt,name=issue,proto3" json:"issue,omitempty"`
+	Metric *MetricMonitorRule `protobuf:"bytes,4,opt,name=metric,proto3" json:"metric,omitempty"`
+	// email_to are members who can see monitoring; webhook_ids and slack_ids the organization's; 20 in all.
+	EmailTo    []string `protobuf:"bytes,5,rep,name=email_to,json=emailTo,proto3" json:"email_to,omitempty"`
+	WebhookIds []string `protobuf:"bytes,6,rep,name=webhook_ids,json=webhookIds,proto3" json:"webhook_ids,omitempty"`
+	SlackIds   []string `protobuf:"bytes,7,rep,name=slack_ids,json=slackIds,proto3" json:"slack_ids,omitempty"`
+	// pause_deployments pauses the app's active deployments on the filter's channel and platform when a number monitor goes critical.
+	PauseDeployments bool `protobuf:"varint,8,opt,name=pause_deployments,json=pauseDeployments,proto3" json:"pause_deployments,omitempty"`
+	// quiet_minutes is 5 to 10080 (default 30): per issue for issue monitors, per level for number monitors.
+	QuietMinutes int32 `protobuf:"varint,9,opt,name=quiet_minutes,json=quietMinutes,proto3" json:"quiet_minutes,omitempty"`
+	// muted stops evaluating it.
+	Muted         bool `protobuf:"varint,10,opt,name=muted,proto3" json:"muted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MonitorFields) Reset() {
+	*x = MonitorFields{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[168]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MonitorFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MonitorFields) ProtoMessage() {}
+
+func (x *MonitorFields) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[168]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MonitorFields.ProtoReflect.Descriptor instead.
+func (*MonitorFields) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{168}
+}
+
+func (x *MonitorFields) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *MonitorFields) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *MonitorFields) GetIssue() *IssueMonitorRule {
+	if x != nil {
+		return x.Issue
+	}
+	return nil
+}
+
+func (x *MonitorFields) GetMetric() *MetricMonitorRule {
+	if x != nil {
+		return x.Metric
+	}
+	return nil
+}
+
+func (x *MonitorFields) GetEmailTo() []string {
+	if x != nil {
+		return x.EmailTo
+	}
+	return nil
+}
+
+func (x *MonitorFields) GetWebhookIds() []string {
+	if x != nil {
+		return x.WebhookIds
+	}
+	return nil
+}
+
+func (x *MonitorFields) GetSlackIds() []string {
+	if x != nil {
+		return x.SlackIds
+	}
+	return nil
+}
+
+func (x *MonitorFields) GetPauseDeployments() bool {
+	if x != nil {
+		return x.PauseDeployments
+	}
+	return false
+}
+
+func (x *MonitorFields) GetQuietMinutes() int32 {
+	if x != nil {
+		return x.QuietMinutes
+	}
+	return 0
+}
+
+func (x *MonitorFields) GetMuted() bool {
+	if x != nil {
+		return x.Muted
+	}
+	return false
+}
+
+// Monitor is an app's alert rule.
+type Monitor struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id names the monitor.
+	Id     string         `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Fields *MonitorFields `protobuf:"bytes,2,opt,name=fields,proto3" json:"fields,omitempty"`
+	// level is "ok", "warning" or "critical" (issue monitors stay "ok"), since level_time.
+	Level     string                 `protobuf:"bytes,3,opt,name=level,proto3" json:"level,omitempty"`
+	LevelTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=level_time,json=levelTime,proto3" json:"level_time,omitempty"`
+	// last_fired_time is unset before it first fires.
+	LastFiredTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=last_fired_time,json=lastFiredTime,proto3" json:"last_fired_time,omitempty"`
+	// version is what UpdateMonitor must name.
+	Version int32 `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	// update_time and updated_by say who saved it last.
+	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	UpdatedBy     string                 `protobuf:"bytes,8,opt,name=updated_by,json=updatedBy,proto3" json:"updated_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Monitor) Reset() {
+	*x = Monitor{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[169]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Monitor) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Monitor) ProtoMessage() {}
+
+func (x *Monitor) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[169]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Monitor.ProtoReflect.Descriptor instead.
+func (*Monitor) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{169}
+}
+
+func (x *Monitor) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Monitor) GetFields() *MonitorFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *Monitor) GetLevel() string {
+	if x != nil {
+		return x.Level
+	}
+	return ""
+}
+
+func (x *Monitor) GetLevelTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LevelTime
+	}
+	return nil
+}
+
+func (x *Monitor) GetLastFiredTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastFiredTime
+	}
+	return nil
+}
+
+func (x *Monitor) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *Monitor) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+func (x *Monitor) GetUpdatedBy() string {
+	if x != nil {
+		return x.UpdatedBy
+	}
+	return ""
+}
+
+// PausedDeployment is a deployment the release guardrail paused.
+type PausedDeployment struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Channel  string                 `protobuf:"bytes,2,opt,name=channel,proto3" json:"channel,omitempty"`
+	Platform string                 `protobuf:"bytes,3,opt,name=platform,proto3" json:"platform,omitempty"`
+	// update_number is 0 for a data deployment.
+	UpdateNumber  int32 `protobuf:"varint,4,opt,name=update_number,json=updateNumber,proto3" json:"update_number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PausedDeployment) Reset() {
+	*x = PausedDeployment{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[170]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PausedDeployment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PausedDeployment) ProtoMessage() {}
+
+func (x *PausedDeployment) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[170]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PausedDeployment.ProtoReflect.Descriptor instead.
+func (*PausedDeployment) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{170}
+}
+
+func (x *PausedDeployment) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PausedDeployment) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+func (x *PausedDeployment) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *PausedDeployment) GetUpdateNumber() int32 {
+	if x != nil {
+		return x.UpdateNumber
+	}
+	return 0
+}
+
+// MonitorFiring is one entry of a monitor's history.
+type MonitorFiring struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	MonitorId   string                 `protobuf:"bytes,2,opt,name=monitor_id,json=monitorId,proto3" json:"monitor_id,omitempty"`
+	MonitorName string                 `protobuf:"bytes,3,opt,name=monitor_name,json=monitorName,proto3" json:"monitor_name,omitempty"`
+	MonitorKind string                 `protobuf:"bytes,4,opt,name=monitor_kind,json=monitorKind,proto3" json:"monitor_kind,omitempty"`
+	// level is "fired" (issue monitors), "warning", "critical" or "resolved".
+	Level string `protobuf:"bytes,5,opt,name=level,proto3" json:"level,omitempty"`
+	// reason is "new", "regressed", "escalating", "frequency", "users" or "threshold".
+	Reason string `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	// value is a number monitor's reading.
+	Value *float64 `protobuf:"fixed64,7,opt,name=value,proto3,oneof" json:"value,omitempty"`
+	// issue_number and issue_type name an issue monitor's issue.
+	IssueNumber int32  `protobuf:"varint,8,opt,name=issue_number,json=issueNumber,proto3" json:"issue_number,omitempty"`
+	IssueType   string `protobuf:"bytes,9,opt,name=issue_type,json=issueType,proto3" json:"issue_type,omitempty"`
+	// sent counts the emails, webhooks and Slack posts queued; quiet is true when a quiet period held them back.
+	Sent          int32                  `protobuf:"varint,10,opt,name=sent,proto3" json:"sent,omitempty"`
+	Quiet         bool                   `protobuf:"varint,11,opt,name=quiet,proto3" json:"quiet,omitempty"`
+	Paused        []*PausedDeployment    `protobuf:"bytes,12,rep,name=paused,proto3" json:"paused,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MonitorFiring) Reset() {
+	*x = MonitorFiring{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[171]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MonitorFiring) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MonitorFiring) ProtoMessage() {}
+
+func (x *MonitorFiring) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[171]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MonitorFiring.ProtoReflect.Descriptor instead.
+func (*MonitorFiring) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{171}
+}
+
+func (x *MonitorFiring) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetMonitorId() string {
+	if x != nil {
+		return x.MonitorId
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetMonitorName() string {
+	if x != nil {
+		return x.MonitorName
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetMonitorKind() string {
+	if x != nil {
+		return x.MonitorKind
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetLevel() string {
+	if x != nil {
+		return x.Level
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetValue() float64 {
+	if x != nil && x.Value != nil {
+		return *x.Value
+	}
+	return 0
+}
+
+func (x *MonitorFiring) GetIssueNumber() int32 {
+	if x != nil {
+		return x.IssueNumber
+	}
+	return 0
+}
+
+func (x *MonitorFiring) GetIssueType() string {
+	if x != nil {
+		return x.IssueType
+	}
+	return ""
+}
+
+func (x *MonitorFiring) GetSent() int32 {
+	if x != nil {
+		return x.Sent
+	}
+	return 0
+}
+
+func (x *MonitorFiring) GetQuiet() bool {
+	if x != nil {
+		return x.Quiet
+	}
+	return false
+}
+
+func (x *MonitorFiring) GetPaused() []*PausedDeployment {
+	if x != nil {
+		return x.Paused
+	}
+	return nil
+}
+
+func (x *MonitorFiring) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+// MonitorTarget is a member, webhook endpoint or Slack channel.
+type MonitorTarget struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MonitorTarget) Reset() {
+	*x = MonitorTarget{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[172]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MonitorTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MonitorTarget) ProtoMessage() {}
+
+func (x *MonitorTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[172]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MonitorTarget.ProtoReflect.Descriptor instead.
+func (*MonitorTarget) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{172}
+}
+
+func (x *MonitorTarget) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *MonitorTarget) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type ListMonitorsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId         string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMonitorsRequest) Reset() {
+	*x = ListMonitorsRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[173]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMonitorsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMonitorsRequest) ProtoMessage() {}
+
+func (x *ListMonitorsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[173]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMonitorsRequest.ProtoReflect.Descriptor instead.
+func (*ListMonitorsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{173}
+}
+
+func (x *ListMonitorsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ListMonitorsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type ListMonitorsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// monitors are by name.
+	Monitors      []*Monitor `protobuf:"bytes,1,rep,name=monitors,proto3" json:"monitors,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMonitorsData) Reset() {
+	*x = ListMonitorsData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[174]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMonitorsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMonitorsData) ProtoMessage() {}
+
+func (x *ListMonitorsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[174]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMonitorsData.ProtoReflect.Descriptor instead.
+func (*ListMonitorsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{174}
+}
+
+func (x *ListMonitorsData) GetMonitors() []*Monitor {
+	if x != nil {
+		return x.Monitors
+	}
+	return nil
+}
+
+type ListMonitorsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListMonitorsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMonitorsResponse) Reset() {
+	*x = ListMonitorsResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[175]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMonitorsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMonitorsResponse) ProtoMessage() {}
+
+func (x *ListMonitorsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[175]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMonitorsResponse.ProtoReflect.Descriptor instead.
+func (*ListMonitorsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{175}
+}
+
+func (x *ListMonitorsResponse) GetData() *ListMonitorsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListMonitorsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type GetMonitorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// id is the monitor.
+	Id            string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMonitorRequest) Reset() {
+	*x = GetMonitorRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[176]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMonitorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMonitorRequest) ProtoMessage() {}
+
+func (x *GetMonitorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[176]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMonitorRequest.ProtoReflect.Descriptor instead.
+func (*GetMonitorRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{176}
+}
+
+func (x *GetMonitorRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *GetMonitorRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *GetMonitorRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetMonitorData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// monitor is the monitor.
+	Monitor       *Monitor `protobuf:"bytes,1,opt,name=monitor,proto3" json:"monitor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMonitorData) Reset() {
+	*x = GetMonitorData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[177]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMonitorData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMonitorData) ProtoMessage() {}
+
+func (x *GetMonitorData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[177]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMonitorData.ProtoReflect.Descriptor instead.
+func (*GetMonitorData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{177}
+}
+
+func (x *GetMonitorData) GetMonitor() *Monitor {
+	if x != nil {
+		return x.Monitor
+	}
+	return nil
+}
+
+type GetMonitorResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *GetMonitorData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMonitorResponse) Reset() {
+	*x = GetMonitorResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[178]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMonitorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMonitorResponse) ProtoMessage() {}
+
+func (x *GetMonitorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[178]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMonitorResponse.ProtoReflect.Descriptor instead.
+func (*GetMonitorResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{178}
+}
+
+func (x *GetMonitorResponse) GetData() *GetMonitorData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetMonitorResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type CreateMonitorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// fields are the new monitor's.
+	Fields        *MonitorFields `protobuf:"bytes,3,opt,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateMonitorRequest) Reset() {
+	*x = CreateMonitorRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[179]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateMonitorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateMonitorRequest) ProtoMessage() {}
+
+func (x *CreateMonitorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[179]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateMonitorRequest.ProtoReflect.Descriptor instead.
+func (*CreateMonitorRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{179}
+}
+
+func (x *CreateMonitorRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *CreateMonitorRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *CreateMonitorRequest) GetFields() *MonitorFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+type CreateMonitorData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// monitor is the new monitor.
+	Monitor       *Monitor `protobuf:"bytes,1,opt,name=monitor,proto3" json:"monitor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateMonitorData) Reset() {
+	*x = CreateMonitorData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[180]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateMonitorData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateMonitorData) ProtoMessage() {}
+
+func (x *CreateMonitorData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[180]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateMonitorData.ProtoReflect.Descriptor instead.
+func (*CreateMonitorData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{180}
+}
+
+func (x *CreateMonitorData) GetMonitor() *Monitor {
+	if x != nil {
+		return x.Monitor
+	}
+	return nil
+}
+
+type CreateMonitorResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *CreateMonitorData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateMonitorResponse) Reset() {
+	*x = CreateMonitorResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[181]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateMonitorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateMonitorResponse) ProtoMessage() {}
+
+func (x *CreateMonitorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[181]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateMonitorResponse.ProtoReflect.Descriptor instead.
+func (*CreateMonitorResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{181}
+}
+
+func (x *CreateMonitorResponse) GetData() *CreateMonitorData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *CreateMonitorResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type UpdateMonitorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// id is the monitor.
+	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	// version is the version read; a newer save refuses this one.
+	Version int32 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	// fields replace the monitor's; kind must stay the same.
+	Fields        *MonitorFields `protobuf:"bytes,5,opt,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMonitorRequest) Reset() {
+	*x = UpdateMonitorRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[182]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMonitorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMonitorRequest) ProtoMessage() {}
+
+func (x *UpdateMonitorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[182]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMonitorRequest.ProtoReflect.Descriptor instead.
+func (*UpdateMonitorRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{182}
+}
+
+func (x *UpdateMonitorRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *UpdateMonitorRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *UpdateMonitorRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateMonitorRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *UpdateMonitorRequest) GetFields() *MonitorFields {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+type UpdateMonitorData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// monitor is the saved monitor.
+	Monitor       *Monitor `protobuf:"bytes,1,opt,name=monitor,proto3" json:"monitor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMonitorData) Reset() {
+	*x = UpdateMonitorData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[183]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMonitorData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMonitorData) ProtoMessage() {}
+
+func (x *UpdateMonitorData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[183]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMonitorData.ProtoReflect.Descriptor instead.
+func (*UpdateMonitorData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{183}
+}
+
+func (x *UpdateMonitorData) GetMonitor() *Monitor {
+	if x != nil {
+		return x.Monitor
+	}
+	return nil
+}
+
+type UpdateMonitorResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *UpdateMonitorData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMonitorResponse) Reset() {
+	*x = UpdateMonitorResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[184]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMonitorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMonitorResponse) ProtoMessage() {}
+
+func (x *UpdateMonitorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[184]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMonitorResponse.ProtoReflect.Descriptor instead.
+func (*UpdateMonitorResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{184}
+}
+
+func (x *UpdateMonitorResponse) GetData() *UpdateMonitorData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *UpdateMonitorResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type DeleteMonitorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// id is the monitor.
+	Id            string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMonitorRequest) Reset() {
+	*x = DeleteMonitorRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[185]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMonitorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMonitorRequest) ProtoMessage() {}
+
+func (x *DeleteMonitorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[185]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMonitorRequest.ProtoReflect.Descriptor instead.
+func (*DeleteMonitorRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{185}
+}
+
+func (x *DeleteMonitorRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *DeleteMonitorRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *DeleteMonitorRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteMonitorData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// deleted is true.
+	Deleted       bool `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMonitorData) Reset() {
+	*x = DeleteMonitorData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[186]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMonitorData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMonitorData) ProtoMessage() {}
+
+func (x *DeleteMonitorData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[186]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMonitorData.ProtoReflect.Descriptor instead.
+func (*DeleteMonitorData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{186}
+}
+
+func (x *DeleteMonitorData) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
+type DeleteMonitorResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *DeleteMonitorData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMonitorResponse) Reset() {
+	*x = DeleteMonitorResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[187]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMonitorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMonitorResponse) ProtoMessage() {}
+
+func (x *DeleteMonitorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[187]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMonitorResponse.ProtoReflect.Descriptor instead.
+func (*DeleteMonitorResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{187}
+}
+
+func (x *DeleteMonitorResponse) GetData() *DeleteMonitorData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *DeleteMonitorResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type ListMonitorFiringsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// app_id is the app.
+	AppId string `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	// monitor_id limits the history to one monitor; empty is every monitor's.
+	MonitorId string `protobuf:"bytes,3,opt,name=monitor_id,json=monitorId,proto3" json:"monitor_id,omitempty"`
+	// page_size is 1 to 200 (default 50); page_token continues a listing.
+	PageSize      int32  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMonitorFiringsRequest) Reset() {
+	*x = ListMonitorFiringsRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[188]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMonitorFiringsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMonitorFiringsRequest) ProtoMessage() {}
+
+func (x *ListMonitorFiringsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[188]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMonitorFiringsRequest.ProtoReflect.Descriptor instead.
+func (*ListMonitorFiringsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{188}
+}
+
+func (x *ListMonitorFiringsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ListMonitorFiringsRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+func (x *ListMonitorFiringsRequest) GetMonitorId() string {
+	if x != nil {
+		return x.MonitorId
+	}
+	return ""
+}
+
+func (x *ListMonitorFiringsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMonitorFiringsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListMonitorFiringsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// firings are newest first.
+	Firings []*MonitorFiring `protobuf:"bytes,1,rep,name=firings,proto3" json:"firings,omitempty"`
+	// next_page_token is empty at the end.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMonitorFiringsData) Reset() {
+	*x = ListMonitorFiringsData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[189]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMonitorFiringsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMonitorFiringsData) ProtoMessage() {}
+
+func (x *ListMonitorFiringsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[189]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMonitorFiringsData.ProtoReflect.Descriptor instead.
+func (*ListMonitorFiringsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{189}
+}
+
+func (x *ListMonitorFiringsData) GetFirings() []*MonitorFiring {
+	if x != nil {
+		return x.Firings
+	}
+	return nil
+}
+
+func (x *ListMonitorFiringsData) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type ListMonitorFiringsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListMonitorFiringsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMonitorFiringsResponse) Reset() {
+	*x = ListMonitorFiringsResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[190]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMonitorFiringsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMonitorFiringsResponse) ProtoMessage() {}
+
+func (x *ListMonitorFiringsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[190]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMonitorFiringsResponse.ProtoReflect.Descriptor instead.
+func (*ListMonitorFiringsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{190}
+}
+
+func (x *ListMonitorFiringsResponse) GetData() *ListMonitorFiringsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListMonitorFiringsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type GetMonitorTargetsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetMonitorTargetsRequest) Reset() {
+	*x = GetMonitorTargetsRequest{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[191]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMonitorTargetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMonitorTargetsRequest) ProtoMessage() {}
+
+func (x *GetMonitorTargetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[191]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMonitorTargetsRequest.ProtoReflect.Descriptor instead.
+func (*GetMonitorTargetsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{191}
+}
+
+func (x *GetMonitorTargetsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type GetMonitorTargetsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// members can see monitoring, by name; webhooks are named by host; slack by their name.
+	Members       []*MonitorTarget `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	Webhooks      []*MonitorTarget `protobuf:"bytes,2,rep,name=webhooks,proto3" json:"webhooks,omitempty"`
+	Slack         []*MonitorTarget `protobuf:"bytes,3,rep,name=slack,proto3" json:"slack,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMonitorTargetsData) Reset() {
+	*x = GetMonitorTargetsData{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[192]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMonitorTargetsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMonitorTargetsData) ProtoMessage() {}
+
+func (x *GetMonitorTargetsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[192]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMonitorTargetsData.ProtoReflect.Descriptor instead.
+func (*GetMonitorTargetsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{192}
+}
+
+func (x *GetMonitorTargetsData) GetMembers() []*MonitorTarget {
+	if x != nil {
+		return x.Members
+	}
+	return nil
+}
+
+func (x *GetMonitorTargetsData) GetWebhooks() []*MonitorTarget {
+	if x != nil {
+		return x.Webhooks
+	}
+	return nil
+}
+
+func (x *GetMonitorTargetsData) GetSlack() []*MonitorTarget {
+	if x != nil {
+		return x.Slack
+	}
+	return nil
+}
+
+type GetMonitorTargetsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *GetMonitorTargetsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMonitorTargetsResponse) Reset() {
+	*x = GetMonitorTargetsResponse{}
+	mi := &file_customer_v1_monitoring_proto_msgTypes[193]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMonitorTargetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMonitorTargetsResponse) ProtoMessage() {}
+
+func (x *GetMonitorTargetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_monitoring_proto_msgTypes[193]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMonitorTargetsResponse.ProtoReflect.Descriptor instead.
+func (*GetMonitorTargetsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_monitoring_proto_rawDescGZIP(), []int{193}
+}
+
+func (x *GetMonitorTargetsResponse) GetData() *GetMonitorTargetsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *GetMonitorTargetsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_monitoring_proto protoreflect.FileDescriptor
 
 const file_customer_v1_monitoring_proto_rawDesc = "" +
@@ -11988,7 +13876,156 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"updateTime\"<\n" +
 	"\fBuildPackage\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\tR\aversion2\x95!\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\"\x8f\x02\n" +
+	"\x10IssueMonitorRule\x12\x1a\n" +
+	"\btriggers\x18\x01 \x03(\tR\btriggers\x12\x1f\n" +
+	"\vevent_count\x18\x02 \x01(\x05R\n" +
+	"eventCount\x12\x1f\n" +
+	"\vevent_hours\x18\x03 \x01(\x05R\n" +
+	"eventHours\x12\x1d\n" +
+	"\n" +
+	"user_count\x18\x04 \x01(\x05R\tuserCount\x12\x1b\n" +
+	"\tuser_days\x18\x05 \x01(\x05R\buserDays\x12\x1e\n" +
+	"\n" +
+	"priorities\x18\x06 \x03(\tR\n" +
+	"priorities\x12\x1a\n" +
+	"\bplatform\x18\a \x01(\tR\bplatform\x12%\n" +
+	"\x0eunhandled_only\x18\b \x01(\bR\runhandledOnly\"\xa7\x02\n" +
+	"\x11MetricMonitorRule\x12\x18\n" +
+	"\adataset\x18\x01 \x01(\tR\adataset\x12\x18\n" +
+	"\ameasure\x18\x02 \x01(\tR\ameasure\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12%\n" +
+	"\x0ewindow_minutes\x18\x04 \x01(\x05R\rwindowMinutes\x12\x14\n" +
+	"\x05above\x18\x05 \x01(\bR\x05above\x12\x1a\n" +
+	"\bcritical\x18\x06 \x01(\x01R\bcritical\x12\x1d\n" +
+	"\awarning\x18\a \x01(\x01H\x00R\awarning\x88\x01\x01\x12\x1d\n" +
+	"\aresolve\x18\b \x01(\x01H\x01R\aresolve\x88\x01\x01\x12\x19\n" +
+	"\bmin_rows\x18\t \x01(\x05R\aminRowsB\n" +
+	"\n" +
+	"\b_warningB\n" +
+	"\n" +
+	"\b_resolve\"\xe5\x02\n" +
+	"\rMonitorFields\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x123\n" +
+	"\x05issue\x18\x03 \x01(\v2\x1d.customer.v1.IssueMonitorRuleR\x05issue\x126\n" +
+	"\x06metric\x18\x04 \x01(\v2\x1e.customer.v1.MetricMonitorRuleR\x06metric\x12\x19\n" +
+	"\bemail_to\x18\x05 \x03(\tR\aemailTo\x12\x1f\n" +
+	"\vwebhook_ids\x18\x06 \x03(\tR\n" +
+	"webhookIds\x12\x1b\n" +
+	"\tslack_ids\x18\a \x03(\tR\bslackIds\x12+\n" +
+	"\x11pause_deployments\x18\b \x01(\bR\x10pauseDeployments\x12#\n" +
+	"\rquiet_minutes\x18\t \x01(\x05R\fquietMinutes\x12\x14\n" +
+	"\x05muted\x18\n" +
+	" \x01(\bR\x05muted\"\xd8\x02\n" +
+	"\aMonitor\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
+	"\x06fields\x18\x02 \x01(\v2\x1a.customer.v1.MonitorFieldsR\x06fields\x12\x14\n" +
+	"\x05level\x18\x03 \x01(\tR\x05level\x129\n" +
+	"\n" +
+	"level_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tlevelTime\x12B\n" +
+	"\x0flast_fired_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\rlastFiredTime\x12\x18\n" +
+	"\aversion\x18\x06 \x01(\x05R\aversion\x12;\n" +
+	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"updateTime\x12\x1d\n" +
+	"\n" +
+	"updated_by\x18\b \x01(\tR\tupdatedBy\"}\n" +
+	"\x10PausedDeployment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\achannel\x18\x02 \x01(\tR\achannel\x12\x1a\n" +
+	"\bplatform\x18\x03 \x01(\tR\bplatform\x12#\n" +
+	"\rupdate_number\x18\x04 \x01(\x05R\fupdateNumber\"\xb7\x03\n" +
+	"\rMonitorFiring\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"monitor_id\x18\x02 \x01(\tR\tmonitorId\x12!\n" +
+	"\fmonitor_name\x18\x03 \x01(\tR\vmonitorName\x12!\n" +
+	"\fmonitor_kind\x18\x04 \x01(\tR\vmonitorKind\x12\x14\n" +
+	"\x05level\x18\x05 \x01(\tR\x05level\x12\x16\n" +
+	"\x06reason\x18\x06 \x01(\tR\x06reason\x12\x19\n" +
+	"\x05value\x18\a \x01(\x01H\x00R\x05value\x88\x01\x01\x12!\n" +
+	"\fissue_number\x18\b \x01(\x05R\vissueNumber\x12\x1d\n" +
+	"\n" +
+	"issue_type\x18\t \x01(\tR\tissueType\x12\x12\n" +
+	"\x04sent\x18\n" +
+	" \x01(\x05R\x04sent\x12\x14\n" +
+	"\x05quiet\x18\v \x01(\bR\x05quiet\x125\n" +
+	"\x06paused\x18\f \x03(\v2\x1d.customer.v1.PausedDeploymentR\x06paused\x12;\n" +
+	"\vcreate_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTimeB\b\n" +
+	"\x06_value\"3\n" +
+	"\rMonitorTarget\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"U\n" +
+	"\x13ListMonitorsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\"D\n" +
+	"\x10ListMonitorsData\x120\n" +
+	"\bmonitors\x18\x01 \x03(\v2\x14.customer.v1.MonitorR\bmonitors\"n\n" +
+	"\x14ListMonitorsResponse\x121\n" +
+	"\x04data\x18\x01 \x01(\v2\x1d.customer.v1.ListMonitorsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"c\n" +
+	"\x11GetMonitorRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"@\n" +
+	"\x0eGetMonitorData\x12.\n" +
+	"\amonitor\x18\x01 \x01(\v2\x14.customer.v1.MonitorR\amonitor\"j\n" +
+	"\x12GetMonitorResponse\x12/\n" +
+	"\x04data\x18\x01 \x01(\v2\x1b.customer.v1.GetMonitorDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\x8a\x01\n" +
+	"\x14CreateMonitorRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x122\n" +
+	"\x06fields\x18\x03 \x01(\v2\x1a.customer.v1.MonitorFieldsR\x06fields\"C\n" +
+	"\x11CreateMonitorData\x12.\n" +
+	"\amonitor\x18\x01 \x01(\v2\x14.customer.v1.MonitorR\amonitor\"p\n" +
+	"\x15CreateMonitorResponse\x122\n" +
+	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.CreateMonitorDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xb4\x01\n" +
+	"\x14UpdateMonitorRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\x05R\aversion\x122\n" +
+	"\x06fields\x18\x05 \x01(\v2\x1a.customer.v1.MonitorFieldsR\x06fields\"C\n" +
+	"\x11UpdateMonitorData\x12.\n" +
+	"\amonitor\x18\x01 \x01(\v2\x14.customer.v1.MonitorR\amonitor\"p\n" +
+	"\x15UpdateMonitorResponse\x122\n" +
+	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.UpdateMonitorDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"f\n" +
+	"\x14DeleteMonitorRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"-\n" +
+	"\x11DeleteMonitorData\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\"p\n" +
+	"\x15DeleteMonitorResponse\x122\n" +
+	"\x04data\x18\x01 \x01(\v2\x1e.customer.v1.DeleteMonitorDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"\xb6\x01\n" +
+	"\x19ListMonitorFiringsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12\x1d\n" +
+	"\n" +
+	"monitor_id\x18\x03 \x01(\tR\tmonitorId\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken\"v\n" +
+	"\x16ListMonitorFiringsData\x124\n" +
+	"\afirings\x18\x01 \x03(\v2\x1a.customer.v1.MonitorFiringR\afirings\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"z\n" +
+	"\x1aListMonitorFiringsResponse\x127\n" +
+	"\x04data\x18\x01 \x01(\v2#.customer.v1.ListMonitorFiringsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"C\n" +
+	"\x18GetMonitorTargetsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"\xb7\x01\n" +
+	"\x15GetMonitorTargetsData\x124\n" +
+	"\amembers\x18\x01 \x03(\v2\x1a.customer.v1.MonitorTargetR\amembers\x126\n" +
+	"\bwebhooks\x18\x02 \x03(\v2\x1a.customer.v1.MonitorTargetR\bwebhooks\x120\n" +
+	"\x05slack\x18\x03 \x03(\v2\x1a.customer.v1.MonitorTargetR\x05slack\"x\n" +
+	"\x19GetMonitorTargetsResponse\x126\n" +
+	"\x04data\x18\x01 \x01(\v2\".customer.v1.GetMonitorTargetsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\x8c&\n" +
 	"\n" +
 	"Monitoring\x12e\n" +
 	"\x12GetMonitoringSetup\x12&.customer.v1.GetMonitoringSetupRequest\x1a'.customer.v1.GetMonitoringSetupResponse\x12V\n" +
@@ -12011,7 +14048,15 @@ const file_customer_v1_monitoring_proto_rawDesc = "" +
 	"\fGetDashboard\x12 .customer.v1.GetDashboardRequest\x1a!.customer.v1.GetDashboardResponse\x12\\\n" +
 	"\x0fCreateDashboard\x12#.customer.v1.CreateDashboardRequest\x1a$.customer.v1.CreateDashboardResponse\x12\\\n" +
 	"\x0fUpdateDashboard\x12#.customer.v1.UpdateDashboardRequest\x1a$.customer.v1.UpdateDashboardResponse\x12\\\n" +
-	"\x0fDeleteDashboard\x12#.customer.v1.DeleteDashboardRequest\x1a$.customer.v1.DeleteDashboardResponse\x12G\n" +
+	"\x0fDeleteDashboard\x12#.customer.v1.DeleteDashboardRequest\x1a$.customer.v1.DeleteDashboardResponse\x12S\n" +
+	"\fListMonitors\x12 .customer.v1.ListMonitorsRequest\x1a!.customer.v1.ListMonitorsResponse\x12M\n" +
+	"\n" +
+	"GetMonitor\x12\x1e.customer.v1.GetMonitorRequest\x1a\x1f.customer.v1.GetMonitorResponse\x12V\n" +
+	"\rCreateMonitor\x12!.customer.v1.CreateMonitorRequest\x1a\".customer.v1.CreateMonitorResponse\x12V\n" +
+	"\rUpdateMonitor\x12!.customer.v1.UpdateMonitorRequest\x1a\".customer.v1.UpdateMonitorResponse\x12V\n" +
+	"\rDeleteMonitor\x12!.customer.v1.DeleteMonitorRequest\x1a\".customer.v1.DeleteMonitorResponse\x12e\n" +
+	"\x12ListMonitorFirings\x12&.customer.v1.ListMonitorFiringsRequest\x1a'.customer.v1.ListMonitorFiringsResponse\x12b\n" +
+	"\x11GetMonitorTargets\x12%.customer.v1.GetMonitorTargetsRequest\x1a&.customer.v1.GetMonitorTargetsResponse\x12G\n" +
 	"\bListLogs\x12\x1c.customer.v1.ListLogsRequest\x1a\x1d.customer.v1.ListLogsResponse\x12V\n" +
 	"\rListEventLogs\x12!.customer.v1.ListEventLogsRequest\x1a\".customer.v1.ListEventLogsResponse\x12_\n" +
 	"\x10SetIssuePriority\x12$.customer.v1.SetIssuePriorityRequest\x1a%.customer.v1.SetIssuePriorityResponse\x12_\n" +
@@ -12053,7 +14098,7 @@ func file_customer_v1_monitoring_proto_rawDescGZIP() []byte {
 	return file_customer_v1_monitoring_proto_rawDescData
 }
 
-var file_customer_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 176)
+var file_customer_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 204)
 var file_customer_v1_monitoring_proto_goTypes = []any{
 	(*GetMonitoringSetupRequest)(nil),         // 0: customer.v1.GetMonitoringSetupRequest
 	(*MonitoringSetup)(nil),                   // 1: customer.v1.MonitoringSetup
@@ -12221,292 +14266,366 @@ var file_customer_v1_monitoring_proto_goTypes = []any{
 	(*GetBuildPackagesResponse)(nil),          // 163: customer.v1.GetBuildPackagesResponse
 	(*GetBuildPackagesData)(nil),              // 164: customer.v1.GetBuildPackagesData
 	(*BuildPackage)(nil),                      // 165: customer.v1.BuildPackage
-	nil,                                       // 166: customer.v1.EventContext.ValuesEntry
-	nil,                                       // 167: customer.v1.IssueEvent.DeviceEntry
-	nil,                                       // 168: customer.v1.IssueEvent.StateEntry
-	nil,                                       // 169: customer.v1.IssueEvent.TagsEntry
-	nil,                                       // 170: customer.v1.IssueEvent.FlagsEntry
-	nil,                                       // 171: customer.v1.IssueEvent.ContextsEntry
-	nil,                                       // 172: customer.v1.LogRecord.AttributesEntry
-	nil,                                       // 173: customer.v1.LogRecord.DeviceEntry
-	nil,                                       // 174: customer.v1.TraceSpan.DataEntry
-	nil,                                       // 175: customer.v1.TraceSpan.DeviceEntry
-	(*timestamppb.Timestamp)(nil),             // 176: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                           // 177: common.v1.Meta
+	(*IssueMonitorRule)(nil),                  // 166: customer.v1.IssueMonitorRule
+	(*MetricMonitorRule)(nil),                 // 167: customer.v1.MetricMonitorRule
+	(*MonitorFields)(nil),                     // 168: customer.v1.MonitorFields
+	(*Monitor)(nil),                           // 169: customer.v1.Monitor
+	(*PausedDeployment)(nil),                  // 170: customer.v1.PausedDeployment
+	(*MonitorFiring)(nil),                     // 171: customer.v1.MonitorFiring
+	(*MonitorTarget)(nil),                     // 172: customer.v1.MonitorTarget
+	(*ListMonitorsRequest)(nil),               // 173: customer.v1.ListMonitorsRequest
+	(*ListMonitorsData)(nil),                  // 174: customer.v1.ListMonitorsData
+	(*ListMonitorsResponse)(nil),              // 175: customer.v1.ListMonitorsResponse
+	(*GetMonitorRequest)(nil),                 // 176: customer.v1.GetMonitorRequest
+	(*GetMonitorData)(nil),                    // 177: customer.v1.GetMonitorData
+	(*GetMonitorResponse)(nil),                // 178: customer.v1.GetMonitorResponse
+	(*CreateMonitorRequest)(nil),              // 179: customer.v1.CreateMonitorRequest
+	(*CreateMonitorData)(nil),                 // 180: customer.v1.CreateMonitorData
+	(*CreateMonitorResponse)(nil),             // 181: customer.v1.CreateMonitorResponse
+	(*UpdateMonitorRequest)(nil),              // 182: customer.v1.UpdateMonitorRequest
+	(*UpdateMonitorData)(nil),                 // 183: customer.v1.UpdateMonitorData
+	(*UpdateMonitorResponse)(nil),             // 184: customer.v1.UpdateMonitorResponse
+	(*DeleteMonitorRequest)(nil),              // 185: customer.v1.DeleteMonitorRequest
+	(*DeleteMonitorData)(nil),                 // 186: customer.v1.DeleteMonitorData
+	(*DeleteMonitorResponse)(nil),             // 187: customer.v1.DeleteMonitorResponse
+	(*ListMonitorFiringsRequest)(nil),         // 188: customer.v1.ListMonitorFiringsRequest
+	(*ListMonitorFiringsData)(nil),            // 189: customer.v1.ListMonitorFiringsData
+	(*ListMonitorFiringsResponse)(nil),        // 190: customer.v1.ListMonitorFiringsResponse
+	(*GetMonitorTargetsRequest)(nil),          // 191: customer.v1.GetMonitorTargetsRequest
+	(*GetMonitorTargetsData)(nil),             // 192: customer.v1.GetMonitorTargetsData
+	(*GetMonitorTargetsResponse)(nil),         // 193: customer.v1.GetMonitorTargetsResponse
+	nil,                                       // 194: customer.v1.EventContext.ValuesEntry
+	nil,                                       // 195: customer.v1.IssueEvent.DeviceEntry
+	nil,                                       // 196: customer.v1.IssueEvent.StateEntry
+	nil,                                       // 197: customer.v1.IssueEvent.TagsEntry
+	nil,                                       // 198: customer.v1.IssueEvent.FlagsEntry
+	nil,                                       // 199: customer.v1.IssueEvent.ContextsEntry
+	nil,                                       // 200: customer.v1.LogRecord.AttributesEntry
+	nil,                                       // 201: customer.v1.LogRecord.DeviceEntry
+	nil,                                       // 202: customer.v1.TraceSpan.DataEntry
+	nil,                                       // 203: customer.v1.TraceSpan.DeviceEntry
+	(*timestamppb.Timestamp)(nil),             // 204: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                           // 205: common.v1.Meta
 }
 var file_customer_v1_monitoring_proto_depIdxs = []int32{
-	176, // 0: customer.v1.MonitoringSetup.update_time:type_name -> google.protobuf.Timestamp
-	176, // 1: customer.v1.MonitoringSetup.sdk_seen_time:type_name -> google.protobuf.Timestamp
-	176, // 2: customer.v1.MonitoringSetup.test_error_time:type_name -> google.protobuf.Timestamp
+	204, // 0: customer.v1.MonitoringSetup.update_time:type_name -> google.protobuf.Timestamp
+	204, // 1: customer.v1.MonitoringSetup.sdk_seen_time:type_name -> google.protobuf.Timestamp
+	204, // 2: customer.v1.MonitoringSetup.test_error_time:type_name -> google.protobuf.Timestamp
 	1,   // 3: customer.v1.GetMonitoringSetupResponse.data:type_name -> customer.v1.MonitoringSetup
-	177, // 4: customer.v1.GetMonitoringSetupResponse.meta:type_name -> common.v1.Meta
+	205, // 4: customer.v1.GetMonitoringSetupResponse.meta:type_name -> common.v1.Meta
 	1,   // 5: customer.v1.SetMonitoringResponse.data:type_name -> customer.v1.MonitoringSetup
-	177, // 6: customer.v1.SetMonitoringResponse.meta:type_name -> common.v1.Meta
+	205, // 6: customer.v1.SetMonitoringResponse.meta:type_name -> common.v1.Meta
 	5,   // 7: customer.v1.ListIssuesRequest.filter:type_name -> customer.v1.IssueFilter
-	176, // 8: customer.v1.Issue.first_seen_time:type_name -> google.protobuf.Timestamp
-	176, // 9: customer.v1.Issue.last_seen_time:type_name -> google.protobuf.Timestamp
-	176, // 10: customer.v1.Issue.regressed_time:type_name -> google.protobuf.Timestamp
-	176, // 11: customer.v1.Issue.resolved_time:type_name -> google.protobuf.Timestamp
-	176, // 12: customer.v1.Issue.ignore_until_time:type_name -> google.protobuf.Timestamp
+	204, // 8: customer.v1.Issue.first_seen_time:type_name -> google.protobuf.Timestamp
+	204, // 9: customer.v1.Issue.last_seen_time:type_name -> google.protobuf.Timestamp
+	204, // 10: customer.v1.Issue.regressed_time:type_name -> google.protobuf.Timestamp
+	204, // 11: customer.v1.Issue.resolved_time:type_name -> google.protobuf.Timestamp
+	204, // 12: customer.v1.Issue.ignore_until_time:type_name -> google.protobuf.Timestamp
 	8,   // 13: customer.v1.Issue.seen_by:type_name -> customer.v1.IssueViewer
-	176, // 14: customer.v1.IssueViewer.seen_time:type_name -> google.protobuf.Timestamp
+	204, // 14: customer.v1.IssueViewer.seen_time:type_name -> google.protobuf.Timestamp
 	10,  // 15: customer.v1.EventGrouping.hashes:type_name -> customer.v1.GroupingHash
 	7,   // 16: customer.v1.ListIssuesData.issues:type_name -> customer.v1.Issue
 	11,  // 17: customer.v1.ListIssuesResponse.data:type_name -> customer.v1.ListIssuesData
-	177, // 18: customer.v1.ListIssuesResponse.meta:type_name -> common.v1.Meta
-	176, // 19: customer.v1.VersionCount.first_seen_time:type_name -> google.protobuf.Timestamp
+	205, // 18: customer.v1.ListIssuesResponse.meta:type_name -> common.v1.Meta
+	204, // 19: customer.v1.VersionCount.first_seen_time:type_name -> google.protobuf.Timestamp
 	7,   // 20: customer.v1.GetIssueData.issue:type_name -> customer.v1.Issue
 	14,  // 21: customer.v1.GetIssueData.versions:type_name -> customer.v1.VersionCount
 	15,  // 22: customer.v1.GetIssueResponse.data:type_name -> customer.v1.GetIssueData
-	177, // 23: customer.v1.GetIssueResponse.meta:type_name -> common.v1.Meta
+	205, // 23: customer.v1.GetIssueResponse.meta:type_name -> common.v1.Meta
 	19,  // 24: customer.v1.StackFrame.context:type_name -> customer.v1.SourceContext
 	18,  // 25: customer.v1.ErrorException.frames:type_name -> customer.v1.StackFrame
-	176, // 26: customer.v1.ErrorStep.time:type_name -> google.protobuf.Timestamp
-	166, // 27: customer.v1.EventContext.values:type_name -> customer.v1.EventContext.ValuesEntry
-	176, // 28: customer.v1.IssueEvent.time:type_name -> google.protobuf.Timestamp
+	204, // 26: customer.v1.ErrorStep.time:type_name -> google.protobuf.Timestamp
+	194, // 27: customer.v1.EventContext.values:type_name -> customer.v1.EventContext.ValuesEntry
+	204, // 28: customer.v1.IssueEvent.time:type_name -> google.protobuf.Timestamp
 	20,  // 29: customer.v1.IssueEvent.exceptions:type_name -> customer.v1.ErrorException
 	21,  // 30: customer.v1.IssueEvent.steps:type_name -> customer.v1.ErrorStep
-	167, // 31: customer.v1.IssueEvent.device:type_name -> customer.v1.IssueEvent.DeviceEntry
-	168, // 32: customer.v1.IssueEvent.state:type_name -> customer.v1.IssueEvent.StateEntry
-	169, // 33: customer.v1.IssueEvent.tags:type_name -> customer.v1.IssueEvent.TagsEntry
-	170, // 34: customer.v1.IssueEvent.flags:type_name -> customer.v1.IssueEvent.FlagsEntry
+	195, // 31: customer.v1.IssueEvent.device:type_name -> customer.v1.IssueEvent.DeviceEntry
+	196, // 32: customer.v1.IssueEvent.state:type_name -> customer.v1.IssueEvent.StateEntry
+	197, // 33: customer.v1.IssueEvent.tags:type_name -> customer.v1.IssueEvent.TagsEntry
+	198, // 34: customer.v1.IssueEvent.flags:type_name -> customer.v1.IssueEvent.FlagsEntry
 	27,  // 35: customer.v1.IssueEvent.screenshot:type_name -> customer.v1.Screenshot
 	25,  // 36: customer.v1.IssueEvent.frames:type_name -> customer.v1.Frames
 	24,  // 37: customer.v1.IssueEvent.threads:type_name -> customer.v1.ErrorThread
 	9,   // 38: customer.v1.IssueEvent.grouping:type_name -> customer.v1.EventGrouping
-	171, // 39: customer.v1.IssueEvent.contexts:type_name -> customer.v1.IssueEvent.ContextsEntry
+	199, // 39: customer.v1.IssueEvent.contexts:type_name -> customer.v1.IssueEvent.ContextsEntry
 	18,  // 40: customer.v1.ErrorThread.frames:type_name -> customer.v1.StackFrame
 	26,  // 41: customer.v1.Frames.items:type_name -> customer.v1.FrameInfo
 	28,  // 42: customer.v1.Screenshot.masks:type_name -> customer.v1.ScreenshotMask
 	23,  // 43: customer.v1.ListIssueEventsData.events:type_name -> customer.v1.IssueEvent
 	29,  // 44: customer.v1.ListIssueEventsResponse.data:type_name -> customer.v1.ListIssueEventsData
-	177, // 45: customer.v1.ListIssueEventsResponse.meta:type_name -> common.v1.Meta
+	205, // 45: customer.v1.ListIssueEventsResponse.meta:type_name -> common.v1.Meta
 	32,  // 46: customer.v1.MarkIssuesReviewedResponse.data:type_name -> customer.v1.MarkIssuesReviewedData
-	177, // 47: customer.v1.MarkIssuesReviewedResponse.meta:type_name -> common.v1.Meta
+	205, // 47: customer.v1.MarkIssuesReviewedResponse.meta:type_name -> common.v1.Meta
 	35,  // 48: customer.v1.SuggestIssueSearchData.values:type_name -> customer.v1.SearchValue
 	36,  // 49: customer.v1.SuggestIssueSearchResponse.data:type_name -> customer.v1.SuggestIssueSearchData
-	177, // 50: customer.v1.SuggestIssueSearchResponse.meta:type_name -> common.v1.Meta
-	176, // 51: customer.v1.LogRecord.time:type_name -> google.protobuf.Timestamp
-	172, // 52: customer.v1.LogRecord.attributes:type_name -> customer.v1.LogRecord.AttributesEntry
-	173, // 53: customer.v1.LogRecord.device:type_name -> customer.v1.LogRecord.DeviceEntry
-	176, // 54: customer.v1.TraceSpan.time:type_name -> google.protobuf.Timestamp
-	174, // 55: customer.v1.TraceSpan.data:type_name -> customer.v1.TraceSpan.DataEntry
-	175, // 56: customer.v1.TraceSpan.device:type_name -> customer.v1.TraceSpan.DeviceEntry
-	176, // 57: customer.v1.TraceError.time:type_name -> google.protobuf.Timestamp
+	205, // 50: customer.v1.SuggestIssueSearchResponse.meta:type_name -> common.v1.Meta
+	204, // 51: customer.v1.LogRecord.time:type_name -> google.protobuf.Timestamp
+	200, // 52: customer.v1.LogRecord.attributes:type_name -> customer.v1.LogRecord.AttributesEntry
+	201, // 53: customer.v1.LogRecord.device:type_name -> customer.v1.LogRecord.DeviceEntry
+	204, // 54: customer.v1.TraceSpan.time:type_name -> google.protobuf.Timestamp
+	202, // 55: customer.v1.TraceSpan.data:type_name -> customer.v1.TraceSpan.DataEntry
+	203, // 56: customer.v1.TraceSpan.device:type_name -> customer.v1.TraceSpan.DeviceEntry
+	204, // 57: customer.v1.TraceError.time:type_name -> google.protobuf.Timestamp
 	39,  // 58: customer.v1.GetTraceData.spans:type_name -> customer.v1.TraceSpan
 	40,  // 59: customer.v1.GetTraceData.errors:type_name -> customer.v1.TraceError
 	38,  // 60: customer.v1.GetTraceData.logs:type_name -> customer.v1.LogRecord
 	42,  // 61: customer.v1.GetTraceResponse.data:type_name -> customer.v1.GetTraceData
-	177, // 62: customer.v1.GetTraceResponse.meta:type_name -> common.v1.Meta
+	205, // 62: customer.v1.GetTraceResponse.meta:type_name -> common.v1.Meta
 	45,  // 63: customer.v1.SetTraceSampleRateResponse.data:type_name -> customer.v1.SetTraceSampleRateData
-	177, // 64: customer.v1.SetTraceSampleRateResponse.meta:type_name -> common.v1.Meta
+	205, // 64: customer.v1.SetTraceSampleRateResponse.meta:type_name -> common.v1.Meta
 	47,  // 65: customer.v1.RunExploreRequest.spec:type_name -> customer.v1.ExploreSpec
-	176, // 66: customer.v1.ExplorePoint.time:type_name -> google.protobuf.Timestamp
+	204, // 66: customer.v1.ExplorePoint.time:type_name -> google.protobuf.Timestamp
 	49,  // 67: customer.v1.RunExploreData.groups:type_name -> customer.v1.ExploreGroup
 	50,  // 68: customer.v1.RunExploreData.points:type_name -> customer.v1.ExplorePoint
 	51,  // 69: customer.v1.RunExploreResponse.data:type_name -> customer.v1.RunExploreData
-	177, // 70: customer.v1.RunExploreResponse.meta:type_name -> common.v1.Meta
+	205, // 70: customer.v1.RunExploreResponse.meta:type_name -> common.v1.Meta
 	47,  // 71: customer.v1.SavedExploreQuery.spec:type_name -> customer.v1.ExploreSpec
-	176, // 72: customer.v1.SavedExploreQuery.create_time:type_name -> google.protobuf.Timestamp
+	204, // 72: customer.v1.SavedExploreQuery.create_time:type_name -> google.protobuf.Timestamp
 	53,  // 73: customer.v1.ListExploreQueriesData.queries:type_name -> customer.v1.SavedExploreQuery
 	55,  // 74: customer.v1.ListExploreQueriesResponse.data:type_name -> customer.v1.ListExploreQueriesData
-	177, // 75: customer.v1.ListExploreQueriesResponse.meta:type_name -> common.v1.Meta
+	205, // 75: customer.v1.ListExploreQueriesResponse.meta:type_name -> common.v1.Meta
 	47,  // 76: customer.v1.SaveExploreQueryRequest.spec:type_name -> customer.v1.ExploreSpec
 	53,  // 77: customer.v1.SaveExploreQueryData.query:type_name -> customer.v1.SavedExploreQuery
 	58,  // 78: customer.v1.SaveExploreQueryResponse.data:type_name -> customer.v1.SaveExploreQueryData
-	177, // 79: customer.v1.SaveExploreQueryResponse.meta:type_name -> common.v1.Meta
+	205, // 79: customer.v1.SaveExploreQueryResponse.meta:type_name -> common.v1.Meta
 	61,  // 80: customer.v1.DeleteExploreQueryResponse.data:type_name -> customer.v1.DeleteExploreQueryData
-	177, // 81: customer.v1.DeleteExploreQueryResponse.meta:type_name -> common.v1.Meta
+	205, // 81: customer.v1.DeleteExploreQueryResponse.meta:type_name -> common.v1.Meta
 	63,  // 82: customer.v1.Dashboard.widgets:type_name -> customer.v1.DashboardWidget
-	176, // 83: customer.v1.Dashboard.update_time:type_name -> google.protobuf.Timestamp
+	204, // 83: customer.v1.Dashboard.update_time:type_name -> google.protobuf.Timestamp
 	64,  // 84: customer.v1.ListDashboardsData.dashboards:type_name -> customer.v1.Dashboard
 	66,  // 85: customer.v1.ListDashboardsResponse.data:type_name -> customer.v1.ListDashboardsData
-	177, // 86: customer.v1.ListDashboardsResponse.meta:type_name -> common.v1.Meta
+	205, // 86: customer.v1.ListDashboardsResponse.meta:type_name -> common.v1.Meta
 	64,  // 87: customer.v1.GetDashboardData.dashboard:type_name -> customer.v1.Dashboard
 	69,  // 88: customer.v1.GetDashboardResponse.data:type_name -> customer.v1.GetDashboardData
-	177, // 89: customer.v1.GetDashboardResponse.meta:type_name -> common.v1.Meta
+	205, // 89: customer.v1.GetDashboardResponse.meta:type_name -> common.v1.Meta
 	63,  // 90: customer.v1.CreateDashboardRequest.widgets:type_name -> customer.v1.DashboardWidget
 	64,  // 91: customer.v1.CreateDashboardData.dashboard:type_name -> customer.v1.Dashboard
 	72,  // 92: customer.v1.CreateDashboardResponse.data:type_name -> customer.v1.CreateDashboardData
-	177, // 93: customer.v1.CreateDashboardResponse.meta:type_name -> common.v1.Meta
+	205, // 93: customer.v1.CreateDashboardResponse.meta:type_name -> common.v1.Meta
 	63,  // 94: customer.v1.UpdateDashboardRequest.widgets:type_name -> customer.v1.DashboardWidget
 	64,  // 95: customer.v1.UpdateDashboardData.dashboard:type_name -> customer.v1.Dashboard
 	75,  // 96: customer.v1.UpdateDashboardResponse.data:type_name -> customer.v1.UpdateDashboardData
-	177, // 97: customer.v1.UpdateDashboardResponse.meta:type_name -> common.v1.Meta
+	205, // 97: customer.v1.UpdateDashboardResponse.meta:type_name -> common.v1.Meta
 	78,  // 98: customer.v1.DeleteDashboardResponse.data:type_name -> customer.v1.DeleteDashboardData
-	177, // 99: customer.v1.DeleteDashboardResponse.meta:type_name -> common.v1.Meta
+	205, // 99: customer.v1.DeleteDashboardResponse.meta:type_name -> common.v1.Meta
 	38,  // 100: customer.v1.ListLogsData.logs:type_name -> customer.v1.LogRecord
 	81,  // 101: customer.v1.ListLogsResponse.data:type_name -> customer.v1.ListLogsData
-	177, // 102: customer.v1.ListLogsResponse.meta:type_name -> common.v1.Meta
+	205, // 102: customer.v1.ListLogsResponse.meta:type_name -> common.v1.Meta
 	38,  // 103: customer.v1.ListEventLogsData.logs:type_name -> customer.v1.LogRecord
 	84,  // 104: customer.v1.ListEventLogsResponse.data:type_name -> customer.v1.ListEventLogsData
-	177, // 105: customer.v1.ListEventLogsResponse.meta:type_name -> common.v1.Meta
+	205, // 105: customer.v1.ListEventLogsResponse.meta:type_name -> common.v1.Meta
 	89,  // 106: customer.v1.SetIssueAssigneeResponse.data:type_name -> customer.v1.SetIssueAssigneeData
-	177, // 107: customer.v1.SetIssueAssigneeResponse.meta:type_name -> common.v1.Meta
-	176, // 108: customer.v1.IssueActivityEntry.create_time:type_name -> google.protobuf.Timestamp
+	205, // 107: customer.v1.SetIssueAssigneeResponse.meta:type_name -> common.v1.Meta
+	204, // 108: customer.v1.IssueActivityEntry.create_time:type_name -> google.protobuf.Timestamp
 	92,  // 109: customer.v1.ListIssueActivityData.entries:type_name -> customer.v1.IssueActivityEntry
 	93,  // 110: customer.v1.ListIssueActivityResponse.data:type_name -> customer.v1.ListIssueActivityData
-	177, // 111: customer.v1.ListIssueActivityResponse.meta:type_name -> common.v1.Meta
+	205, // 111: customer.v1.ListIssueActivityResponse.meta:type_name -> common.v1.Meta
 	92,  // 112: customer.v1.AddIssueCommentData.entry:type_name -> customer.v1.IssueActivityEntry
 	96,  // 113: customer.v1.AddIssueCommentResponse.data:type_name -> customer.v1.AddIssueCommentData
-	177, // 114: customer.v1.AddIssueCommentResponse.meta:type_name -> common.v1.Meta
+	205, // 114: customer.v1.AddIssueCommentResponse.meta:type_name -> common.v1.Meta
 	99,  // 115: customer.v1.DeleteIssueCommentResponse.data:type_name -> customer.v1.DeleteIssueCommentData
-	177, // 116: customer.v1.DeleteIssueCommentResponse.meta:type_name -> common.v1.Meta
+	205, // 116: customer.v1.DeleteIssueCommentResponse.meta:type_name -> common.v1.Meta
 	102, // 117: customer.v1.ListIssueTagsData.values:type_name -> customer.v1.IssueTagValue
 	103, // 118: customer.v1.ListIssueTagsResponse.data:type_name -> customer.v1.ListIssueTagsData
-	177, // 119: customer.v1.ListIssueTagsResponse.meta:type_name -> common.v1.Meta
+	205, // 119: customer.v1.ListIssueTagsResponse.meta:type_name -> common.v1.Meta
 	106, // 120: customer.v1.MergeIssuesResponse.data:type_name -> customer.v1.MergeIssuesData
-	177, // 121: customer.v1.MergeIssuesResponse.meta:type_name -> common.v1.Meta
+	205, // 121: customer.v1.MergeIssuesResponse.meta:type_name -> common.v1.Meta
 	109, // 122: customer.v1.SetIssueBookmarkResponse.data:type_name -> customer.v1.SetIssueBookmarkData
-	177, // 123: customer.v1.SetIssueBookmarkResponse.meta:type_name -> common.v1.Meta
+	205, // 123: customer.v1.SetIssueBookmarkResponse.meta:type_name -> common.v1.Meta
 	5,   // 124: customer.v1.SavedSearch.filter:type_name -> customer.v1.IssueFilter
-	176, // 125: customer.v1.SavedSearch.create_time:type_name -> google.protobuf.Timestamp
+	204, // 125: customer.v1.SavedSearch.create_time:type_name -> google.protobuf.Timestamp
 	111, // 126: customer.v1.ListSavedSearchesData.searches:type_name -> customer.v1.SavedSearch
 	113, // 127: customer.v1.ListSavedSearchesResponse.data:type_name -> customer.v1.ListSavedSearchesData
-	177, // 128: customer.v1.ListSavedSearchesResponse.meta:type_name -> common.v1.Meta
+	205, // 128: customer.v1.ListSavedSearchesResponse.meta:type_name -> common.v1.Meta
 	5,   // 129: customer.v1.SaveSearchRequest.filter:type_name -> customer.v1.IssueFilter
 	111, // 130: customer.v1.SaveSearchData.search:type_name -> customer.v1.SavedSearch
 	116, // 131: customer.v1.SaveSearchResponse.data:type_name -> customer.v1.SaveSearchData
-	177, // 132: customer.v1.SaveSearchResponse.meta:type_name -> common.v1.Meta
+	205, // 132: customer.v1.SaveSearchResponse.meta:type_name -> common.v1.Meta
 	119, // 133: customer.v1.DeleteSavedSearchResponse.data:type_name -> customer.v1.DeleteSavedSearchData
-	177, // 134: customer.v1.DeleteSavedSearchResponse.meta:type_name -> common.v1.Meta
+	205, // 134: customer.v1.DeleteSavedSearchResponse.meta:type_name -> common.v1.Meta
 	122, // 135: customer.v1.GetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
-	177, // 136: customer.v1.GetGroupingRulesResponse.meta:type_name -> common.v1.Meta
+	205, // 136: customer.v1.GetGroupingRulesResponse.meta:type_name -> common.v1.Meta
 	122, // 137: customer.v1.SetGroupingRulesResponse.data:type_name -> customer.v1.GroupingRulesData
-	177, // 138: customer.v1.SetGroupingRulesResponse.meta:type_name -> common.v1.Meta
-	176, // 139: customer.v1.SimilarIssue.last_seen_time:type_name -> google.protobuf.Timestamp
+	205, // 138: customer.v1.SetGroupingRulesResponse.meta:type_name -> common.v1.Meta
+	204, // 139: customer.v1.SimilarIssue.last_seen_time:type_name -> google.protobuf.Timestamp
 	127, // 140: customer.v1.ListSimilarIssuesData.issues:type_name -> customer.v1.SimilarIssue
 	128, // 141: customer.v1.ListSimilarIssuesResponse.data:type_name -> customer.v1.ListSimilarIssuesData
-	177, // 142: customer.v1.ListSimilarIssuesResponse.meta:type_name -> common.v1.Meta
+	205, // 142: customer.v1.ListSimilarIssuesResponse.meta:type_name -> common.v1.Meta
 	131, // 143: customer.v1.SetIssuePriorityResponse.data:type_name -> customer.v1.SetIssuePriorityData
-	177, // 144: customer.v1.SetIssuePriorityResponse.meta:type_name -> common.v1.Meta
+	205, // 144: customer.v1.SetIssuePriorityResponse.meta:type_name -> common.v1.Meta
 	87,  // 145: customer.v1.SetIssueStateResponse.data:type_name -> customer.v1.SetIssueStateData
-	177, // 146: customer.v1.SetIssueStateResponse.meta:type_name -> common.v1.Meta
-	176, // 147: customer.v1.MonitoredInstallation.last_seen_time:type_name -> google.protobuf.Timestamp
+	205, // 146: customer.v1.SetIssueStateResponse.meta:type_name -> common.v1.Meta
+	204, // 147: customer.v1.MonitoredInstallation.last_seen_time:type_name -> google.protobuf.Timestamp
 	135, // 148: customer.v1.FindInstallationsData.installations:type_name -> customer.v1.MonitoredInstallation
 	136, // 149: customer.v1.FindInstallationsResponse.data:type_name -> customer.v1.FindInstallationsData
-	177, // 150: customer.v1.FindInstallationsResponse.meta:type_name -> common.v1.Meta
-	176, // 151: customer.v1.TimelineEntry.time:type_name -> google.protobuf.Timestamp
+	205, // 150: customer.v1.FindInstallationsResponse.meta:type_name -> common.v1.Meta
+	204, // 151: customer.v1.TimelineEntry.time:type_name -> google.protobuf.Timestamp
 	139, // 152: customer.v1.GetInstallationRecordsData.entries:type_name -> customer.v1.TimelineEntry
 	140, // 153: customer.v1.GetInstallationRecordsResponse.data:type_name -> customer.v1.GetInstallationRecordsData
-	177, // 154: customer.v1.GetInstallationRecordsResponse.meta:type_name -> common.v1.Meta
+	205, // 154: customer.v1.GetInstallationRecordsResponse.meta:type_name -> common.v1.Meta
 	143, // 155: customer.v1.DeleteInstallationRecordsResponse.data:type_name -> customer.v1.DeleteInstallationRecordsData
-	177, // 156: customer.v1.DeleteInstallationRecordsResponse.meta:type_name -> common.v1.Meta
-	176, // 157: customer.v1.SymbolFileInfo.create_time:type_name -> google.protobuf.Timestamp
-	176, // 158: customer.v1.SymbolFileInfo.ready_time:type_name -> google.protobuf.Timestamp
+	205, // 156: customer.v1.DeleteInstallationRecordsResponse.meta:type_name -> common.v1.Meta
+	204, // 157: customer.v1.SymbolFileInfo.create_time:type_name -> google.protobuf.Timestamp
+	204, // 158: customer.v1.SymbolFileInfo.ready_time:type_name -> google.protobuf.Timestamp
 	146, // 159: customer.v1.ListSymbolFilesData.files:type_name -> customer.v1.SymbolFileInfo
 	147, // 160: customer.v1.ListSymbolFilesResponse.data:type_name -> customer.v1.ListSymbolFilesData
-	177, // 161: customer.v1.ListSymbolFilesResponse.meta:type_name -> common.v1.Meta
+	205, // 161: customer.v1.ListSymbolFilesResponse.meta:type_name -> common.v1.Meta
 	1,   // 162: customer.v1.SetScreenshotCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
-	177, // 163: customer.v1.SetScreenshotCaptureResponse.meta:type_name -> common.v1.Meta
+	205, // 163: customer.v1.SetScreenshotCaptureResponse.meta:type_name -> common.v1.Meta
 	152, // 164: customer.v1.GetScreenshotResponse.data:type_name -> customer.v1.GetScreenshotData
-	177, // 165: customer.v1.GetScreenshotResponse.meta:type_name -> common.v1.Meta
+	205, // 165: customer.v1.GetScreenshotResponse.meta:type_name -> common.v1.Meta
 	155, // 166: customer.v1.PurgeScreenshotsResponse.data:type_name -> customer.v1.PurgeScreenshotsData
-	177, // 167: customer.v1.PurgeScreenshotsResponse.meta:type_name -> common.v1.Meta
+	205, // 167: customer.v1.PurgeScreenshotsResponse.meta:type_name -> common.v1.Meta
 	1,   // 168: customer.v1.SetVideoCaptureResponse.data:type_name -> customer.v1.MonitoringSetup
-	177, // 169: customer.v1.SetVideoCaptureResponse.meta:type_name -> common.v1.Meta
+	205, // 169: customer.v1.SetVideoCaptureResponse.meta:type_name -> common.v1.Meta
 	160, // 170: customer.v1.GetFramesResponse.data:type_name -> customer.v1.GetFramesData
-	177, // 171: customer.v1.GetFramesResponse.meta:type_name -> common.v1.Meta
+	205, // 171: customer.v1.GetFramesResponse.meta:type_name -> common.v1.Meta
 	164, // 172: customer.v1.GetBuildPackagesResponse.data:type_name -> customer.v1.GetBuildPackagesData
-	177, // 173: customer.v1.GetBuildPackagesResponse.meta:type_name -> common.v1.Meta
+	205, // 173: customer.v1.GetBuildPackagesResponse.meta:type_name -> common.v1.Meta
 	165, // 174: customer.v1.GetBuildPackagesData.packages:type_name -> customer.v1.BuildPackage
-	176, // 175: customer.v1.GetBuildPackagesData.update_time:type_name -> google.protobuf.Timestamp
-	22,  // 176: customer.v1.IssueEvent.ContextsEntry.value:type_name -> customer.v1.EventContext
-	0,   // 177: customer.v1.Monitoring.GetMonitoringSetup:input_type -> customer.v1.GetMonitoringSetupRequest
-	3,   // 178: customer.v1.Monitoring.SetMonitoring:input_type -> customer.v1.SetMonitoringRequest
-	6,   // 179: customer.v1.Monitoring.ListIssues:input_type -> customer.v1.ListIssuesRequest
-	13,  // 180: customer.v1.Monitoring.GetIssue:input_type -> customer.v1.GetIssueRequest
-	17,  // 181: customer.v1.Monitoring.ListIssueEvents:input_type -> customer.v1.ListIssueEventsRequest
-	86,  // 182: customer.v1.Monitoring.SetIssueState:input_type -> customer.v1.SetIssueStateRequest
-	31,  // 183: customer.v1.Monitoring.MarkIssuesReviewed:input_type -> customer.v1.MarkIssuesReviewedRequest
-	34,  // 184: customer.v1.Monitoring.SuggestIssueSearch:input_type -> customer.v1.SuggestIssueSearchRequest
-	41,  // 185: customer.v1.Monitoring.GetTrace:input_type -> customer.v1.GetTraceRequest
-	44,  // 186: customer.v1.Monitoring.SetTraceSampleRate:input_type -> customer.v1.SetTraceSampleRateRequest
-	48,  // 187: customer.v1.Monitoring.RunExplore:input_type -> customer.v1.RunExploreRequest
-	54,  // 188: customer.v1.Monitoring.ListExploreQueries:input_type -> customer.v1.ListExploreQueriesRequest
-	57,  // 189: customer.v1.Monitoring.SaveExploreQuery:input_type -> customer.v1.SaveExploreQueryRequest
-	60,  // 190: customer.v1.Monitoring.DeleteExploreQuery:input_type -> customer.v1.DeleteExploreQueryRequest
-	65,  // 191: customer.v1.Monitoring.ListDashboards:input_type -> customer.v1.ListDashboardsRequest
-	68,  // 192: customer.v1.Monitoring.GetDashboard:input_type -> customer.v1.GetDashboardRequest
-	71,  // 193: customer.v1.Monitoring.CreateDashboard:input_type -> customer.v1.CreateDashboardRequest
-	74,  // 194: customer.v1.Monitoring.UpdateDashboard:input_type -> customer.v1.UpdateDashboardRequest
-	77,  // 195: customer.v1.Monitoring.DeleteDashboard:input_type -> customer.v1.DeleteDashboardRequest
-	80,  // 196: customer.v1.Monitoring.ListLogs:input_type -> customer.v1.ListLogsRequest
-	83,  // 197: customer.v1.Monitoring.ListEventLogs:input_type -> customer.v1.ListEventLogsRequest
-	130, // 198: customer.v1.Monitoring.SetIssuePriority:input_type -> customer.v1.SetIssuePriorityRequest
-	88,  // 199: customer.v1.Monitoring.SetIssueAssignee:input_type -> customer.v1.SetIssueAssigneeRequest
-	91,  // 200: customer.v1.Monitoring.ListIssueActivity:input_type -> customer.v1.ListIssueActivityRequest
-	95,  // 201: customer.v1.Monitoring.AddIssueComment:input_type -> customer.v1.AddIssueCommentRequest
-	98,  // 202: customer.v1.Monitoring.DeleteIssueComment:input_type -> customer.v1.DeleteIssueCommentRequest
-	101, // 203: customer.v1.Monitoring.ListIssueTags:input_type -> customer.v1.ListIssueTagsRequest
-	162, // 204: customer.v1.Monitoring.GetBuildPackages:input_type -> customer.v1.GetBuildPackagesRequest
-	105, // 205: customer.v1.Monitoring.MergeIssues:input_type -> customer.v1.MergeIssuesRequest
-	108, // 206: customer.v1.Monitoring.SetIssueBookmark:input_type -> customer.v1.SetIssueBookmarkRequest
-	112, // 207: customer.v1.Monitoring.ListSavedSearches:input_type -> customer.v1.ListSavedSearchesRequest
-	115, // 208: customer.v1.Monitoring.SaveSearch:input_type -> customer.v1.SaveSearchRequest
-	118, // 209: customer.v1.Monitoring.DeleteSavedSearch:input_type -> customer.v1.DeleteSavedSearchRequest
-	121, // 210: customer.v1.Monitoring.GetGroupingRules:input_type -> customer.v1.GetGroupingRulesRequest
-	126, // 211: customer.v1.Monitoring.ListSimilarIssues:input_type -> customer.v1.ListSimilarIssuesRequest
-	124, // 212: customer.v1.Monitoring.SetGroupingRules:input_type -> customer.v1.SetGroupingRulesRequest
-	134, // 213: customer.v1.Monitoring.FindInstallations:input_type -> customer.v1.FindInstallationsRequest
-	138, // 214: customer.v1.Monitoring.GetInstallationRecords:input_type -> customer.v1.GetInstallationRecordsRequest
-	145, // 215: customer.v1.Monitoring.ListSymbolFiles:input_type -> customer.v1.ListSymbolFilesRequest
-	142, // 216: customer.v1.Monitoring.DeleteInstallationRecords:input_type -> customer.v1.DeleteInstallationRecordsRequest
-	149, // 217: customer.v1.Monitoring.SetScreenshotCapture:input_type -> customer.v1.SetScreenshotCaptureRequest
-	151, // 218: customer.v1.Monitoring.GetScreenshot:input_type -> customer.v1.GetScreenshotRequest
-	154, // 219: customer.v1.Monitoring.PurgeScreenshots:input_type -> customer.v1.PurgeScreenshotsRequest
-	157, // 220: customer.v1.Monitoring.SetVideoCapture:input_type -> customer.v1.SetVideoCaptureRequest
-	159, // 221: customer.v1.Monitoring.GetFrames:input_type -> customer.v1.GetFramesRequest
-	2,   // 222: customer.v1.Monitoring.GetMonitoringSetup:output_type -> customer.v1.GetMonitoringSetupResponse
-	4,   // 223: customer.v1.Monitoring.SetMonitoring:output_type -> customer.v1.SetMonitoringResponse
-	12,  // 224: customer.v1.Monitoring.ListIssues:output_type -> customer.v1.ListIssuesResponse
-	16,  // 225: customer.v1.Monitoring.GetIssue:output_type -> customer.v1.GetIssueResponse
-	30,  // 226: customer.v1.Monitoring.ListIssueEvents:output_type -> customer.v1.ListIssueEventsResponse
-	133, // 227: customer.v1.Monitoring.SetIssueState:output_type -> customer.v1.SetIssueStateResponse
-	33,  // 228: customer.v1.Monitoring.MarkIssuesReviewed:output_type -> customer.v1.MarkIssuesReviewedResponse
-	37,  // 229: customer.v1.Monitoring.SuggestIssueSearch:output_type -> customer.v1.SuggestIssueSearchResponse
-	43,  // 230: customer.v1.Monitoring.GetTrace:output_type -> customer.v1.GetTraceResponse
-	46,  // 231: customer.v1.Monitoring.SetTraceSampleRate:output_type -> customer.v1.SetTraceSampleRateResponse
-	52,  // 232: customer.v1.Monitoring.RunExplore:output_type -> customer.v1.RunExploreResponse
-	56,  // 233: customer.v1.Monitoring.ListExploreQueries:output_type -> customer.v1.ListExploreQueriesResponse
-	59,  // 234: customer.v1.Monitoring.SaveExploreQuery:output_type -> customer.v1.SaveExploreQueryResponse
-	62,  // 235: customer.v1.Monitoring.DeleteExploreQuery:output_type -> customer.v1.DeleteExploreQueryResponse
-	67,  // 236: customer.v1.Monitoring.ListDashboards:output_type -> customer.v1.ListDashboardsResponse
-	70,  // 237: customer.v1.Monitoring.GetDashboard:output_type -> customer.v1.GetDashboardResponse
-	73,  // 238: customer.v1.Monitoring.CreateDashboard:output_type -> customer.v1.CreateDashboardResponse
-	76,  // 239: customer.v1.Monitoring.UpdateDashboard:output_type -> customer.v1.UpdateDashboardResponse
-	79,  // 240: customer.v1.Monitoring.DeleteDashboard:output_type -> customer.v1.DeleteDashboardResponse
-	82,  // 241: customer.v1.Monitoring.ListLogs:output_type -> customer.v1.ListLogsResponse
-	85,  // 242: customer.v1.Monitoring.ListEventLogs:output_type -> customer.v1.ListEventLogsResponse
-	132, // 243: customer.v1.Monitoring.SetIssuePriority:output_type -> customer.v1.SetIssuePriorityResponse
-	90,  // 244: customer.v1.Monitoring.SetIssueAssignee:output_type -> customer.v1.SetIssueAssigneeResponse
-	94,  // 245: customer.v1.Monitoring.ListIssueActivity:output_type -> customer.v1.ListIssueActivityResponse
-	97,  // 246: customer.v1.Monitoring.AddIssueComment:output_type -> customer.v1.AddIssueCommentResponse
-	100, // 247: customer.v1.Monitoring.DeleteIssueComment:output_type -> customer.v1.DeleteIssueCommentResponse
-	104, // 248: customer.v1.Monitoring.ListIssueTags:output_type -> customer.v1.ListIssueTagsResponse
-	163, // 249: customer.v1.Monitoring.GetBuildPackages:output_type -> customer.v1.GetBuildPackagesResponse
-	107, // 250: customer.v1.Monitoring.MergeIssues:output_type -> customer.v1.MergeIssuesResponse
-	110, // 251: customer.v1.Monitoring.SetIssueBookmark:output_type -> customer.v1.SetIssueBookmarkResponse
-	114, // 252: customer.v1.Monitoring.ListSavedSearches:output_type -> customer.v1.ListSavedSearchesResponse
-	117, // 253: customer.v1.Monitoring.SaveSearch:output_type -> customer.v1.SaveSearchResponse
-	120, // 254: customer.v1.Monitoring.DeleteSavedSearch:output_type -> customer.v1.DeleteSavedSearchResponse
-	123, // 255: customer.v1.Monitoring.GetGroupingRules:output_type -> customer.v1.GetGroupingRulesResponse
-	129, // 256: customer.v1.Monitoring.ListSimilarIssues:output_type -> customer.v1.ListSimilarIssuesResponse
-	125, // 257: customer.v1.Monitoring.SetGroupingRules:output_type -> customer.v1.SetGroupingRulesResponse
-	137, // 258: customer.v1.Monitoring.FindInstallations:output_type -> customer.v1.FindInstallationsResponse
-	141, // 259: customer.v1.Monitoring.GetInstallationRecords:output_type -> customer.v1.GetInstallationRecordsResponse
-	148, // 260: customer.v1.Monitoring.ListSymbolFiles:output_type -> customer.v1.ListSymbolFilesResponse
-	144, // 261: customer.v1.Monitoring.DeleteInstallationRecords:output_type -> customer.v1.DeleteInstallationRecordsResponse
-	150, // 262: customer.v1.Monitoring.SetScreenshotCapture:output_type -> customer.v1.SetScreenshotCaptureResponse
-	153, // 263: customer.v1.Monitoring.GetScreenshot:output_type -> customer.v1.GetScreenshotResponse
-	156, // 264: customer.v1.Monitoring.PurgeScreenshots:output_type -> customer.v1.PurgeScreenshotsResponse
-	158, // 265: customer.v1.Monitoring.SetVideoCapture:output_type -> customer.v1.SetVideoCaptureResponse
-	161, // 266: customer.v1.Monitoring.GetFrames:output_type -> customer.v1.GetFramesResponse
-	222, // [222:267] is the sub-list for method output_type
-	177, // [177:222] is the sub-list for method input_type
-	177, // [177:177] is the sub-list for extension type_name
-	177, // [177:177] is the sub-list for extension extendee
-	0,   // [0:177] is the sub-list for field type_name
+	204, // 175: customer.v1.GetBuildPackagesData.update_time:type_name -> google.protobuf.Timestamp
+	166, // 176: customer.v1.MonitorFields.issue:type_name -> customer.v1.IssueMonitorRule
+	167, // 177: customer.v1.MonitorFields.metric:type_name -> customer.v1.MetricMonitorRule
+	168, // 178: customer.v1.Monitor.fields:type_name -> customer.v1.MonitorFields
+	204, // 179: customer.v1.Monitor.level_time:type_name -> google.protobuf.Timestamp
+	204, // 180: customer.v1.Monitor.last_fired_time:type_name -> google.protobuf.Timestamp
+	204, // 181: customer.v1.Monitor.update_time:type_name -> google.protobuf.Timestamp
+	170, // 182: customer.v1.MonitorFiring.paused:type_name -> customer.v1.PausedDeployment
+	204, // 183: customer.v1.MonitorFiring.create_time:type_name -> google.protobuf.Timestamp
+	169, // 184: customer.v1.ListMonitorsData.monitors:type_name -> customer.v1.Monitor
+	174, // 185: customer.v1.ListMonitorsResponse.data:type_name -> customer.v1.ListMonitorsData
+	205, // 186: customer.v1.ListMonitorsResponse.meta:type_name -> common.v1.Meta
+	169, // 187: customer.v1.GetMonitorData.monitor:type_name -> customer.v1.Monitor
+	177, // 188: customer.v1.GetMonitorResponse.data:type_name -> customer.v1.GetMonitorData
+	205, // 189: customer.v1.GetMonitorResponse.meta:type_name -> common.v1.Meta
+	168, // 190: customer.v1.CreateMonitorRequest.fields:type_name -> customer.v1.MonitorFields
+	169, // 191: customer.v1.CreateMonitorData.monitor:type_name -> customer.v1.Monitor
+	180, // 192: customer.v1.CreateMonitorResponse.data:type_name -> customer.v1.CreateMonitorData
+	205, // 193: customer.v1.CreateMonitorResponse.meta:type_name -> common.v1.Meta
+	168, // 194: customer.v1.UpdateMonitorRequest.fields:type_name -> customer.v1.MonitorFields
+	169, // 195: customer.v1.UpdateMonitorData.monitor:type_name -> customer.v1.Monitor
+	183, // 196: customer.v1.UpdateMonitorResponse.data:type_name -> customer.v1.UpdateMonitorData
+	205, // 197: customer.v1.UpdateMonitorResponse.meta:type_name -> common.v1.Meta
+	186, // 198: customer.v1.DeleteMonitorResponse.data:type_name -> customer.v1.DeleteMonitorData
+	205, // 199: customer.v1.DeleteMonitorResponse.meta:type_name -> common.v1.Meta
+	171, // 200: customer.v1.ListMonitorFiringsData.firings:type_name -> customer.v1.MonitorFiring
+	189, // 201: customer.v1.ListMonitorFiringsResponse.data:type_name -> customer.v1.ListMonitorFiringsData
+	205, // 202: customer.v1.ListMonitorFiringsResponse.meta:type_name -> common.v1.Meta
+	172, // 203: customer.v1.GetMonitorTargetsData.members:type_name -> customer.v1.MonitorTarget
+	172, // 204: customer.v1.GetMonitorTargetsData.webhooks:type_name -> customer.v1.MonitorTarget
+	172, // 205: customer.v1.GetMonitorTargetsData.slack:type_name -> customer.v1.MonitorTarget
+	192, // 206: customer.v1.GetMonitorTargetsResponse.data:type_name -> customer.v1.GetMonitorTargetsData
+	205, // 207: customer.v1.GetMonitorTargetsResponse.meta:type_name -> common.v1.Meta
+	22,  // 208: customer.v1.IssueEvent.ContextsEntry.value:type_name -> customer.v1.EventContext
+	0,   // 209: customer.v1.Monitoring.GetMonitoringSetup:input_type -> customer.v1.GetMonitoringSetupRequest
+	3,   // 210: customer.v1.Monitoring.SetMonitoring:input_type -> customer.v1.SetMonitoringRequest
+	6,   // 211: customer.v1.Monitoring.ListIssues:input_type -> customer.v1.ListIssuesRequest
+	13,  // 212: customer.v1.Monitoring.GetIssue:input_type -> customer.v1.GetIssueRequest
+	17,  // 213: customer.v1.Monitoring.ListIssueEvents:input_type -> customer.v1.ListIssueEventsRequest
+	86,  // 214: customer.v1.Monitoring.SetIssueState:input_type -> customer.v1.SetIssueStateRequest
+	31,  // 215: customer.v1.Monitoring.MarkIssuesReviewed:input_type -> customer.v1.MarkIssuesReviewedRequest
+	34,  // 216: customer.v1.Monitoring.SuggestIssueSearch:input_type -> customer.v1.SuggestIssueSearchRequest
+	41,  // 217: customer.v1.Monitoring.GetTrace:input_type -> customer.v1.GetTraceRequest
+	44,  // 218: customer.v1.Monitoring.SetTraceSampleRate:input_type -> customer.v1.SetTraceSampleRateRequest
+	48,  // 219: customer.v1.Monitoring.RunExplore:input_type -> customer.v1.RunExploreRequest
+	54,  // 220: customer.v1.Monitoring.ListExploreQueries:input_type -> customer.v1.ListExploreQueriesRequest
+	57,  // 221: customer.v1.Monitoring.SaveExploreQuery:input_type -> customer.v1.SaveExploreQueryRequest
+	60,  // 222: customer.v1.Monitoring.DeleteExploreQuery:input_type -> customer.v1.DeleteExploreQueryRequest
+	65,  // 223: customer.v1.Monitoring.ListDashboards:input_type -> customer.v1.ListDashboardsRequest
+	68,  // 224: customer.v1.Monitoring.GetDashboard:input_type -> customer.v1.GetDashboardRequest
+	71,  // 225: customer.v1.Monitoring.CreateDashboard:input_type -> customer.v1.CreateDashboardRequest
+	74,  // 226: customer.v1.Monitoring.UpdateDashboard:input_type -> customer.v1.UpdateDashboardRequest
+	77,  // 227: customer.v1.Monitoring.DeleteDashboard:input_type -> customer.v1.DeleteDashboardRequest
+	173, // 228: customer.v1.Monitoring.ListMonitors:input_type -> customer.v1.ListMonitorsRequest
+	176, // 229: customer.v1.Monitoring.GetMonitor:input_type -> customer.v1.GetMonitorRequest
+	179, // 230: customer.v1.Monitoring.CreateMonitor:input_type -> customer.v1.CreateMonitorRequest
+	182, // 231: customer.v1.Monitoring.UpdateMonitor:input_type -> customer.v1.UpdateMonitorRequest
+	185, // 232: customer.v1.Monitoring.DeleteMonitor:input_type -> customer.v1.DeleteMonitorRequest
+	188, // 233: customer.v1.Monitoring.ListMonitorFirings:input_type -> customer.v1.ListMonitorFiringsRequest
+	191, // 234: customer.v1.Monitoring.GetMonitorTargets:input_type -> customer.v1.GetMonitorTargetsRequest
+	80,  // 235: customer.v1.Monitoring.ListLogs:input_type -> customer.v1.ListLogsRequest
+	83,  // 236: customer.v1.Monitoring.ListEventLogs:input_type -> customer.v1.ListEventLogsRequest
+	130, // 237: customer.v1.Monitoring.SetIssuePriority:input_type -> customer.v1.SetIssuePriorityRequest
+	88,  // 238: customer.v1.Monitoring.SetIssueAssignee:input_type -> customer.v1.SetIssueAssigneeRequest
+	91,  // 239: customer.v1.Monitoring.ListIssueActivity:input_type -> customer.v1.ListIssueActivityRequest
+	95,  // 240: customer.v1.Monitoring.AddIssueComment:input_type -> customer.v1.AddIssueCommentRequest
+	98,  // 241: customer.v1.Monitoring.DeleteIssueComment:input_type -> customer.v1.DeleteIssueCommentRequest
+	101, // 242: customer.v1.Monitoring.ListIssueTags:input_type -> customer.v1.ListIssueTagsRequest
+	162, // 243: customer.v1.Monitoring.GetBuildPackages:input_type -> customer.v1.GetBuildPackagesRequest
+	105, // 244: customer.v1.Monitoring.MergeIssues:input_type -> customer.v1.MergeIssuesRequest
+	108, // 245: customer.v1.Monitoring.SetIssueBookmark:input_type -> customer.v1.SetIssueBookmarkRequest
+	112, // 246: customer.v1.Monitoring.ListSavedSearches:input_type -> customer.v1.ListSavedSearchesRequest
+	115, // 247: customer.v1.Monitoring.SaveSearch:input_type -> customer.v1.SaveSearchRequest
+	118, // 248: customer.v1.Monitoring.DeleteSavedSearch:input_type -> customer.v1.DeleteSavedSearchRequest
+	121, // 249: customer.v1.Monitoring.GetGroupingRules:input_type -> customer.v1.GetGroupingRulesRequest
+	126, // 250: customer.v1.Monitoring.ListSimilarIssues:input_type -> customer.v1.ListSimilarIssuesRequest
+	124, // 251: customer.v1.Monitoring.SetGroupingRules:input_type -> customer.v1.SetGroupingRulesRequest
+	134, // 252: customer.v1.Monitoring.FindInstallations:input_type -> customer.v1.FindInstallationsRequest
+	138, // 253: customer.v1.Monitoring.GetInstallationRecords:input_type -> customer.v1.GetInstallationRecordsRequest
+	145, // 254: customer.v1.Monitoring.ListSymbolFiles:input_type -> customer.v1.ListSymbolFilesRequest
+	142, // 255: customer.v1.Monitoring.DeleteInstallationRecords:input_type -> customer.v1.DeleteInstallationRecordsRequest
+	149, // 256: customer.v1.Monitoring.SetScreenshotCapture:input_type -> customer.v1.SetScreenshotCaptureRequest
+	151, // 257: customer.v1.Monitoring.GetScreenshot:input_type -> customer.v1.GetScreenshotRequest
+	154, // 258: customer.v1.Monitoring.PurgeScreenshots:input_type -> customer.v1.PurgeScreenshotsRequest
+	157, // 259: customer.v1.Monitoring.SetVideoCapture:input_type -> customer.v1.SetVideoCaptureRequest
+	159, // 260: customer.v1.Monitoring.GetFrames:input_type -> customer.v1.GetFramesRequest
+	2,   // 261: customer.v1.Monitoring.GetMonitoringSetup:output_type -> customer.v1.GetMonitoringSetupResponse
+	4,   // 262: customer.v1.Monitoring.SetMonitoring:output_type -> customer.v1.SetMonitoringResponse
+	12,  // 263: customer.v1.Monitoring.ListIssues:output_type -> customer.v1.ListIssuesResponse
+	16,  // 264: customer.v1.Monitoring.GetIssue:output_type -> customer.v1.GetIssueResponse
+	30,  // 265: customer.v1.Monitoring.ListIssueEvents:output_type -> customer.v1.ListIssueEventsResponse
+	133, // 266: customer.v1.Monitoring.SetIssueState:output_type -> customer.v1.SetIssueStateResponse
+	33,  // 267: customer.v1.Monitoring.MarkIssuesReviewed:output_type -> customer.v1.MarkIssuesReviewedResponse
+	37,  // 268: customer.v1.Monitoring.SuggestIssueSearch:output_type -> customer.v1.SuggestIssueSearchResponse
+	43,  // 269: customer.v1.Monitoring.GetTrace:output_type -> customer.v1.GetTraceResponse
+	46,  // 270: customer.v1.Monitoring.SetTraceSampleRate:output_type -> customer.v1.SetTraceSampleRateResponse
+	52,  // 271: customer.v1.Monitoring.RunExplore:output_type -> customer.v1.RunExploreResponse
+	56,  // 272: customer.v1.Monitoring.ListExploreQueries:output_type -> customer.v1.ListExploreQueriesResponse
+	59,  // 273: customer.v1.Monitoring.SaveExploreQuery:output_type -> customer.v1.SaveExploreQueryResponse
+	62,  // 274: customer.v1.Monitoring.DeleteExploreQuery:output_type -> customer.v1.DeleteExploreQueryResponse
+	67,  // 275: customer.v1.Monitoring.ListDashboards:output_type -> customer.v1.ListDashboardsResponse
+	70,  // 276: customer.v1.Monitoring.GetDashboard:output_type -> customer.v1.GetDashboardResponse
+	73,  // 277: customer.v1.Monitoring.CreateDashboard:output_type -> customer.v1.CreateDashboardResponse
+	76,  // 278: customer.v1.Monitoring.UpdateDashboard:output_type -> customer.v1.UpdateDashboardResponse
+	79,  // 279: customer.v1.Monitoring.DeleteDashboard:output_type -> customer.v1.DeleteDashboardResponse
+	175, // 280: customer.v1.Monitoring.ListMonitors:output_type -> customer.v1.ListMonitorsResponse
+	178, // 281: customer.v1.Monitoring.GetMonitor:output_type -> customer.v1.GetMonitorResponse
+	181, // 282: customer.v1.Monitoring.CreateMonitor:output_type -> customer.v1.CreateMonitorResponse
+	184, // 283: customer.v1.Monitoring.UpdateMonitor:output_type -> customer.v1.UpdateMonitorResponse
+	187, // 284: customer.v1.Monitoring.DeleteMonitor:output_type -> customer.v1.DeleteMonitorResponse
+	190, // 285: customer.v1.Monitoring.ListMonitorFirings:output_type -> customer.v1.ListMonitorFiringsResponse
+	193, // 286: customer.v1.Monitoring.GetMonitorTargets:output_type -> customer.v1.GetMonitorTargetsResponse
+	82,  // 287: customer.v1.Monitoring.ListLogs:output_type -> customer.v1.ListLogsResponse
+	85,  // 288: customer.v1.Monitoring.ListEventLogs:output_type -> customer.v1.ListEventLogsResponse
+	132, // 289: customer.v1.Monitoring.SetIssuePriority:output_type -> customer.v1.SetIssuePriorityResponse
+	90,  // 290: customer.v1.Monitoring.SetIssueAssignee:output_type -> customer.v1.SetIssueAssigneeResponse
+	94,  // 291: customer.v1.Monitoring.ListIssueActivity:output_type -> customer.v1.ListIssueActivityResponse
+	97,  // 292: customer.v1.Monitoring.AddIssueComment:output_type -> customer.v1.AddIssueCommentResponse
+	100, // 293: customer.v1.Monitoring.DeleteIssueComment:output_type -> customer.v1.DeleteIssueCommentResponse
+	104, // 294: customer.v1.Monitoring.ListIssueTags:output_type -> customer.v1.ListIssueTagsResponse
+	163, // 295: customer.v1.Monitoring.GetBuildPackages:output_type -> customer.v1.GetBuildPackagesResponse
+	107, // 296: customer.v1.Monitoring.MergeIssues:output_type -> customer.v1.MergeIssuesResponse
+	110, // 297: customer.v1.Monitoring.SetIssueBookmark:output_type -> customer.v1.SetIssueBookmarkResponse
+	114, // 298: customer.v1.Monitoring.ListSavedSearches:output_type -> customer.v1.ListSavedSearchesResponse
+	117, // 299: customer.v1.Monitoring.SaveSearch:output_type -> customer.v1.SaveSearchResponse
+	120, // 300: customer.v1.Monitoring.DeleteSavedSearch:output_type -> customer.v1.DeleteSavedSearchResponse
+	123, // 301: customer.v1.Monitoring.GetGroupingRules:output_type -> customer.v1.GetGroupingRulesResponse
+	129, // 302: customer.v1.Monitoring.ListSimilarIssues:output_type -> customer.v1.ListSimilarIssuesResponse
+	125, // 303: customer.v1.Monitoring.SetGroupingRules:output_type -> customer.v1.SetGroupingRulesResponse
+	137, // 304: customer.v1.Monitoring.FindInstallations:output_type -> customer.v1.FindInstallationsResponse
+	141, // 305: customer.v1.Monitoring.GetInstallationRecords:output_type -> customer.v1.GetInstallationRecordsResponse
+	148, // 306: customer.v1.Monitoring.ListSymbolFiles:output_type -> customer.v1.ListSymbolFilesResponse
+	144, // 307: customer.v1.Monitoring.DeleteInstallationRecords:output_type -> customer.v1.DeleteInstallationRecordsResponse
+	150, // 308: customer.v1.Monitoring.SetScreenshotCapture:output_type -> customer.v1.SetScreenshotCaptureResponse
+	153, // 309: customer.v1.Monitoring.GetScreenshot:output_type -> customer.v1.GetScreenshotResponse
+	156, // 310: customer.v1.Monitoring.PurgeScreenshots:output_type -> customer.v1.PurgeScreenshotsResponse
+	158, // 311: customer.v1.Monitoring.SetVideoCapture:output_type -> customer.v1.SetVideoCaptureResponse
+	161, // 312: customer.v1.Monitoring.GetFrames:output_type -> customer.v1.GetFramesResponse
+	261, // [261:313] is the sub-list for method output_type
+	209, // [209:261] is the sub-list for method input_type
+	209, // [209:209] is the sub-list for extension type_name
+	209, // [209:209] is the sub-list for extension extendee
+	0,   // [0:209] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_monitoring_proto_init() }
@@ -12514,13 +14633,15 @@ func file_customer_v1_monitoring_proto_init() {
 	if File_customer_v1_monitoring_proto != nil {
 		return
 	}
+	file_customer_v1_monitoring_proto_msgTypes[167].OneofWrappers = []any{}
+	file_customer_v1_monitoring_proto_msgTypes[171].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_monitoring_proto_rawDesc), len(file_customer_v1_monitoring_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   176,
+			NumMessages:   204,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

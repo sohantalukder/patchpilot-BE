@@ -85,6 +85,25 @@ const (
 	// MonitoringDeleteDashboardProcedure is the fully-qualified name of the Monitoring's
 	// DeleteDashboard RPC.
 	MonitoringDeleteDashboardProcedure = "/customer.v1.Monitoring/DeleteDashboard"
+	// MonitoringListMonitorsProcedure is the fully-qualified name of the Monitoring's ListMonitors RPC.
+	MonitoringListMonitorsProcedure = "/customer.v1.Monitoring/ListMonitors"
+	// MonitoringGetMonitorProcedure is the fully-qualified name of the Monitoring's GetMonitor RPC.
+	MonitoringGetMonitorProcedure = "/customer.v1.Monitoring/GetMonitor"
+	// MonitoringCreateMonitorProcedure is the fully-qualified name of the Monitoring's CreateMonitor
+	// RPC.
+	MonitoringCreateMonitorProcedure = "/customer.v1.Monitoring/CreateMonitor"
+	// MonitoringUpdateMonitorProcedure is the fully-qualified name of the Monitoring's UpdateMonitor
+	// RPC.
+	MonitoringUpdateMonitorProcedure = "/customer.v1.Monitoring/UpdateMonitor"
+	// MonitoringDeleteMonitorProcedure is the fully-qualified name of the Monitoring's DeleteMonitor
+	// RPC.
+	MonitoringDeleteMonitorProcedure = "/customer.v1.Monitoring/DeleteMonitor"
+	// MonitoringListMonitorFiringsProcedure is the fully-qualified name of the Monitoring's
+	// ListMonitorFirings RPC.
+	MonitoringListMonitorFiringsProcedure = "/customer.v1.Monitoring/ListMonitorFirings"
+	// MonitoringGetMonitorTargetsProcedure is the fully-qualified name of the Monitoring's
+	// GetMonitorTargets RPC.
+	MonitoringGetMonitorTargetsProcedure = "/customer.v1.Monitoring/GetMonitorTargets"
 	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
 	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
 	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
@@ -201,6 +220,20 @@ type MonitoringClient interface {
 	UpdateDashboard(context.Context, *connect.Request[v1.UpdateDashboardRequest]) (*connect.Response[v1.UpdateDashboardResponse], error)
 	// DeleteDashboard deletes a dashboard (issues.manage). Audited as dashboard.delete.
 	DeleteDashboard(context.Context, *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error)
+	// ListMonitors lists the app's monitors by name (ADR-0048).
+	ListMonitors(context.Context, *connect.Request[v1.ListMonitorsRequest]) (*connect.Response[v1.ListMonitorsResponse], error)
+	// GetMonitor returns one monitor.
+	GetMonitor(context.Context, *connect.Request[v1.GetMonitorRequest]) (*connect.Response[v1.GetMonitorResponse], error)
+	// CreateMonitor adds a monitor (issues.manage). Audited as monitor.create.
+	CreateMonitor(context.Context, *connect.Request[v1.CreateMonitorRequest]) (*connect.Response[v1.CreateMonitorResponse], error)
+	// UpdateMonitor saves a monitor at the version it was read (issues.manage); its kind can't change. Audited as monitor.update.
+	UpdateMonitor(context.Context, *connect.Request[v1.UpdateMonitorRequest]) (*connect.Response[v1.UpdateMonitorResponse], error)
+	// DeleteMonitor deletes a monitor and its history (issues.manage). Audited as monitor.delete.
+	DeleteMonitor(context.Context, *connect.Request[v1.DeleteMonitorRequest]) (*connect.Response[v1.DeleteMonitorResponse], error)
+	// ListMonitorFirings pages the app's firings, newest first, for every monitor or one.
+	ListMonitorFirings(context.Context, *connect.Request[v1.ListMonitorFiringsRequest]) (*connect.Response[v1.ListMonitorFiringsResponse], error)
+	// GetMonitorTargets returns the members, webhook endpoints (by host) and Slack channels a monitor can send to.
+	GetMonitorTargets(context.Context, *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -386,6 +419,48 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("DeleteDashboard")),
 			connect.WithClientOptions(opts...),
 		),
+		listMonitors: connect.NewClient[v1.ListMonitorsRequest, v1.ListMonitorsResponse](
+			httpClient,
+			baseURL+MonitoringListMonitorsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListMonitors")),
+			connect.WithClientOptions(opts...),
+		),
+		getMonitor: connect.NewClient[v1.GetMonitorRequest, v1.GetMonitorResponse](
+			httpClient,
+			baseURL+MonitoringGetMonitorProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetMonitor")),
+			connect.WithClientOptions(opts...),
+		),
+		createMonitor: connect.NewClient[v1.CreateMonitorRequest, v1.CreateMonitorResponse](
+			httpClient,
+			baseURL+MonitoringCreateMonitorProcedure,
+			connect.WithSchema(monitoringMethods.ByName("CreateMonitor")),
+			connect.WithClientOptions(opts...),
+		),
+		updateMonitor: connect.NewClient[v1.UpdateMonitorRequest, v1.UpdateMonitorResponse](
+			httpClient,
+			baseURL+MonitoringUpdateMonitorProcedure,
+			connect.WithSchema(monitoringMethods.ByName("UpdateMonitor")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteMonitor: connect.NewClient[v1.DeleteMonitorRequest, v1.DeleteMonitorResponse](
+			httpClient,
+			baseURL+MonitoringDeleteMonitorProcedure,
+			connect.WithSchema(monitoringMethods.ByName("DeleteMonitor")),
+			connect.WithClientOptions(opts...),
+		),
+		listMonitorFirings: connect.NewClient[v1.ListMonitorFiringsRequest, v1.ListMonitorFiringsResponse](
+			httpClient,
+			baseURL+MonitoringListMonitorFiringsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListMonitorFirings")),
+			connect.WithClientOptions(opts...),
+		),
+		getMonitorTargets: connect.NewClient[v1.GetMonitorTargetsRequest, v1.GetMonitorTargetsResponse](
+			httpClient,
+			baseURL+MonitoringGetMonitorTargetsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetMonitorTargets")),
+			connect.WithClientOptions(opts...),
+		),
 		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
 			httpClient,
 			baseURL+MonitoringListLogsProcedure,
@@ -566,6 +641,13 @@ type monitoringClient struct {
 	createDashboard           *connect.Client[v1.CreateDashboardRequest, v1.CreateDashboardResponse]
 	updateDashboard           *connect.Client[v1.UpdateDashboardRequest, v1.UpdateDashboardResponse]
 	deleteDashboard           *connect.Client[v1.DeleteDashboardRequest, v1.DeleteDashboardResponse]
+	listMonitors              *connect.Client[v1.ListMonitorsRequest, v1.ListMonitorsResponse]
+	getMonitor                *connect.Client[v1.GetMonitorRequest, v1.GetMonitorResponse]
+	createMonitor             *connect.Client[v1.CreateMonitorRequest, v1.CreateMonitorResponse]
+	updateMonitor             *connect.Client[v1.UpdateMonitorRequest, v1.UpdateMonitorResponse]
+	deleteMonitor             *connect.Client[v1.DeleteMonitorRequest, v1.DeleteMonitorResponse]
+	listMonitorFirings        *connect.Client[v1.ListMonitorFiringsRequest, v1.ListMonitorFiringsResponse]
+	getMonitorTargets         *connect.Client[v1.GetMonitorTargetsRequest, v1.GetMonitorTargetsResponse]
 	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
 	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
@@ -687,6 +769,41 @@ func (c *monitoringClient) UpdateDashboard(ctx context.Context, req *connect.Req
 // DeleteDashboard calls customer.v1.Monitoring.DeleteDashboard.
 func (c *monitoringClient) DeleteDashboard(ctx context.Context, req *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error) {
 	return c.deleteDashboard.CallUnary(ctx, req)
+}
+
+// ListMonitors calls customer.v1.Monitoring.ListMonitors.
+func (c *monitoringClient) ListMonitors(ctx context.Context, req *connect.Request[v1.ListMonitorsRequest]) (*connect.Response[v1.ListMonitorsResponse], error) {
+	return c.listMonitors.CallUnary(ctx, req)
+}
+
+// GetMonitor calls customer.v1.Monitoring.GetMonitor.
+func (c *monitoringClient) GetMonitor(ctx context.Context, req *connect.Request[v1.GetMonitorRequest]) (*connect.Response[v1.GetMonitorResponse], error) {
+	return c.getMonitor.CallUnary(ctx, req)
+}
+
+// CreateMonitor calls customer.v1.Monitoring.CreateMonitor.
+func (c *monitoringClient) CreateMonitor(ctx context.Context, req *connect.Request[v1.CreateMonitorRequest]) (*connect.Response[v1.CreateMonitorResponse], error) {
+	return c.createMonitor.CallUnary(ctx, req)
+}
+
+// UpdateMonitor calls customer.v1.Monitoring.UpdateMonitor.
+func (c *monitoringClient) UpdateMonitor(ctx context.Context, req *connect.Request[v1.UpdateMonitorRequest]) (*connect.Response[v1.UpdateMonitorResponse], error) {
+	return c.updateMonitor.CallUnary(ctx, req)
+}
+
+// DeleteMonitor calls customer.v1.Monitoring.DeleteMonitor.
+func (c *monitoringClient) DeleteMonitor(ctx context.Context, req *connect.Request[v1.DeleteMonitorRequest]) (*connect.Response[v1.DeleteMonitorResponse], error) {
+	return c.deleteMonitor.CallUnary(ctx, req)
+}
+
+// ListMonitorFirings calls customer.v1.Monitoring.ListMonitorFirings.
+func (c *monitoringClient) ListMonitorFirings(ctx context.Context, req *connect.Request[v1.ListMonitorFiringsRequest]) (*connect.Response[v1.ListMonitorFiringsResponse], error) {
+	return c.listMonitorFirings.CallUnary(ctx, req)
+}
+
+// GetMonitorTargets calls customer.v1.Monitoring.GetMonitorTargets.
+func (c *monitoringClient) GetMonitorTargets(ctx context.Context, req *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error) {
+	return c.getMonitorTargets.CallUnary(ctx, req)
 }
 
 // ListLogs calls customer.v1.Monitoring.ListLogs.
@@ -859,6 +976,20 @@ type MonitoringHandler interface {
 	UpdateDashboard(context.Context, *connect.Request[v1.UpdateDashboardRequest]) (*connect.Response[v1.UpdateDashboardResponse], error)
 	// DeleteDashboard deletes a dashboard (issues.manage). Audited as dashboard.delete.
 	DeleteDashboard(context.Context, *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error)
+	// ListMonitors lists the app's monitors by name (ADR-0048).
+	ListMonitors(context.Context, *connect.Request[v1.ListMonitorsRequest]) (*connect.Response[v1.ListMonitorsResponse], error)
+	// GetMonitor returns one monitor.
+	GetMonitor(context.Context, *connect.Request[v1.GetMonitorRequest]) (*connect.Response[v1.GetMonitorResponse], error)
+	// CreateMonitor adds a monitor (issues.manage). Audited as monitor.create.
+	CreateMonitor(context.Context, *connect.Request[v1.CreateMonitorRequest]) (*connect.Response[v1.CreateMonitorResponse], error)
+	// UpdateMonitor saves a monitor at the version it was read (issues.manage); its kind can't change. Audited as monitor.update.
+	UpdateMonitor(context.Context, *connect.Request[v1.UpdateMonitorRequest]) (*connect.Response[v1.UpdateMonitorResponse], error)
+	// DeleteMonitor deletes a monitor and its history (issues.manage). Audited as monitor.delete.
+	DeleteMonitor(context.Context, *connect.Request[v1.DeleteMonitorRequest]) (*connect.Response[v1.DeleteMonitorResponse], error)
+	// ListMonitorFirings pages the app's firings, newest first, for every monitor or one.
+	ListMonitorFirings(context.Context, *connect.Request[v1.ListMonitorFiringsRequest]) (*connect.Response[v1.ListMonitorFiringsResponse], error)
+	// GetMonitorTargets returns the members, webhook endpoints (by host) and Slack channels a monitor can send to.
+	GetMonitorTargets(context.Context, *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -1038,6 +1169,48 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringDeleteDashboardProcedure,
 		svc.DeleteDashboard,
 		connect.WithSchema(monitoringMethods.ByName("DeleteDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListMonitorsHandler := connect.NewUnaryHandler(
+		MonitoringListMonitorsProcedure,
+		svc.ListMonitors,
+		connect.WithSchema(monitoringMethods.ByName("ListMonitors")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetMonitorHandler := connect.NewUnaryHandler(
+		MonitoringGetMonitorProcedure,
+		svc.GetMonitor,
+		connect.WithSchema(monitoringMethods.ByName("GetMonitor")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringCreateMonitorHandler := connect.NewUnaryHandler(
+		MonitoringCreateMonitorProcedure,
+		svc.CreateMonitor,
+		connect.WithSchema(monitoringMethods.ByName("CreateMonitor")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringUpdateMonitorHandler := connect.NewUnaryHandler(
+		MonitoringUpdateMonitorProcedure,
+		svc.UpdateMonitor,
+		connect.WithSchema(monitoringMethods.ByName("UpdateMonitor")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringDeleteMonitorHandler := connect.NewUnaryHandler(
+		MonitoringDeleteMonitorProcedure,
+		svc.DeleteMonitor,
+		connect.WithSchema(monitoringMethods.ByName("DeleteMonitor")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListMonitorFiringsHandler := connect.NewUnaryHandler(
+		MonitoringListMonitorFiringsProcedure,
+		svc.ListMonitorFirings,
+		connect.WithSchema(monitoringMethods.ByName("ListMonitorFirings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetMonitorTargetsHandler := connect.NewUnaryHandler(
+		MonitoringGetMonitorTargetsProcedure,
+		svc.GetMonitorTargets,
+		connect.WithSchema(monitoringMethods.ByName("GetMonitorTargets")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringListLogsHandler := connect.NewUnaryHandler(
@@ -1236,6 +1409,20 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringUpdateDashboardHandler.ServeHTTP(w, r)
 		case MonitoringDeleteDashboardProcedure:
 			monitoringDeleteDashboardHandler.ServeHTTP(w, r)
+		case MonitoringListMonitorsProcedure:
+			monitoringListMonitorsHandler.ServeHTTP(w, r)
+		case MonitoringGetMonitorProcedure:
+			monitoringGetMonitorHandler.ServeHTTP(w, r)
+		case MonitoringCreateMonitorProcedure:
+			monitoringCreateMonitorHandler.ServeHTTP(w, r)
+		case MonitoringUpdateMonitorProcedure:
+			monitoringUpdateMonitorHandler.ServeHTTP(w, r)
+		case MonitoringDeleteMonitorProcedure:
+			monitoringDeleteMonitorHandler.ServeHTTP(w, r)
+		case MonitoringListMonitorFiringsProcedure:
+			monitoringListMonitorFiringsHandler.ServeHTTP(w, r)
+		case MonitoringGetMonitorTargetsProcedure:
+			monitoringGetMonitorTargetsHandler.ServeHTTP(w, r)
 		case MonitoringListLogsProcedure:
 			monitoringListLogsHandler.ServeHTTP(w, r)
 		case MonitoringListEventLogsProcedure:
@@ -1371,6 +1558,34 @@ func (UnimplementedMonitoringHandler) UpdateDashboard(context.Context, *connect.
 
 func (UnimplementedMonitoringHandler) DeleteDashboard(context.Context, *connect.Request[v1.DeleteDashboardRequest]) (*connect.Response[v1.DeleteDashboardResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteDashboard is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListMonitors(context.Context, *connect.Request[v1.ListMonitorsRequest]) (*connect.Response[v1.ListMonitorsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListMonitors is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetMonitor(context.Context, *connect.Request[v1.GetMonitorRequest]) (*connect.Response[v1.GetMonitorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetMonitor is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) CreateMonitor(context.Context, *connect.Request[v1.CreateMonitorRequest]) (*connect.Response[v1.CreateMonitorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.CreateMonitor is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) UpdateMonitor(context.Context, *connect.Request[v1.UpdateMonitorRequest]) (*connect.Response[v1.UpdateMonitorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.UpdateMonitor is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) DeleteMonitor(context.Context, *connect.Request[v1.DeleteMonitorRequest]) (*connect.Response[v1.DeleteMonitorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.DeleteMonitor is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListMonitorFirings(context.Context, *connect.Request[v1.ListMonitorFiringsRequest]) (*connect.Response[v1.ListMonitorFiringsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListMonitorFirings is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetMonitorTargets(context.Context, *connect.Request[v1.GetMonitorTargetsRequest]) (*connect.Response[v1.GetMonitorTargetsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetMonitorTargets is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {

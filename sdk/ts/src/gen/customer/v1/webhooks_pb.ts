@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file customer/v1/webhooks.proto.
  */
 export const file_customer_v1_webhooks: GenFile = /*@__PURE__*/
-  fileDesc("ChpjdXN0b21lci92MS93ZWJob29rcy5wcm90bxILY3VzdG9tZXIudjEirgEKB1dlYmhvb2sSCgoCaWQYASABKAkSCwoDdXJsGAIgASgJEhMKC2V2ZW50X3R5cGVzGAMgAygJEhMKC3NlY3JldF9oaW50GAQgASgJEi8KC2NyZWF0ZV90aW1lGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtyb3RhdGVfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAixAIKD1dlYmhvb2tEZWxpdmVyeRIKCgJpZBgBIAEoCRISCgpldmVudF90eXBlGAIgASgJEg0KBXN0YXRlGAMgASgJEhAKCGF0dGVtcHRzGAQgASgFEhMKC3N0YXR1c19jb2RlGAUgASgFEhMKC2R1cmF0aW9uX21zGAYgASgFEg0KBWVycm9yGAcgASgJEhgKEHJlc3BvbnNlX3NuaXBwZXQYCCABKAkSLwoLY3JlYXRlX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKEWxhc3RfYXR0ZW1wdF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI1ChFuZXh0X2F0dGVtcHRfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZQoTTGlzdFdlYmhvb2tzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkSDgoGc2VhcmNoGAQgASgJInkKEExpc3RXZWJob29rc0RhdGESJgoId2ViaG9va3MYASADKAsyFC5jdXN0b21lci52MS5XZWJob29rEhMKC2V2ZW50X3R5cGVzGAIgAygJEg8KB2VuYWJsZWQYAyABKAgSFwoPbmV4dF9wYWdlX3Rva2VuGAQgASgJImIKFExpc3RXZWJob29rc1Jlc3BvbnNlEisKBGRhdGEYASABKAsyHS5jdXN0b21lci52MS5MaXN0V2ViaG9va3NEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJRChRDcmVhdGVXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSCwoDdXJsGAIgASgJEhMKC2V2ZW50X3R5cGVzGAMgAygJIkoKEVdlYmhvb2tTZWNyZXREYXRhEiUKB3dlYmhvb2sYASABKAsyFC5jdXN0b21lci52MS5XZWJob29rEg4KBnNlY3JldBgCIAEoCSJkChVDcmVhdGVXZWJob29rUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLldlYmhvb2tTZWNyZXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJJChpSb3RhdGVXZWJob29rU2VjcmV0UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCSJqChtSb3RhdGVXZWJob29rU2VjcmV0UmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLldlYmhvb2tTZWNyZXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJDChREZWxldGVXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCSITChFEZWxldGVXZWJob29rRGF0YSJkChVEZWxldGVXZWJob29rUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLkRlbGV0ZVdlYmhvb2tEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKCAQocTGlzdFdlYmhvb2tEZWxpdmVyaWVzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCRIRCglwYWdlX3NpemUYAyABKAUSEgoKcGFnZV90b2tlbhgEIAEoCRIOCgZzZWFyY2gYBSABKAkiZgoZTGlzdFdlYmhvb2tEZWxpdmVyaWVzRGF0YRIwCgpkZWxpdmVyaWVzGAEgAygLMhwuY3VzdG9tZXIudjEuV2ViaG9va0RlbGl2ZXJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJ0Ch1MaXN0V2ViaG9va0RlbGl2ZXJpZXNSZXNwb25zZRI0CgRkYXRhGAEgASgLMiYuY3VzdG9tZXIudjEuTGlzdFdlYmhvb2tEZWxpdmVyaWVzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiRQoWU2VuZFRlc3RXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCSIVChNTZW5kVGVzdFdlYmhvb2tEYXRhImgKF1NlbmRUZXN0V2ViaG9va1Jlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5TZW5kVGVzdFdlYmhvb2tEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJHChdSZWRlbGl2ZXJXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEwoLZGVsaXZlcnlfaWQYAiABKAkiFgoUUmVkZWxpdmVyV2ViaG9va0RhdGEiagoYUmVkZWxpdmVyV2ViaG9va1Jlc3BvbnNlEi8KBGRhdGEYASABKAsyIS5jdXN0b21lci52MS5SZWRlbGl2ZXJXZWJob29rRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEyqAUKCFdlYmhvb2tzElMKDExpc3RXZWJob29rcxIgLmN1c3RvbWVyLnYxLkxpc3RXZWJob29rc1JlcXVlc3QaIS5jdXN0b21lci52MS5MaXN0V2ViaG9va3NSZXNwb25zZRJWCg1DcmVhdGVXZWJob29rEiEuY3VzdG9tZXIudjEuQ3JlYXRlV2ViaG9va1JlcXVlc3QaIi5jdXN0b21lci52MS5DcmVhdGVXZWJob29rUmVzcG9uc2USaAoTUm90YXRlV2ViaG9va1NlY3JldBInLmN1c3RvbWVyLnYxLlJvdGF0ZVdlYmhvb2tTZWNyZXRSZXF1ZXN0GiguY3VzdG9tZXIudjEuUm90YXRlV2ViaG9va1NlY3JldFJlc3BvbnNlElYKDURlbGV0ZVdlYmhvb2sSIS5jdXN0b21lci52MS5EZWxldGVXZWJob29rUmVxdWVzdBoiLmN1c3RvbWVyLnYxLkRlbGV0ZVdlYmhvb2tSZXNwb25zZRJuChVMaXN0V2ViaG9va0RlbGl2ZXJpZXMSKS5jdXN0b21lci52MS5MaXN0V2ViaG9va0RlbGl2ZXJpZXNSZXF1ZXN0GiouY3VzdG9tZXIudjEuTGlzdFdlYmhvb2tEZWxpdmVyaWVzUmVzcG9uc2USXAoPU2VuZFRlc3RXZWJob29rEiMuY3VzdG9tZXIudjEuU2VuZFRlc3RXZWJob29rUmVxdWVzdBokLmN1c3RvbWVyLnYxLlNlbmRUZXN0V2ViaG9va1Jlc3BvbnNlEl8KEFJlZGVsaXZlcldlYmhvb2sSJC5jdXN0b21lci52MS5SZWRlbGl2ZXJXZWJob29rUmVxdWVzdBolLmN1c3RvbWVyLnYxLlJlZGVsaXZlcldlYmhvb2tSZXNwb25zZUK2AQoPY29tLmN1c3RvbWVyLnYxQg1XZWJob29rc1Byb3RvUAFaR2dpdGh1Yi5jb20vc29oYW50YWx1a2Rlci9wYXRjaHBpbG90L2ludGVybmFsL2dlbi9jdXN0b21lci92MTtjdXN0b21lcnYxogIDQ1hYqgILQ3VzdG9tZXIuVjHKAgtDdXN0b21lclxWMeICF0N1c3RvbWVyXFYxXEdQQk1ldGFkYXRh6gIMQ3VzdG9tZXI6OlYxYgZwcm90bzM", [file_common_v1_meta, file_google_protobuf_timestamp]);
+  fileDesc("ChpjdXN0b21lci92MS93ZWJob29rcy5wcm90bxILY3VzdG9tZXIudjEirgEKB1dlYmhvb2sSCgoCaWQYASABKAkSCwoDdXJsGAIgASgJEhMKC2V2ZW50X3R5cGVzGAMgAygJEhMKC3NlY3JldF9oaW50GAQgASgJEi8KC2NyZWF0ZV90aW1lGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtyb3RhdGVfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAixAIKD1dlYmhvb2tEZWxpdmVyeRIKCgJpZBgBIAEoCRISCgpldmVudF90eXBlGAIgASgJEg0KBXN0YXRlGAMgASgJEhAKCGF0dGVtcHRzGAQgASgFEhMKC3N0YXR1c19jb2RlGAUgASgFEhMKC2R1cmF0aW9uX21zGAYgASgFEg0KBWVycm9yGAcgASgJEhgKEHJlc3BvbnNlX3NuaXBwZXQYCCABKAkSLwoLY3JlYXRlX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKEWxhc3RfYXR0ZW1wdF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI1ChFuZXh0X2F0dGVtcHRfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiZQoTTGlzdFdlYmhvb2tzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkSDgoGc2VhcmNoGAQgASgJInkKEExpc3RXZWJob29rc0RhdGESJgoId2ViaG9va3MYASADKAsyFC5jdXN0b21lci52MS5XZWJob29rEhMKC2V2ZW50X3R5cGVzGAIgAygJEg8KB2VuYWJsZWQYAyABKAgSFwoPbmV4dF9wYWdlX3Rva2VuGAQgASgJImIKFExpc3RXZWJob29rc1Jlc3BvbnNlEisKBGRhdGEYASABKAsyHS5jdXN0b21lci52MS5MaXN0V2ViaG9va3NEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJRChRDcmVhdGVXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSCwoDdXJsGAIgASgJEhMKC2V2ZW50X3R5cGVzGAMgAygJIkoKEVdlYmhvb2tTZWNyZXREYXRhEiUKB3dlYmhvb2sYASABKAsyFC5jdXN0b21lci52MS5XZWJob29rEg4KBnNlY3JldBgCIAEoCSJkChVDcmVhdGVXZWJob29rUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLldlYmhvb2tTZWNyZXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJJChpSb3RhdGVXZWJob29rU2VjcmV0UmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCSJqChtSb3RhdGVXZWJob29rU2VjcmV0UmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLldlYmhvb2tTZWNyZXREYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJDChREZWxldGVXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCSITChFEZWxldGVXZWJob29rRGF0YSJkChVEZWxldGVXZWJob29rUmVzcG9uc2USLAoEZGF0YRgBIAEoCzIeLmN1c3RvbWVyLnYxLkRlbGV0ZVdlYmhvb2tEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSKCAQocTGlzdFdlYmhvb2tEZWxpdmVyaWVzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCRIRCglwYWdlX3NpemUYAyABKAUSEgoKcGFnZV90b2tlbhgEIAEoCRIOCgZzZWFyY2gYBSABKAkiZgoZTGlzdFdlYmhvb2tEZWxpdmVyaWVzRGF0YRIwCgpkZWxpdmVyaWVzGAEgAygLMhwuY3VzdG9tZXIudjEuV2ViaG9va0RlbGl2ZXJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJ0Ch1MaXN0V2ViaG9va0RlbGl2ZXJpZXNSZXNwb25zZRI0CgRkYXRhGAEgASgLMiYuY3VzdG9tZXIudjEuTGlzdFdlYmhvb2tEZWxpdmVyaWVzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiRQoWU2VuZFRlc3RXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKd2ViaG9va19pZBgCIAEoCSIVChNTZW5kVGVzdFdlYmhvb2tEYXRhImgKF1NlbmRUZXN0V2ViaG9va1Jlc3BvbnNlEi4KBGRhdGEYASABKAsyIC5jdXN0b21lci52MS5TZW5kVGVzdFdlYmhvb2tEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJHChdSZWRlbGl2ZXJXZWJob29rUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEwoLZGVsaXZlcnlfaWQYAiABKAkiFgoUUmVkZWxpdmVyV2ViaG9va0RhdGEiagoYUmVkZWxpdmVyV2ViaG9va1Jlc3BvbnNlEi8KBGRhdGEYASABKAsyIS5jdXN0b21lci52MS5SZWRlbGl2ZXJXZWJob29rRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiWQoMU2xhY2tDaGFubmVsEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSLwoLY3JlYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjMKGExpc3RTbGFja0NoYW5uZWxzUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkiRAoVTGlzdFNsYWNrQ2hhbm5lbHNEYXRhEisKCGNoYW5uZWxzGAEgAygLMhkuY3VzdG9tZXIudjEuU2xhY2tDaGFubmVsImwKGUxpc3RTbGFja0NoYW5uZWxzUmVzcG9uc2USMAoEZGF0YRgBIAEoCzIiLmN1c3RvbWVyLnYxLkxpc3RTbGFja0NoYW5uZWxzRGF0YRIdCgRtZXRhGAIgASgLMg8uY29tbW9uLnYxLk1ldGEiTwoZQ3JlYXRlU2xhY2tDaGFubmVsUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkSDAoEbmFtZRgCIAEoCRILCgN1cmwYAyABKAkiRAoWQ3JlYXRlU2xhY2tDaGFubmVsRGF0YRIqCgdjaGFubmVsGAEgASgLMhkuY3VzdG9tZXIudjEuU2xhY2tDaGFubmVsIm4KGkNyZWF0ZVNsYWNrQ2hhbm5lbFJlc3BvbnNlEjEKBGRhdGEYASABKAsyIy5jdXN0b21lci52MS5DcmVhdGVTbGFja0NoYW5uZWxEYXRhEh0KBG1ldGEYAiABKAsyDy5jb21tb24udjEuTWV0YSJAChlEZWxldGVTbGFja0NoYW5uZWxSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRIKCgJpZBgCIAEoCSIpChZEZWxldGVTbGFja0NoYW5uZWxEYXRhEg8KB2RlbGV0ZWQYASABKAgibgoaRGVsZXRlU2xhY2tDaGFubmVsUmVzcG9uc2USMQoEZGF0YRgBIAEoCzIjLmN1c3RvbWVyLnYxLkRlbGV0ZVNsYWNrQ2hhbm5lbERhdGESHQoEbWV0YRgCIAEoCzIPLmNvbW1vbi52MS5NZXRhMtoHCghXZWJob29rcxJTCgxMaXN0V2ViaG9va3MSIC5jdXN0b21lci52MS5MaXN0V2ViaG9va3NSZXF1ZXN0GiEuY3VzdG9tZXIudjEuTGlzdFdlYmhvb2tzUmVzcG9uc2USVgoNQ3JlYXRlV2ViaG9vaxIhLmN1c3RvbWVyLnYxLkNyZWF0ZVdlYmhvb2tSZXF1ZXN0GiIuY3VzdG9tZXIudjEuQ3JlYXRlV2ViaG9va1Jlc3BvbnNlEmgKE1JvdGF0ZVdlYmhvb2tTZWNyZXQSJy5jdXN0b21lci52MS5Sb3RhdGVXZWJob29rU2VjcmV0UmVxdWVzdBooLmN1c3RvbWVyLnYxLlJvdGF0ZVdlYmhvb2tTZWNyZXRSZXNwb25zZRJWCg1EZWxldGVXZWJob29rEiEuY3VzdG9tZXIudjEuRGVsZXRlV2ViaG9va1JlcXVlc3QaIi5jdXN0b21lci52MS5EZWxldGVXZWJob29rUmVzcG9uc2USbgoVTGlzdFdlYmhvb2tEZWxpdmVyaWVzEikuY3VzdG9tZXIudjEuTGlzdFdlYmhvb2tEZWxpdmVyaWVzUmVxdWVzdBoqLmN1c3RvbWVyLnYxLkxpc3RXZWJob29rRGVsaXZlcmllc1Jlc3BvbnNlElwKD1NlbmRUZXN0V2ViaG9vaxIjLmN1c3RvbWVyLnYxLlNlbmRUZXN0V2ViaG9va1JlcXVlc3QaJC5jdXN0b21lci52MS5TZW5kVGVzdFdlYmhvb2tSZXNwb25zZRJfChBSZWRlbGl2ZXJXZWJob29rEiQuY3VzdG9tZXIudjEuUmVkZWxpdmVyV2ViaG9va1JlcXVlc3QaJS5jdXN0b21lci52MS5SZWRlbGl2ZXJXZWJob29rUmVzcG9uc2USYgoRTGlzdFNsYWNrQ2hhbm5lbHMSJS5jdXN0b21lci52MS5MaXN0U2xhY2tDaGFubmVsc1JlcXVlc3QaJi5jdXN0b21lci52MS5MaXN0U2xhY2tDaGFubmVsc1Jlc3BvbnNlEmUKEkNyZWF0ZVNsYWNrQ2hhbm5lbBImLmN1c3RvbWVyLnYxLkNyZWF0ZVNsYWNrQ2hhbm5lbFJlcXVlc3QaJy5jdXN0b21lci52MS5DcmVhdGVTbGFja0NoYW5uZWxSZXNwb25zZRJlChJEZWxldGVTbGFja0NoYW5uZWwSJi5jdXN0b21lci52MS5EZWxldGVTbGFja0NoYW5uZWxSZXF1ZXN0GicuY3VzdG9tZXIudjEuRGVsZXRlU2xhY2tDaGFubmVsUmVzcG9uc2VCtgEKD2NvbS5jdXN0b21lci52MUINV2ViaG9va3NQcm90b1ABWkdnaXRodWIuY29tL3NvaGFudGFsdWtkZXIvcGF0Y2hwaWxvdC9pbnRlcm5hbC9nZW4vY3VzdG9tZXIvdjE7Y3VzdG9tZXJ2MaICA0NYWKoCC0N1c3RvbWVyLlYxygILQ3VzdG9tZXJcVjHiAhdDdXN0b21lclxWMVxHUEJNZXRhZGF0YeoCDEN1c3RvbWVyOjpWMWIGcHJvdG8z", [file_common_v1_meta, file_google_protobuf_timestamp]);
 
 /**
  * Webhook is an endpoint without its secret.
@@ -743,6 +743,250 @@ export const RedeliverWebhookResponseSchema: GenMessage<RedeliverWebhookResponse
   messageDesc(file_customer_v1_webhooks, 21);
 
 /**
+ * SlackChannel is a Slack incoming webhook; its URL is never returned.
+ *
+ * @generated from message customer.v1.SlackChannel
+ */
+export type SlackChannel = Message<"customer.v1.SlackChannel"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * name is 1 to 80 characters, such as "#mobile-alerts".
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp create_time = 3;
+   */
+  createTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message customer.v1.SlackChannel.
+ * Use `create(SlackChannelSchema)` to create a new message.
+ */
+export const SlackChannelSchema: GenMessage<SlackChannel> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 22);
+
+/**
+ * @generated from message customer.v1.ListSlackChannelsRequest
+ */
+export type ListSlackChannelsRequest = Message<"customer.v1.ListSlackChannelsRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+};
+
+/**
+ * Describes the message customer.v1.ListSlackChannelsRequest.
+ * Use `create(ListSlackChannelsRequestSchema)` to create a new message.
+ */
+export const ListSlackChannelsRequestSchema: GenMessage<ListSlackChannelsRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 23);
+
+/**
+ * @generated from message customer.v1.ListSlackChannelsData
+ */
+export type ListSlackChannelsData = Message<"customer.v1.ListSlackChannelsData"> & {
+  /**
+   * channels are by name.
+   *
+   * @generated from field: repeated customer.v1.SlackChannel channels = 1;
+   */
+  channels: SlackChannel[];
+};
+
+/**
+ * Describes the message customer.v1.ListSlackChannelsData.
+ * Use `create(ListSlackChannelsDataSchema)` to create a new message.
+ */
+export const ListSlackChannelsDataSchema: GenMessage<ListSlackChannelsData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 24);
+
+/**
+ * @generated from message customer.v1.ListSlackChannelsResponse
+ */
+export type ListSlackChannelsResponse = Message<"customer.v1.ListSlackChannelsResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.ListSlackChannelsData data = 1;
+   */
+  data?: ListSlackChannelsData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.ListSlackChannelsResponse.
+ * Use `create(ListSlackChannelsResponseSchema)` to create a new message.
+ */
+export const ListSlackChannelsResponseSchema: GenMessage<ListSlackChannelsResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 25);
+
+/**
+ * @generated from message customer.v1.CreateSlackChannelRequest
+ */
+export type CreateSlackChannelRequest = Message<"customer.v1.CreateSlackChannelRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * name is 1 to 80 characters.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * url is the channel's incoming-webhook URL, https://hooks.slack.com/services/...
+   *
+   * @generated from field: string url = 3;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message customer.v1.CreateSlackChannelRequest.
+ * Use `create(CreateSlackChannelRequestSchema)` to create a new message.
+ */
+export const CreateSlackChannelRequestSchema: GenMessage<CreateSlackChannelRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 26);
+
+/**
+ * @generated from message customer.v1.CreateSlackChannelData
+ */
+export type CreateSlackChannelData = Message<"customer.v1.CreateSlackChannelData"> & {
+  /**
+   * channel is the new channel.
+   *
+   * @generated from field: customer.v1.SlackChannel channel = 1;
+   */
+  channel?: SlackChannel | undefined;
+};
+
+/**
+ * Describes the message customer.v1.CreateSlackChannelData.
+ * Use `create(CreateSlackChannelDataSchema)` to create a new message.
+ */
+export const CreateSlackChannelDataSchema: GenMessage<CreateSlackChannelData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 27);
+
+/**
+ * @generated from message customer.v1.CreateSlackChannelResponse
+ */
+export type CreateSlackChannelResponse = Message<"customer.v1.CreateSlackChannelResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.CreateSlackChannelData data = 1;
+   */
+  data?: CreateSlackChannelData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.CreateSlackChannelResponse.
+ * Use `create(CreateSlackChannelResponseSchema)` to create a new message.
+ */
+export const CreateSlackChannelResponseSchema: GenMessage<CreateSlackChannelResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 28);
+
+/**
+ * @generated from message customer.v1.DeleteSlackChannelRequest
+ */
+export type DeleteSlackChannelRequest = Message<"customer.v1.DeleteSlackChannelRequest"> & {
+  /**
+   * organization_id is the organization.
+   *
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+
+  /**
+   * id is the channel.
+   *
+   * @generated from field: string id = 2;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message customer.v1.DeleteSlackChannelRequest.
+ * Use `create(DeleteSlackChannelRequestSchema)` to create a new message.
+ */
+export const DeleteSlackChannelRequestSchema: GenMessage<DeleteSlackChannelRequest> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 29);
+
+/**
+ * @generated from message customer.v1.DeleteSlackChannelData
+ */
+export type DeleteSlackChannelData = Message<"customer.v1.DeleteSlackChannelData"> & {
+  /**
+   * deleted is true.
+   *
+   * @generated from field: bool deleted = 1;
+   */
+  deleted: boolean;
+};
+
+/**
+ * Describes the message customer.v1.DeleteSlackChannelData.
+ * Use `create(DeleteSlackChannelDataSchema)` to create a new message.
+ */
+export const DeleteSlackChannelDataSchema: GenMessage<DeleteSlackChannelData> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 30);
+
+/**
+ * @generated from message customer.v1.DeleteSlackChannelResponse
+ */
+export type DeleteSlackChannelResponse = Message<"customer.v1.DeleteSlackChannelResponse"> & {
+  /**
+   * data is the result.
+   *
+   * @generated from field: customer.v1.DeleteSlackChannelData data = 1;
+   */
+  data?: DeleteSlackChannelData | undefined;
+
+  /**
+   * meta describes the response.
+   *
+   * @generated from field: common.v1.Meta meta = 2;
+   */
+  meta?: Meta | undefined;
+};
+
+/**
+ * Describes the message customer.v1.DeleteSlackChannelResponse.
+ * Use `create(DeleteSlackChannelResponseSchema)` to create a new message.
+ */
+export const DeleteSlackChannelResponseSchema: GenMessage<DeleteSlackChannelResponse> = /*@__PURE__*/
+  messageDesc(file_customer_v1_webhooks, 31);
+
+/**
  * Webhooks lets owners and admins send alerts to their own HTTPS endpoints
  * (ADR-0026): deployment state changes, guardrail pauses and quota
  * thresholds. Each request is signed with the endpoint's secret in the
@@ -822,6 +1066,36 @@ export const Webhooks: GenService<{
     methodKind: "unary";
     input: typeof RedeliverWebhookRequestSchema;
     output: typeof RedeliverWebhookResponseSchema;
+  },
+  /**
+   * ListSlackChannels lists the organization's Slack channels by name, for monitors (ADR-0048).
+   *
+   * @generated from rpc customer.v1.Webhooks.ListSlackChannels
+   */
+  listSlackChannels: {
+    methodKind: "unary";
+    input: typeof ListSlackChannelsRequestSchema;
+    output: typeof ListSlackChannelsResponseSchema;
+  },
+  /**
+   * CreateSlackChannel keeps a Slack incoming-webhook URL, sealed and never returned, under a name. Audited as slack.create.
+   *
+   * @generated from rpc customer.v1.Webhooks.CreateSlackChannel
+   */
+  createSlackChannel: {
+    methodKind: "unary";
+    input: typeof CreateSlackChannelRequestSchema;
+    output: typeof CreateSlackChannelResponseSchema;
+  },
+  /**
+   * DeleteSlackChannel deletes a Slack channel; monitors stop sending there. Audited as slack.delete.
+   *
+   * @generated from rpc customer.v1.Webhooks.DeleteSlackChannel
+   */
+  deleteSlackChannel: {
+    methodKind: "unary";
+    input: typeof DeleteSlackChannelRequestSchema;
+    output: typeof DeleteSlackChannelResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_customer_v1_webhooks, 0);

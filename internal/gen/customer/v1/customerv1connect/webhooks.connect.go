@@ -51,6 +51,15 @@ const (
 	// WebhooksRedeliverWebhookProcedure is the fully-qualified name of the Webhooks's RedeliverWebhook
 	// RPC.
 	WebhooksRedeliverWebhookProcedure = "/customer.v1.Webhooks/RedeliverWebhook"
+	// WebhooksListSlackChannelsProcedure is the fully-qualified name of the Webhooks's
+	// ListSlackChannels RPC.
+	WebhooksListSlackChannelsProcedure = "/customer.v1.Webhooks/ListSlackChannels"
+	// WebhooksCreateSlackChannelProcedure is the fully-qualified name of the Webhooks's
+	// CreateSlackChannel RPC.
+	WebhooksCreateSlackChannelProcedure = "/customer.v1.Webhooks/CreateSlackChannel"
+	// WebhooksDeleteSlackChannelProcedure is the fully-qualified name of the Webhooks's
+	// DeleteSlackChannel RPC.
+	WebhooksDeleteSlackChannelProcedure = "/customer.v1.Webhooks/DeleteSlackChannel"
 )
 
 // WebhooksClient is a client for the customer.v1.Webhooks service.
@@ -69,6 +78,12 @@ type WebhooksClient interface {
 	SendTestWebhook(context.Context, *connect.Request[v1.SendTestWebhookRequest]) (*connect.Response[v1.SendTestWebhookResponse], error)
 	// RedeliverWebhook queues a delivery's event again, with the same event ID.
 	RedeliverWebhook(context.Context, *connect.Request[v1.RedeliverWebhookRequest]) (*connect.Response[v1.RedeliverWebhookResponse], error)
+	// ListSlackChannels lists the organization's Slack channels by name, for monitors (ADR-0048).
+	ListSlackChannels(context.Context, *connect.Request[v1.ListSlackChannelsRequest]) (*connect.Response[v1.ListSlackChannelsResponse], error)
+	// CreateSlackChannel keeps a Slack incoming-webhook URL, sealed and never returned, under a name. Audited as slack.create.
+	CreateSlackChannel(context.Context, *connect.Request[v1.CreateSlackChannelRequest]) (*connect.Response[v1.CreateSlackChannelResponse], error)
+	// DeleteSlackChannel deletes a Slack channel; monitors stop sending there. Audited as slack.delete.
+	DeleteSlackChannel(context.Context, *connect.Request[v1.DeleteSlackChannelRequest]) (*connect.Response[v1.DeleteSlackChannelResponse], error)
 }
 
 // NewWebhooksClient constructs a client for the customer.v1.Webhooks service. By default, it uses
@@ -124,6 +139,24 @@ func NewWebhooksClient(httpClient connect.HTTPClient, baseURL string, opts ...co
 			connect.WithSchema(webhooksMethods.ByName("RedeliverWebhook")),
 			connect.WithClientOptions(opts...),
 		),
+		listSlackChannels: connect.NewClient[v1.ListSlackChannelsRequest, v1.ListSlackChannelsResponse](
+			httpClient,
+			baseURL+WebhooksListSlackChannelsProcedure,
+			connect.WithSchema(webhooksMethods.ByName("ListSlackChannels")),
+			connect.WithClientOptions(opts...),
+		),
+		createSlackChannel: connect.NewClient[v1.CreateSlackChannelRequest, v1.CreateSlackChannelResponse](
+			httpClient,
+			baseURL+WebhooksCreateSlackChannelProcedure,
+			connect.WithSchema(webhooksMethods.ByName("CreateSlackChannel")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteSlackChannel: connect.NewClient[v1.DeleteSlackChannelRequest, v1.DeleteSlackChannelResponse](
+			httpClient,
+			baseURL+WebhooksDeleteSlackChannelProcedure,
+			connect.WithSchema(webhooksMethods.ByName("DeleteSlackChannel")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -136,6 +169,9 @@ type webhooksClient struct {
 	listWebhookDeliveries *connect.Client[v1.ListWebhookDeliveriesRequest, v1.ListWebhookDeliveriesResponse]
 	sendTestWebhook       *connect.Client[v1.SendTestWebhookRequest, v1.SendTestWebhookResponse]
 	redeliverWebhook      *connect.Client[v1.RedeliverWebhookRequest, v1.RedeliverWebhookResponse]
+	listSlackChannels     *connect.Client[v1.ListSlackChannelsRequest, v1.ListSlackChannelsResponse]
+	createSlackChannel    *connect.Client[v1.CreateSlackChannelRequest, v1.CreateSlackChannelResponse]
+	deleteSlackChannel    *connect.Client[v1.DeleteSlackChannelRequest, v1.DeleteSlackChannelResponse]
 }
 
 // ListWebhooks calls customer.v1.Webhooks.ListWebhooks.
@@ -173,6 +209,21 @@ func (c *webhooksClient) RedeliverWebhook(ctx context.Context, req *connect.Requ
 	return c.redeliverWebhook.CallUnary(ctx, req)
 }
 
+// ListSlackChannels calls customer.v1.Webhooks.ListSlackChannels.
+func (c *webhooksClient) ListSlackChannels(ctx context.Context, req *connect.Request[v1.ListSlackChannelsRequest]) (*connect.Response[v1.ListSlackChannelsResponse], error) {
+	return c.listSlackChannels.CallUnary(ctx, req)
+}
+
+// CreateSlackChannel calls customer.v1.Webhooks.CreateSlackChannel.
+func (c *webhooksClient) CreateSlackChannel(ctx context.Context, req *connect.Request[v1.CreateSlackChannelRequest]) (*connect.Response[v1.CreateSlackChannelResponse], error) {
+	return c.createSlackChannel.CallUnary(ctx, req)
+}
+
+// DeleteSlackChannel calls customer.v1.Webhooks.DeleteSlackChannel.
+func (c *webhooksClient) DeleteSlackChannel(ctx context.Context, req *connect.Request[v1.DeleteSlackChannelRequest]) (*connect.Response[v1.DeleteSlackChannelResponse], error) {
+	return c.deleteSlackChannel.CallUnary(ctx, req)
+}
+
 // WebhooksHandler is an implementation of the customer.v1.Webhooks service.
 type WebhooksHandler interface {
 	// ListWebhooks lists the organization's endpoints, oldest first, without secrets.
@@ -189,6 +240,12 @@ type WebhooksHandler interface {
 	SendTestWebhook(context.Context, *connect.Request[v1.SendTestWebhookRequest]) (*connect.Response[v1.SendTestWebhookResponse], error)
 	// RedeliverWebhook queues a delivery's event again, with the same event ID.
 	RedeliverWebhook(context.Context, *connect.Request[v1.RedeliverWebhookRequest]) (*connect.Response[v1.RedeliverWebhookResponse], error)
+	// ListSlackChannels lists the organization's Slack channels by name, for monitors (ADR-0048).
+	ListSlackChannels(context.Context, *connect.Request[v1.ListSlackChannelsRequest]) (*connect.Response[v1.ListSlackChannelsResponse], error)
+	// CreateSlackChannel keeps a Slack incoming-webhook URL, sealed and never returned, under a name. Audited as slack.create.
+	CreateSlackChannel(context.Context, *connect.Request[v1.CreateSlackChannelRequest]) (*connect.Response[v1.CreateSlackChannelResponse], error)
+	// DeleteSlackChannel deletes a Slack channel; monitors stop sending there. Audited as slack.delete.
+	DeleteSlackChannel(context.Context, *connect.Request[v1.DeleteSlackChannelRequest]) (*connect.Response[v1.DeleteSlackChannelResponse], error)
 }
 
 // NewWebhooksHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -240,6 +297,24 @@ func NewWebhooksHandler(svc WebhooksHandler, opts ...connect.HandlerOption) (str
 		connect.WithSchema(webhooksMethods.ByName("RedeliverWebhook")),
 		connect.WithHandlerOptions(opts...),
 	)
+	webhooksListSlackChannelsHandler := connect.NewUnaryHandler(
+		WebhooksListSlackChannelsProcedure,
+		svc.ListSlackChannels,
+		connect.WithSchema(webhooksMethods.ByName("ListSlackChannels")),
+		connect.WithHandlerOptions(opts...),
+	)
+	webhooksCreateSlackChannelHandler := connect.NewUnaryHandler(
+		WebhooksCreateSlackChannelProcedure,
+		svc.CreateSlackChannel,
+		connect.WithSchema(webhooksMethods.ByName("CreateSlackChannel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	webhooksDeleteSlackChannelHandler := connect.NewUnaryHandler(
+		WebhooksDeleteSlackChannelProcedure,
+		svc.DeleteSlackChannel,
+		connect.WithSchema(webhooksMethods.ByName("DeleteSlackChannel")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/customer.v1.Webhooks/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WebhooksListWebhooksProcedure:
@@ -256,6 +331,12 @@ func NewWebhooksHandler(svc WebhooksHandler, opts ...connect.HandlerOption) (str
 			webhooksSendTestWebhookHandler.ServeHTTP(w, r)
 		case WebhooksRedeliverWebhookProcedure:
 			webhooksRedeliverWebhookHandler.ServeHTTP(w, r)
+		case WebhooksListSlackChannelsProcedure:
+			webhooksListSlackChannelsHandler.ServeHTTP(w, r)
+		case WebhooksCreateSlackChannelProcedure:
+			webhooksCreateSlackChannelHandler.ServeHTTP(w, r)
+		case WebhooksDeleteSlackChannelProcedure:
+			webhooksDeleteSlackChannelHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -291,4 +372,16 @@ func (UnimplementedWebhooksHandler) SendTestWebhook(context.Context, *connect.Re
 
 func (UnimplementedWebhooksHandler) RedeliverWebhook(context.Context, *connect.Request[v1.RedeliverWebhookRequest]) (*connect.Response[v1.RedeliverWebhookResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Webhooks.RedeliverWebhook is not implemented"))
+}
+
+func (UnimplementedWebhooksHandler) ListSlackChannels(context.Context, *connect.Request[v1.ListSlackChannelsRequest]) (*connect.Response[v1.ListSlackChannelsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Webhooks.ListSlackChannels is not implemented"))
+}
+
+func (UnimplementedWebhooksHandler) CreateSlackChannel(context.Context, *connect.Request[v1.CreateSlackChannelRequest]) (*connect.Response[v1.CreateSlackChannelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Webhooks.CreateSlackChannel is not implemented"))
+}
+
+func (UnimplementedWebhooksHandler) DeleteSlackChannel(context.Context, *connect.Request[v1.DeleteSlackChannelRequest]) (*connect.Response[v1.DeleteSlackChannelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Webhooks.DeleteSlackChannel is not implemented"))
 }

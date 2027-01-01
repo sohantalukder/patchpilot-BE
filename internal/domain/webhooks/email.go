@@ -20,7 +20,7 @@ func ReadPermission(t string) authz.Permission {
 		return authz.BillingRead
 	case strings.HasPrefix(t, "store."):
 		return authz.StoreRead
-	case strings.HasPrefix(t, "issue."):
+	case strings.HasPrefix(t, "issue."), strings.HasPrefix(t, "monitor."):
 		return authz.MonitoringRead
 	default:
 		return authz.AppsRead

@@ -477,6 +477,53 @@ type AppLogRecordsR90 struct {
 	Truncated        bool
 }
 
+type AppMonitor struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	ID               uuid.UUID
+	Name             string
+	Kind             string
+	Spec             []byte
+	EmailTo          []uuid.UUID
+	WebhookIds       []uuid.UUID
+	SlackIds         []uuid.UUID
+	PauseDeployments bool
+	QuietMinutes     int32
+	Muted            bool
+	Level            string
+	LevelSince       pgtype.Timestamptz
+	CheckedAt        pgtype.Timestamptz
+	Version          int32
+	CreatedBy        uuid.NullUUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedBy        uuid.NullUUID
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type AppMonitorFiring struct {
+	OrgID       uuid.UUID
+	AppID       uuid.UUID
+	MonitorID   uuid.UUID
+	ID          uuid.UUID
+	Level       string
+	Reason      string
+	Value       pgtype.Float8
+	IssueNumber pgtype.Int4
+	IssueType   pgtype.Text
+	Sent        int32
+	Quiet       bool
+	Paused      []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
+type AppMonitorIssueSend struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	MonitorID uuid.UUID
+	IssueID   uuid.UUID
+	SentAt    pgtype.Timestamptz
+}
+
 type AppMonitoringSetting struct {
 	OrgID             uuid.UUID
 	AppID             uuid.UUID
@@ -1192,6 +1239,28 @@ type Runtime struct {
 	CreatedByType    string
 	CreatedBy        uuid.UUID
 	CreatedAt        pgtype.Timestamptz
+}
+
+type SlackChannel struct {
+	OrgID     uuid.UUID
+	ID        uuid.UUID
+	Name      string
+	UrlSealed []byte
+	CreatedBy uuid.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type SlackDelivery struct {
+	ID            uuid.UUID
+	OrgID         uuid.UUID
+	ChannelID     uuid.UUID
+	EventID       uuid.UUID
+	State         string
+	Attempts      int32
+	NextAttemptAt pgtype.Timestamptz
+	LastAttemptAt pgtype.Timestamptz
+	Error         pgtype.Text
+	CreatedAt     pgtype.Timestamptz
 }
 
 type StaffAuditEvent struct {

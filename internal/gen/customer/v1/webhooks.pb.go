@@ -1370,6 +1370,527 @@ func (x *RedeliverWebhookResponse) GetMeta() *v1.Meta {
 	return nil
 }
 
+// SlackChannel is a Slack incoming webhook; its URL is never returned.
+type SlackChannel struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// name is 1 to 80 characters, such as "#mobile-alerts".
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SlackChannel) Reset() {
+	*x = SlackChannel{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SlackChannel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SlackChannel) ProtoMessage() {}
+
+func (x *SlackChannel) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SlackChannel.ProtoReflect.Descriptor instead.
+func (*SlackChannel) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *SlackChannel) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SlackChannel) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SlackChannel) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+type ListSlackChannelsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListSlackChannelsRequest) Reset() {
+	*x = ListSlackChannelsRequest{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSlackChannelsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSlackChannelsRequest) ProtoMessage() {}
+
+func (x *ListSlackChannelsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSlackChannelsRequest.ProtoReflect.Descriptor instead.
+func (*ListSlackChannelsRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListSlackChannelsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type ListSlackChannelsData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// channels are by name.
+	Channels      []*SlackChannel `protobuf:"bytes,1,rep,name=channels,proto3" json:"channels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSlackChannelsData) Reset() {
+	*x = ListSlackChannelsData{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSlackChannelsData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSlackChannelsData) ProtoMessage() {}
+
+func (x *ListSlackChannelsData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSlackChannelsData.ProtoReflect.Descriptor instead.
+func (*ListSlackChannelsData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListSlackChannelsData) GetChannels() []*SlackChannel {
+	if x != nil {
+		return x.Channels
+	}
+	return nil
+}
+
+type ListSlackChannelsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *ListSlackChannelsData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSlackChannelsResponse) Reset() {
+	*x = ListSlackChannelsResponse{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSlackChannelsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSlackChannelsResponse) ProtoMessage() {}
+
+func (x *ListSlackChannelsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSlackChannelsResponse.ProtoReflect.Descriptor instead.
+func (*ListSlackChannelsResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListSlackChannelsResponse) GetData() *ListSlackChannelsData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListSlackChannelsResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type CreateSlackChannelRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// name is 1 to 80 characters.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// url is the channel's incoming-webhook URL, https://hooks.slack.com/services/...
+	Url           string `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSlackChannelRequest) Reset() {
+	*x = CreateSlackChannelRequest{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSlackChannelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSlackChannelRequest) ProtoMessage() {}
+
+func (x *CreateSlackChannelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSlackChannelRequest.ProtoReflect.Descriptor instead.
+func (*CreateSlackChannelRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *CreateSlackChannelRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *CreateSlackChannelRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateSlackChannelRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type CreateSlackChannelData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// channel is the new channel.
+	Channel       *SlackChannel `protobuf:"bytes,1,opt,name=channel,proto3" json:"channel,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSlackChannelData) Reset() {
+	*x = CreateSlackChannelData{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSlackChannelData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSlackChannelData) ProtoMessage() {}
+
+func (x *CreateSlackChannelData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSlackChannelData.ProtoReflect.Descriptor instead.
+func (*CreateSlackChannelData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *CreateSlackChannelData) GetChannel() *SlackChannel {
+	if x != nil {
+		return x.Channel
+	}
+	return nil
+}
+
+type CreateSlackChannelResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *CreateSlackChannelData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSlackChannelResponse) Reset() {
+	*x = CreateSlackChannelResponse{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSlackChannelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSlackChannelResponse) ProtoMessage() {}
+
+func (x *CreateSlackChannelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSlackChannelResponse.ProtoReflect.Descriptor instead.
+func (*CreateSlackChannelResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *CreateSlackChannelResponse) GetData() *CreateSlackChannelData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *CreateSlackChannelResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+type DeleteSlackChannelRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// organization_id is the organization.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// id is the channel.
+	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSlackChannelRequest) Reset() {
+	*x = DeleteSlackChannelRequest{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSlackChannelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSlackChannelRequest) ProtoMessage() {}
+
+func (x *DeleteSlackChannelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSlackChannelRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSlackChannelRequest) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *DeleteSlackChannelRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *DeleteSlackChannelRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteSlackChannelData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// deleted is true.
+	Deleted       bool `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSlackChannelData) Reset() {
+	*x = DeleteSlackChannelData{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSlackChannelData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSlackChannelData) ProtoMessage() {}
+
+func (x *DeleteSlackChannelData) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSlackChannelData.ProtoReflect.Descriptor instead.
+func (*DeleteSlackChannelData) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *DeleteSlackChannelData) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
+type DeleteSlackChannelResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// data is the result.
+	Data *DeleteSlackChannelData `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	// meta describes the response.
+	Meta          *v1.Meta `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSlackChannelResponse) Reset() {
+	*x = DeleteSlackChannelResponse{}
+	mi := &file_customer_v1_webhooks_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSlackChannelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSlackChannelResponse) ProtoMessage() {}
+
+func (x *DeleteSlackChannelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_customer_v1_webhooks_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSlackChannelResponse.ProtoReflect.Descriptor instead.
+func (*DeleteSlackChannelResponse) Descriptor() ([]byte, []int) {
+	return file_customer_v1_webhooks_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *DeleteSlackChannelResponse) GetData() *DeleteSlackChannelData {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *DeleteSlackChannelResponse) GetMeta() *v1.Meta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 var File_customer_v1_webhooks_proto protoreflect.FileDescriptor
 
 const file_customer_v1_webhooks_proto_rawDesc = "" +
@@ -1475,7 +1996,36 @@ const file_customer_v1_webhooks_proto_rawDesc = "" +
 	"\x14RedeliverWebhookData\"v\n" +
 	"\x18RedeliverWebhookResponse\x125\n" +
 	"\x04data\x18\x01 \x01(\v2!.customer.v1.RedeliverWebhookDataR\x04data\x12#\n" +
-	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xa8\x05\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"o\n" +
+	"\fSlackChannel\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12;\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"createTime\"C\n" +
+	"\x18ListSlackChannelsRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"N\n" +
+	"\x15ListSlackChannelsData\x125\n" +
+	"\bchannels\x18\x01 \x03(\v2\x19.customer.v1.SlackChannelR\bchannels\"x\n" +
+	"\x19ListSlackChannelsResponse\x126\n" +
+	"\x04data\x18\x01 \x01(\v2\".customer.v1.ListSlackChannelsDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"j\n" +
+	"\x19CreateSlackChannelRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\"M\n" +
+	"\x16CreateSlackChannelData\x123\n" +
+	"\achannel\x18\x01 \x01(\v2\x19.customer.v1.SlackChannelR\achannel\"z\n" +
+	"\x1aCreateSlackChannelResponse\x127\n" +
+	"\x04data\x18\x01 \x01(\v2#.customer.v1.CreateSlackChannelDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta\"T\n" +
+	"\x19DeleteSlackChannelRequest\x12'\n" +
+	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"2\n" +
+	"\x16DeleteSlackChannelData\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\"z\n" +
+	"\x1aDeleteSlackChannelResponse\x127\n" +
+	"\x04data\x18\x01 \x01(\v2#.customer.v1.DeleteSlackChannelDataR\x04data\x12#\n" +
+	"\x04meta\x18\x02 \x01(\v2\x0f.common.v1.MetaR\x04meta2\xda\a\n" +
 	"\bWebhooks\x12S\n" +
 	"\fListWebhooks\x12 .customer.v1.ListWebhooksRequest\x1a!.customer.v1.ListWebhooksResponse\x12V\n" +
 	"\rCreateWebhook\x12!.customer.v1.CreateWebhookRequest\x1a\".customer.v1.CreateWebhookResponse\x12h\n" +
@@ -1483,7 +2033,10 @@ const file_customer_v1_webhooks_proto_rawDesc = "" +
 	"\rDeleteWebhook\x12!.customer.v1.DeleteWebhookRequest\x1a\".customer.v1.DeleteWebhookResponse\x12n\n" +
 	"\x15ListWebhookDeliveries\x12).customer.v1.ListWebhookDeliveriesRequest\x1a*.customer.v1.ListWebhookDeliveriesResponse\x12\\\n" +
 	"\x0fSendTestWebhook\x12#.customer.v1.SendTestWebhookRequest\x1a$.customer.v1.SendTestWebhookResponse\x12_\n" +
-	"\x10RedeliverWebhook\x12$.customer.v1.RedeliverWebhookRequest\x1a%.customer.v1.RedeliverWebhookResponseB\xb6\x01\n" +
+	"\x10RedeliverWebhook\x12$.customer.v1.RedeliverWebhookRequest\x1a%.customer.v1.RedeliverWebhookResponse\x12b\n" +
+	"\x11ListSlackChannels\x12%.customer.v1.ListSlackChannelsRequest\x1a&.customer.v1.ListSlackChannelsResponse\x12e\n" +
+	"\x12CreateSlackChannel\x12&.customer.v1.CreateSlackChannelRequest\x1a'.customer.v1.CreateSlackChannelResponse\x12e\n" +
+	"\x12DeleteSlackChannel\x12&.customer.v1.DeleteSlackChannelRequest\x1a'.customer.v1.DeleteSlackChannelResponseB\xb6\x01\n" +
 	"\x0fcom.customer.v1B\rWebhooksProtoP\x01ZGgithub.com/sohantalukder/patchpilot/internal/gen/customer/v1;customerv1\xa2\x02\x03CXX\xaa\x02\vCustomer.V1\xca\x02\vCustomer\\V1\xe2\x02\x17Customer\\V1\\GPBMetadata\xea\x02\fCustomer::V1b\x06proto3"
 
 var (
@@ -1498,7 +2051,7 @@ func file_customer_v1_webhooks_proto_rawDescGZIP() []byte {
 	return file_customer_v1_webhooks_proto_rawDescData
 }
 
-var file_customer_v1_webhooks_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_customer_v1_webhooks_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_customer_v1_webhooks_proto_goTypes = []any{
 	(*Webhook)(nil),                       // 0: customer.v1.Webhook
 	(*WebhookDelivery)(nil),               // 1: customer.v1.WebhookDelivery
@@ -1522,51 +2075,76 @@ var file_customer_v1_webhooks_proto_goTypes = []any{
 	(*RedeliverWebhookRequest)(nil),       // 19: customer.v1.RedeliverWebhookRequest
 	(*RedeliverWebhookData)(nil),          // 20: customer.v1.RedeliverWebhookData
 	(*RedeliverWebhookResponse)(nil),      // 21: customer.v1.RedeliverWebhookResponse
-	(*timestamppb.Timestamp)(nil),         // 22: google.protobuf.Timestamp
-	(*v1.Meta)(nil),                       // 23: common.v1.Meta
+	(*SlackChannel)(nil),                  // 22: customer.v1.SlackChannel
+	(*ListSlackChannelsRequest)(nil),      // 23: customer.v1.ListSlackChannelsRequest
+	(*ListSlackChannelsData)(nil),         // 24: customer.v1.ListSlackChannelsData
+	(*ListSlackChannelsResponse)(nil),     // 25: customer.v1.ListSlackChannelsResponse
+	(*CreateSlackChannelRequest)(nil),     // 26: customer.v1.CreateSlackChannelRequest
+	(*CreateSlackChannelData)(nil),        // 27: customer.v1.CreateSlackChannelData
+	(*CreateSlackChannelResponse)(nil),    // 28: customer.v1.CreateSlackChannelResponse
+	(*DeleteSlackChannelRequest)(nil),     // 29: customer.v1.DeleteSlackChannelRequest
+	(*DeleteSlackChannelData)(nil),        // 30: customer.v1.DeleteSlackChannelData
+	(*DeleteSlackChannelResponse)(nil),    // 31: customer.v1.DeleteSlackChannelResponse
+	(*timestamppb.Timestamp)(nil),         // 32: google.protobuf.Timestamp
+	(*v1.Meta)(nil),                       // 33: common.v1.Meta
 }
 var file_customer_v1_webhooks_proto_depIdxs = []int32{
-	22, // 0: customer.v1.Webhook.create_time:type_name -> google.protobuf.Timestamp
-	22, // 1: customer.v1.Webhook.rotate_time:type_name -> google.protobuf.Timestamp
-	22, // 2: customer.v1.WebhookDelivery.create_time:type_name -> google.protobuf.Timestamp
-	22, // 3: customer.v1.WebhookDelivery.last_attempt_time:type_name -> google.protobuf.Timestamp
-	22, // 4: customer.v1.WebhookDelivery.next_attempt_time:type_name -> google.protobuf.Timestamp
+	32, // 0: customer.v1.Webhook.create_time:type_name -> google.protobuf.Timestamp
+	32, // 1: customer.v1.Webhook.rotate_time:type_name -> google.protobuf.Timestamp
+	32, // 2: customer.v1.WebhookDelivery.create_time:type_name -> google.protobuf.Timestamp
+	32, // 3: customer.v1.WebhookDelivery.last_attempt_time:type_name -> google.protobuf.Timestamp
+	32, // 4: customer.v1.WebhookDelivery.next_attempt_time:type_name -> google.protobuf.Timestamp
 	0,  // 5: customer.v1.ListWebhooksData.webhooks:type_name -> customer.v1.Webhook
 	3,  // 6: customer.v1.ListWebhooksResponse.data:type_name -> customer.v1.ListWebhooksData
-	23, // 7: customer.v1.ListWebhooksResponse.meta:type_name -> common.v1.Meta
+	33, // 7: customer.v1.ListWebhooksResponse.meta:type_name -> common.v1.Meta
 	0,  // 8: customer.v1.WebhookSecretData.webhook:type_name -> customer.v1.Webhook
 	6,  // 9: customer.v1.CreateWebhookResponse.data:type_name -> customer.v1.WebhookSecretData
-	23, // 10: customer.v1.CreateWebhookResponse.meta:type_name -> common.v1.Meta
+	33, // 10: customer.v1.CreateWebhookResponse.meta:type_name -> common.v1.Meta
 	6,  // 11: customer.v1.RotateWebhookSecretResponse.data:type_name -> customer.v1.WebhookSecretData
-	23, // 12: customer.v1.RotateWebhookSecretResponse.meta:type_name -> common.v1.Meta
+	33, // 12: customer.v1.RotateWebhookSecretResponse.meta:type_name -> common.v1.Meta
 	11, // 13: customer.v1.DeleteWebhookResponse.data:type_name -> customer.v1.DeleteWebhookData
-	23, // 14: customer.v1.DeleteWebhookResponse.meta:type_name -> common.v1.Meta
+	33, // 14: customer.v1.DeleteWebhookResponse.meta:type_name -> common.v1.Meta
 	1,  // 15: customer.v1.ListWebhookDeliveriesData.deliveries:type_name -> customer.v1.WebhookDelivery
 	14, // 16: customer.v1.ListWebhookDeliveriesResponse.data:type_name -> customer.v1.ListWebhookDeliveriesData
-	23, // 17: customer.v1.ListWebhookDeliveriesResponse.meta:type_name -> common.v1.Meta
+	33, // 17: customer.v1.ListWebhookDeliveriesResponse.meta:type_name -> common.v1.Meta
 	17, // 18: customer.v1.SendTestWebhookResponse.data:type_name -> customer.v1.SendTestWebhookData
-	23, // 19: customer.v1.SendTestWebhookResponse.meta:type_name -> common.v1.Meta
+	33, // 19: customer.v1.SendTestWebhookResponse.meta:type_name -> common.v1.Meta
 	20, // 20: customer.v1.RedeliverWebhookResponse.data:type_name -> customer.v1.RedeliverWebhookData
-	23, // 21: customer.v1.RedeliverWebhookResponse.meta:type_name -> common.v1.Meta
-	2,  // 22: customer.v1.Webhooks.ListWebhooks:input_type -> customer.v1.ListWebhooksRequest
-	5,  // 23: customer.v1.Webhooks.CreateWebhook:input_type -> customer.v1.CreateWebhookRequest
-	8,  // 24: customer.v1.Webhooks.RotateWebhookSecret:input_type -> customer.v1.RotateWebhookSecretRequest
-	10, // 25: customer.v1.Webhooks.DeleteWebhook:input_type -> customer.v1.DeleteWebhookRequest
-	13, // 26: customer.v1.Webhooks.ListWebhookDeliveries:input_type -> customer.v1.ListWebhookDeliveriesRequest
-	16, // 27: customer.v1.Webhooks.SendTestWebhook:input_type -> customer.v1.SendTestWebhookRequest
-	19, // 28: customer.v1.Webhooks.RedeliverWebhook:input_type -> customer.v1.RedeliverWebhookRequest
-	4,  // 29: customer.v1.Webhooks.ListWebhooks:output_type -> customer.v1.ListWebhooksResponse
-	7,  // 30: customer.v1.Webhooks.CreateWebhook:output_type -> customer.v1.CreateWebhookResponse
-	9,  // 31: customer.v1.Webhooks.RotateWebhookSecret:output_type -> customer.v1.RotateWebhookSecretResponse
-	12, // 32: customer.v1.Webhooks.DeleteWebhook:output_type -> customer.v1.DeleteWebhookResponse
-	15, // 33: customer.v1.Webhooks.ListWebhookDeliveries:output_type -> customer.v1.ListWebhookDeliveriesResponse
-	18, // 34: customer.v1.Webhooks.SendTestWebhook:output_type -> customer.v1.SendTestWebhookResponse
-	21, // 35: customer.v1.Webhooks.RedeliverWebhook:output_type -> customer.v1.RedeliverWebhookResponse
-	29, // [29:36] is the sub-list for method output_type
-	22, // [22:29] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	33, // 21: customer.v1.RedeliverWebhookResponse.meta:type_name -> common.v1.Meta
+	32, // 22: customer.v1.SlackChannel.create_time:type_name -> google.protobuf.Timestamp
+	22, // 23: customer.v1.ListSlackChannelsData.channels:type_name -> customer.v1.SlackChannel
+	24, // 24: customer.v1.ListSlackChannelsResponse.data:type_name -> customer.v1.ListSlackChannelsData
+	33, // 25: customer.v1.ListSlackChannelsResponse.meta:type_name -> common.v1.Meta
+	22, // 26: customer.v1.CreateSlackChannelData.channel:type_name -> customer.v1.SlackChannel
+	27, // 27: customer.v1.CreateSlackChannelResponse.data:type_name -> customer.v1.CreateSlackChannelData
+	33, // 28: customer.v1.CreateSlackChannelResponse.meta:type_name -> common.v1.Meta
+	30, // 29: customer.v1.DeleteSlackChannelResponse.data:type_name -> customer.v1.DeleteSlackChannelData
+	33, // 30: customer.v1.DeleteSlackChannelResponse.meta:type_name -> common.v1.Meta
+	2,  // 31: customer.v1.Webhooks.ListWebhooks:input_type -> customer.v1.ListWebhooksRequest
+	5,  // 32: customer.v1.Webhooks.CreateWebhook:input_type -> customer.v1.CreateWebhookRequest
+	8,  // 33: customer.v1.Webhooks.RotateWebhookSecret:input_type -> customer.v1.RotateWebhookSecretRequest
+	10, // 34: customer.v1.Webhooks.DeleteWebhook:input_type -> customer.v1.DeleteWebhookRequest
+	13, // 35: customer.v1.Webhooks.ListWebhookDeliveries:input_type -> customer.v1.ListWebhookDeliveriesRequest
+	16, // 36: customer.v1.Webhooks.SendTestWebhook:input_type -> customer.v1.SendTestWebhookRequest
+	19, // 37: customer.v1.Webhooks.RedeliverWebhook:input_type -> customer.v1.RedeliverWebhookRequest
+	23, // 38: customer.v1.Webhooks.ListSlackChannels:input_type -> customer.v1.ListSlackChannelsRequest
+	26, // 39: customer.v1.Webhooks.CreateSlackChannel:input_type -> customer.v1.CreateSlackChannelRequest
+	29, // 40: customer.v1.Webhooks.DeleteSlackChannel:input_type -> customer.v1.DeleteSlackChannelRequest
+	4,  // 41: customer.v1.Webhooks.ListWebhooks:output_type -> customer.v1.ListWebhooksResponse
+	7,  // 42: customer.v1.Webhooks.CreateWebhook:output_type -> customer.v1.CreateWebhookResponse
+	9,  // 43: customer.v1.Webhooks.RotateWebhookSecret:output_type -> customer.v1.RotateWebhookSecretResponse
+	12, // 44: customer.v1.Webhooks.DeleteWebhook:output_type -> customer.v1.DeleteWebhookResponse
+	15, // 45: customer.v1.Webhooks.ListWebhookDeliveries:output_type -> customer.v1.ListWebhookDeliveriesResponse
+	18, // 46: customer.v1.Webhooks.SendTestWebhook:output_type -> customer.v1.SendTestWebhookResponse
+	21, // 47: customer.v1.Webhooks.RedeliverWebhook:output_type -> customer.v1.RedeliverWebhookResponse
+	25, // 48: customer.v1.Webhooks.ListSlackChannels:output_type -> customer.v1.ListSlackChannelsResponse
+	28, // 49: customer.v1.Webhooks.CreateSlackChannel:output_type -> customer.v1.CreateSlackChannelResponse
+	31, // 50: customer.v1.Webhooks.DeleteSlackChannel:output_type -> customer.v1.DeleteSlackChannelResponse
+	41, // [41:51] is the sub-list for method output_type
+	31, // [31:41] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_customer_v1_webhooks_proto_init() }
@@ -1580,7 +2158,7 @@ func file_customer_v1_webhooks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_customer_v1_webhooks_proto_rawDesc), len(file_customer_v1_webhooks_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -26,6 +26,12 @@ service Webhooks {
   rpc SendTestWebhook(SendTestWebhookRequest) returns (SendTestWebhookResponse);
   // RedeliverWebhook queues a delivery's event again, with the same event ID.
   rpc RedeliverWebhook(RedeliverWebhookRequest) returns (RedeliverWebhookResponse);
+  // ListSlackChannels lists the organization's Slack channels by name, for monitors (ADR-0048).
+  rpc ListSlackChannels(ListSlackChannelsRequest) returns (ListSlackChannelsResponse);
+  // CreateSlackChannel keeps a Slack incoming-webhook URL, sealed and never returned, under a name. Audited as slack.create.
+  rpc CreateSlackChannel(CreateSlackChannelRequest) returns (CreateSlackChannelResponse);
+  // DeleteSlackChannel deletes a Slack channel; monitors stop sending there. Audited as slack.delete.
+  rpc DeleteSlackChannel(DeleteSlackChannelRequest) returns (DeleteSlackChannelResponse);
 }
 
 // Webhook is an endpoint without its secret.
@@ -229,6 +235,61 @@ message RedeliverWebhookData {}
 message RedeliverWebhookResponse {
   // data is the result.
   RedeliverWebhookData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+// SlackChannel is a Slack incoming webhook; its URL is never returned.
+message SlackChannel {
+  string id = 1;
+  // name is 1 to 80 characters, such as "#mobile-alerts".
+  string name = 2;
+  google.protobuf.Timestamp create_time = 3;
+}
+message ListSlackChannelsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+}
+message ListSlackChannelsData {
+  // channels are by name.
+  repeated SlackChannel channels = 1;
+}
+message ListSlackChannelsResponse {
+  // data is the result.
+  ListSlackChannelsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message CreateSlackChannelRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // name is 1 to 80 characters.
+  string name = 2;
+  // url is the channel's incoming-webhook URL, https://hooks.slack.com/services/...
+  string url = 3;
+}
+message CreateSlackChannelData {
+  // channel is the new channel.
+  SlackChannel channel = 1;
+}
+message CreateSlackChannelResponse {
+  // data is the result.
+  CreateSlackChannelData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message DeleteSlackChannelRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // id is the channel.
+  string id = 2;
+}
+message DeleteSlackChannelData {
+  // deleted is true.
+  bool deleted = 1;
+}
+message DeleteSlackChannelResponse {
+  // data is the result.
+  DeleteSlackChannelData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }
