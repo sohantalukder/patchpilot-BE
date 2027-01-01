@@ -48,10 +48,10 @@ Built (A0 to A5, B1 awaiting review): errors grouped into issues with resolve, i
 | S3 | Logs | Searchable logs with attributes, linked to errors | Logs stored, not shown | C1 |
 | S4 | Alerts | Rules with conditions (new, regressed, escalating, frequency, priority) and actions (email, Slack, webhook); alerts on crash-free rate | One new-issue email | C2, C3 |
 | S5 | Mobile vitals | Cold and warm app start, screen load time, slow and frozen frames, HTTP timing | None | Release 4 |
-| S6 | More context | Locale, time zone, device class, accessibility settings, connectivity crumbs | Coarse device, network, battery, rooted | none |
-| S7 | Code links | Suspect commits, code owners, issue tracker links (GitHub, Jira) | None | Release 4 (tracker links) |
-| S8 | Ad-hoc queries and dashboards | Explore and custom dashboard widgets over errors, sessions, logs, spans | Insights charts for OTA only | none |
-| B2 | iOS crashes | Native iOS crashes and hangs | Not caught | B2 (unchanged) |
+| S6 | More context | Locale, time zone, device class, accessibility settings, connectivity crumbs | Built 2027-01-01 (ADR-0051): messages, extra data, view hierarchy, country, device class, connectivity steps, scrubbing rules, app attachments, Dart obfuscation maps | none |
+| S7 | Code links | Suspect commits, code owners, issue tracker links (GitHub, Jira) | Built 2027-01-01 (ADR-0052): code mappings, release commits from CI, suspect commits, ownership rules with auto-assign, prefilled tracker links and issue links; no OAuth integrations | Release 4 (tracker links) |
+| S8 | Ad-hoc queries and dashboards | Explore and custom dashboard widgets over errors, sessions, logs, spans | Explore (U6) and dashboards (U7); custom metrics built 2027-01-01 (ADR-0053) | none |
+| B2 | iOS crashes | Native iOS crashes and hangs | Built 2027-01-01 (ADR-0054): MetricKit crashes and hangs, dSYM line tables; awaiting the device test (`docs/plans/b2-device-test.md`) | B2 (unchanged) |
 
 Each phase ends at a gate with tests and a stop for review, like Release 1.
 
@@ -105,7 +105,7 @@ Every Sentry capability that applies to monitoring mobile apps, and where PatchP
 | Adoption, release stages (adopted, low adoption, replaced), compare two releases | OTA Insights has adoption | S2 |
 | Session length p50 and p90; new issues per release | None | S2 |
 | Commits and deploys per release, suspect commits | OTA releases and deployments exist | S7 |
-| Mobile build distribution and size analysis | Store uploads exist (P10) | S9 |
+| Mobile build distribution and size analysis | Size analysis built 2027-01-01 (ADR-0055); distribution stays with the stores (P10) | S9 |
 
 ### Performance
 
@@ -115,7 +115,7 @@ Every Sentry capability that applies to monitoring mobile apps, and where PatchP
 | Slow and frozen frames, frame delay per screen | None | S5 |
 | HTTP client spans, timing and failure rate by host and path | HTTP steps only | S5 |
 | Traces and spans across a screen load, user interaction spans | None | S5 |
-| Profiling (UI and continuous) | None | S13 |
+| Profiling (UI and continuous) | UI profiling on Android built 2027-01-01 (ADR-0058); iOS, Dart and Hermes frames and continuous profiling not yet | S13 |
 | Custom metrics from the app (counters, distributions) | None | S8 |
 
 ### Replay, logs, feedback
@@ -123,9 +123,9 @@ Every Sentry capability that applies to monitoring mobile apps, and where PatchP
 | Capability | PatchPilot | Phase |
 |---|---|---|
 | Masked screen and 30 seconds before an error | Done (A4, A5) | — |
-| Continuous session replay with masking, taps, rage and dead taps, linked to errors and logs | None | S10 |
+| Continuous session replay with masking, taps, rage and dead taps, linked to errors and logs | Built 2027-01-01 (ADR-0056): masked-frame replay of sampled sessions, linked to errors; no rage or dead taps yet | S10 |
 | Logs: search, attributes, severity, live tail, link to the session and error | Stored, not shown | S3 |
-| In-app feedback form, crash report dialog, feedback inbox, feedback on an issue | None | S11 |
+| In-app feedback form, crash report dialog, feedback inbox, feedback on an issue | Built 2027-01-01 (ADR-0057) | S11 |
 
 ### Alerts and notifications
 
@@ -168,16 +168,16 @@ Every Sentry capability that applies to monitoring mobile apps, and where PatchP
 | S2 | Release health (was B3); built 2027-01-01, awaiting review |
 | S3 | Logs (was C1) |
 | S4 | Alerts, notifications, integrations for chat and paging, guardrail (was C2, C3) |
-| S5 | Mobile vitals and performance issues |
-| S6 | More context, view hierarchy, attachments, message issues, scrubbing rules |
-| S7 | Code links, ownership, issue trackers |
-| S8 | Explore, dashboards, custom metrics |
-| B2 | iOS crashes, hangs, dSYMs |
-| S9 | Build size and distribution for monitoring |
-| S10 | Continuous session replay (needs the storage and price decision) |
-| S11 | In-app feedback |
-| S12 | AI root cause (needs the provider decision) |
-| S13 | Profiling |
+| S5 | Mobile vitals and performance issues; built 2027-01-01, awaiting review and the device test (`docs/plans/s5-device-test.md`) |
+| S6 | More context, view hierarchy, attachments, message issues, scrubbing rules; built 2027-01-01, awaiting review |
+| S7 | Code links, ownership, issue trackers; built 2027-01-01 without OAuth integrations, awaiting review |
+| S8 | Explore, dashboards, custom metrics; custom metrics built 2027-01-01, awaiting review |
+| B2 | iOS crashes, hangs, dSYMs; built 2027-01-01, awaiting review and the device test (`docs/plans/b2-device-test.md`) |
+| S9 | Build size and distribution for monitoring; size analysis built 2027-01-01, awaiting review |
+| S10 | Continuous session replay; built 2027-01-01 as masked frames, capped, off by default, awaiting review |
+| S11 | In-app feedback; built 2027-01-01, awaiting review |
+| S12 | AI root cause; skipped by the founder on 2027-01-01 |
+| S13 | Profiling; Android UI profiling built 2027-01-01, awaiting review |
 
 ## S1 Issue triage, in slices
 

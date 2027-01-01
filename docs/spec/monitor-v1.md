@@ -103,9 +103,9 @@ A record is verified when its batch carries a valid token for the batch's instal
 | `sdk.integrations` | Optional, since U2. Up to 32 names of what the SDK has turned on, each `^[A-Za-z][A-Za-z0-9]{0,39}$`; other entries are dropped, and only the first 32 kept. The server copies the list onto each error record of the batch as `sdkIntegrations`. |
 | `token` | Optional. |
 | `sentAt` | The device's clock when the request was made. |
-| `device` | Open map. Known members: `osVersion`, `manufacturer`, `model`, `arch`, `locale`, `timezone`, `osBuild`, `kernelVersion` (strings, at most 64 bytes); `thermalState` (`nominal`, `fair`, `serious`, `critical`); `screenWidth`, `screenHeight` (pixels, 1 to 99,999); `screenDensity` (above 0, at most 10); `processorCount` (1 to 1,024); `memoryTotalBytes` (above 0); `simulator` (boolean). Since U2 for the members after `timezone` (ADR-0042). Other members, and members of the wrong kind or out of range, are dropped. |
+| `device` | Open map. Known members: `osVersion`, `manufacturer`, `model`, `arch`, `locale`, `timezone`, `osBuild`, `kernelVersion` (strings, at most 64 bytes); `thermalState` (`nominal`, `fair`, `serious`, `critical`); `screenWidth`, `screenHeight` (pixels, 1 to 99,999); `screenDensity` (above 0, at most 10); `processorCount` (1 to 1,024); `memoryTotalBytes` (above 0); `simulator` (boolean). Since U2 for the members after `timezone` (ADR-0042). Other members, and members of the wrong kind or out of range, are dropped. Since S6 the server sets `class` (`high`, `medium`, `low`) from `memoryTotalBytes` and `processorCount` when both are present (ADR-0051 §7); a sent `class` is dropped. |
 | `sessions` | 1 to 16 entries. |
-| `dropped` | Optional. Records the SDK discarded since its last accepted batch, by reason: `queueFull`, `tooLarge`, `beforeSend`, `consentRefused`, `expired`. Non-negative integers. |
+| `dropped` | Optional. Records the SDK discarded since its last accepted batch, by reason: `queueFull`, `tooLarge`, `beforeSend`, `consentRefused`, `expired`, or since S8 `rateLimited` (metrics over the SDK's rate). Non-negative integers. |
 | `records` | 1 to 100. |
 
 A session entry:
@@ -131,13 +131,13 @@ Common members:
 | Member | Rule |
 |---|---|
 | `id` | UUIDv7 made on the device; the deduplication key. |
-| `kind` | `log`, `error`, `session` or, since U5, `span`. An unknown kind makes the record invalid. |
+| `kind` | `log`, `error`, `session`, since U5 `span`, since S8 `metric`, since S10 `replay`, since S11 `feedback`, or since S13 `profile`. An unknown kind makes the record invalid. |
 | `time` | When it happened. |
 | `session` | Index into `sessions`. |
 | `screen` | Optional. At most 128 bytes. |
 | `truncated` | Optional boolean. The SDK shrank the record to fit. |
 
-One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger one shrinks it in this order until it fits: threads other than the failing one; steps, oldest first; `rawTrace`, from the end; frames, keeping the first 30 and the last 20 of each stack; then the message. The SDK packs a batch by encoded size and sends a record that doesn't fit in the next batch.
+One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger one shrinks it in this order until it fits: `viewHierarchy` (since S6), then threads other than the failing one; steps, oldest first; `rawTrace`, from the end; frames, keeping the first 30 and the last 20 of each stack; then the message. The SDK packs a batch by encoded size and sends a record that doesn't fit in the next batch.
 
 ### Log
 
@@ -155,7 +155,7 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 |---|---|
 | `exceptions` | 1 to 8. The error that was thrown first, then each cause in order. |
 | `handled` | Boolean. |
-| `mechanism` | How it was caught: `captured`, `jsGlobal`, `jsPromise`, `dartFlutter`, `dartPlatform`, `dartIsolate`, `jvmUncaught`, `kotlinNative`, `nsException`, `signal`, `mach`, `osCrash`, `osAnr`, `osHang`, `watchdog`, `oom`. An unknown value makes the record invalid. |
+| `mechanism` | How it was caught: `captured`, `jsGlobal`, `jsPromise`, `dartFlutter`, `dartPlatform`, `dartIsolate`, `jvmUncaught`, `kotlinNative`, `nsException`, `signal`, `mach`, `osCrash`, `osAnr`, `osHang`, `watchdog`, `oom`, and since S6 `message` (an app's `captureMessage`: one exception of type `Message`, frames optional). `performance` is the server's own and makes a sent record invalid, as does any unknown value. |
 | `threads` | Optional. At most 64, each `{ "name", "failing", "language", "frames" }`. |
 | `images` | Optional. At most 128 loaded binaries, each `{ "id", "name", "base" }`: `id` a Mach-O UUID or GNU build ID in lowercase hexadecimal, `base` a load address as `0x…`. |
 | `rawTrace` | Optional. At most 32,768 bytes of a platform trace, unchanged: a Dart AOT trace with its header, for example. |
@@ -174,6 +174,11 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `contexts` | Optional, since U2. Details of the app, OS, culture, accessibility and runtime when the error happened; see "Contexts". |
 | `sdkIntegrations` | Set by the server from `sdk.integrations`. A record that carries it is invalid. |
 | `trace` | Optional, since U5. The span open when the error was captured; see "Span". |
+| `level` | Optional, since S6. `debug`, `info`, `warning`, `error` or `fatal`; another value makes the record invalid. Without it a handled error is `error` and an unhandled one `fatal`. |
+| `extra` | Optional, since S6. At most 20 keys of 1 to 64 bytes, each a string (at most 1,024 bytes, cleaned and redacted like a log body), a number or a boolean; other values are dropped, more keys make the record invalid. |
+| `viewHierarchy` | Optional, since S6, with the screenshot option only. The native view tree at the error: `{ "class", "identifier", "x", "y", "width", "height", "visible", "children" }` per view, at most 1,000 views and 30 levels; any other member, text included, is dropped. Sent first when a record must shrink. |
+| `country` | The server's: an ISO country code ingest looked up from the batch's address when the app records country. A record that carries it is invalid. |
+| `attachments` | Optional, since S6. Up to 3 files the app added, each `{ "id", "name", "contentType", "size" }`: `id` a UUIDv7 made on the device, `name` 1 to 128 bytes, `contentType` `text/plain`, `application/json`, `image/png` or `image/jpeg`, `size` 1 to 262,144 bytes. Anything else makes the record invalid. Each file is sent like a screenshot (see "Screenshots"), as `Content-Type: application/vnd.patchpilot.file`, needs no capture option, and counts toward the app's attachment cap. The worker checks it against its type and draws images again. |
 
 An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
 
@@ -210,11 +215,54 @@ Since U5 (ADR-0045). One timed piece of work in a trace. `time` is when it start
 | `description` | 1 to 200 bytes, cleaned and redacted like a log body. For `http.client`, the method and the path with the query and fragment removed: `POST /v1/checkout`. |
 | `durationMs` | 0 to 3,600,000. |
 | `status` | `ok`, `error`, `cancelled` or `deadline_exceeded`. |
-| `data` | Optional. Known members only: `http.method` (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`), `http.status_code` (100 to 599), `http.host` (a host name of at most 255 bytes, no scheme, port or path). Anything else is dropped; the record stays valid. |
+| `data` | Optional. Known members only: `http.method` (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`), `http.status_code` (100 to 599), `http.host` (a host name of at most 255 bytes, no scheme, port or path); on `ui.load` only, since S5, `frames.total`, `frames.slow` and `frames.frozen` (whole numbers, 0 to 864,000), kept only all three together with slow and frozen at most total. Anything else is dropped; the record stays valid. |
 
 A `trace` member on a log or an error is `{ "traceId", "spanId" }` with the same rules. A wrong one makes the record invalid.
 
 Spans count against the app's daily record cap and may use at most 40% of it. An SDK sends spans only for sampled traces (config `capture.traces`, 0 to 1).
+
+Since S5 (ADR-0050): an SDK sends one `app.start.cold` span per process, from the process start to the first screen's first frame, and on Android an `app.start.warm` span when a screen is created again in a live process with no screen left, each a child of that screen's `ui.load`; a start over 60 seconds isn't sent. While a screen's trace is open the SDK counts drawn frames: slow over 1.5 frame intervals at the display's rate, frozen over 700 ms, sent on the `ui.load`.
+
+The server turns three findings in a batch's accepted spans into handled errors with mechanism `performance` (which an SDK can't send), a fingerprint `["performance", type, key]` and the span's `trace`: `FrozenFrames` for a `ui.load` with a frozen frame (key: the screen), `SlowColdStart` for an `app.start.cold` of 5,000 ms or more (key: `app start`), and `RepeatedHttpCall` for 5 or more `http.client` spans with the same description under one parent (key: the description). They don't count against the cap.
+
+### Metric
+
+Since S8 (ADR-0053). A custom metric the app recorded.
+
+| Member | Rule |
+|---|---|
+| `name` | 1 to 128 characters of letters, digits, `.`, `_` and `-`, starting with a letter. |
+| `type` | `counter` (a count to add, 0 to 1,000,000,000), `distribution` (one measured value) or `gauge` (the current level). |
+| `value` | A finite number from -1e15 to 1e15. |
+| `unit` | Optional: `none`, `ms`, `s`, `byte`, `kb`, `mb`, `percent` or `count`. |
+| `tags` | Optional. At most 10, keys 1 to 64 bytes, values cleaned and redacted like error tags, at most 256 bytes. |
+
+Anything else makes the record invalid. The server applies the app's scrubbing rules to the tags and stores the record with its session's release, build and channel. Metrics are refused, like spans, once the app's records of the day reach 40% of its cap. An SDK sends at most 120 metric records a minute and counts the rest as `dropped.rateLimited`.
+
+### Profile
+
+Since S13 (ADR-0058), Android only. The main thread's stack, sampled every 10 ms while a sampled screen trace loads, when the config answer's `capture.profiles` draws it. The record's `time` is when sampling started.
+
+| Member | Rule |
+|---|---|
+| `traceId` | The screen's trace, 32 lowercase hexadecimal digits. |
+| `frames` | 1 to 4,000 distinct frames: `function` (required, at most 512 bytes), `module`, `file`, `line`, `inApp`. |
+| `samples` | 1 to 1,000 readings, `t` milliseconds after the start (0 to 10,000, never falling) and `stack`, 1 to 128 frame indexes, innermost first. |
+
+Anything else makes the record invalid. Profiles are refused, like spans, once the day's records reach 40% of the app's cap, are kept by the app's retention class, and are deleted with the installation's data.
+
+### Feedback
+
+Since S11 (ADR-0057). What a user wrote in the app.
+
+| Member | Rule |
+|---|---|
+| `message` | 1 to 4,000 characters after cleaning; redacted like a log body. |
+| `name` | Optional, what the user typed, at most 128 characters. |
+| `email` | Optional, what the user typed: a valid address of at most 254 characters, else the record is invalid. |
+| `error` | Optional, the ID of an error record (UUIDv7) the feedback is about. |
+
+Feedback needs consent as logs do. It is kept 90 days with the session's release, build and channel, and deleted with the installation's data. The console shows the name and email only to members with `monitoring.sensitive`.
 
 ### Contexts
 
@@ -376,14 +424,15 @@ Added in B1 (2027-01-01). Two more kinds of symbol file, each named by a debug I
 |---|---|---|
 | `r8_mapping` | The app build (Android `versionCode`) the mapping belongs to | R8's `mapping.txt` |
 | `native_lines` | The file's GNU build ID, lowercase hexadecimal | An unstripped `.so`, or Flutter's `app.android-*.symbols` from `--split-debug-info`. The CLI converts it to a line table on the customer's machine and uploads only that. |
+| `native_lines` for iOS (since B2) | The Mach-O UUID, 32 lowercase hexadecimal digits | A `.dSYM` bundle or an unstripped Mach-O file (`patchpilot symbols upload --dsym`). One table per architecture, addresses relative to the `__TEXT` segment. |
 
 A line table is gzip of UTF-8 lines: first `native-lines 1 <build ID>`, then one function per line `F\t<start hex>\t<end hex>\t<name>`, then one row per line `L\t<address hex>\t<file index>\t<line>` sorted by address, where files are listed as `S\t<path>` before the first `L` that names them, counting from 0. Addresses are offsets in the file's virtual address space, as a tombstone's `rel_pc` and a Dart trace's `virt` are.
 
 The worker applies them after a report is parsed and before grouping:
 
 - A `jvm` frame whose class and method the `r8_mapping` of the session's `appBuild` names is rewritten to the original class, method, file and line. A line range R8 inlined into one method becomes several frames, innermost first. Frames R8 marked synthesized are removed.
-- A `native` frame with an image whose build ID has a ready `native_lines` file takes the function, file and line of its address.
-- A `dart` exception with no frames whose `rawTrace` is a `--split-debug-info` trace (`build_id: '…'` and `#NN abs … virt …` lines) gets one frame per `virt` line from the `native_lines` of that build ID. Obfuscated type names stay as they are.
+- A `native` frame with an image whose build ID has a ready `native_lines` file takes the function, file and line of its address (Android and, since B2, iOS).
+- A `dart` exception with no frames whose `rawTrace` is a `--split-debug-info` trace (`build_id: '…'` and `#NN abs … virt …` lines) gets one frame per `virt` line from the `native_lines` of that build ID. Since S6, a ready `dart_obfuscation` file for that build ID (the JSON array Flutter's `--save-obfuscation-map` writes, original then obfuscated name; `patchpilot symbols upload --native … --dart-obfuscation-map map.json` uploads it for each symbols file's build ID) renames the exception type and each dot-separated part of the frame names it knows.
 - `symbolication` stays about JavaScript. A file that is missing doesn't hold the error; the error is grouped from what it has, and a later file only helps later errors.
 
 ## Build packages
@@ -473,6 +522,24 @@ The same `attachments` call, with `Content-Type: application/vnd.patchpilot.fram
 
 The worker checks the count and each frame's size against the record, draws every frame again, and stores the bundle in the same format. Frames are kept, purged and deleted with screenshots, and count against the same cap.
 
+## Replay
+
+Added in S10 (ADR-0056). When the config answer's `capture.replays` is above 0 and `video` is allowed, the core draws each session once: it is recorded when a random number is below the rate. A recorded session keeps the frame ring's frames (see "Frames": masked, one a second at most, 480 pixels on the longer side, repeats skipped) and sends them as segments.
+
+```json
+{ "id": "0194…", "kind": "replay", "time": 1798675230000, "session": 0, "segment": 0,
+  "frames": { "id": "0194…", "items": [ { "t": 29000, "width": 216, "height": 480 }, { "t": 0, "width": 216, "height": 480 } ] } }
+```
+
+| Member | Rule |
+|---|---|
+| `segment` | 0 to 59, counting within the session: at most 30 minutes. |
+| `frames` | As an error's `frames`: 1 to 30 frames, `t` milliseconds before the record's `time`, strictly falling. |
+
+A segment is sent at 30 frames or 30 seconds, when the app goes to the background, and never while frames aren't allowed. The bundle follows on the `attachments` call as `Content-Type: application/vnd.patchpilot.replay`, in the frames format, at most 2,097,152 bytes, with the answers of a screenshot. The server opens a slot only for a verified installation of an app with video on and a rate above 0; an upload is refused with `409` when either is off or the app's replay cap (by plan, over 14 days) is spent. Segments are drawn again, kept 14 days and read in the console with `monitoring.sensitive`.
+
+Flutter records in Dart: at each frame tick the wrapper asks `replayActive()` and hands the frame to `addReplayFrame()`.
+
 ## Exit records
 
 Added in B1 (2027-01-01). Android 11 and later keep a reason for each of an app's recent process deaths (`ApplicationExitInfo`). The Kotlin core reads them at the next start and turns three of them into error records for the session the dead process ran:
@@ -512,6 +579,19 @@ The error waits in the inbox until its report has arrived, at most 10 minutes af
 - `tombstone`: each thread becomes a thread of native frames; the crashing thread is failing and its frames become the exception's. The exception's type becomes the signal's name (`SIGSEGV`) and its message the signal code, the fault address when there is one, and the abort message.
 - A native frame has `address` (the absolute program counter) and `image`, an index into `images` built from the frames' files and build IDs, with `base` the address minus the frame's offset in its file. `inApp` is true for a file under `/data/app/`.
 - A report that doesn't parse leaves the error as the device sent it. So does a report that never arrives.
+
+### iOS crashes and hangs
+
+Added in B2 (ADR-0054). On iOS 14 and later the Swift core subscribes to MetricKit and, when it delivers diagnostics of past processes (usually at the next launch), records:
+
+| Diagnostic | `mechanism` | Exception |
+|---|---|---|
+| `MXCrashDiagnostic` | `osCrash` | type the Objective-C exception name, else the signal (`SIGSEGV`…), else the Mach exception (`EXC_BAD_ACCESS`…), else `AppCrash`; message the exception's message or the termination reason |
+| `MXHangDiagnostic` | `osHang` | type `AppHang`, message "The main thread was blocked for" the hang's duration |
+
+The attributed thread's frames (innermost first, at most 50) are the exception's `native` frames, the other threads (at most 20) go in `threads`, and each binary is an `images` entry with its UUID (32 lowercase hexadecimal digits), name, and base (a frame's address minus its offset into the binary). A frame is `inApp` when its binary is the app's executable or a framework in the app bundle. `handled` is false.
+
+The core keeps its last 10 sessions and puts each diagnostic under the newest one that started before the payload's end time (else the current session), with that time, no earlier than the session's start. A crash is followed by a `crashed` session record for that session, and is skipped when a wrapper already recorded a fatal error for it.
 
 ## Device SDK
 
@@ -585,6 +665,8 @@ The same names in Kotlin and Swift; the wrappers mirror them.
 | `startCapture()`, `stopCapture()` | Since A4. Allows or stops screenshots for this process, within what the build, the console and consent allow. Off at start. |
 | `mask(view)`, `unmask(view)` | Since A4, Kotlin and Swift. Masks a view whole, or lifts the default masking for it and its children. Flutter has the `MonitorMask` and `MonitorUnmask` widgets. |
 | `addTap(target)` | Since U5. A `tap` step when the taps option is on, and a `ui.action` span (see "Traces"). `target` is a label, never typed text; it goes into the span's description only when the taps option is on. |
+| `increment(name, value, tags)`, `distribution(name, value, unit, tags)`, `gauge(name, value, unit, tags)` | Since S8. A `metric` record, with consent granted; `increment` adds 1 by default. |
+| `captureFeedback(message, name, email, errorId)`, `lastErrorId()` | Since S11. A `feedback` record; `lastErrorId()` is the last error's ID, kept across a crash so a dialog at the next start can name it. |
 | `recordHttp(method, host, path, status, startMs, durationMs, failure)` | Since U5. A finished HTTP call as an `http.client` span. `status` is null when no response came; `failure` is then `cancelled`, `timeout` or another reason. The core removes the path's query and fragment. |
 
 ### Traces

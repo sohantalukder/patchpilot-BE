@@ -96,7 +96,24 @@ patchpilot symbols upload --native build/debug-info/app.android-arm64.symbols --
 
 The CLI reads the file on your machine and uploads only a line table: function names, source files and line numbers by address. The library itself never leaves your machine. A file without a GNU build ID (link with `--build-id`, the NDK's default) or without symbols and DWARF is refused before anything is sent.
 
-For a Flutter app built with `--obfuscate --split-debug-info`, the same upload makes Dart stack traces readable again: function, file and line. Type names in error messages stay obfuscated.
+For a Flutter app built with `--obfuscate --split-debug-info`, the same upload makes Dart stack traces readable again: function, file and line. To get the original exception type names too, build with `--save-obfuscation-map=build/obfuscation.json` and upload the map together with the symbols files:
+
+```sh
+patchpilot symbols upload --native build/debug-info/app.android-arm64.symbols --native build/debug-info/app.android-arm.symbols \
+  --dart-obfuscation-map build/obfuscation.json
+```
+
+The CLI uploads the map once for each symbols file's build ID. Errors from that build are then grouped under their original type names. Names inside error messages stay as the app wrote them.
+
+### iOS dSYMs
+
+iOS crashes and hangs arrive from MetricKit with each frame's binary UUID and offset. Upload each store build's dSYMs so they show function names, files and lines:
+
+```sh
+patchpilot symbols upload --dsym build/App.xcarchive/dSYMs/App.app.dSYM --dsym build/App.xcarchive/dSYMs/Shop.framework.dSYM
+```
+
+The CLI reads each architecture's DWARF on your machine and uploads only a line table under its UUID, with addresses counted from the `__TEXT` segment. A file without an LC_UUID, or without DWARF and symbols, is refused before anything is sent. In Xcode, set Debug Information Format to "DWARF with dSYM File" for the builds you ship.
 
 ## Packages of a build
 
@@ -110,3 +127,24 @@ patchpilot monitor packages --platform ios --app-version 4.2.0 --app-build 412 -
 ```
 
 The CLI reads `pubspec.lock`, `package-lock.json` (npm 7 or later), `yarn.lock` and `Podfile.lock`, and sends only names and versions: up to 2,000 packages, with an API token that has `symbols:write`. Uploading again for the same build replaces the list.
+
+## Size of a build
+
+The Sizes page shows what each store build downloads and installs and how it changed from the previous build. After CI builds the archive:
+
+```sh
+patchpilot monitor size --platform android --app-version 4.2.0 --app-build 412 --file app/build/outputs/bundle/release/app-release.aab
+patchpilot monitor size --platform ios --app-version 4.2.0 --app-build 412 --file build/Shop.ipa
+```
+
+The CLI reads the `.apk`, `.aab` or `.ipa` on your machine and uploads only a summary: the download size (compressed entries), the install size (uncompressed entries), the size of each category (code, native libraries, resources, assets, Flutter, frameworks, extensions, signature) and the 50 largest files. The archive is never uploaded. Sizes are estimates: the stores' own numbers can differ (app thinning, split APKs).
+
+## Commits of a build
+
+The issue page names suspect commits, and the release page lists the commits of a version, from commits your CI uploads for each build. From the app's repository, after tagging the release:
+
+```sh
+patchpilot monitor commits --platform android --app-version 4.2.0 --app-build 412
+```
+
+The CLI reads `git log` from the previous tag (or `--since <commit or tag>`) to `HEAD`, at most 500 commits, and uploads each commit's SHA, author name, time, subject and changed paths. Author emails are never sent. It needs a token that can upload symbols. Add code mappings under Code links on the Stability page so frames match the right paths.

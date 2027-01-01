@@ -1968,3 +1968,151 @@ Checks (2027-01-01): `TestDurationPercentile`, `TestReleaseStages`, `TestCheckHe
 Not built in S2: a link to the store release (needs `store.read`), release stages from store rollout data, and charts of sessions or installations per release over time.
 
 S2 gate checks (2027-01-01): `go test ./...`, `make lint`, `make api-lint`, `make proto-lint`, `make security` ok; full integration suite ok (238.9 s, migrations up/down/up through 00067); patchpilot-FE `pnpm run ci` ok (20 tasks). Next: the founder's review of S2, then S5 (mobile vitals), which needs a layout preview first.
+
+### Sentry parity S5: Mobile vitals and performance issues (2027-01-01)
+
+The founder asked for the whole remaining S series in one run, to review at the end: each phase's preview frames are published as it starts and built straight after; S10 replay uses masked frames (decided); S12 is skipped for now; phases that need a physical phone are built and simulator-tested with a device script. ADR-0050; preview: "Performance (S5)" on the Stability preview canvas.
+
+Built, server: frame counts (`frames.total`, `frames.slow`, `frames.frozen`) on `ui.load` spans, kept only as a consistent set; at intake, frozen frames on a screen, a cold start of 5 s or more and 5 or more identical HTTP calls under one parent become handled errors with mechanism `performance` (which an SDK can't send) and a fingerprint naming the finding, so they group, count, alert and show like any issue, at medium priority and outside the record count; `GetVitals` (app starts overall and by release, screens with loads and frames, HTTP calls by host with failures, 1 to 30 days, release and platform, Explore's 5-second limit). Protocol: monitor-v1 "Span" documents the members, the starts and the findings; two vectors for frame counts. RPC package 0.35.0.
+
+Built, SDKs: the Kotlin and Swift cores' tracers count frames per screen and send `app.start.cold` and `app.start.warm` spans as children of the first screen's `ui.load` (a start waits for a screen; over a minute is dropped); public `recordFrames` and `recordAppStart`; a `nativeFrames` option. Android: cold start from the process start to the first activity's first draw, warm start when an activity is created with none left, frames from `FrameMetrics` (Android 7+). iOS: cold start from the kernel's process start time to the first `CADisplayLink` frame, prewarmed launches skipped, frames from `CADisplayLink`. Flutter: Dart frame timings reported through a new pigeon `recordFrames`, native counting off. React Native uses the platform counts. Device script: `docs/plans/s5-device-test.md`.
+
+patchpilot-FE: a Performance tab in Stability (after Releases) with app starts by release, screens with load times and slow and frozen frame rates, and HTTP calls with timing and failures; period, platform and release in the URL; an empty state that says where tracing is turned on.
+
+Checks (2027-01-01): `TestFindPerformance`, the two frame-count vectors, `TestVitals` (frame counts kept, three performance issues at medium priority outside the count, a repeat joining its issue, starts by release, screens, calls, filters, tenancy); Kotlin `framesAndAppStartsGoOnTheScreenLoad`, Swift `testFramesAndAppStartsGoOnTheScreenLoad`, Flutter `countFrames`; patchpilot-FE tests for the rules and the page. `make sdk-monitor-test`: Kotlin 45 tests, Swift 39 (1 skipped), the Android and iOS simulator builds, React Native 17, Flutter 26 and analyze, all passing. Signed-in browser check at 1440 and 390 px on the dev app's U5 traces, no sideways scroll.
+
+Not built in S5: time to full display, main-thread I/O and image decoding issues (need a profiler, S13), frame delay totals. Not run: the device script.
+
+S5 gate checks (2027-01-01): `go test ./...`, `make lint`, `make api-lint`, `make proto-lint`, `make security` ok; full integration suite ok (280.9 s, migrations up/down/up through 00067); `make sdk-monitor-test` ok; patchpilot-FE `pnpm run ci` ok (20 tasks). Next: S6.
+
+### Sentry parity S6, slice a: messages, extra data, view hierarchy, country, device class, connectivity, scrubbing rules (2027-01-01)
+
+ADR-0051; preview: "More context (S6)" on the Stability preview canvas. U2 already added locale, time zone, accessibility, theme and app memory contexts; this slice adds the rest of S6 except app attachments and the Dart obfuscation map (slice b).
+
+Built, server: errors take `level` (five values), `extra` (20 flat keys, strings cleaned and redacted), `viewHierarchy` (a fixed-shape tree, 1,000 views and 30 levels, read only with `monitoring.sensitive`) and mechanism `message`; `country` and `device.class` are the server's. Message issues open at low priority for debug and info, medium for warning. Ingest looks up the batch's country (`GEOIP_COUNTRY_FILE`, as delivery-api does) and keeps it with errors when the app records country. Migration 00068: `scrub_rules` per app; `GetScrubRules` and `SetScrubRules` (owners and admins, audited); ingest applies text and key rules to errors, logs and spans. Explore's errors gain `country` and the five levels; the issue tag breakdown gains device class, country and level; the issue event gains level, extra, view hierarchy and country. Protocol: monitor-v1 documents the members, the shrink order (view hierarchy first) and device class; the U2 vector's device now has its class. RPC package 0.36.0.
+
+Built, SDKs: `captureMessage(message, level)` and `setExtra(key, value)` in the Kotlin and Swift cores and the Flutter and React Native wrappers (pigeon regenerated); the native view tree with the screenshot option (Android density-independent points and resource names, iOS points and accessibility identifiers, never text); `network` steps when the connection changes (Android `registerDefaultNetworkCallback`, iOS `NWPathMonitor`).
+
+patchpilot-FE: the issue page's Highlights and tags gain level, country and device class; Additional data and View hierarchy sections (collapsible tree, hidden views marked) with jump-bar entries; Scrubbing rules on the Stability page beside Grouping rules.
+
+Checks (2027-01-01): `TestDeviceClass`, `TestErrorExtrasAndViews`, `TestScrubRules`; `TestMoreContext` (scrubbing rules: who may set them, a refused line, applied to a message, tags and extra; message issues at low and medium priority; an unknown level invalid; country SE with the lookup and none with the app's setting off; device class; the view hierarchy only with a sensitive read; tag breakdown and Explore by level in SE); Kotlin `messagesCarryTheirLevelAndExtraData`, Swift `testMessagesCarryTheirLevelAndExtraData`, React Native "messages and extra data are checked, then passed through"; patchpilot-FE tests for the extra sections and the scrubbing rules editor.
+
+Not built in slice a: app attachments and the Dart obfuscation map (slice b), a Flutter widget tree.
+
+### Sentry parity S6, slice b: app attachments and the Dart obfuscation map (2027-01-01)
+
+ADR-0051 §3 and §9. This slice finishes S6.
+
+Built, server: migration 00069 adds attachment kind `file` with a name and a content type, and symbol kind `dart_obfuscation`. An error may list up to 3 `attachments`; each gets a slot on the existing upload route, as `application/vnd.patchpilot.file`, without a capture option and within the app's attachment cap. The worker stores a file only when it matches its type (`CleanFile`: UTF-8 text, JSON that parses, PNG or JPEG drawn again, at most 4,096 pixels a side) and otherwise marks it rejected. `IssueEvent.files` lists each file's state on sensitive reads, and `GetAttachedFile` returns one (needs `monitoring.sensitive`, audited). `patchpilot symbols upload --native … --dart-obfuscation-map map.json` uploads Flutter's map for the build ID of each symbols file. The worker renames an obfuscated Dart exception's type and frame names before grouping. RPC package 0.37.0; the customer REST contract gains the `dart_obfuscation` kind, the ingest contract gains the file upload type, and monitor-v1 documents both.
+
+Built, SDKs: `addAttachment(name, bytes, contentType)` in the Kotlin and Swift cores (files go with the next error only, are kept with the other attachments and are cleared by data deletion and refused consent), and in the Flutter wrapper (pigeon regenerated) and the React Native one (bytes as base64).
+
+patchpilot-FE: an Attachments section on the issue page (name, type, size, state, download for ready files) with a jump-bar entry, and the "Dart obfuscation map" kind in the symbol file list.
+
+Checks (2027-01-01): `TestCleanFile` and `TestDartMap`; the CLI native upload test with a map (uploads for the build ID, a bad map refused before any request, the flag refused without `--native`); `TestAttachedFiles` (slots without a capture option, a zip and four files invalid, a text file and JSON ready, broken JSON rejected, no slot gives 404, files only on sensitive reads, a viewer refused, a rejected file not found, reads audited); `TestMonitorExits` now ships a map and a broken one and checks the obfuscated Dart error is renamed; Kotlin `appFilesGoWithTheNextErrorOnly`, Swift `testAppFilesGoWithTheNextErrorOnly`, the Flutter and React Native pass-through tests; patchpilot-FE tests for the Attachments section and the symbol kind label.
+
+Not built: an inline preview of attached files (download only), a Flutter widget tree, and iOS Flutter deobfuscation (B2 brings iOS Dart traces).
+
+Browser check of S6 (2027-01-01): dev database migrated to 00069 and customer-api, worker and ingest restarted on this code. One error with level, extra data, a view tree and a text file was sent to the dev Flutter app through local ingest (issue #8, installation `browser-check-s6`). Signed in as the dev owner at 1440 and 390 px, the issue page (Highlights with level, country and device class; Additional data; View hierarchy; Attachments after "Show user IDs, source and screen") and the Stability page's Scrubbing rules showed no horizontal overflow, and long keys, values and file names wrapped.
+
+### Sentry parity S7: code links, release commits, suspect commits, ownership rules, tracker links (2027-01-01)
+
+ADR-0052; preview: "Code links (S7)" on the Stability preview canvas. Everything here works without a third-party credential. OAuth integrations (commit sync, PR comments, status sync, creating issues by API) need registered apps and stored tokens, which need the founder's approval, so they aren't built.
+
+Built, server: migration 00070 adds code mappings, ownership rules (with each member's ID resolved at save), auto-assign and tracker targets to the app's monitoring settings, plus `app_release_commits`, `app_issue_links`, a `link` activity kind, a nullable activity actor for assignments by rules, and `issue_auto_assign`. `GetCodeSettings` is readable by anyone who reads monitoring. `SetCodeSettings` is for owners and admins, audited, with every line checked and ownership emails that must be members. `PUT /v1/apps/{appId}/commits` needs `symbols:write`, and `patchpilot monitor commits` reads git since the previous tag and never sends emails. `GetReleaseCommits` returns one build's commits, or the newest upload for a version. `GetIssueCode` returns suspect commits ranked by the highest stack frame whose file a commit changed (through code mappings, or by path suffix, with Dart `package:` files read as `lib/`), the suggested owner and the issue's links. `AddIssueLink` and `RemoveIssueLink` are for members who triage, audited and recorded in the activity. The worker assigns a new issue to its owner when the app turns auto-assign on. RPC package 0.38.0.
+
+patchpilot-FE: Code links on the Stability page (three rule texts and auto-assign). On the issue page, "Open in repository" on mapped in-app frames (GitHub, GitLab and Bitbucket URL forms), and a Code section with suspect commits, the owner with "Assign to", prefilled "Create GitHub/GitLab/Jira issue" links, and linked issues with add and remove. Commits on the release page, and activity lines for rule assignments and link changes.
+
+Checks (2027-01-01): `TestParseCodeMappings`, `TestOwnership`, `TestParseTrackers` and `TestSuspectCommits`; CLI `TestMonitorCommitsReadsGitSinceTheLastTag` (a real git repository, a tag, no email sent) and `TestParseGitLog`; `TestCodeLinks` (who may set code settings, a bad mapping, a non-member owner and a Linear tracker refused; commits uploaded and a short SHA refused; a version's newest upload; a new issue assigned to its owner with an empty actor; suspects and owner; links refused for viewers and http, a duplicate refused, added, removed, two activity entries, four audited changes); patchpilot-FE tests for the link helpers, the settings editor, the Code section, release commits and the activity lines.
+
+Not built: OAuth integrations, teams as owners, blame-based suspects, Linear prefilled links.
+
+### Sentry parity S8: custom metrics (2027-01-01)
+
+ADR-0053; preview: "Custom metrics (S8)" on the Stability preview canvas. Explore (U6) and dashboards (U7) already covered the rest of S8.
+
+Built, server: a `metric` record kind (counter, distribution or gauge, a value, an optional unit and up to 10 tags), checked at decode and with scrubbing rules applied to its tags. Migration 00071 adds `app_metrics`, partitioned like spans, with the `metric` ingest kind. Metrics are refused, like spans, once the day's records reach 40% of the cap, and are deleted with an installation's data. `dropped.rateLimited` is accepted. Explore gains a `metrics` dataset (name, type, unit, release, build, channel, device, OS, platform and tags; count, installations, sum, avg, min, max, p50, p95 and last), dashboards and number monitors can use it, and `ListMetricNames` lists the last 30 days' metrics. RPC package 0.39.0; monitor-v1 documents the record and the SDK calls.
+
+Built, SDKs: `increment`, `distribution` and `gauge` in the Kotlin and Swift cores (checked before sending, at most 120 a minute, the rest counted as `rateLimited` when the next minute starts), the Flutter wrapper (pigeon regenerated) and the React Native one.
+
+Fixed on the way: a trailing `*` in a scrubbing rule matched nothing (S6a), so `secret-*` left the rest of the word. It now takes the rest of the word, and a `*` inside a pattern is unchanged. ADR-0051 and the console's help say so.
+
+patchpilot-FE: a Metrics dataset in Explore with a picker of the app's metric names; custom metric values are shown in the app's own units (not as durations) in Explore, dashboards and monitors; number monitors can watch metrics.
+
+Checks (2027-01-01): `TestMetricRecords` (valid records, tag redaction, seven invalid forms, scrubbed tags) and a trailing-wildcard case in `TestScrubRules`; `TestCustomMetrics` (8 accepted and 2 invalid, a scrubbed tag not kept, p95 by release with a tag filter, a counter's sum, a gauge's last value, count by name, a sessions measure refused, metric names with type and unit, a number monitor on a metric); Kotlin `metricsAreCheckedAndCappedPerMinute`, Swift `testMetricsAreCheckedAndCappedPerMinute`, and the Flutter and React Native pass-through tests; patchpilot-FE tests for the metric name picker, unit-aware formatting and the dataset list.
+
+Browser check of S7 and S8 (2027-01-01): dev database migrated to 00071 and services restarted on this code. Seeded on the dev Flutter app: 65 metrics through local ingest, one build's commits (4.2.0, 412) inserted directly, and code settings saved through `SetCodeSettings` as the dev owner. At 1440 and 390 px, with no horizontal overflow: Code links on the Stability page; the issue page's Code section (a suspect commit through the code mapping, the owner from the rule with "Assign to", GitHub and Jira create links, the link form) and one "Open in repository" frame link; the release page's Commits; Explore's Metrics with the metric picker, p95 by `tag:plan`. Fixed from the screenshots: Explore's subtitle now names metrics, and the rule editors turn off font ligatures, which drew `=>` as an arrow.
+
+### B2: iOS crashes, hangs and dSYMs (2027-01-01) — awaiting device test
+
+ADR-0054; preview: "Symbol files (B2)" on the Stability preview canvas; device test: `docs/plans/b2-device-test.md`.
+
+Built, SDK: on iOS 14 and later the Swift core subscribes to MetricKit (`MetricKitExits`). `MetricKitReports` turns each crash diagnostic into an unhandled `osCrash` error and each hang into an `osHang` `AppHang`: the attributed thread's frames as a `native` exception, other threads, and images with UUID, name and base, with `inApp` for the app's own binaries. The core keeps its last 10 sessions, puts each report under the one it came from, ends a crashed session as `crashed`, and skips a crash a wrapper already recorded as fatal. The `metricKit` integration is listed.
+
+Built, server and CLI: `patchpilot symbols upload --dsym` reads `.dSYM` bundles or Mach-O files, thin or universal (`nativelines.FromMachO`: LC_UUID, DWARF or the symbol table, addresses relative to `__TEXT`), and uploads `native_lines` for iOS. The API now takes `native_lines` for iOS, and the worker applies line tables to native frames of iOS errors. monitor-v1 documents iOS crashes and hangs and the iOS line tables.
+
+patchpilot-FE: every app now lists its symbol files. React Native keeps "Source maps", and other apps get "Symbol files" with an empty state that shows the R8, native and dSYM commands. Before, native Android and iOS apps couldn't see their uploads.
+
+Checks (2027-01-01): `TestFromMachOKeysByUUIDWithOffsetsFromText` (a real darwin/arm64 Mach-O: UUID, offsets, lookup); CLI `TestSymbolsUploadDSYMConvertsEachArchitecture`; `TestIOSCrashSymbols` (an iOS line table uploaded and ready, an iOS `osCrash` record with an image accepted, its frame resolved to `main.main` in `main.go`); Swift `MetricKitTests` (a crash with signal, termination reason, a three-frame chain, two images with bases and `inApp`, a thread; a hang's message; bad payloads and future times) and `testOSReportsGoToTheirSessionAndEndItAsCrashed`; `xcodebuild` for the iOS simulator with the MetricKit subscriber; patchpilot-FE test for the native symbol files empty state.
+
+Not verified here: MetricKit delivery on a device, which the simulator doesn't do. B2 stays "awaiting device test" until the founder runs `docs/plans/b2-device-test.md`.
+
+### Sentry parity S9: build sizes (2027-01-01)
+
+ADR-0055; preview: "Build sizes (S9)" on the Stability preview canvas. Distribution isn't hosted: store releases (P10) reach Play internal testing and TestFlight.
+
+Built: `internal/buildsize` reads an `.apk`, `.aab` or `.ipa` and gives the download and install size, sizes by category (Android code, native libraries, resources, assets, Flutter, signature; iOS code, frameworks, extensions, assets, Flutter, signature) and the 50 largest files. `patchpilot monitor size --file` uploads that summary to `PUT /v1/apps/{appId}/sizes` (`symbols:write`, audited). Migration 00072 adds `app_build_sizes`, one row per platform, version and build. `ListBuildSizes` returns the newest 100 with each platform's previous build. RPC package 0.40.0. patchpilot-FE: a Sizes page in the Stability nav lists builds with their change in size (red when a build grew) and shows the picked build's categories against the previous build and its largest files.
+
+Checks (2027-01-01): `TestAnalyzeAPK` and `TestAnalyzeAABAndIPA`; CLI `TestMonitorSizeUploadsOnlyTheSummary` (the archive's contents never sent, a missing file refused); `TestBuildSizes` (a token without `symbols:write` refused, a negative size refused, a replacing upload, newest first with the platform's previous build, an iOS build with none, four audited uploads); patchpilot-FE tests for the size helpers and the Sizes page.
+
+Browser check of S9 and B2 (2027-01-01): dev database migrated to 00072 and services restarted. Two Android size summaries were inserted for the dev Flutter app. At 1440 and 390 px, with no horizontal overflow: the Sizes page (the builds table with the change, categories against the previous build, the largest files) and the Stability page's Symbol files empty state for a non-React Native app. Fixed from the screenshots: at 390 px the platform and install columns fold under the build, category bars share one track length, and file names wrap instead of breaking mid-word.
+
+Gates for S8, B2 and S9 (2027-01-01): `make lint test proto-lint api-lint security integration` passed (integration 246.8 s with B2, 227.2 s with S9); `make sdk-monitor-test` passed (Kotlin 48, Swift 45 with 1 skipped, the iOS simulator build, React Native 20, Flutter 28 and analyze); patchpilot-FE `pnpm run ci` passed (20 of 20 tasks).
+
+### Sentry parity S10: session replay (2027-01-01)
+
+ADR-0056; preview: "Session replay (S10)" on the Stability preview canvas. The founder's choice: masked frames, capped, off by default.
+
+Built, server: migration 00073 adds the replay sample rate (`SetReplaySampleRate`, owners and admins, audited), which the config answer sends as `capture.replays`. Attachment slots of kind `replay` name their session, segment and frame times, and `replay` is added to the ingest tally kinds. A `replay` record (`segment` 0 to 59 and A5's `frames` member) opens a slot only for a verified installation with video on and a rate above 0. The bundle is uploaded as `application/vnd.patchpilot.replay` and counts against a replay cap per plan over 14 days. The worker draws the frames again as it does A5's. `ListReplays`, `GetReplay` (segments and the session's errors) and `GetReplayFrames` (sensitive, audited) serve the console, and issue events now carry their `session_id`. RPC package 0.41.0; monitor-v1 documents the record and the upload.
+
+Built, SDKs: the Kotlin and Swift cores draw each session once under the rate and, while frames are allowed, keep the frame tick's frames for replay. They send a segment at 30 frames or 30 seconds and at background, at most 60 per session. `replayActive()` and `addReplayFrame()` serve wrappers, and the Flutter wrapper hands its Dart frames over while the core records (pigeon regenerated). React Native apps record through the native capture.
+
+patchpilot-FE: a Session replay setting on the Stability page, with a warning when frames before errors are off; a Replays page in the Stability nav (recorded sessions with length, release and errors); a player that fetches frames a segment at a time, with play and pause, a scrubber, error marks and the session's errors linked to their issues; and "Watch the session replay" on an issue event whose session was recorded, opening at the error's moment.
+
+Checks (2027-01-01): `TestSessionReplay` (who sets the rate and its range; at rate 0 no slot and a `409`; the config answer's rate; two segments stored and listed with the session's error; frame times; frames for the owner and refused for a viewer; a replay slot refused as frames; a session without a replay not found; the event's session ID); Kotlin `aSampledSessionSendsReplaySegmentsAndAnUnsampledOneNone`, Swift `testASampledSessionSendsReplaySegments` and `testAnUnsampledSessionRecordsNoReplay`, Flutter "frames go to the replay only while the core records"; patchpilot-FE tests for the replay helpers, the setting, the list, the player and the issue link.
+
+Not built: rage and dead taps (taps have no positions yet), a view-tree recording.
+
+Browser check of S10 (2027-01-01): dev database migrated to 00073 and services restarted. On the dev Flutter app, frames before errors were turned on and the replay rate set to 100%, then a session of three segments (30 real JPEG frames) and one error were sent through local ingest and stored by the worker. At 1440 and 390 px, with no horizontal overflow: the Replays list, the player (frames load, play advances, the error marked at 0:49 and linked to its issue), the issue page's "Watch the session replay" link, and the Session replay setting. Afterwards the dev app's replay rate was set back to 0; frames before errors stay on.
+
+Gates for S10 (2027-01-01): backend gate passed (integration 240.8 s); `make sdk-monitor-test` passed (Kotlin 49, Swift 47 with 1 skipped, the iOS simulator build, React Native 20, Flutter 29 and analyze); patchpilot-FE `pnpm run ci` passed (20 of 20 tasks) after the player's effect stopped setting state while it runs.
+
+### Sentry parity S11: user feedback (2027-01-01)
+
+ADR-0057; preview: "User feedback (S11)" on the Stability preview canvas.
+
+Built, server: a `feedback` record kind (message, optional name and email, the error record it is about), checked, trimmed and redacted. Migration 00074 adds `app_feedback` and the `feedback` ingest kind. Feedback is deleted with the installation's data and after 90 days by the daily retention job. `ListFeedback` filters by status or issue, with contacts only on a sensitive read, audited. `SetFeedbackStatus` is for triagers, audited. RPC package 0.42.0; monitor-v1 documents the record and the calls.
+
+Built, SDKs: `captureFeedback` and `lastErrorId` in the Kotlin and Swift cores (the last fatal error's ID is saved so a crash dialog at the next start can name it), the React Native wrapper, and the Flutter wrapper (pigeon regenerated) with `showMonitorFeedback(context)`, a Material dialog that sends the message with the optional name and email and, when asked, the last error.
+
+patchpilot-FE: a Feedback page in the Stability nav (open or resolved, "Show names and emails" for members who may see them, Resolve and Reopen for triagers, the issue each message is about), and a User feedback section on the issue page.
+
+Checks (2027-01-01): `TestUserFeedback` (three accepted, a blank message and a bad email invalid; linked to its issue; a card number redacted; no contacts without a sensitive read; a viewer refused contacts; the issue's feedback with contacts for the owner; resolving by a viewer refused, a bad status refused; open and resolved lists; deletion with the installation's data); Kotlin `feedbackNamesTheLastErrorAndLeavesOutABadEmail`, Swift `testFeedbackNamesTheLastErrorAndLeavesOutABadEmail`, the Flutter dialog widget test, the React Native feedback test; patchpilot-FE tests for the feedback list and the inbox.
+
+### Sentry parity S13: UI profiling on Android (2027-01-01)
+
+ADR-0058; preview: "Profiling (S13)" on the Stability preview canvas. S12 (AI root cause) was skipped by the founder's decision.
+
+Built, server: a `profile` record kind (trace ID, distinct frames, samples of frame indexes), checked. Migration 00075 adds the profile sample rate (`SetProfileSampleRate`, owners and admins, audited, sent as `capture.profiles`) and `app_profiles`, partitioned like spans (with its partitions registered), plus the `profile` ingest kind. Profiles share the spans' cap share and are deleted with the installation's data. `GetProfiles` returns the newest 50 of a screen or all, and the 25 functions with the most self time across the newest 200; `GetPerformanceProfile` returns one profile's frames and samples. RPC package 0.43.0; monitor-v1 documents the record.
+
+Built, SDK: the Kotlin core's `Profiler` samples the main thread every 10 ms on a daemon thread when a sampled screen trace starts and is drawn under the rate, for at most 10 seconds, and sends the profile when the next screen starts or the app goes to the background. Android passes its main thread; other platforms pass none and profile nothing.
+
+patchpilot-FE: a Profiles section on the Performance page (functions by self time with their share, the newest profiles with a screen filter, and one profile as a flame graph with the app's frames highlighted), and a Profiling setting beside Tracing on the Stability page that warns when tracing is off.
+
+Checks (2027-01-01): `TestSelfTimes` (self time with capped gaps, four invalid profiles); `TestProfiles` (who sets the rate, the config answer's rate, a stack index past the frames invalid, the newest profile and self times, a 31-day request refused, one profile's frames and samples, deletion with the installation's data); Kotlin `aProfiledScreenSendsTheMainThreadSamplesWithItsTrace` (a real thread sampled, its `Thread.sleep` frame in the profile, the trace ID and screen) and the Android library build; patchpilot-FE tests for the flame graph rules, the Profiles section and the setting.
+
+Not built: iOS profiles (they need Mach thread sampling), Dart and Hermes frames, continuous profiling outside traces, R8 names in profiles.
+
+Browser check of S11 and S13 (2027-01-01): dev database migrated to 00075 and services restarted. One error, a Checkout profile (60 samples) and two feedback messages (one with a name and email about the error) were sent to the dev Flutter app through local ingest. At 1440 and 390 px, with no horizontal overflow: the Feedback page (open list, "Show names and emails", the linked issue), the issue page's User feedback section, and the Performance page's Profiles (self time, the profile list, the flame graph). Fixed from the screenshots: numbers in the Performance tables (S5) no longer wrap at 390 px.
+
+Gates for S11 and S13 (2027-01-01): backend gate passed for S11 (integration 227.2 s). For S13, lint, unit tests, proto and API lint and security passed; the first integration run failed `TestMonitorExits` and `TestRPCsAreRateLimitedPerIdentity`, both of which passed alone twice and in a full rerun (227.9 s), so they look timing-dependent under load and are worth watching. `make sdk-monitor-test` passed (Kotlin 51, Swift 48 with 1 skipped, the iOS simulator build, React Native 21, Flutter 30 and analyze). patchpilot-FE `pnpm run ci` passed (20 of 20 tasks).

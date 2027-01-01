@@ -249,3 +249,70 @@ Not built in U8: a Slack app with sign-in and per-user routing, alerts on errors
 - `app_release_installations` holds installation hashes (not IDs) for 90 days, with forced row security, tenant, purge and app-live policies. Deleting an installation's data (ADR-0036 §27) deletes its rows there and queues its days, so days still within the 8 days of session rows are recounted without it; older day totals keep it, as issue counts do.
 - The worker claims dirty days across tenants but recounts each in the day's tenant transaction; the cross-tenant policy exposes only organization, app and day.
 - The release page doesn't link the store release: store data needs `store.read`, which some roles that read monitoring don't have.
+
+## S5: mobile vitals and performance issues (2027-01-01)
+
+- Frame counts are accepted only on `ui.load` spans, only as a consistent set of whole numbers (slow and frozen at most the total, at most 864,000), so a device can't plant other data there. App start spans are bounded by the span rules (at most an hour); SDKs drop starts over a minute.
+- Performance issues are made by the server from accepted spans: mechanism `performance` isn't in the list an SDK may send, so a device can't forge one. Their records hold the finding's type, a message built from the span's already redacted description and the span's trace reference, nothing else. They don't count toward the daily cap, but they only come from spans that did.
+- The Performance tab reads span rows with Explore's 5-second statement timeout, at most 30 days, with `monitoring.read`; another organization's app answers not found. Vitals come only from sampled traces (tracing is off by default).
+- The SDKs read the process start time from the OS (Android `Process.getStartUptimeMillis`, iOS `sysctl` `KERN_PROC_PID`) and frame durations from `FrameMetrics`, `CADisplayLink` or Flutter's frame timings; nothing from the screen's content.
+
+## S6 slice a: messages, extra data, view hierarchy, country, device class, scrubbing rules (2027-01-01)
+
+- `extra` is flat: at most 20 keys of 1 to 64 bytes, string values cleaned and redacted like log bodies (secret-looking keys become `[redacted]`), numbers and booleans as they are, anything nested dropped. The view hierarchy is decoded into a fixed shape, so any member a device adds (text included) is dropped; at most 1,000 views and 30 levels, and it is read only with `monitoring.sensitive`, like screenshots.
+- `country` and `device.class` are the server's: a record that carries `country` is invalid, and a sent `class` is replaced. Country is looked up from the batch's address in the local country file only when the app records country (the OTA setting, on by default), and the address is never stored.
+- Messages can't claim the `performance` mechanism; their level is one of five values, and a wrong one makes the record invalid.
+- Scrubbing rules are set by owners and admins (`apps.manage`), audited as `monitoring.scrub_rules_set`, checked line by line, at most 50 rules and 4 KiB. Text patterns compile to RE2 expressions (linear time), so a rule can't make ingest slow. They run after the built-in redaction and apply only to records that arrive after a save.
+
+## S6 slice b: files the app attaches, Dart obfuscation maps (2027-01-01)
+
+- Files use the existing attachment slots: a slot opens only for an accepted record from an installation with a valid token, takes one upload within 7 days, and the file counts toward the app's attachment cap. An error names at most 3; a bigger list, an unknown type, a size outside 1 byte to 256 KiB or an empty name makes the record invalid.
+- The worker keeps a file only if it matches its declared type: text must be UTF-8 without NUL, JSON must parse, an image must decode as its declared format and be at most 4,096 pixels a side, and it is drawn again, which drops metadata. Anything else is marked rejected and never stored.
+- Files are read only with `monitoring.sensitive` and each read is audited as `monitoring.sensitive_read`. The event lists them only on a sensitive read. The console downloads the bytes from an RPC answer as `application/octet-stream` and never renders them in the page.
+- Files are app data the customer chose to send. PatchPilot doesn't scan their contents, and built-in redaction and scrubbing rules don't apply to them. The SDK documentation says so.
+- A Dart obfuscation map is uploaded with an API token that has `symbols:write`, like the other symbol files, and the worker keeps only the parsed name table. It renames types and frame names and never changes a message.
+
+## S7: code links, release commits, ownership rules, tracker links (2027-01-01)
+
+- No third-party credential is stored or used, and PatchPilot's servers never call GitHub, GitLab, Bitbucket or Jira. Repository and tracker links are built in the console and opened in the provider's own page, with `rel="noopener noreferrer"`.
+- Code mappings and tracker targets accept only `https` URLs without user info, query or fragment, at most 512 bytes. Issue links accept only `https` URLs without whitespace, at most 2,048 characters and 20 per issue. The console renders them as links with `noopener noreferrer nofollow` and never fetches them.
+- Commits come from the customer's CI with an API token that has `symbols:write`, like symbol files and build packages, and are audited (`monitoring.commits`). The CLI sends author names, never emails. Subjects and names are cleaned and cut to 256 and 128 bytes, and the console shows them as text.
+- Ownership rules name members by email, and the server checks each email against the organization's members when the rules are saved. The worker sees only member IDs. Auto-assignment runs in `issue_auto_assign`, a `SECURITY DEFINER` function the worker may execute. It assigns only when the identity is still a member and the issue has no assignee, and it records the change with no actor.
+- Code settings are set by owners and admins (`apps.manage`) and audited as `monitoring.code_settings_set`. Links are added and removed by members who triage issues (`issues.manage`), audited and recorded in the issue's activity. Reading any of it needs `monitoring.read`.
+- The new tables follow the tenant, purge and app-live policies like every app table, and the organization and app purges delete them.
+
+## S8: custom metrics (2027-01-01)
+
+- Metric records are checked like other records: a name of at most 128 characters from a fixed set, three types, a finite value within ±1e15 (counters 0 to 1e9), eight units, and at most 10 tags with secret-looking keys redacted and values cleaned. Anything else makes the record invalid. Scrubbing rules apply to tags.
+- Metrics are stored like spans: partitioned by retention and day, with tenant, purge and app-live policies and forced RLS on every partition, and deleted with an installation's data. Once the app's records of the day reach 40% of its cap, metrics are refused, as spans are, so a flood of metrics can't crowd out errors. Each SDK core sends at most 120 a minute and counts the rest.
+- Explore and number monitors read metrics through the same parameterised query with the 5-second statement timeout. Filter values are bound as parameters, and tag keys are read with `->>`, never built into SQL.
+
+## B2: iOS crashes and hangs, dSYMs (2027-01-01)
+
+- No code runs at crash time. The Swift core reads MetricKit's diagnostics of past processes at a later launch, so there are no signal handlers or async-signal-safety concerns. It parses the payload JSON defensively: a payload that isn't JSON or has no stacks gives nothing, at most 50 frames, 20 threads and 128 images, and times are clamped to now.
+- The reports carry addresses, binary names and UUIDs, never memory contents. Messages (termination reasons, Objective-C exception messages) are cleaned and redacted like other exception messages, and consent and monitoring rules apply as for any error.
+- dSYMs never leave the customer's machine. The CLI uploads only line tables (function names, file paths and line numbers by address), as for Android native libraries, with a token that has `symbols:write`.
+
+## S9: build sizes (2027-01-01)
+
+- The build archive never leaves the customer's machine. The CLI reads it with Go's zip reader (entry headers only, no extraction or execution) and uploads a summary with a token that has `symbols:write`, audited as `monitoring.build_size`.
+- The server checks summaries: three formats, sizes from 0 to 16 GiB, at most 20 categories and 50 files, and names cleaned and cut to 512 bytes. The body is at most 256 KiB. The console shows file names as text.
+- PatchPilot hosts no installable builds. Distribution to testers stays with the stores through P10.
+
+## S10: session replay (2027-01-01)
+
+- Replay reuses A5's masked frames and adds no new capture path: the same masking runs on the device before any frame is kept, the same limits apply (480 pixels, one a second, a frame identical to the one before skipped), and frames live in memory until a segment is written. Recording needs the video option allowed by the build, the console and consent, the app's `startCapture()`, and a console rate above 0 (off by default).
+- Ingest opens a replay slot only for a verified installation, with video on and a rate above 0. A segment is at most 30 frames and 2 MiB, and a session at most 60 segments (30 minutes). The worker decodes and draws every frame again, so no device bytes are stored as sent. Stored replay counts against a cap per plan over 14 days, separate from the screenshot cap, and an upload past it is refused.
+- Listing recorded sessions needs `monitoring.read`. Their frames are fetched a segment at a time with `monitoring.sensitive`, each fetch audited as `monitoring.sensitive_read`, and sent as bytes inside an RPC answer, never as a URL the browser could open. Segments are deleted after 14 days, with the installation's data, by the app's purge, and with the app or organization.
+
+## S11: user feedback (2027-01-01)
+
+- Feedback is user input. Messages are cleaned, redacted like log bodies (card numbers, tokens) and cut to 4,000 characters. A name and an email are kept only when the user typed them, and an invalid email makes the record invalid. The console shows all of it as text.
+- Feedback needs consent as logs do, comes through the same verified batch path, and counts toward the ingest cap. It is kept 90 days (the daily retention job deletes older rows organization by organization) and is deleted with the installation's data, by the app's purge and with the app or organization.
+- Listing feedback needs `monitoring.read`. Names and emails are returned only when asked for, with `monitoring.sensitive`, and each such read is audited as `monitoring.sensitive_read`. Resolving needs `issues.manage` and is audited as `monitoring.feedback_status`.
+
+## S13: UI profiling (2027-01-01)
+
+- Profiles hold function names, classes, file names and line numbers of the app's main thread, never variables or memory. The sampler reads the stack with `Thread.getStackTrace()` from its own thread and runs no code in the sampled thread. It is off by default and runs only within sampled traces, at most 10 seconds and 1,000 samples a profile.
+- The server checks every profile: a trace ID, 1 to 4,000 frames with names cut to 512 bytes, 1 to 1,000 samples with times that never fall, and stacks of 1 to 128 indexes that point into the frames. Anything else makes the record invalid. The stored body is at most 512 KiB. Profiles share the spans' 40% of the daily cap.
+- Profiles are partitioned and protected like spans and deleted with the installation's data. Reading them needs `monitoring.read`, as stack traces do. Self time is computed over at most the newest 200 profiles in a period of at most 30 days, so a request can't scan without bound.
