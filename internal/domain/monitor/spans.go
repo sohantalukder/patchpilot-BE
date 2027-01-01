@@ -72,11 +72,34 @@ func (s *Span) check() bool {
 			if v.Kind() == '"' && json.Unmarshal(v, &h) == nil && len(h) <= 255 && hostPattern.MatchString(strings.ToLower(h)) {
 				s.setData(k, strings.ToLower(h))
 			}
+		case FramesTotal, FramesSlow, FramesFrozen:
+			var n float64
+			if s.Op == "ui.load" && v.Kind() == '0' && json.Unmarshal(v, &n) == nil && n >= 0 && n <= maxFrames && n == math.Trunc(n) {
+				s.setData(k, n)
+			}
 		}
 	}
 	s.RawData = nil
+	// Frame counts stay only as a consistent set (ADR-0050 §2).
+	total, t := s.Data[FramesTotal].(float64)
+	slow, sl := s.Data[FramesSlow].(float64)
+	frozen, f := s.Data[FramesFrozen].(float64)
+	if (t || sl || f) && !(t && sl && f && slow <= total && frozen <= total) {
+		delete(s.Data, FramesTotal)
+		delete(s.Data, FramesSlow)
+		delete(s.Data, FramesFrozen)
+	}
 	return true
 }
+
+// Frame count members of a ui.load span's data (ADR-0050 §2).
+const (
+	FramesTotal  = "frames.total"
+	FramesSlow   = "frames.slow"
+	FramesFrozen = "frames.frozen"
+	// maxFrames is the most frames a screen can report: an hour at 240 Hz.
+	maxFrames = 864_000
+)
 
 func (s *Span) setData(k string, v any) {
 	if s.Data == nil {

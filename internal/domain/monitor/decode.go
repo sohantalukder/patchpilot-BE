@@ -48,8 +48,8 @@ var (
 	statuses   = map[string]bool{"started": true, "ok": true, "crashed": true, "abnormal": true}
 	mechanisms = map[string]bool{"captured": true, "jsGlobal": true, "jsPromise": true, "dartFlutter": true, "dartPlatform": true,
 		"dartIsolate": true, "jvmUncaught": true, "kotlinNative": true, "nsException": true, "signal": true, "mach": true,
-		"osCrash": true, "osAnr": true, "osHang": true, "watchdog": true, "oom": true}
-	droppedReasons = map[string]bool{"queueFull": true, "tooLarge": true, "beforeSend": true, "consentRefused": true, "expired": true}
+		"osCrash": true, "osAnr": true, "osHang": true, "watchdog": true, "oom": true, MechanismMessage: true}
+	droppedReasons = map[string]bool{"queueFull": true, "tooLarge": true, "beforeSend": true, "consentRefused": true, "expired": true, "rateLimited": true}
 )
 
 // strict refuses duplicate member names (json/v2's default) and turns invalid
@@ -141,15 +141,19 @@ type Batch struct {
 // Record is one record and how the decoder judged it. Kind is "" when the
 // record had no known kind. An invalid record carries nothing else.
 type Record struct {
-	ID      uuid.UUID
-	Kind    string
-	Invalid bool
-	Time    time.Time
-	Session int
-	Log     *Log
-	Error   *Error
-	Span    *Span
-	Status  string
+	ID       uuid.UUID
+	Kind     string
+	Invalid  bool
+	Time     time.Time
+	Session  int
+	Log      *Log
+	Error    *Error
+	Span     *Span
+	Metric   *Metric
+	Replay   *Replay
+	Feedback *Feedback
+	Profile  *Profile
+	Status   string
 	// DurationMs is a session record's duration, -1 when absent.
 	DurationMs int64
 }
@@ -260,6 +264,90 @@ type Error struct {
 	SDKIntegrations []string `json:"sdkIntegrations,omitzero"`
 	// Trace is the span open when the error was captured (since U5).
 	Trace *TraceRef `json:"trace,omitzero"`
+	// Level is debug, info, warning, error or fatal (since S6); empty means error when handled, fatal when not.
+	Level string `json:"level,omitzero"`
+	// Extra is the app's additional data (since S6): flat keys with text, number or boolean values.
+	Extra map[string]jsontext.Value `json:"extra,omitzero"`
+	// ViewHierarchy is the native view tree at the error (since S6), without any text.
+	ViewHierarchy *ViewNode `json:"viewHierarchy,omitzero"`
+	// Country is the ISO code ingest looked up from the batch's address (since S6); a device can't send it.
+	Country string `json:"country,omitzero"`
+	// Attachments are files the app attached (since S6); their bytes arrive in slots of kind file.
+	Attachments []FileRef `json:"attachments,omitzero"`
+}
+
+// ViewNode is one view of a view hierarchy (ADR-0051 §4).
+type ViewNode struct {
+	Class      string     `json:"class"`
+	Identifier string     `json:"identifier,omitzero"`
+	X          float64    `json:"x"`
+	Y          float64    `json:"y"`
+	Width      float64    `json:"width"`
+	Height     float64    `json:"height"`
+	Visible    bool       `json:"visible"`
+	Children   []ViewNode `json:"children,omitzero"`
+}
+
+// Limits of S6's additions (ADR-0051).
+const (
+	maxExtraKeys     = 20
+	maxViewNodes     = 1_000
+	maxViewDepth     = 30
+	MechanismMessage = "message"
+)
+
+var levels = map[string]bool{"debug": true, "info": true, "warning": true, "error": true, "fatal": true}
+
+// checkViews cleans a view tree in place and reports whether it keeps within the node and depth limits.
+func checkViews(n *ViewNode, depth int, count *int) bool {
+	*count++
+	if depth > maxViewDepth || *count > maxViewNodes || math.IsNaN(n.X+n.Y+n.Width+n.Height) || math.IsInf(n.X+n.Y+n.Width+n.Height, 0) ||
+		n.Width < 0 || n.Height < 0 {
+		return false
+	}
+	if n.Class = clean(n.Class, 256); n.Class == "" {
+		return false
+	}
+	n.Identifier = clean(n.Identifier, 256)
+	for i := range n.Children {
+		if !checkViews(&n.Children[i], depth+1, count) {
+			return false
+		}
+	}
+	return true
+}
+
+// extra keeps an error's known-kind extra members, each value cleaned and redacted like a log body.
+func extra(m map[string]jsontext.Value) (map[string]jsontext.Value, bool) {
+	if len(m) > maxExtraKeys {
+		return nil, false
+	}
+	out := map[string]jsontext.Value{}
+	for k, v := range m {
+		if len(k) < 1 || len(k) > 64 {
+			return nil, false
+		}
+		switch v.Kind() {
+		case '"':
+			var s string
+			if json.Unmarshal(v, &s) != nil {
+				continue
+			}
+			b, _ := json.Marshal(textValue(k, s, 1024))
+			out[k] = b
+		case '0':
+			var f float64
+			if json.Unmarshal(v, &f) == nil && !math.IsInf(f, 0) && !math.IsNaN(f) {
+				out[k] = v
+			}
+		case 't', 'f':
+			out[k] = v
+		}
+	}
+	if len(out) == 0 {
+		return nil, true
+	}
+	return out, true
 }
 
 // Screenshot names the masked screen captured with an error (monitor-v1
@@ -336,6 +424,16 @@ func (f *Frames) valid() bool {
 	}
 	return true
 }
+
+// Replay is one 30-second segment of a recorded session (ADR-0056): A5's frames member, its time the segment's end.
+type Replay struct {
+	common
+	Segment int    `json:"segment"`
+	Frames  Frames `json:"frames"`
+}
+
+// MaxReplaySegments is how many segments a session sends: 30 minutes.
+const MaxReplaySegments = 60
 
 // Symbolication says whether an error's JavaScript frames were read with a
 // source map: "ok", "missing" (none for BundleSHA256 yet) or "no_digest"
@@ -444,6 +542,26 @@ func decodeRecord(raw jsontext.Value, sessions int, platform string, now time.Ti
 		if json.Unmarshal(raw, &sp, strict) == nil {
 			ok, c, out.Span = sp.check(), &sp.common, &sp
 		}
+	case "metric":
+		var m Metric
+		if json.Unmarshal(raw, &m, strict) == nil {
+			ok, c, out.Metric = m.check(), &m.common, &m
+		}
+	case "replay":
+		var rp Replay
+		if json.Unmarshal(raw, &rp, strict) == nil {
+			ok, c, out.Replay = rp.Segment >= 0 && rp.Segment < MaxReplaySegments && rp.Frames.valid(), &rp.common, &rp
+		}
+	case "profile":
+		var pr Profile
+		if json.Unmarshal(raw, &pr, strict) == nil {
+			ok, c, out.Profile = pr.check(), &pr.common, &pr
+		}
+	case "feedback":
+		var f Feedback
+		if json.Unmarshal(raw, &f, strict) == nil {
+			ok, c, out.Feedback = f.check(), &f.common, &f
+		}
 	case "session":
 		var s sessionRecord
 		if json.Unmarshal(raw, &s, strict) == nil && statuses[s.Status] && (s.DurationMs == nil || *s.DurationMs >= 0) {
@@ -464,7 +582,7 @@ func decodeRecord(raw jsontext.Value, sessions int, platform string, now time.Ti
 	return out
 }
 
-var statusKinds = map[string]bool{"log": true, "error": true, "session": true, "span": true}
+var statusKinds = map[string]bool{"log": true, "error": true, "session": true, "span": true, "metric": true, "replay": true, "feedback": true, "profile": true}
 
 func (l *Log) check() bool {
 	if !severities[l.Severity] || len(l.RawAttrs) > 32 || !l.Trace.valid() {
@@ -516,8 +634,31 @@ func (e *Error) check(platform string, at func(int64) time.Time) bool {
 	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil || e.Grouping != nil || e.SDKIntegrations != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
 		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) ||
-		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) || !e.Trace.valid() {
+		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) || !e.Trace.valid() ||
+		(e.Level != "" && !levels[e.Level]) || e.Country != "" {
 		return false
+	}
+	var ok bool
+	if e.Extra, ok = extra(e.Extra); !ok {
+		return false
+	}
+	if len(e.Attachments) > MaxFiles {
+		return false
+	}
+	for i := range e.Attachments {
+		f := &e.Attachments[i]
+		if f.ID == uuid.Nil || !FileTypes[f.ContentType] || f.Size < 1 || f.Size > MaxFileBytes {
+			return false
+		}
+		if f.Name = clean(f.Name, 128); f.Name == "" {
+			return false
+		}
+	}
+	if e.ViewHierarchy != nil {
+		n := 0
+		if !checkViews(e.ViewHierarchy, 1, &n) {
+			return false
+		}
 	}
 	for i := range e.Images {
 		img := &e.Images[i]
@@ -762,5 +903,24 @@ func device(m map[string]jsontext.Value) map[string]any {
 			}
 		}
 	}
+	delete(out, "class")
+	if c := DeviceClass(out["memoryTotalBytes"], out["processorCount"]); c != "" {
+		out["class"] = c
+	}
 	return out
+}
+
+// DeviceClass is high, medium or low from a device's memory and cores, or "" without both (ADR-0051 §7).
+func DeviceClass(memory, cores any) string {
+	m, ok1 := memory.(int64)
+	c, ok2 := cores.(int64)
+	switch {
+	case !ok1 || !ok2:
+		return ""
+	case m >= 6<<30 && c >= 8:
+		return "high"
+	case m < 3<<30 || c <= 4:
+		return "low"
+	}
+	return "medium"
 }

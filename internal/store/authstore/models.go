@@ -103,6 +103,12 @@ type AppAttachment struct {
 	ExpiresAt        pgtype.Timestamptz
 	ReadyAt          pgtype.Timestamptz
 	FrameSizes       []byte
+	Name             pgtype.Text
+	ContentType      pgtype.Text
+	SessionID        uuid.NullUUID
+	Segment          pgtype.Int4
+	SegmentAt        pgtype.Timestamptz
+	FrameTimes       []byte
 }
 
 type AppBuildPackage struct {
@@ -112,6 +118,20 @@ type AppBuildPackage struct {
 	AppVersion string
 	AppBuild   string
 	Packages   []byte
+	UpdatedAt  pgtype.Timestamptz
+}
+
+type AppBuildSize struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Platform   string
+	AppVersion string
+	AppBuild   string
+	Format     string
+	Download   int64
+	Install    int64
+	Categories []byte
+	Files      []byte
 	UpdatedAt  pgtype.Timestamptz
 }
 
@@ -256,6 +276,27 @@ type AppExploreQuery struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type AppFeedback struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Message          string
+	Name             pgtype.Text
+	Email            pgtype.Text
+	ErrorID          uuid.NullUUID
+	Status           string
+	ResolvedAt       pgtype.Timestamptz
+	ResolvedBy       uuid.NullUUID
+}
+
 type AppIssue struct {
 	OrgID                 uuid.UUID
 	AppID                 uuid.UUID
@@ -298,7 +339,7 @@ type AppIssueActivity struct {
 	IssueID   uuid.UUID
 	ID        uuid.UUID
 	Kind      string
-	ActorID   uuid.UUID
+	ActorID   uuid.NullUUID
 	Value     pgtype.Text
 	Body      pgtype.Text
 	CreatedAt pgtype.Timestamptz
@@ -337,6 +378,16 @@ type AppIssueInstallation struct {
 	IssueID          uuid.UUID
 	InstallationHash []byte
 	Verified         bool
+}
+
+type AppIssueLink struct {
+	OrgID     uuid.UUID
+	AppID     uuid.UUID
+	IssueID   uuid.UUID
+	ID        uuid.UUID
+	Url       string
+	CreatedBy uuid.UUID
+	CreatedAt pgtype.Timestamptz
 }
 
 type AppIssueMerge struct {
@@ -477,6 +528,98 @@ type AppLogRecordsR90 struct {
 	Truncated        bool
 }
 
+type AppMetric struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Name             string
+	Type             string
+	Value            float64
+	Unit             string
+	Tags             []byte
+}
+
+type AppMetricsR30 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Name             string
+	Type             string
+	Value            float64
+	Unit             string
+	Tags             []byte
+}
+
+type AppMetricsR7 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Name             string
+	Type             string
+	Value            float64
+	Unit             string
+	Tags             []byte
+}
+
+type AppMetricsR90 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	Verified         bool
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	Device           []byte
+	Name             string
+	Type             string
+	Value            float64
+	Unit             string
+	Tags             []byte
+}
+
 type AppMonitor struct {
 	OrgID            uuid.UUID
 	AppID            uuid.UUID
@@ -537,6 +680,14 @@ type AppMonitoringSetting struct {
 	TestErrorAt       pgtype.Timestamptz
 	GroupingRules     string
 	TraceSampleRate   float32
+	ScrubRules        string
+	CodeMappings      string
+	OwnershipRules    string
+	OwnershipOwners   []byte
+	AutoAssign        bool
+	Trackers          string
+	ReplaySampleRate  float32
+	ProfileSampleRate float32
 }
 
 type AppMonitoringStop struct {
@@ -554,6 +705,96 @@ type AppPlatform struct {
 	Platform  string
 	StoreID   string
 	CreatedAt pgtype.Timestamptz
+}
+
+type AppProfile struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	TraceID          string
+	Screen           pgtype.Text
+	DurationMs       int32
+	Profile          []byte
+}
+
+type AppProfilesR30 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	TraceID          string
+	Screen           pgtype.Text
+	DurationMs       int32
+	Profile          []byte
+}
+
+type AppProfilesR7 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	TraceID          string
+	Screen           pgtype.Text
+	DurationMs       int32
+	Profile          []byte
+}
+
+type AppProfilesR90 struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	ID               uuid.UUID
+	OccurredAt       pgtype.Timestamptz
+	ReceivedAt       pgtype.Timestamptz
+	InstallationHash []byte
+	SessionID        uuid.UUID
+	Platform         string
+	AppVersion       string
+	AppBuild         string
+	Channel          pgtype.Text
+	TraceID          string
+	Screen           pgtype.Text
+	DurationMs       int32
+	Profile          []byte
+}
+
+type AppReleaseCommit struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	Platform   string
+	AppVersion string
+	AppBuild   string
+	Commits    []byte
+	UpdatedAt  pgtype.Timestamptz
 }
 
 type AppReleaseDay struct {

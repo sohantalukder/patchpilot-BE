@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -24,6 +25,9 @@ type server struct {
 	keys    monitor.Keys
 	limits  ratelimit.Checker
 	records *prometheus.CounterVec
+	// countries and trusted turn a batch's client address into a country (ADR-0051 §5).
+	countries CountryLookup
+	trusted   []netip.Prefix
 }
 
 var _ ServerInterface = server{}
@@ -51,8 +55,8 @@ func (s server) GetMonitorConfig(w http.ResponseWriter, r *http.Request) {
 	out := MonitorConfig{Protocols: monitor.Protocols, Monitoring: MonitoringState(a.Monitoring), LaunchCrashWaitMs: a.LaunchCrashWaitMs,
 		ExpiresAt: a.ExpiresAt.UnixMilli()}
 	out.Capture.Screenshot, out.Capture.Video, out.Capture.Taps = a.Capture.Screenshot, a.Capture.Video, a.Capture.Taps
-	traces := a.Capture.Traces
-	out.Capture.Traces = &traces
+	traces, replays, profiles := a.Capture.Traces, a.Capture.Replays, a.Capture.Profiles
+	out.Capture.Traces, out.Capture.Replays, out.Capture.Profiles = &traces, &replays, &profiles
 	if a.Token != "" {
 		out.Token = &a.Token
 	}
@@ -99,7 +103,11 @@ func (s server) RecordMonitorRecords(w http.ResponseWriter, r *http.Request) {
 	if !s.allow(w, r, RecordsInstallLimit, b.App.String()+":"+b.Installation) {
 		return
 	}
-	a, err := s.monitor.Records(r.Context(), b)
+	country := ""
+	if addr, err := netip.ParseAddr(ratelimit.ClientIP(r, s.trusted)); err == nil && s.countries != nil {
+		country = s.countries.Country(addr)
+	}
+	a, err := s.monitor.Records(r.Context(), b, country)
 	if err != nil {
 		s.unavailable(w, r, err)
 		return
@@ -111,7 +119,7 @@ func (s server) RecordMonitorRecords(w http.ResponseWriter, r *http.Request) {
 		Protocols: monitor.Protocols, Monitoring: MonitoringState(a.Monitoring)})
 }
 
-// UploadMonitorAttachment stores an error's screenshot, frames or OS report in the slot its record opened.
+// UploadMonitorAttachment stores an error's screenshot, frames, OS report or attached file in the slot its record opened.
 func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.Header().Set("Cache-Control", "no-store")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -132,6 +140,10 @@ func (s server) UploadMonitorAttachment(w http.ResponseWriter, r *http.Request, 
 		kind, limit = monitor.KindANR, monitor.MaxReportBody
 	case monitor.TombstoneType:
 		kind, limit = monitor.KindTombstone, monitor.MaxReportBody
+	case monitor.FileType:
+		kind, limit = monitor.KindFile, monitor.MaxFileBytes
+	case monitor.ReplayType:
+		kind, limit = monitor.KindReplay, monitor.MaxFramesBody
 	}
 	body, ok := readBody(w, r, limit)
 	if !ok {

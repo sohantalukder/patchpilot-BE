@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/sohantalukder/patchpilot/internal/nativelines"
 )
 
 const testMap = `{"version":3,"sources":["App.tsx"],"names":[],"mappings":"AAAA"}`
@@ -265,5 +267,75 @@ func TestSymbolsUploadNativeConvertsAndUploadsTheLineTable(t *testing.T) {
 	}
 	if code := run(t, e, "symbols", "upload", "--native", testMapFile(t)); code == 0 {
 		t.Fatal("a non-ELF file uploaded")
+	}
+
+	before := len(api.requests)
+	dartMap := writeTemp(t, "map.json", []byte(`["CheckoutError","ab"]`))
+	if code := run(t, e, "symbols", "upload", "--native", filepath.Join(dir, "libdemo.so"), "--dart-obfuscation-map", dartMap); code != 0 {
+		t.Fatalf("exit %d: %s", code, e.errOut)
+	}
+	var kinds []any
+	for _, r := range api.requests[before:] {
+		if r.Body["kind"] != nil {
+			kinds = append(kinds, r.Body["kind"])
+			if r.Body["kind"] == "dart_obfuscation" && r.Body["debugId"] != "0123456789abcdef" {
+				t.Fatalf("map create body = %v", r.Body)
+			}
+		}
+	}
+	if len(kinds) != 2 || kinds[1] != "dart_obfuscation" {
+		t.Fatalf("created kinds = %v", kinds)
+	}
+	before = len(api.requests)
+	if code := run(t, e, "symbols", "upload", "--native", filepath.Join(dir, "libdemo.so"), "--dart-obfuscation-map", writeTemp(t, "bad.json", []byte(`["a"]`))); code == 0 || len(api.requests) != before {
+		t.Fatal("a bad map was sent")
+	}
+	if code := run(t, e, "symbols", "upload", "--dart-obfuscation-map", dartMap); code == 0 {
+		t.Fatal("a map without --native uploaded")
+	}
+}
+
+func TestSymbolsUploadDSYMConvertsEachArchitecture(t *testing.T) {
+	src := t.TempDir()
+	if err := os.WriteFile(filepath.Join(src, "main.go"), []byte("package main\n\nfunc main() { println(1) }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "go.mod"), []byte("module demo\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	bundle := filepath.Join(t.TempDir(), "Shop.app.dSYM")
+	dwarfDir := filepath.Join(bundle, "Contents", "Resources", "DWARF")
+	if err := os.MkdirAll(dwarfDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	build := exec.Command("go", "build", "-o", filepath.Join(dwarfDir, "Shop"), ".")
+	build.Dir = src
+	build.Env = append(os.Environ(), "GOOS=darwin", "GOARCH=arm64", "CGO_ENABLED=0", "GOFLAGS=")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	f, err := os.Open(filepath.Join(dwarfDir, "Shop"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tabs, err := nativelines.FromMachO(f)
+	f.Close()
+	if err != nil || len(tabs) != 1 {
+		t.Fatalf("tables = %v, %v", tabs, err)
+	}
+	api, e, _, _ := symbolsEnv(t, map[string]stubReply{}, testMap)
+	androidSymbolRoutes(api, "native_lines", tabs[0].BuildID)
+	if code := run(t, e, "symbols", "upload", "--dsym", bundle); code != 0 {
+		t.Fatalf("exit %d: %s", code, e.errOut)
+	}
+	create := api.requests[0]
+	if create.Body["kind"] != "native_lines" || create.Body["platform"] != "ios" || create.Body["debugId"] != tabs[0].BuildID {
+		t.Fatalf("create body = %v", create.Body)
+	}
+	if code := run(t, e, "symbols", "upload", "--dsym", t.TempDir()); code == 0 {
+		t.Fatal("a folder that isn't a dSYM uploaded")
+	}
+	if code := run(t, e, "symbols", "upload", "--dsym", bundle, "--native", bundle); code == 0 {
+		t.Fatal("--dsym with --native uploaded")
 	}
 }

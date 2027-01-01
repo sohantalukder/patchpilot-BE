@@ -33,6 +33,12 @@ const testMonitorKey = "monitor-key-local-dev-only-000000000001"
 // sink, so a test can prove bodies never reach it.
 func ingestServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return ingestServerWith(t, nil)
+}
+
+// ingestServerWith serves ingest with a country lookup for error batches (ADR-0051 §5).
+func ingestServerWith(t *testing.T, countries transport.CountryLookup) *httptest.Server {
+	t.Helper()
 	p := pool(t, ingestURL)
 	sink := testSink(t, ingestURL, "ingest-api")
 	log := slog.New(opslog.Tee(slog.NewTextHandler(io.Discard, nil), sink, httpx.RequestID))
@@ -40,7 +46,7 @@ func ingestServer(t *testing.T) *httptest.Server {
 	keys := monitor.NewKeys([]byte(testMonitorKey))
 	transport.Mount(r, transport.Deps{Health: httpx.Health{Log: log, Ready: p}, Monitor: intake.NewService(p, keys), Keys: keys,
 		Limits:  ratelimit.Fallback{Primary: testLimits(t), Local: ratelimit.NewLocal()},
-		Records: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "records"}, []string{"result"})})
+		Records: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "records"}, []string{"result"}), Countries: countries})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
 	return srv

@@ -33,6 +33,8 @@ public class MonitorEnvironment(
     public val state: () -> Map<String, Any> = { emptyMap() },
     /** What the platform glue turned on, for the batch's sdk.integrations. */
     public val integrations: List<String> = emptyList(),
+    /** The thread whose stack a screen-load profile samples (ADR-0058): Android's main thread; null profiles nothing. */
+    public val mainThread: Thread? = null,
 )
 
 /** What the app chooses at start (monitor-v1, "API"). Wrappers set [sdkName] and [sdkVersion]. */
@@ -43,6 +45,8 @@ public class MonitorOptions(
     public val sdkVersion: String = PatchPilotMonitor.VERSION,
     /** Native screen capture for screenshots. The Flutter wrapper turns it off and captures in Dart. */
     public val nativeScreenshots: Boolean = true,
+    /** Native frame counting for traces (ADR-0050 §2). The Flutter wrapper turns it off and counts in Dart. */
+    public val nativeFrames: Boolean = true,
     /** Send accessibility settings with errors (monitor-v1, "Contexts"). Off unless the app turns it on. */
     public val accessibilityContext: Boolean = false,
     /** What the wrapper turned on, added to the core's own in sdk.integrations. */
@@ -77,6 +81,8 @@ internal class Core(
     private val pendingTimeline = ArrayList<String>()
     private var timelineLines = 0
     private var user: String? = null
+    private val extra = LinkedHashMap<String, Any>()
+    private val files = ArrayList<AppFile>()
     private var screen: String? = null
     private var failures = 0
     private var sinceSend = 0
@@ -85,6 +91,11 @@ internal class Core(
     /** The host app allowed screenshots for this process (monitor-v1, "Screenshots"). */
     @Volatile private var capturing = false
     private val ring = FrameRing(clock)
+    /** Session replay (ADR-0056): whether this session was drawn for it, its next segment and the frames since the last. */
+    private var replayDecided = false
+    private var replaying = false
+    private var replaySegment = 0
+    private val replayFrames = ArrayList<Pair<Long, MonitorScreenshot>>()
     private val tracer = Tracer(
         sampleRate = { (answer()?.get("capture") as? Map<*, *>)?.get("traces") as? Double ?: 0.0 },
         random = { Math.random() },
@@ -211,6 +222,7 @@ internal class Core(
     private fun wipe() {
         store.clearQueue()
         store.clearAttachments()
+        files.clear()
         ring.clear()
         store.clearTimeline()
         steps.clear()
@@ -237,6 +249,7 @@ internal class Core(
             if (c == Consent.REFUSED) {
                 drop("consentRefused", store.clearQueue())
                 store.clearAttachments()
+                files.clear()
                 ring.clear()
                 state.remove("pendingCrash")
             }
@@ -253,6 +266,43 @@ internal class Core(
         enqueue(r)
     }
 
+    private var metricMinute = 0L
+    private var metricsThisMinute = 0
+    private var metricsDropped = 0
+
+    /**
+     * A custom metric (ADR-0053): `counter`, `distribution` or `gauge`. At most [MAX_METRICS_PER_MINUTE] a minute; the rest
+     * are counted as `dropped.rateLimited` when the next minute starts.
+     */
+    fun metric(type: String, name: String, value: Double, unit: String?, tags: Map<String, String>) {
+        val now = clock()
+        val r = Records.metric(Store.uuid7(now), now, type, name, value, unit, tags) ?: return
+        val allowed = synchronized(lock) {
+            if (!collecting()) return
+            if (now / 60_000 != metricMinute) {
+                drop("rateLimited", metricsDropped)
+                metricMinute = now / 60_000
+                metricsThisMinute = 0
+                metricsDropped = 0
+            }
+            (++metricsThisMinute <= MAX_METRICS_PER_MINUTE).also { if (!it) metricsDropped++ }
+        }
+        if (allowed) enqueue(r)
+    }
+
+    @Volatile private var lastError: String? = null
+
+    /** The last error's ID in this process, else the fatal one saved before the last crash; for a feedback dialog (ADR-0057). */
+    fun lastErrorId(): String? = lastError ?: synchronized(lock) { state["lastErrorId"] as? String }
+
+    /** A `feedback` record: what the user wrote, the name and email they chose to give, and the error it is about. */
+    fun captureFeedback(message: String, name: String?, email: String?, errorId: String?) {
+        val now = clock()
+        val r = Records.feedback(Store.uuid7(now), now, message, name, email, errorId) ?: return
+        enqueue(r)
+        flush()
+    }
+
     fun addStep(body: String) = addStep(Records.step(clock(), "step", mapOf("body" to body)))
 
     fun addScreen(name: String) {
@@ -260,7 +310,32 @@ internal class Core(
         val (from, done) = synchronized(lock) { screen.also { screen = Text.clean(name, 128) } to tracer.screen(name, now) }
         addStep(Records.step(now, "screen", mapOf("name" to name, "from" to from)))
         done.forEach(::enqueue)
+        stopProfile()
+        startProfile(Text.clean(name, 128))
     }
+
+    @Volatile private var profiler: Profiler? = null
+
+    /** Profiles the new screen's trace when it is sampled and drawn under the console's profile rate (ADR-0058 §2). */
+    private fun startProfile(screen: String) {
+        val target = env.mainThread ?: return
+        val traceId = synchronized(lock) {
+            if (!collecting()) return
+            val rate = (answer()?.get("capture") as? Map<*, *>)?.get("profiles") as? Double ?: 0.0
+            tracer.current(clock())?.get("traceId").takeIf { rate > 0 && Math.random() < rate }
+        } ?: return
+        profiler = Profiler(target, traceId, screen, clock, ::frame).also { it.start() }
+    }
+
+    /** Ends the running profile and sends it. */
+    private fun stopProfile() {
+        val p = profiler ?: return
+        profiler = null
+        p.stop(Store.uuid7(clock()))?.let(::enqueue)
+    }
+
+    /** For tests: the running profiler, to take samples without its thread. */
+    internal fun profilerForTests(): Profiler? = profiler
 
     /** A tap on [target]: a `tap` step when the taps option allows it, and a `ui.action` span in the current trace. */
     fun addTap(target: String?) {
@@ -280,6 +355,14 @@ internal class Core(
     fun recordHttp(method: String, host: String?, path: String, status: Int?, failure: String?, startMs: Long, durationMs: Long) {
         val span = synchronized(lock) { tracer.http(method, host, path, status, failure, startMs, durationMs) } ?: return
         enqueue(span)
+    }
+
+    /** Frames drawn while the current screen showed, as the platform or a wrapper counted them (ADR-0050 §2). */
+    fun recordFrames(total: Long, slow: Long, frozen: Long) = synchronized(lock) { tracer.frames(total, slow, frozen) }
+
+    /** An app start from [startMs] lasting [durationMs]: cold for a new process, else warm (ADR-0050 §1). */
+    fun recordAppStart(cold: Boolean, startMs: Long, durationMs: Long) {
+        synchronized(lock) { tracer.appStart(if (cold) "app.start.cold" else "app.start.warm", startMs, durationMs) }.forEach(::enqueue)
     }
 
     /** A step the platform glue saw: an `orientation` or `device` change (monitor-v1, "Error", steps). */
@@ -309,6 +392,34 @@ internal class Core(
         capture(input, fatal, screenshot, frames)
     }
 
+    /** A message at [level] (monitor-v1 mechanism `message`, since S6): an issue grouped by its text, with the caller's stack. */
+    fun captureMessage(message: String, level: String) {
+        val frames = Thread.currentThread().stackTrace.dropWhile { it.className == "java.lang.Thread" || it.className == "dalvik.system.VMStack" ||
+            it.className.startsWith("dev.patchpilot.monitor.") }.map { frame(it) }
+        capture(Records.ErrorInput(listOf(MonitorException("Message", message, "jvm", frames)), handled = true, mechanism = "message",
+            level = level.takeIf { it in Records.LEVELS } ?: "info"), fatal = false)
+    }
+
+    /** Sets [key] to [value] in the extra data sent with each error; null removes it. At most 20 keys of 1 to 64 bytes. */
+    fun setExtra(key: String, value: Any?) = synchronized(lock) {
+        when {
+            value == null -> extra.remove(key)
+            Text.utf8Length(key) !in 1..64 || (key !in extra && extra.size >= Records.MAX_EXTRA) -> {}
+            value is String || value is Boolean || (value is Number && value.toDouble().isFinite()) -> extra[key] = value
+        }
+    }
+
+    /**
+     * Attaches a file to the next error (monitor-v1 "Error", `attachments`): at most [MAX_FILES], each [FILE_TYPES] and 1 byte to
+     * [MAX_FILE_BYTES], the name 1 to 128 bytes. Returns false when the file was not kept.
+     */
+    fun addAttachment(name: String, bytes: ByteArray, contentType: String): Boolean = synchronized(lock) {
+        val n = Text.clean(name, 128)
+        if (disabled || n.isEmpty() || contentType !in FILE_TYPES || bytes.size !in 1..MAX_FILE_BYTES || files.size >= MAX_FILES) return false
+        files.add(AppFile(n, bytes.copyOf(), contentType))
+        true
+    }
+
     fun setCapturing(on: Boolean) {
         capturing = on
         if (!on) ring.clear()
@@ -321,11 +432,67 @@ internal class Core(
             (answer()?.get("capture") as? Map<String, Any?>)?.get("video") == true
     }
 
-    /** One tick of the frame ring: a masked frame when frames are allowed. The timer and tests call it. */
+    /** One tick of the frame ring: a masked frame when frames are allowed, kept for replay too. The timer and tests call it. */
     fun tickFrame() {
         if (!framesAllowed()) return
-        env.screenCapture?.let { s -> runCatching { s.capture(FrameRing.MAX_SIDE) }.getOrNull() }?.let { ring.add(it) }
+        env.screenCapture?.let { s -> runCatching { s.capture(FrameRing.MAX_SIDE) }.getOrNull() }?.let {
+            ring.add(it)
+            addReplayFrame(it)
+        }
     }
+
+    /**
+     * Whether this session is being recorded for replay (ADR-0056 §2): frames are allowed, the session was drawn under
+     * the console's rate the first time it was asked, and it hasn't sent [MAX_REPLAY_SEGMENTS] segments yet.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun replayActive(): Boolean {
+        if (!framesAllowed()) return false
+        return synchronized(lock) {
+            if (!replayDecided) {
+                replayDecided = true
+                val rate = (answer()?.get("capture") as? Map<String, Any?>)?.get("replays") as? Double ?: 0.0
+                replaying = rate > 0 && Math.random() < rate
+            }
+            replaying && replaySegment < MAX_REPLAY_SEGMENTS
+        }
+    }
+
+    /** A masked frame for the replay; every 30 seconds or 30 frames the segment is sent. Wrappers call it with their frames. */
+    fun addReplayFrame(image: MonitorScreenshot) {
+        if (!replayActive()) return
+        val full = synchronized(lock) {
+            if (replayFrames.lastOrNull()?.second?.jpeg?.contentEquals(image.jpeg) != true) replayFrames.add(clock() to image)
+            replayFrames.size >= FrameRing.MAX || clock() - replayFrames.first().first >= FrameRing.WINDOW_MS
+        }
+        if (full) flushReplay()
+    }
+
+    /** Sends the frames since the last segment as a `replay` record, its bundle following like an error's frames. */
+    private fun flushReplay() {
+        val (r, id, bundle, e) = synchronized(lock) {
+            if (replayFrames.isEmpty() || !collecting()) return
+            val now = clock()
+            val frames = replayFrames.map { CapturedFrame(now - it.first, it.second) }
+            replayFrames.clear()
+            val id = Store.uuid7(now)
+            val member = FrameRing.member(id, frames) ?: return
+            val r = Records.common(Store.uuid7(now), "replay", now).also { it["segment"] = replaySegment.toLong(); it["frames"] = member.first }
+            replaySegment++
+            Quad(r, id, member.second, epoch)
+        }
+        val entry = synchronized(lock) { mapOf("session" to LinkedHashMap(session), "record" to r) }
+        io.execute {
+            synchronized(lock) {
+                if (e == epoch) {
+                    write(r, entry)
+                    store.addAttachment(r["time"] as Long, id, r["id"] as String, bundle, "replay")
+                }
+            }
+        }
+    }
+
+    private data class Quad(val r: Map<String, Any?>, val id: String, val bundle: ByteArray, val epoch: Int)
 
     /** Whether an error may carry a screenshot now: the build, the saved answer, consent and the app all allow it. */
     @Suppress("UNCHECKED_CAST")
@@ -394,6 +561,10 @@ internal class Core(
 
     /** Marks the current session as reaching the foreground and records `started`. Holds [lock]. */
     private fun beginSession() {
+        replayDecided = false
+        replaying = false
+        replaySegment = 0
+        replayFrames.clear()
         sessionStarted = true
         session["foreground"] = true
         store.writeJson("session.json", session)
@@ -409,6 +580,8 @@ internal class Core(
         }
         done.forEach(::enqueue)
         ring.clear()
+        stopProfile()
+        flushReplay()
         addStep(Records.step(clock(), "lifecycle", mapOf("event" to "background")))
         flush()
     }
@@ -467,7 +640,9 @@ internal class Core(
     @Suppress("UNCHECKED_CAST")
     private fun capture(input: Records.ErrorInput, fatal: Boolean, given: MonitorScreenshot? = null, givenFrames: List<CapturedFrame>? = null) {
         // Outside the lock: native capture waits for the main thread.
-        val shot = if (screenshotAllowed()) given ?: env.screenCapture?.let { runCatching { it.capture(Screenshots.MAX_SIDE) }.getOrNull() } else null
+        val allowed = screenshotAllowed()
+        val shot = if (allowed) given ?: env.screenCapture?.let { runCatching { it.capture(Screenshots.MAX_SIDE) }.getOrNull() } else null
+        val views = if (allowed) env.screenCapture?.let { runCatching { it.viewHierarchy() }.getOrNull() } else null
         val frames = if (framesAllowed()) givenFrames ?: ring.take() else emptyList<CapturedFrame>().also { ring.clear() }
         val contexts = runCatching { env.contexts(options.accessibilityContext) }.getOrDefault(emptyMap()).toMutableMap()
         if (!options.accessibilityContext) contexts.remove("accessibility")
@@ -479,7 +654,8 @@ internal class Core(
             val steps = this.steps.map { Json.parse(it) as Map<String, Any?> }
             val state = platformState + mapOf("foreground" to (sessionStarted && backgroundAt == null), "uptimeMs" to now - startedAt)
             val id = Store.uuid7(now)
-            var r = Records.error(id, now, input, steps, state, user, screen, now - startedAt < 5_000, contexts)
+            lastError = id
+            var r = Records.error(id, now, input, steps, state, user, screen, now - startedAt < 5_000, contexts, extra.toMap(), views)
             tracer.current(now)?.let { t -> r = LinkedHashMap(r).also { it["trace"] = t } }
             val shotId = Store.uuid7(now)
             val member = shot?.let { Screenshots.member(shotId, it) }
@@ -487,9 +663,17 @@ internal class Core(
             val framesId = Store.uuid7(now)
             val bundle = FrameRing.member(framesId, frames)
             if (bundle != null) r = LinkedHashMap(r).also { it["frames"] = bundle.first }
+            val sent = files.map { Store.uuid7(now) to it }
+            files.clear()
+            if (sent.isNotEmpty()) {
+                r = LinkedHashMap(r).also { m ->
+                    m["attachments"] = sent.map { (fid, f) -> mapOf("id" to fid, "name" to f.name, "contentType" to f.contentType, "size" to f.bytes.size) }
+                }
+            }
             val attach = {
                 if (member != null) store.addAttachment(now, shotId, id, shot.jpeg)
                 if (bundle != null) store.addAttachment(now, framesId, id, bundle.second, "frames")
+                sent.forEach { (fid, f) -> store.addAttachment(now, fid, id, f.bytes, "file") }
             }
             if (fatal) {
                 record(r)
@@ -497,6 +681,7 @@ internal class Core(
                 record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"] as Long)))
                 this.state["pendingCrash"] = true
                 this.state["fatalSession"] = session["id"]
+                this.state["lastErrorId"] = id
                 saveState()
                 store.appendTimeline(pendingTimeline.toList())
                 pendingTimeline.clear()
@@ -591,7 +776,9 @@ internal class Core(
         else linkedMapOf(
             "monitoring" to monitoring,
             "capture" to listOf("screenshot", "video", "taps").associateWith { capture[it] == true && embedded.capture[it] == true } +
-                ("traces" to ((capture["traces"] as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)),
+                ("traces" to ((capture["traces"] as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)) +
+                ("replays" to ((capture["replays"] as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)) +
+                ("profiles" to ((capture["profiles"] as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)),
             "launchCrashWaitMs" to ((o["launchCrashWaitMs"] as? Long) ?: 0L).coerceIn(0, 2_000),
             "token" to o["token"] as? String,
             "expiresAt" to minOf(expires, clock() + 7 * 86_400_000L),
@@ -719,7 +906,12 @@ internal class Core(
             } ?: continue
             val jpeg = store.readAttachment(name)
             val answer = if (jpeg == null) null else try {
-                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token, Exits.CONTENT_TYPES[ext] ?: if (ext == "frames") FRAMES_TYPE else "image/jpeg")
+                http.upload("${embedded.ingestUrl}/v1/monitor/attachments/$id", jpeg, token, Exits.CONTENT_TYPES[ext] ?: when (ext) {
+                    "frames" -> FRAMES_TYPE
+                    "file" -> FILE_TYPE
+                    "replay" -> REPLAY_TYPE
+                    else -> "image/jpeg"
+                })
             } catch (e: Exception) {
                 null
             }
@@ -858,6 +1050,26 @@ internal class Core(
  * already reported the JavaScript error, so the JVM handler leaves it out (monitor-v1 "Grouping", the duplicate rule).
  */
 internal const val REACT_JS_EXCEPTION = "com.facebook.react.common.JavascriptException"
+
+/** The content type of a replay segment's upload, in the frames format (ADR-0056). */
+internal const val REPLAY_TYPE = "application/vnd.patchpilot.replay"
+
+/** How many segments one session's replay sends: 30 minutes. */
+internal const val MAX_REPLAY_SEGMENTS = 60
+
+/** How many metric records a core sends a minute (ADR-0053 §2). */
+internal const val MAX_METRICS_PER_MINUTE = 120
+
+/** The content type of an app's file upload (monitor-v1 "Error", `attachments`). */
+internal const val FILE_TYPE = "application/vnd.patchpilot.file"
+
+/** What a file the app attaches may be. */
+internal val FILE_TYPES = setOf("text/plain", "application/json", "image/png", "image/jpeg")
+internal const val MAX_FILES = 3
+internal const val MAX_FILE_BYTES = 256 * 1024
+
+/** A file waiting for the next error. */
+internal class AppFile(val name: String, val bytes: ByteArray, val contentType: String)
 
 /** The content type of a frames bundle upload (monitor-v1, "Frames"). */
 internal const val FRAMES_TYPE = "application/vnd.patchpilot.frames"

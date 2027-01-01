@@ -67,4 +67,21 @@ final class TraceTests: XCTestCase {
         XCTAssertEqual(tracer.tap("Go", 0), [])
         XCTAssertEqual(tracer.end(), [])
     }
+
+    func testFramesAndAppStartsGoOnTheScreenLoad() {
+        XCTAssertEqual(tracer.appStart("app.start.cold", -1_200, 1_200), [], "before a screen the start waits for one")
+        let start = tracer.screen("Home", 0).first!
+        XCTAssertEqual(start["op"], .string("app.start.cold"))
+        XCTAssertEqual(start["description"], .string("Cold start"))
+        XCTAssertEqual(start["durationMs"], .int(1_200))
+        XCTAssertEqual(start["parentSpanId"], .string(String(repeating: "0", count: 15) + "2"), "a child of the first screen's load")
+        tracer.frames(100, 3, 1)
+        tracer.frames(20, 0, 0)
+        tracer.frames(5, 6, 0)
+        XCTAssertEqual(tracer.appStart("app.start.warm", 0, 61_000), [], "over a minute isn't a start")
+        let load = tracer.end().first { $0["op"] == .string("ui.load") }!
+        XCTAssertEqual(load["data"], .object(["frames.total": .int(120), "frames.slow": .int(3), "frames.frozen": .int(1)]), "an inconsistent count is ignored")
+        _ = tracer.screen("Next", 1_000)
+        XCTAssertNil(tracer.end().first!["data"], "frames reset with each screen")
+    }
 }

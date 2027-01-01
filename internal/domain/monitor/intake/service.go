@@ -68,6 +68,10 @@ type Capture struct {
 	Taps       bool `json:"taps"`
 	// Traces is the share of traces the SDK sends, 0 to 1 (since U5, ADR-0045).
 	Traces float32 `json:"traces"`
+	// Replays is the share of sessions the SDK records, 0 to 1, with Video on (since S10, ADR-0056).
+	Replays float32 `json:"replays"`
+	// Profiles is the share of sampled traces the SDK profiles, 0 to 1 (since S13, ADR-0058).
+	Profiles float32 `json:"profiles"`
 }
 
 // ConfigAnswer is the answer to a config call. monitor.Token is "" for an unknown app.
@@ -86,6 +90,9 @@ type app struct {
 	capture    Capture
 	waitMs     int
 	stops      []ingeststore.MonitoringStopsRow
+	// scrub are the app's scrubbing rules; recordCountry whether errors keep the batch's country (ADR-0051).
+	scrub         monitor.ScrubRules
+	recordCountry bool
 }
 
 // load reads the app's state. An unknown or deleted app is paused, never
@@ -105,7 +112,10 @@ func settings(ctx context.Context, q *ingeststore.Queries, org, appID uuid.UUID)
 	switch {
 	case err == nil:
 		a.monitoring, a.waitMs = row.Monitoring, int(row.LaunchCrashWaitMs)
-		a.capture = Capture{Screenshot: row.CaptureScreenshot, Video: row.CaptureVideo, Taps: row.CaptureTaps, Traces: row.TraceSampleRate}
+		a.capture = Capture{Screenshot: row.CaptureScreenshot, Video: row.CaptureVideo, Taps: row.CaptureTaps, Traces: row.TraceSampleRate, Replays: row.ReplaySampleRate, Profiles: row.ProfileSampleRate}
+		a.recordCountry = row.RecordCountry
+		// Rules were checked when saved; a text that no longer parses scrubs nothing rather than refusing records.
+		a.scrub, _ = monitor.ParseScrubRules(row.ScrubRules)
 	case !errors.Is(err, pgx.ErrNoRows):
 		return app{}, err
 	}
@@ -193,12 +203,14 @@ func (c counts) add(kind, outcome string) { c[[2]string{kind, outcome}]++ }
 // Records stores a decoded batch (monitor-v1 "What the server does with a
 // batch", steps 3 to 9). An error means nothing was stored: answer 503 and
 // the device keeps the batch.
-func (s *Service) Records(ctx context.Context, b monitor.Batch) (Answer, error) {
+// Records stores a batch. country is the ISO code of the batch's address, "" when unknown; it is kept with errors
+// only when the app records country (ADR-0051 §5).
+func (s *Service) Records(ctx context.Context, b monitor.Batch, country string) (Answer, error) {
 	now := s.now().UTC()
 	var out Answer
 	err := db.InTenantTx(ctx, s.pool, b.Org, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.records(ctx, ingeststore.New(tx), b, now)
+		out, err = s.records(ctx, ingeststore.New(tx), b, country, now)
 		return err
 	})
 	if err != nil {
@@ -207,7 +219,7 @@ func (s *Service) Records(ctx context.Context, b monitor.Batch) (Answer, error) 
 	return out, nil
 }
 
-func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor.Batch, now time.Time) (Answer, error) {
+func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor.Batch, country string, now time.Time) (Answer, error) {
 	a, err := load(ctx, q, b.Org, b.App, b.Platform)
 	if err != nil {
 		return Answer{}, err
@@ -262,11 +274,15 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 	}
 	var logs []logRow
 	var spans []spanRow
+	var metrics []metricRow
+	var feedback []feedbackRow
+	var profiles []profileRow
 	var errs []errorRow
 	var slots []slot
 	testError := false
 	sessions := map[int]*sessionRow{}
 	errored := map[int]sessionKey{}
+	var spanRecords []monitor.Record
 	for _, r := range b.Records {
 		if r.Invalid {
 			continue
@@ -279,7 +295,7 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 		delete(fresh, r.ID)
 		sess := b.Sessions[r.Session]
 		capped := used >= limit || (r.Kind == "log" && float64(used) >= logShare*float64(limit)) ||
-			(r.Kind == "span" && float64(used) >= spanShare*float64(limit))
+			((r.Kind == "span" || r.Kind == "metric" || r.Kind == "profile") && float64(used) >= spanShare*float64(limit))
 		if capped || a.state(sess.Code.AppVersion, osVersion, b.SDK) != On {
 			out.Refused++
 			tally.add(r.Kind, "refused")
@@ -290,9 +306,12 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 		tally.add(r.Kind, "accepted")
 		switch r.Kind {
 		case "log":
+			a.scrub.Log(r.Log)
 			logs = append(logs, newLogRow(r, sess))
 		case "span":
+			a.scrub.Span(r.Span)
 			spans = append(spans, newSpanRow(r, sess))
+			spanRecords = append(spanRecords, r)
 		case "error":
 			if r.Error.Screenshot != nil && (!a.capture.Screenshot || !verified) {
 				r.Error.Screenshot = nil
@@ -312,6 +331,13 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 			if rep := r.Error.Report; rep != nil {
 				slots = append(slots, slot{ID: rep.ID, ErrorID: r.ID, Kind: rep.Kind})
 			}
+			for _, f := range r.Error.Attachments {
+				slots = append(slots, slot{ID: f.ID, ErrorID: r.ID, Kind: monitor.KindFile, Name: f.Name, ContentType: f.ContentType})
+			}
+			a.scrub.Error(r.Error)
+			if a.recordCountry {
+				r.Error.Country = country
+			}
 			row, err := s.newErrorRow(r, sess, b.Org, a.capture.Taps)
 			if err != nil {
 				return Answer{}, err
@@ -319,6 +345,32 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 			errs = append(errs, row)
 			errored[r.Session] = sessionKey{StartedDay: sess.StartedAt.UTC().Format(time.DateOnly), ID: sess.ID}
 			testError = testError || slices.Contains(r.Error.Fingerprint, TestErrorFingerprint)
+		case "metric":
+			a.scrub.Metric(r.Metric)
+			metrics = append(metrics, metricRow{ID: r.ID, OccurredAt: r.Time, SessionID: sess.ID, AppVersion: sess.Code.AppVersion,
+				AppBuild: sess.Code.AppBuild, Channel: sess.Channel, Name: r.Metric.Name, Type: r.Metric.Type, Value: r.Metric.Value,
+				Unit: r.Metric.Unit, Tags: r.Metric.Tags})
+		case "profile":
+			body, err := json.Marshal(map[string]any{"frames": r.Profile.Frames, "samples": r.Profile.Samples})
+			if err != nil {
+				return Answer{}, err
+			}
+			profiles = append(profiles, profileRow{ID: r.ID, OccurredAt: r.Time, SessionID: sess.ID, AppVersion: sess.Code.AppVersion,
+				AppBuild: sess.Code.AppBuild, Channel: sess.Channel, TraceID: r.Profile.TraceID, Screen: r.Profile.Screen,
+				DurationMs: r.Profile.DurationMs(), Profile: body})
+		case "feedback":
+			fb := r.Feedback
+			feedback = append(feedback, feedbackRow{ID: r.ID, OccurredAt: r.Time, SessionID: sess.ID, AppVersion: sess.Code.AppVersion,
+				AppBuild: sess.Code.AppBuild, Channel: sess.Channel, Message: fb.Message, Name: fb.Name, Email: fb.Email, ErrorID: fb.Error})
+		case "replay":
+			if verified && a.capture.Video && a.capture.Replays > 0 {
+				sl := framesSlot(r.ID, &r.Replay.Frames)
+				sl.Kind, sl.SessionID, sl.Segment, sl.SegmentAt = monitor.KindReplay, sess.ID, &r.Replay.Segment, r.Time
+				for _, it := range r.Replay.Frames.Items {
+					sl.FrameTimes = append(sl.FrameTimes, it.T)
+				}
+				slots = append(slots, sl)
+			}
 		case "session":
 			addSession(sessions, r, sess)
 		}
@@ -328,6 +380,11 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 	if err != nil {
 		return Answer{}, err
 	}
+	perf, err := s.performanceRows(&b, spanRecords, a.capture.Taps)
+	if err != nil {
+		return Answer{}, err
+	}
+	errs = append(errs, perf...)
 	if len(logs) > 0 {
 		p := ingeststore.InsertLogsParams{OrgID: b.Org, AppID: b.App, RetentionDays: retention, Day: today, InstallationHash: hash,
 			Platform: b.Platform, Verified: verified, SdkName: b.SDK.Name, SdkVersion: b.SDK.Version, Device: device}
@@ -345,6 +402,34 @@ func (s *Service) records(ctx context.Context, q *ingeststore.Queries, b monitor
 			return Answer{}, err
 		}
 		if err := q.InsertSpans(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(profiles) > 0 {
+		p := ingeststore.InsertProfilesParams{OrgID: b.Org, AppID: b.App, RetentionDays: retention, Day: today, InstallationHash: hash, Platform: b.Platform}
+		if p.Records, err = json.Marshal(profiles); err != nil {
+			return Answer{}, err
+		}
+		if err := q.InsertProfiles(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(feedback) > 0 {
+		p := ingeststore.InsertFeedbackParams{OrgID: b.Org, AppID: b.App, InstallationHash: hash, Platform: b.Platform}
+		if p.Records, err = json.Marshal(feedback); err != nil {
+			return Answer{}, err
+		}
+		if err := q.InsertFeedback(ctx, p); err != nil {
+			return Answer{}, err
+		}
+	}
+	if len(metrics) > 0 {
+		p := ingeststore.InsertMetricsParams{OrgID: b.Org, AppID: b.App, RetentionDays: retention, Day: today, InstallationHash: hash,
+			Platform: b.Platform, Verified: verified, Device: device}
+		if p.Records, err = json.Marshal(metrics); err != nil {
+			return Answer{}, err
+		}
+		if err := q.InsertMetrics(ctx, p); err != nil {
 			return Answer{}, err
 		}
 	}
@@ -501,6 +586,46 @@ func newSpanRow(r monitor.Record, s monitor.Session) spanRow {
 		DurationMs: *sp.DurationMs, Status: sp.Status, Data: sp.Data}
 }
 
+type metricRow struct {
+	ID         uuid.UUID         `json:"id"`
+	OccurredAt time.Time         `json:"occurred_at"`
+	SessionID  uuid.UUID         `json:"session_id"`
+	AppVersion string            `json:"app_version"`
+	AppBuild   string            `json:"app_build"`
+	Channel    string            `json:"channel,omitzero"`
+	Name       string            `json:"name"`
+	Type       string            `json:"type"`
+	Value      float64           `json:"value"`
+	Unit       string            `json:"unit"`
+	Tags       map[string]string `json:"tags,omitzero"`
+}
+
+type profileRow struct {
+	ID         uuid.UUID      `json:"id"`
+	OccurredAt time.Time      `json:"occurred_at"`
+	SessionID  uuid.UUID      `json:"session_id"`
+	AppVersion string         `json:"app_version"`
+	AppBuild   string         `json:"app_build"`
+	Channel    string         `json:"channel,omitzero"`
+	TraceID    string         `json:"trace_id"`
+	Screen     string         `json:"screen,omitzero"`
+	DurationMs int            `json:"duration_ms"`
+	Profile    jsontext.Value `json:"profile"`
+}
+
+type feedbackRow struct {
+	ID         uuid.UUID  `json:"id"`
+	OccurredAt time.Time  `json:"occurred_at"`
+	SessionID  uuid.UUID  `json:"session_id"`
+	AppVersion string     `json:"app_version"`
+	AppBuild   string     `json:"app_build"`
+	Channel    string     `json:"channel,omitzero"`
+	Message    string     `json:"message"`
+	Name       string     `json:"name,omitzero"`
+	Email      string     `json:"email,omitzero"`
+	ErrorID    *uuid.UUID `json:"error_id,omitzero"`
+}
+
 type errorRow struct {
 	ID         uuid.UUID      `json:"id"`
 	OccurredAt time.Time      `json:"occurred_at"`
@@ -550,6 +675,30 @@ type sessionRow struct {
 	Status     string    `json:"status"`
 	DurationMs *int64    `json:"duration_ms,omitzero"`
 	codeColumns
+}
+
+// performanceRows turns the performance issues in a batch's accepted spans into inbox errors (ADR-0050 §4). They are
+// derived, so they don't count toward the batch's records or the daily cap.
+func (s *Service) performanceRows(b *monitor.Batch, records []monitor.Record, taps bool) ([]errorRow, error) {
+	spans := make([]*monitor.Span, len(records))
+	for i, r := range records {
+		spans[i] = r.Span
+	}
+	var out []errorRow
+	for _, f := range monitor.FindPerformance(spans) {
+		r := records[f.Span]
+		id, err := uuid.NewV7()
+		if err != nil {
+			return nil, err
+		}
+		row, err := s.newErrorRow(monitor.Record{ID: id, Kind: "error", Time: r.Time, Session: r.Session, Error: monitor.PerformanceError(f, r.Span)},
+			b.Sessions[r.Session], b.Org, taps)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, nil
 }
 
 // sessionKey names one session row.

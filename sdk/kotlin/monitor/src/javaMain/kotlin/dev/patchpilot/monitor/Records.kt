@@ -34,11 +34,15 @@ public data class MonitorException(
 internal object Records {
     const val MAX_RECORD_BYTES = 131_072
     const val MAX_STEPS = 100
+    /** The most extra keys an error carries (monitor-v1 "Error", since S6). */
+    const val MAX_EXTRA = 20
     private val LANGUAGES = setOf("javascript", "dart", "jvm", "native")
     val MECHANISMS = setOf(
         "captured", "jsGlobal", "jsPromise", "dartFlutter", "dartPlatform", "dartIsolate", "jvmUncaught", "kotlinNative",
-        "nsException", "signal", "mach", "osCrash", "osAnr", "osHang", "watchdog", "oom",
+        "nsException", "signal", "mach", "osCrash", "osAnr", "osHang", "watchdog", "oom", "message",
     )
+    /** Error levels since S6 (ADR-0051 §1). */
+    val LEVELS = setOf("debug", "info", "warning", "error", "fatal")
     private val ADDRESS = Regex("0x[0-9A-Fa-f]{1,16}")
 
     fun common(id: String, kind: String, time: Long): LinkedHashMap<String, Any?> =
@@ -65,6 +69,44 @@ internal object Records {
             } ?: continue
         }
         if (attrs.isNotEmpty()) r["attributes"] = attrs
+        return r
+    }
+
+    private val EMAIL = Regex("[^@\\s]{1,64}@[^@\\s]{1,189}\\.[^@\\s]{1,63}")
+    private val UUID7 = Regex("[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+    /** A `feedback` record (monitor-v1 "Feedback", since S11), or null with no message. An email that isn't one is left out. */
+    fun feedback(id: String, time: Long, message: String, name: String?, email: String?, errorId: String?): Map<String, Any?>? {
+        val text = Text.clean(Text.redact(message.trim()), 4_000)
+        if (text.isEmpty()) return null
+        val r = common(id, "feedback", time)
+        r["message"] = text
+        name?.let { Text.clean(it, 128) }?.takeIf { it.isNotEmpty() }?.let { r["name"] = it }
+        email?.trim()?.takeIf { it.length <= 254 && EMAIL.matches(it) }?.let { r["email"] = it }
+        errorId?.lowercase()?.takeIf { UUID7.matches(it) }?.let { r["error"] = it }
+        return r
+    }
+
+    private val METRIC_NAME = Regex("[A-Za-z][A-Za-z0-9._-]{0,127}")
+    val METRIC_UNITS = setOf("none", "ms", "s", "byte", "kb", "mb", "percent", "count")
+
+    /** A `metric` record (monitor-v1 "Metric", since S8), or null when the name, value or unit can't be sent. */
+    fun metric(id: String, time: Long, type: String, name: String, value: Double, unit: String?, tags: Map<String, String>): Map<String, Any?>? {
+        if (!METRIC_NAME.matches(name) || !value.isFinite() || kotlin.math.abs(value) > 1e15 || (unit != null && unit !in METRIC_UNITS) ||
+            (type == "counter" && value !in 0.0..1e9)) return null
+        val r = common(id, "metric", time)
+        r["name"] = name
+        r["type"] = type
+        r["value"] = value
+        if (unit != null) r["unit"] = unit
+        val t = LinkedHashMap<String, String>()
+        for ((k, v) in tags) {
+            if (t.size == 10) break
+            val key = Text.clean(k, 64)
+            if (key.isEmpty()) continue
+            t[key] = if (Text.secretKey(key)) Text.REDACTED else Text.clean(Text.redact(v), 256)
+        }
+        if (t.isNotEmpty()) r["tags"] = t
         return r
     }
 
@@ -123,11 +165,13 @@ internal object Records {
         val mechanism: String,
         val rawTrace: String? = null,
         val fingerprint: List<String>? = null,
+        val level: String? = null,
     )
 
     fun error(
         id: String, time: Long, input: ErrorInput, steps: List<Map<String, Any?>>, state: Map<String, Any?>,
         user: String?, screen: String?, launchCrash: Boolean, contexts: Map<String, Map<String, Any>> = emptyMap(),
+        extra: Map<String, Any> = emptyMap(), viewHierarchy: Map<String, Any?>? = null,
     ): Map<String, Any?> {
         val r = common(id, "error", time)
         screen?.let { r["screen"] = Text.clean(it, 128) }
@@ -141,6 +185,9 @@ internal object Records {
         user?.let { Text.clean(it, 128) }?.takeIf { it.isNotEmpty() }?.let { r["user"] = mapOf("id" to it) }
         if (launchCrash) r["launchCrash"] = true
         contexts(contexts)?.let { r["contexts"] = it }
+        input.level?.takeIf { it in LEVELS }?.let { r["level"] = it }
+        extra.entries.take(MAX_EXTRA).associate { (k, v) -> k to if (v is String) Text.clean(Text.redact(v), 1_024) else v }.takeIf { it.isNotEmpty() }?.let { r["extra"] = it }
+        viewHierarchy?.let { r["viewHierarchy"] = it }
         return fit(r)
     }
 
@@ -166,6 +213,7 @@ internal object Records {
         val r = LinkedHashMap(record)
         r["truncated"] = true
         fun small() = size(r) <= MAX_RECORD_BYTES
+        r.remove("viewHierarchy")
         var steps = (r["steps"] as? List<Map<String, Any?>>).orEmpty()
         while (steps.isNotEmpty() && !small()) {
             steps = steps.drop(maxOf(1, steps.size / 4))

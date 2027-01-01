@@ -64,6 +64,25 @@ class ExitsTest {
     }
 
     @Test
+    fun appFilesGoWithTheNextErrorOnly() {
+        val c = started()
+        assertTrue(c.addAttachment("sync.log", "failed at 3".toByteArray(), "text/plain"))
+        assertTrue(!c.addAttachment("a.zip", byteArrayOf(1), "application/zip"), "a type files can't have")
+        assertTrue(!c.addAttachment("big.txt", ByteArray(256 * 1024 + 1), "text/plain"), "over 256 KiB")
+        assertTrue(!c.addAttachment("", byteArrayOf(1), "text/plain"), "no name")
+        c.captureError(IllegalStateException("first"))
+        c.drain()
+        c.captureError(IllegalStateException("second"))
+        c.drain()
+        val errors = records().map { it.first }.filter { it["kind"] == "error" }
+        val files = errors[0]["attachments"] as List<Map<String, Any?>>
+        assertEquals(listOf("sync.log" to "text/plain"), files.map { it["name"] to it["contentType"] })
+        assertEquals(11L, files[0]["size"])
+        assertEquals(null, errors[1]["attachments"], "a file goes with one error")
+        assertEquals("application/vnd.patchpilot.file" to "failed at 3", uploads.single())
+    }
+
+    @Test
     fun anrOfThePreviousSessionIsRecordedWithItsTraceAndSessionOnce() {
         started()
         val first = summaries.single()

@@ -236,6 +236,12 @@ func metricValue(ctx context.Context, q *workerstore.Queries, org, app uuid.UUID
 		for _, x := range r {
 			rows = append(rows, workerstore.ExploreSessionsRow(x))
 		}
+	case "metrics":
+		var r []workerstore.ExploreMetricsRow
+		r, err = q.ExploreMetrics(ctx, workerstore.ExploreMetricsParams{OrgID: org, AppID: app, Since: since, Bucket: "hour", Terms: a.Terms, Measure: a.Measure})
+		for _, x := range r {
+			rows = append(rows, workerstore.ExploreSessionsRow(x))
+		}
 	case "logs":
 		var r []workerstore.ExploreLogsRow
 		r, err = q.ExploreLogs(ctx, workerstore.ExploreLogsParams{OrgID: org, AppID: app, Since: since, Bucket: "hour", Terms: a.Terms, Measure: a.Measure})

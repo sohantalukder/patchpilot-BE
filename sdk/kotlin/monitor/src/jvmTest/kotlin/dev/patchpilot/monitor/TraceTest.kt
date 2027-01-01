@@ -73,4 +73,25 @@ class TraceTest {
         assertEquals(emptyList(), tracer.tap("Go", 0))
         assertEquals(emptyList(), tracer.end())
     }
+
+    @Test
+    fun framesAndAppStartsGoOnTheScreenLoad() {
+        assertEquals(emptyList(), tracer.appStart("app.start.cold", -1_200, 1_200), "before a screen the start waits for one")
+        val opened = tracer.screen("Home", 0)
+        val start = opened.single()
+        assertEquals("app.start.cold", start["op"])
+        assertEquals("Cold start", start["description"])
+        assertEquals(1_200L, start["durationMs"])
+        assertEquals("0".repeat(15) + "2", start["parentSpanId"], "a child of the first screen's load")
+        tracer.frames(100, 3, 1)
+        tracer.frames(20, 0, 0)
+        tracer.frames(5, 6, 0)
+        assertEquals(emptyList(), tracer.appStart("app.start.warm", 0, 61_000), "over a minute isn't a start")
+        val warm = tracer.appStart("app.start.warm", 10, 400).single()
+        assertEquals("Warm start", warm["description"])
+        val load = tracer.end().single { it["op"] == "ui.load" }
+        assertEquals(mapOf("frames.total" to 120L, "frames.slow" to 3L, "frames.frozen" to 1L), load["data"], "an inconsistent count is ignored")
+        tracer.screen("Next", 1_000)
+        assertNull(tracer.end().single()["data"], "frames reset with each screen")
+    }
 }

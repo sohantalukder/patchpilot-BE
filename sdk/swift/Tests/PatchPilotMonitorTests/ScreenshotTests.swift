@@ -6,6 +6,7 @@ import XCTest
 final class ShotIngest: MonitorHTTP, @unchecked Sendable {
     var allowed = true
     var video = true
+    var replays = 0.0
     var types: [String] = []
     var uploadStatus = 202
     var now: Int64 = 0
@@ -15,7 +16,7 @@ final class ShotIngest: MonitorHTTP, @unchecked Sendable {
     func post(_ url: String, body: Data) throws -> HTTPAnswer {
         if url.hasSuffix("/config") {
             return HTTPAnswer(status: 200, body: Data("""
-            {"protocols":[1],"monitoring":"on","capture":{"screenshot":\(allowed),"video":\(video),"taps":false},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":\(now + 86_400_000)}
+            {"protocols":[1],"monitoring":"on","capture":{"screenshot":\(allowed),"video":\(video),"taps":false,"replays":\(replays)},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":\(now + 86_400_000)}
             """.utf8), retryAfterSeconds: nil)
         }
         records += (try MJSON.parse(body))["records"]?.array ?? []
@@ -83,6 +84,55 @@ final class ScreenshotTests: XCTestCase {
 
     private func waiting() -> Int {
         ((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("attachments").path)) ?? []).count
+    }
+
+    func testASampledSessionSendsReplaySegments() {
+        ingest.replays = 1
+        let c = started()
+        XCTAssertTrue(c.replayActive())
+        for _ in 0..<31 {
+            screen.frame += 2
+            now += 1_000
+            c.tickFrame()
+        }
+        c.drain()
+        c.onBackground()
+        c.drain()
+        let segments = ingest.records.filter { $0["kind"] == .string("replay") }
+        XCTAssertEqual(segments.map { $0["segment"] }, [.int(0), .int(1)], "a full segment at 30 frames, the rest at background")
+        XCTAssertEqual(segments.first?["frames"]?["items"]?.array?.count, 30)
+        XCTAssertEqual(Set(ingest.types), ["application/vnd.patchpilot.replay"])
+    }
+
+    func testAnUnsampledSessionRecordsNoReplay() {
+        let c = started()
+        for _ in 0..<3 {
+            screen.frame += 2
+            now += 1_000
+            c.tickFrame()
+        }
+        c.onBackground()
+        c.drain()
+        XCTAssertFalse(c.replayActive())
+        XCTAssertTrue(ingest.records.allSatisfy { $0["kind"] != .string("replay") })
+    }
+
+    func testAppFilesGoWithTheNextErrorOnly() {
+        let c = started(capture: false)
+        XCTAssertTrue(c.addAttachment("sync.log", Data("failed at 3".utf8), "text/plain"))
+        XCTAssertFalse(c.addAttachment("a.zip", Data([1]), "application/zip"), "a type files can't have")
+        XCTAssertFalse(c.addAttachment("big.txt", Data(count: 256 * 1024 + 1), "text/plain"), "over 256 KiB")
+        XCTAssertFalse(c.addAttachment("", Data([1]), "text/plain"), "no name")
+        boom(c)
+        boom(c)
+        let errors = ingest.records.filter { $0["kind"] == .string("error") }
+        XCTAssertEqual(errors.count, 2)
+        let files = errors[0]["attachments"]?.array ?? []
+        XCTAssertEqual(files.map { $0["name"] }, [.string("sync.log")])
+        XCTAssertEqual(files.first?["size"], .int(11))
+        XCTAssertNil(errors[1]["attachments"], "a file goes with one error")
+        XCTAssertEqual(ingest.uploads.map { String(decoding: $0.jpeg, as: UTF8.self) }, ["failed at 3"])
+        XCTAssertEqual(ingest.types, ["application/vnd.patchpilot.file"])
     }
 
     func testAnErrorCarriesItsScreenshotAndTheImageFollowsTheRecord() throws {

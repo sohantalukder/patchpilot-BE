@@ -133,4 +133,28 @@ internal fun watchDevice(app: Application, event: (type: String, member: String,
             if (status >= PowerManager.THERMAL_STATUS_SEVERE) event("device", "event", "thermalWarning", "warning")
         }
     }
+    watchNetwork(app) { event("network", "state", it, null) }
+}
+
+/** A `network` step each time the default connection changes kind (monitor-v1 steps, since S6); needs ACCESS_NETWORK_STATE. */
+private fun watchNetwork(app: Application, changed: (String) -> Unit) {
+    if (Build.VERSION.SDK_INT < 24 || app.checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE) != PackageManager.PERMISSION_GRANTED) return
+    val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
+    var last: String? = null
+    fun report(kind: String) {
+        if (kind != last) {
+            last = kind
+            changed(kind)
+        }
+    }
+    runCatching {
+        cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: NetworkCapabilities) = report(when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                else -> "other"
+            })
+            override fun onLost(network: android.net.Network) = report("none")
+        })
+    }
 }

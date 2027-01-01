@@ -31,7 +31,7 @@ func screenshotState(state string) string {
 func eventScreenshots(ctx context.Context, q *tenantstore.Queries, orgID, appID uuid.UUID, events []IssueEvent) (map[uuid.UUID]string, error) {
 	var ids []uuid.UUID
 	for _, ev := range events {
-		if ev.Error.Screenshot != nil || ev.Error.Frames != nil {
+		if ev.Error.Screenshot != nil || ev.Error.Frames != nil || len(ev.Error.Attachments) > 0 {
 			ids = append(ids, ev.ID)
 		}
 	}
@@ -81,6 +81,40 @@ func (s *Service) GetFrames(ctx context.Context, a Actor, orgID, appID, id uuid.
 		return nil, err
 	}
 	return monitor.SplitFrames(b)
+}
+
+// AttachedFile is a file an app attached to an error, as the console serves it.
+type AttachedFile struct {
+	Name, ContentType string
+	Data              []byte
+}
+
+// GetAttachedFile returns a stored file an app attached to an error (ADR-0051 §3). It needs monitoring.sensitive and
+// is audited.
+func (s *Service) GetAttachedFile(ctx context.Context, a Actor, orgID, appID, id uuid.UUID) (AttachedFile, error) {
+	var out AttachedFile
+	if s.monitor == nil {
+		return out, ErrNotConfigured
+	}
+	err := s.as(ctx, a, orgID, needMonitoringSecret, "monitoring.sensitive_read", func(q *tenantstore.Queries, m member) error {
+		row, err := q.ScreenshotByID(ctx, tenantstore.ScreenshotByIDParams{OrgID: orgID, AppID: appID, ID: id})
+		if err != nil {
+			return notFound(err, monitor.KindFile)
+		}
+		if row.State != "ready" || row.Kind != monitor.KindFile {
+			return fmt.Errorf("%w: file", ErrNotFound)
+		}
+		out.Name, out.ContentType = row.Name, row.ContentType
+		return audit(ctx, q, m, "monitoring.sensitive_read", "success", "app", appID)
+	})
+	if err != nil {
+		return out, err
+	}
+	out.Data, err = s.monitor.ReadMonitor(ctx, monitor.AttachmentKey(orgID, appID, id, monitor.KindFile), monitor.MaxFileBytes)
+	if errors.Is(err, objstore.ErrNotFound) {
+		return out, fmt.Errorf("%w: file", ErrNotFound)
+	}
+	return out, err
 }
 
 // readAttachment checks the caller may see a ready attachment of kind, audits the read, then reads it from the bucket.

@@ -9,6 +9,9 @@ public class MonitorScreenshot(public val jpeg: ByteArray, public val width: Int
 /** Platform glue that captures and masks the screen, at most [maxSide] pixels on its longer side. Null when there is nothing safe to send. */
 public fun interface ScreenCapture {
     public fun capture(maxSide: Int): MonitorScreenshot?
+
+    /** The view tree now (monitor-v1 "Error", `viewHierarchy`, since S6), or null when the platform can't read it. */
+    public fun viewHierarchy(): Map<String, Any?>? = null
 }
 
 internal object Screenshots {

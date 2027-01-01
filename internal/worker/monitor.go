@@ -101,6 +101,9 @@ func (w *monitorRetentionWorker) Work(ctx context.Context, _ *river.Job[MonitorR
 	if err := expireScreenshots(ctx, w.pool); err != nil {
 		return err
 	}
+	if err := expireFeedback(ctx, w.pool); err != nil {
+		return err
+	}
 	before := pgtype.Timestamptz{Time: time.Now().AddDate(0, 0, -issueHourDays), Valid: true}
 	for _, org := range orgs {
 		if err := inTenant(ctx, w.pool, org, func(q *workerstore.Queries) error {
@@ -230,7 +233,7 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 			return err
 		}
 		p := workerstore.CreateIssueParams{OrgID: org, AppID: r.AppID, Type: typ, Message: message, Culprit: culprit, Language: language,
-			Mechanism: e.Mechanism, Handled: e.Handled != nil && *e.Handled, Platform: r.Platform, Unsymbolicated: h.Unsymbolicated(),
+			Mechanism: e.Mechanism, Level: e.Level, Handled: e.Handled != nil && *e.Handled, Platform: r.Platform, Unsymbolicated: h.Unsymbolicated(),
 			Seen: r.OccurredAt, AppVersion: sess.AppVersion, UpdateID: update}
 		if count >= newIssuesPerHour {
 			overflow = true
@@ -252,6 +255,11 @@ func groupError(ctx context.Context, q *workerstore.Queries, log *slog.Logger, l
 				return err
 			}
 			opened = !overflow
+			if opened {
+				if err := autoAssign(ctx, q, org, r.AppID, issue, &e, typ); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	if !overflow {
@@ -361,6 +369,9 @@ func DeleteInstallations(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 				logs := workerstore.DeleteInstallationLogsParams{OrgID: org, AppID: r.AppID, InstallationHash: r.InstallationHash}
 				if err := errors.Join(q.DeleteInstallationLogs(ctx, logs),
 					q.DeleteInstallationSpans(ctx, workerstore.DeleteInstallationSpansParams(logs)),
+					q.DeleteInstallationMetrics(ctx, workerstore.DeleteInstallationMetricsParams(logs)),
+					q.DeleteInstallationProfiles(ctx, workerstore.DeleteInstallationProfilesParams(logs)),
+					q.DeleteInstallationFeedback(ctx, workerstore.DeleteInstallationFeedbackParams(logs)),
 					q.MarkInstallationReleaseDays(ctx, workerstore.MarkInstallationReleaseDaysParams(logs)),
 					q.DeleteInstallationSessions(ctx, workerstore.DeleteInstallationSessionsParams(logs)),
 					q.DeleteInstallationReleaseRows(ctx, workerstore.DeleteInstallationReleaseRowsParams(logs)),
@@ -379,4 +390,47 @@ func DeleteInstallations(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 		}
 	}
 	return n, nil
+}
+
+// autoAssign assigns a new issue to the member the app's ownership rules name, when the app turned auto-assign on
+// (ADR-0052 §4). The top in-app frame's file and the exception type pick the rule.
+func autoAssign(ctx context.Context, q *workerstore.Queries, org, app, issue uuid.UUID, e *monitor.Error, typ string) error {
+	raw, err := q.AutoAssignRules(ctx, workerstore.AutoAssignRulesParams{OrgID: org, AppID: app})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var rules []monitor.OwnerRule
+	if err := json.Unmarshal(raw, &rules); err != nil {
+		return fmt.Errorf("ownership owners: %w", err)
+	}
+	i := monitor.Owner(rules, monitor.TopAppFile(e), typ)
+	if i < 0 {
+		return nil
+	}
+	id, err := uuid.Parse(rules[i].Identity)
+	if err != nil {
+		return nil
+	}
+	_, err = q.IssueAutoAssign(ctx, workerstore.IssueAutoAssignParams{OrgID: org, AppID: app, IssueID: issue, IdentityID: id})
+	return err
+}
+
+// expireFeedback deletes feedback past 90 days in each organization that has some (ADR-0057 §3).
+func expireFeedback(ctx context.Context, pool *pgxpool.Pool) error {
+	orgs, err := workerstore.New(pool).OldFeedbackOrgs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, org := range orgs {
+		if err := inTenant(ctx, pool, org, func(q *workerstore.Queries) error {
+			_, err := q.DeleteOldFeedback(ctx, org)
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -31,7 +31,7 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
         sendDebug: Boolean, debugBuild: Boolean, sdkVersion: String, accessibilityContext: Boolean, integrations: List<String>, runtime: Map<String, String>,
     ): Boolean = PatchPilotMonitor.start(
         context,
-        MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion, nativeScreenshots = false,
+        MonitorOptions(sendDebug, context.packageName, "flutter", sdkVersion, nativeScreenshots = false, nativeFrames = false,
             accessibilityContext = accessibilityContext, integrations = integrations, runtime = runtime),
     )
 
@@ -45,6 +45,31 @@ class PatchPilotMonitorPlugin : FlutterPlugin, PatchPilotMonitorHostApi {
     override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
 
     override fun addTap(target: String?) = PatchPilotMonitor.addTap(target)
+
+    override fun recordFrames(total: Long, slow: Long, frozen: Long) = PatchPilotMonitor.recordFrames(total, slow, frozen)
+
+    override fun captureMessage(message: String, level: String) = PatchPilotMonitor.captureMessage(message, level)
+
+    override fun setExtra(key: String, value: Any?) = PatchPilotMonitor.setExtra(key, value)
+
+    override fun metric(type: String, name: String, value: Double, unit: String?, tags: Map<String, String>) = when (type) {
+        "counter" -> PatchPilotMonitor.increment(name, value, tags)
+        "distribution" -> PatchPilotMonitor.distribution(name, value, unit, tags)
+        else -> PatchPilotMonitor.gauge(name, value, unit, tags)
+    }
+
+    override fun captureFeedback(message: String, name: String?, email: String?, errorId: String?) =
+        PatchPilotMonitor.captureFeedback(message, name, email, errorId)
+
+    override fun lastErrorId(): String? = PatchPilotMonitor.lastErrorId()
+
+    override fun replayActive(): Boolean = PatchPilotMonitor.replayActive()
+
+    override fun addReplayFrame(png: ByteArray) {
+        PatchPilotMonitor.screenshotOf(png, emptyList(), FRAME_SIDE)?.let { PatchPilotMonitor.addReplayFrame(it) }
+    }
+
+    override fun addAttachment(name: String, bytes: ByteArray, contentType: String): Boolean = PatchPilotMonitor.addAttachment(name, bytes, contentType)
 
     override fun recordHttp(method: String, host: String?, path: String, status: Long?, startMs: Long, durationMs: Long, failure: String?) =
         PatchPilotMonitor.recordHttp(method, host, path, status?.toInt(), startMs, durationMs, failure)

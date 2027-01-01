@@ -88,6 +88,52 @@ public object PatchPilotMonitor {
     /** Errors carry this ID (stored hashed by the server) until it is set to null. */
     @JvmStatic public fun setUser(id: String?): Unit = core?.setUser(id) ?: Unit
 
+    /** Sends [message] at [level] (`debug`, `info`, `warning`, `error` or `fatal`) as an issue grouped by its text. */
+    @JvmStatic @JvmOverloads public fun captureMessage(message: String, level: String = "info"): Unit = core?.captureMessage(message, level) ?: Unit
+
+    /**
+     * Attaches a file to the next error: text/plain, application/json, image/png or image/jpeg, at most 256 KiB, at most 3
+     * files. Returns false when it was not kept. Reading it in the console needs the sensitive-data permission.
+     */
+    @JvmStatic public fun addAttachment(name: String, bytes: ByteArray, contentType: String): Boolean = core?.addAttachment(name, bytes, contentType) ?: false
+
+    /**
+     * Sends what the user wrote: [message], and the [name] and [email] they chose to give. Pass [errorId] ([lastErrorId]
+     * in a crash dialog) when it is about an error.
+     */
+    @JvmStatic @JvmOverloads public fun captureFeedback(message: String, name: String? = null, email: String? = null, errorId: String? = null): Unit =
+        core?.captureFeedback(message, name, email, errorId) ?: Unit
+
+    /** The last error's ID, kept across a crash, for a feedback dialog about it. */
+    @JvmStatic public fun lastErrorId(): String? = core?.lastErrorId()
+
+    /** For wrappers: whether this session is being recorded for replay, so they send their frames (ADR-0056). */
+    @JvmStatic public fun replayActive(): Boolean = core?.replayActive() ?: false
+
+    /** For wrappers: a masked frame for the session replay, from [screenshotOf]. */
+    @JvmStatic public fun addReplayFrame(image: MonitorScreenshot): Unit = core?.addReplayFrame(image) ?: Unit
+
+    /** Adds [value] (1 by default) to the counter [name], e.g. `cart.items_added`. */
+    @JvmStatic @JvmOverloads public fun increment(name: String, value: Double = 1.0, tags: Map<String, String> = emptyMap()): Unit =
+        core?.metric("counter", name, value, null, tags) ?: Unit
+
+    /** Records one measured [value] of [name], e.g. a duration in `ms`; Explore shows its percentiles. */
+    @JvmStatic @JvmOverloads public fun distribution(name: String, value: Double, unit: String? = null, tags: Map<String, String> = emptyMap()): Unit =
+        core?.metric("distribution", name, value, unit, tags) ?: Unit
+
+    /** Records the current level of [name], e.g. a cache size in `mb`; Explore shows its last value. */
+    @JvmStatic @JvmOverloads public fun gauge(name: String, value: Double, unit: String? = null, tags: Map<String, String> = emptyMap()): Unit =
+        core?.metric("gauge", name, value, unit, tags) ?: Unit
+
+    /** Sets extra data sent with each error: text, a number or a boolean; null removes the key. At most 20 keys. */
+    @JvmStatic public fun setExtra(key: String, value: Any?): Unit = core?.setExtra(key, value) ?: Unit
+
+    /** Frames drawn since the last call while the current screen showed: all, slow and frozen (ADR-0050 §2). */
+    @JvmStatic public fun recordFrames(total: Long, slow: Long, frozen: Long): Unit = core?.recordFrames(total, slow, frozen) ?: Unit
+
+    /** An app start from [startMs] (milliseconds since the epoch) lasting [durationMs]; [cold] for a new process. */
+    @JvmStatic public fun recordAppStart(cold: Boolean, startMs: Long, durationMs: Long): Unit = core?.recordAppStart(cold, startMs, durationMs) ?: Unit
+
     /** The code the current session runs: the OTA update and bundle digest (React Native) or the Dart build ID. */
     @JvmStatic
     @JvmOverloads

@@ -14,7 +14,7 @@ import (
 
 const addIssueActivity = `-- name: AddIssueActivity :one
 INSERT INTO app_issue_activity (org_id, app_id, issue_id, kind, actor_id, value, body)
-SELECT i.org_id, i.app_id, i.id, $1, $2, $3, $4
+SELECT i.org_id, i.app_id, i.id, $1, $2::uuid, $3, $4
 FROM app_issues i WHERE i.org_id = $5 AND i.app_id = $6 AND i.number = $7
 RETURNING id, created_at
 `
@@ -79,7 +79,7 @@ func (q *Queries) AddIssueBookmark(ctx context.Context, arg AddIssueBookmarkPara
 
 const addIssuesActivity = `-- name: AddIssuesActivity :exec
 INSERT INTO app_issue_activity (org_id, app_id, issue_id, kind, actor_id, value)
-SELECT i.org_id, i.app_id, i.id, $1, $2, $3
+SELECT i.org_id, i.app_id, i.id, $1, $2::uuid, $3
 FROM app_issues i WHERE i.org_id = $4 AND i.app_id = $5 AND i.number = ANY ($6::int[])
 `
 
@@ -224,7 +224,7 @@ func (q *Queries) CreateSymbolFile(ctx context.Context, arg CreateSymbolFilePara
 
 const deleteIssueComment = `-- name: DeleteIssueComment :execrows
 DELETE FROM app_issue_activity
-WHERE org_id = $1 AND app_id = $2 AND id = $3 AND kind = 'comment' AND actor_id = $4
+WHERE org_id = $1 AND app_id = $2 AND id = $3 AND kind = 'comment' AND actor_id = $4::uuid
 `
 
 type DeleteIssueCommentParams struct {
@@ -367,7 +367,7 @@ func (q *Queries) EventLogs(ctx context.Context, arg EventLogsParams) ([]EventLo
 
 const eventScreenshots = `-- name: EventScreenshots :many
 SELECT error_id, id, state FROM app_attachments
-WHERE org_id = $1 AND app_id = $2 AND error_id = ANY ($3::uuid[]) AND kind IN ('screenshot', 'frames')
+WHERE org_id = $1 AND app_id = $2 AND error_id = ANY ($3::uuid[]) AND kind IN ('screenshot', 'frames', 'file')
 `
 
 type EventScreenshotsParams struct {
@@ -414,6 +414,22 @@ type GetGroupingRulesParams struct {
 
 func (q *Queries) GetGroupingRules(ctx context.Context, arg GetGroupingRulesParams) (string, error) {
 	row := q.db.QueryRow(ctx, getGroupingRules, arg.OrgID, arg.AppID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const getScrubRules = `-- name: GetScrubRules :one
+SELECT coalesce((SELECT scrub_rules FROM app_monitoring_settings WHERE org_id = $1 AND app_id = $2), '')::text
+`
+
+type GetScrubRulesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+func (q *Queries) GetScrubRules(ctx context.Context, arg GetScrubRulesParams) (string, error) {
+	row := q.db.QueryRow(ctx, getScrubRules, arg.OrgID, arg.AppID)
 	var column_1 string
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -604,7 +620,7 @@ type IssueActivityParams struct {
 type IssueActivityRow struct {
 	ID        uuid.UUID
 	Kind      string
-	ActorID   uuid.UUID
+	ActorID   uuid.NullUUID
 	Value     pgtype.Text
 	Body      pgtype.Text
 	CreatedAt pgtype.Timestamptz
@@ -801,7 +817,7 @@ func (q *Queries) IssueDaily(ctx context.Context, arg IssueDailyParams) ([]Issue
 }
 
 const issueEventRecommended = `-- name: IssueEventRecommended :many
-SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record, session_id
 FROM app_error_events
 WHERE org_id = $1 AND app_id = $2 AND issue_id = $3
 ORDER BY (occurred_at > now() - interval '7 days') DESC, (record ? 'screenshot') DESC, (record ? 'threads') DESC,
@@ -829,6 +845,7 @@ type IssueEventRecommendedRow struct {
 	Session          []byte
 	Device           []byte
 	Record           []byte
+	SessionID        uuid.UUID
 }
 
 // IssueEventRecommended is the kept event of the last 7 days (else of all) that
@@ -856,6 +873,7 @@ func (q *Queries) IssueEventRecommended(ctx context.Context, arg IssueEventRecom
 			&i.Session,
 			&i.Device,
 			&i.Record,
+			&i.SessionID,
 		); err != nil {
 			return nil, err
 		}
@@ -868,7 +886,7 @@ func (q *Queries) IssueEventRecommended(ctx context.Context, arg IssueEventRecom
 }
 
 const issueEvents = `-- name: IssueEvents :many
-SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record, session_id
 FROM app_error_events
 WHERE org_id = $1 AND app_id = $2 AND issue_id = $3
   AND ($4::timestamptz IS NULL OR (occurred_at, id) < ($4::timestamptz, $5::uuid))
@@ -899,6 +917,7 @@ type IssueEventsRow struct {
 	Session          []byte
 	Device           []byte
 	Record           []byte
+	SessionID        uuid.UUID
 }
 
 func (q *Queries) IssueEvents(ctx context.Context, arg IssueEventsParams) ([]IssueEventsRow, error) {
@@ -931,6 +950,7 @@ func (q *Queries) IssueEvents(ctx context.Context, arg IssueEventsParams) ([]Iss
 			&i.Session,
 			&i.Device,
 			&i.Record,
+			&i.SessionID,
 		); err != nil {
 			return nil, err
 		}
@@ -943,7 +963,7 @@ func (q *Queries) IssueEvents(ctx context.Context, arg IssueEventsParams) ([]Iss
 }
 
 const issueEventsOldest = `-- name: IssueEventsOldest :many
-SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record, session_id
 FROM app_error_events
 WHERE org_id = $1 AND app_id = $2 AND issue_id = $3
   AND ($4::timestamptz IS NULL OR (occurred_at, id) > ($4::timestamptz, $5::uuid))
@@ -974,6 +994,7 @@ type IssueEventsOldestRow struct {
 	Session          []byte
 	Device           []byte
 	Record           []byte
+	SessionID        uuid.UUID
 }
 
 // IssueEventsOldest is an issue's kept events, oldest first, after a position.
@@ -1007,6 +1028,7 @@ func (q *Queries) IssueEventsOldest(ctx context.Context, arg IssueEventsOldestPa
 			&i.Session,
 			&i.Device,
 			&i.Record,
+			&i.SessionID,
 		); err != nil {
 			return nil, err
 		}
@@ -1137,6 +1159,9 @@ WITH ev AS (
     UNION ALL SELECT 'device', device->>'model' FROM ev
     UNION ALL SELECT 'channel', channel FROM ev
     UNION ALL SELECT 'platform', platform FROM ev
+    UNION ALL SELECT 'device_class', device->>'class' FROM ev
+    UNION ALL SELECT 'country', record->>'country' FROM ev
+    UNION ALL SELECT 'level', record->>'level' FROM ev
     UNION ALL SELECT 'tag:' || t.key, t.value FROM ev, jsonb_each_text(CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags' ELSE '{}' END) t
 ), counted AS (
     SELECT key, value, count(*)::bigint AS events, sum(count(*)) OVER (PARTITION BY key)::bigint AS total,
@@ -1163,7 +1188,7 @@ type IssueTagValuesRow struct {
 
 // IssueTagValues is the top five values of each dimension over the numbered
 // issue's kept events since since: app version and build, OS version, device
-// model, channel, platform, and each custom tag as "tag:<key>", with how many
+// model, channel, platform, device class, country and level (since S6), and each custom tag as "tag:<key>", with how many
 // events had each value and how many had the dimension at all.
 func (q *Queries) IssueTagValues(ctx context.Context, arg IssueTagValuesParams) ([]IssueTagValuesRow, error) {
 	rows, err := q.db.Query(ctx, issueTagValues,
@@ -1742,7 +1767,7 @@ func (q *Queries) MarkIssuesReviewed(ctx context.Context, arg MarkIssuesReviewed
 }
 
 const mergeIssues = `-- name: MergeIssues :one
-SELECT merge_issues($1, $2, $3::int, $4::int[], $5)::int AS merged
+SELECT merge_issues($1, $2, $3::int, $4::int[], $5::uuid)::int AS merged
 `
 
 type MergeIssuesParams struct {
@@ -1786,9 +1811,53 @@ func (q *Queries) MergedInto(ctx context.Context, arg MergedIntoParams) (int32, 
 	return number, err
 }
 
+const metricNames = `-- name: MetricNames :many
+SELECT name, type, unit, max(occurred_at)::timestamptz AS last_seen FROM app_metrics
+WHERE org_id = $1 AND app_id = $2 AND occurred_at >= now() - interval '30 days'
+GROUP BY name, type, unit ORDER BY last_seen DESC, name LIMIT 200
+`
+
+type MetricNamesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+type MetricNamesRow struct {
+	Name     string
+	Type     string
+	Unit     string
+	LastSeen pgtype.Timestamptz
+}
+
+// MetricNames are the custom metric names an app sent in the last 30 days, newest first, with their type and unit.
+func (q *Queries) MetricNames(ctx context.Context, arg MetricNamesParams) ([]MetricNamesRow, error) {
+	rows, err := q.db.Query(ctx, metricNames, arg.OrgID, arg.AppID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MetricNamesRow
+	for rows.Next() {
+		var i MetricNamesRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Type,
+			&i.Unit,
+			&i.LastSeen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const monitoringSetup = `-- name: MonitoringSetup :one
 
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video, s.trace_sample_rate,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video, s.trace_sample_rate, s.replay_sample_rate, s.profile_sample_rate,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = $1 AND s.app_id = $2
@@ -1807,6 +1876,8 @@ type MonitoringSetupRow struct {
 	CaptureScreenshot bool
 	CaptureVideo      bool
 	TraceSampleRate   float32
+	ReplaySampleRate  float32
+	ProfileSampleRate float32
 	FirstRecordDay    pgtype.Date
 }
 
@@ -1824,6 +1895,8 @@ func (q *Queries) MonitoringSetup(ctx context.Context, arg MonitoringSetupParams
 		&i.CaptureScreenshot,
 		&i.CaptureVideo,
 		&i.TraceSampleRate,
+		&i.ReplaySampleRate,
+		&i.ProfileSampleRate,
 		&i.FirstRecordDay,
 	)
 	return i, err
@@ -1942,8 +2015,8 @@ func (q *Queries) RequestInstallationDeletion(ctx context.Context, arg RequestIn
 }
 
 const screenshotByID = `-- name: ScreenshotByID :one
-SELECT error_id, kind, state FROM app_attachments
-WHERE org_id = $1 AND app_id = $2 AND id = $3 AND kind IN ('screenshot', 'frames')
+SELECT error_id, kind, state, coalesce(name, '')::text AS name, coalesce(content_type, '')::text AS content_type FROM app_attachments
+WHERE org_id = $1 AND app_id = $2 AND id = $3 AND kind IN ('screenshot', 'frames', 'file', 'replay')
 `
 
 type ScreenshotByIDParams struct {
@@ -1953,15 +2026,23 @@ type ScreenshotByIDParams struct {
 }
 
 type ScreenshotByIDRow struct {
-	ErrorID uuid.UUID
-	Kind    string
-	State   string
+	ErrorID     uuid.UUID
+	Kind        string
+	State       string
+	Name        string
+	ContentType string
 }
 
 func (q *Queries) ScreenshotByID(ctx context.Context, arg ScreenshotByIDParams) (ScreenshotByIDRow, error) {
 	row := q.db.QueryRow(ctx, screenshotByID, arg.OrgID, arg.AppID, arg.ID)
 	var i ScreenshotByIDRow
-	err := row.Scan(&i.ErrorID, &i.Kind, &i.State)
+	err := row.Scan(
+		&i.ErrorID,
+		&i.Kind,
+		&i.State,
+		&i.Name,
+		&i.ContentType,
+	)
 	return i, err
 }
 
@@ -2128,6 +2209,22 @@ type SetScreenshotCaptureParams struct {
 
 func (q *Queries) SetScreenshotCapture(ctx context.Context, arg SetScreenshotCaptureParams) error {
 	_, err := q.db.Exec(ctx, setScreenshotCapture, arg.OrgID, arg.AppID, arg.CaptureScreenshot)
+	return err
+}
+
+const setScrubRules = `-- name: SetScrubRules :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, scrub_rules) VALUES ($1, $2, $3)
+ON CONFLICT (org_id, app_id) DO UPDATE SET scrub_rules = excluded.scrub_rules, updated_at = now()
+`
+
+type SetScrubRulesParams struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	ScrubRules string
+}
+
+func (q *Queries) SetScrubRules(ctx context.Context, arg SetScrubRulesParams) error {
+	_, err := q.db.Exec(ctx, setScrubRules, arg.OrgID, arg.AppID, arg.ScrubRules)
 	return err
 }
 

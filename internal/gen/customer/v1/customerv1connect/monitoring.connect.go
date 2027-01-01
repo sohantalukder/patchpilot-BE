@@ -110,6 +110,8 @@ const (
 	// MonitoringGetReleaseHealthProcedure is the fully-qualified name of the Monitoring's
 	// GetReleaseHealth RPC.
 	MonitoringGetReleaseHealthProcedure = "/customer.v1.Monitoring/GetReleaseHealth"
+	// MonitoringGetVitalsProcedure is the fully-qualified name of the Monitoring's GetVitals RPC.
+	MonitoringGetVitalsProcedure = "/customer.v1.Monitoring/GetVitals"
 	// MonitoringListLogsProcedure is the fully-qualified name of the Monitoring's ListLogs RPC.
 	MonitoringListLogsProcedure = "/customer.v1.Monitoring/ListLogs"
 	// MonitoringListEventLogsProcedure is the fully-qualified name of the Monitoring's ListEventLogs
@@ -158,6 +160,57 @@ const (
 	// MonitoringSetGroupingRulesProcedure is the fully-qualified name of the Monitoring's
 	// SetGroupingRules RPC.
 	MonitoringSetGroupingRulesProcedure = "/customer.v1.Monitoring/SetGroupingRules"
+	// MonitoringGetScrubRulesProcedure is the fully-qualified name of the Monitoring's GetScrubRules
+	// RPC.
+	MonitoringGetScrubRulesProcedure = "/customer.v1.Monitoring/GetScrubRules"
+	// MonitoringSetScrubRulesProcedure is the fully-qualified name of the Monitoring's SetScrubRules
+	// RPC.
+	MonitoringSetScrubRulesProcedure = "/customer.v1.Monitoring/SetScrubRules"
+	// MonitoringGetCodeSettingsProcedure is the fully-qualified name of the Monitoring's
+	// GetCodeSettings RPC.
+	MonitoringGetCodeSettingsProcedure = "/customer.v1.Monitoring/GetCodeSettings"
+	// MonitoringListMetricNamesProcedure is the fully-qualified name of the Monitoring's
+	// ListMetricNames RPC.
+	MonitoringListMetricNamesProcedure = "/customer.v1.Monitoring/ListMetricNames"
+	// MonitoringListBuildSizesProcedure is the fully-qualified name of the Monitoring's ListBuildSizes
+	// RPC.
+	MonitoringListBuildSizesProcedure = "/customer.v1.Monitoring/ListBuildSizes"
+	// MonitoringSetReplaySampleRateProcedure is the fully-qualified name of the Monitoring's
+	// SetReplaySampleRate RPC.
+	MonitoringSetReplaySampleRateProcedure = "/customer.v1.Monitoring/SetReplaySampleRate"
+	// MonitoringListReplaysProcedure is the fully-qualified name of the Monitoring's ListReplays RPC.
+	MonitoringListReplaysProcedure = "/customer.v1.Monitoring/ListReplays"
+	// MonitoringGetReplayProcedure is the fully-qualified name of the Monitoring's GetReplay RPC.
+	MonitoringGetReplayProcedure = "/customer.v1.Monitoring/GetReplay"
+	// MonitoringGetReplayFramesProcedure is the fully-qualified name of the Monitoring's
+	// GetReplayFrames RPC.
+	MonitoringGetReplayFramesProcedure = "/customer.v1.Monitoring/GetReplayFrames"
+	// MonitoringListFeedbackProcedure is the fully-qualified name of the Monitoring's ListFeedback RPC.
+	MonitoringListFeedbackProcedure = "/customer.v1.Monitoring/ListFeedback"
+	// MonitoringSetFeedbackStatusProcedure is the fully-qualified name of the Monitoring's
+	// SetFeedbackStatus RPC.
+	MonitoringSetFeedbackStatusProcedure = "/customer.v1.Monitoring/SetFeedbackStatus"
+	// MonitoringSetProfileSampleRateProcedure is the fully-qualified name of the Monitoring's
+	// SetProfileSampleRate RPC.
+	MonitoringSetProfileSampleRateProcedure = "/customer.v1.Monitoring/SetProfileSampleRate"
+	// MonitoringGetProfilesProcedure is the fully-qualified name of the Monitoring's GetProfiles RPC.
+	MonitoringGetProfilesProcedure = "/customer.v1.Monitoring/GetProfiles"
+	// MonitoringGetPerformanceProfileProcedure is the fully-qualified name of the Monitoring's
+	// GetPerformanceProfile RPC.
+	MonitoringGetPerformanceProfileProcedure = "/customer.v1.Monitoring/GetPerformanceProfile"
+	// MonitoringSetCodeSettingsProcedure is the fully-qualified name of the Monitoring's
+	// SetCodeSettings RPC.
+	MonitoringSetCodeSettingsProcedure = "/customer.v1.Monitoring/SetCodeSettings"
+	// MonitoringGetReleaseCommitsProcedure is the fully-qualified name of the Monitoring's
+	// GetReleaseCommits RPC.
+	MonitoringGetReleaseCommitsProcedure = "/customer.v1.Monitoring/GetReleaseCommits"
+	// MonitoringGetIssueCodeProcedure is the fully-qualified name of the Monitoring's GetIssueCode RPC.
+	MonitoringGetIssueCodeProcedure = "/customer.v1.Monitoring/GetIssueCode"
+	// MonitoringAddIssueLinkProcedure is the fully-qualified name of the Monitoring's AddIssueLink RPC.
+	MonitoringAddIssueLinkProcedure = "/customer.v1.Monitoring/AddIssueLink"
+	// MonitoringRemoveIssueLinkProcedure is the fully-qualified name of the Monitoring's
+	// RemoveIssueLink RPC.
+	MonitoringRemoveIssueLinkProcedure = "/customer.v1.Monitoring/RemoveIssueLink"
 	// MonitoringFindInstallationsProcedure is the fully-qualified name of the Monitoring's
 	// FindInstallations RPC.
 	MonitoringFindInstallationsProcedure = "/customer.v1.Monitoring/FindInstallations"
@@ -176,6 +229,9 @@ const (
 	// MonitoringGetScreenshotProcedure is the fully-qualified name of the Monitoring's GetScreenshot
 	// RPC.
 	MonitoringGetScreenshotProcedure = "/customer.v1.Monitoring/GetScreenshot"
+	// MonitoringGetAttachedFileProcedure is the fully-qualified name of the Monitoring's
+	// GetAttachedFile RPC.
+	MonitoringGetAttachedFileProcedure = "/customer.v1.Monitoring/GetAttachedFile"
 	// MonitoringPurgeScreenshotsProcedure is the fully-qualified name of the Monitoring's
 	// PurgeScreenshots RPC.
 	MonitoringPurgeScreenshotsProcedure = "/customer.v1.Monitoring/PurgeScreenshots"
@@ -244,6 +300,8 @@ type MonitoringClient interface {
 	ListReleaseHealth(context.Context, *connect.Request[v1.ListReleaseHealthRequest]) (*connect.Response[v1.ListReleaseHealthResponse], error)
 	// GetReleaseHealth returns one release's health with its days, OTA updates, new issues and session lengths.
 	GetReleaseHealth(context.Context, *connect.Request[v1.GetReleaseHealthRequest]) (*connect.Response[v1.GetReleaseHealthResponse], error)
+	// GetVitals returns app starts, screens and HTTP calls from the app's sampled traces (ADR-0050).
+	GetVitals(context.Context, *connect.Request[v1.GetVitalsRequest]) (*connect.Response[v1.GetVitalsResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -278,6 +336,44 @@ type MonitoringClient interface {
 	ListSimilarIssues(context.Context, *connect.Request[v1.ListSimilarIssuesRequest]) (*connect.Response[v1.ListSimilarIssuesResponse], error)
 	// SetGroupingRules replaces the app's grouping rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
 	SetGroupingRules(context.Context, *connect.Request[v1.SetGroupingRulesRequest]) (*connect.Response[v1.SetGroupingRulesResponse], error)
+	// GetScrubRules is the app's scrubbing rules text (ADR-0051).
+	GetScrubRules(context.Context, *connect.Request[v1.GetScrubRulesRequest]) (*connect.Response[v1.GetScrubRulesResponse], error)
+	// SetScrubRules replaces the app's scrubbing rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
+	SetScrubRules(context.Context, *connect.Request[v1.SetScrubRulesRequest]) (*connect.Response[v1.SetScrubRulesResponse], error)
+	// GetCodeSettings returns an app's code mappings, ownership rules and tracker targets (ADR-0052).
+	GetCodeSettings(context.Context, *connect.Request[v1.GetCodeSettingsRequest]) (*connect.Response[v1.GetCodeSettingsResponse], error)
+	// ListMetricNames lists the custom metrics an app sent in the last 30 days, newest first, at most 200 (ADR-0053).
+	ListMetricNames(context.Context, *connect.Request[v1.ListMetricNamesRequest]) (*connect.Response[v1.ListMetricNamesResponse], error)
+	// ListBuildSizes lists an app's newest 100 build size summaries, newest first (ADR-0055).
+	ListBuildSizes(context.Context, *connect.Request[v1.ListBuildSizesRequest]) (*connect.Response[v1.ListBuildSizesResponse], error)
+	// SetReplaySampleRate sets the share of sessions devices record, 0 to 1 (ADR-0056); owners and admins, audited.
+	SetReplaySampleRate(context.Context, *connect.Request[v1.SetReplaySampleRateRequest]) (*connect.Response[v1.SetReplaySampleRateResponse], error)
+	// ListReplays lists an app's recorded sessions, newest first, at most 100.
+	ListReplays(context.Context, *connect.Request[v1.ListReplaysRequest]) (*connect.Response[v1.ListReplaysResponse], error)
+	// GetReplay returns a recorded session's segments and errors.
+	GetReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error)
+	// GetReplayFrames returns one segment's frames; needs monitoring.sensitive, audited.
+	GetReplayFrames(context.Context, *connect.Request[v1.GetReplayFramesRequest]) (*connect.Response[v1.GetReplayFramesResponse], error)
+	// ListFeedback lists an app's user feedback, newest first, at most 100 (ADR-0057); contact details need monitoring.sensitive.
+	ListFeedback(context.Context, *connect.Request[v1.ListFeedbackRequest]) (*connect.Response[v1.ListFeedbackResponse], error)
+	// SetFeedbackStatus marks feedback resolved or open again; members who triage, audited.
+	SetFeedbackStatus(context.Context, *connect.Request[v1.SetFeedbackStatusRequest]) (*connect.Response[v1.SetFeedbackStatusResponse], error)
+	// SetProfileSampleRate sets the share of sampled traces devices profile, 0 to 1 (ADR-0058); owners and admins, audited.
+	SetProfileSampleRate(context.Context, *connect.Request[v1.SetProfileSampleRateRequest]) (*connect.Response[v1.SetProfileSampleRateResponse], error)
+	// GetProfiles returns an app's newest profiles and the functions with the most self time.
+	GetProfiles(context.Context, *connect.Request[v1.GetProfilesRequest]) (*connect.Response[v1.GetProfilesResponse], error)
+	// GetPerformanceProfile returns one profile's frames and samples.
+	GetPerformanceProfile(context.Context, *connect.Request[v1.GetPerformanceProfileRequest]) (*connect.Response[v1.GetPerformanceProfileResponse], error)
+	// SetCodeSettings checks and saves them; owners and admins, audited.
+	SetCodeSettings(context.Context, *connect.Request[v1.SetCodeSettingsRequest]) (*connect.Response[v1.SetCodeSettingsResponse], error)
+	// GetReleaseCommits returns the commits one app build was made from, as its CI uploaded them.
+	GetReleaseCommits(context.Context, *connect.Request[v1.GetReleaseCommitsRequest]) (*connect.Response[v1.GetReleaseCommitsResponse], error)
+	// GetIssueCode returns an event's suspect commits, the owner ownership rules suggest, and the issue's tracker links.
+	GetIssueCode(context.Context, *connect.Request[v1.GetIssueCodeRequest]) (*connect.Response[v1.GetIssueCodeResponse], error)
+	// AddIssueLink links an issue to a tracker issue; members who triage, audited.
+	AddIssueLink(context.Context, *connect.Request[v1.AddIssueLinkRequest]) (*connect.Response[v1.AddIssueLinkResponse], error)
+	// RemoveIssueLink removes a link; members who triage, audited.
+	RemoveIssueLink(context.Context, *connect.Request[v1.RemoveIssueLinkRequest]) (*connect.Response[v1.RemoveIssueLinkResponse], error)
 	// FindInstallations finds installations by short ID or user ID hash.
 	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
 	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
@@ -293,6 +389,8 @@ type MonitoringClient interface {
 	// GetScreenshot returns one stored screenshot's JPEG bytes
 	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
 	GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error)
+	// GetAttachedFile returns a file an app attached to an error (ADR-0051 §3); needs monitoring.sensitive, audited.
+	GetAttachedFile(context.Context, *connect.Request[v1.GetAttachedFileRequest]) (*connect.Response[v1.GetAttachedFileResponse], error)
 	// PurgeScreenshots deletes all of the app's screenshots and frames (apps.manage).
 	// Audited as monitoring.screenshots_purged.
 	PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error)
@@ -483,6 +581,12 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("GetReleaseHealth")),
 			connect.WithClientOptions(opts...),
 		),
+		getVitals: connect.NewClient[v1.GetVitalsRequest, v1.GetVitalsResponse](
+			httpClient,
+			baseURL+MonitoringGetVitalsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetVitals")),
+			connect.WithClientOptions(opts...),
+		),
 		listLogs: connect.NewClient[v1.ListLogsRequest, v1.ListLogsResponse](
 			httpClient,
 			baseURL+MonitoringListLogsProcedure,
@@ -585,6 +689,120 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(monitoringMethods.ByName("SetGroupingRules")),
 			connect.WithClientOptions(opts...),
 		),
+		getScrubRules: connect.NewClient[v1.GetScrubRulesRequest, v1.GetScrubRulesResponse](
+			httpClient,
+			baseURL+MonitoringGetScrubRulesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetScrubRules")),
+			connect.WithClientOptions(opts...),
+		),
+		setScrubRules: connect.NewClient[v1.SetScrubRulesRequest, v1.SetScrubRulesResponse](
+			httpClient,
+			baseURL+MonitoringSetScrubRulesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetScrubRules")),
+			connect.WithClientOptions(opts...),
+		),
+		getCodeSettings: connect.NewClient[v1.GetCodeSettingsRequest, v1.GetCodeSettingsResponse](
+			httpClient,
+			baseURL+MonitoringGetCodeSettingsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetCodeSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		listMetricNames: connect.NewClient[v1.ListMetricNamesRequest, v1.ListMetricNamesResponse](
+			httpClient,
+			baseURL+MonitoringListMetricNamesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListMetricNames")),
+			connect.WithClientOptions(opts...),
+		),
+		listBuildSizes: connect.NewClient[v1.ListBuildSizesRequest, v1.ListBuildSizesResponse](
+			httpClient,
+			baseURL+MonitoringListBuildSizesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListBuildSizes")),
+			connect.WithClientOptions(opts...),
+		),
+		setReplaySampleRate: connect.NewClient[v1.SetReplaySampleRateRequest, v1.SetReplaySampleRateResponse](
+			httpClient,
+			baseURL+MonitoringSetReplaySampleRateProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetReplaySampleRate")),
+			connect.WithClientOptions(opts...),
+		),
+		listReplays: connect.NewClient[v1.ListReplaysRequest, v1.ListReplaysResponse](
+			httpClient,
+			baseURL+MonitoringListReplaysProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListReplays")),
+			connect.WithClientOptions(opts...),
+		),
+		getReplay: connect.NewClient[v1.GetReplayRequest, v1.GetReplayResponse](
+			httpClient,
+			baseURL+MonitoringGetReplayProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetReplay")),
+			connect.WithClientOptions(opts...),
+		),
+		getReplayFrames: connect.NewClient[v1.GetReplayFramesRequest, v1.GetReplayFramesResponse](
+			httpClient,
+			baseURL+MonitoringGetReplayFramesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetReplayFrames")),
+			connect.WithClientOptions(opts...),
+		),
+		listFeedback: connect.NewClient[v1.ListFeedbackRequest, v1.ListFeedbackResponse](
+			httpClient,
+			baseURL+MonitoringListFeedbackProcedure,
+			connect.WithSchema(monitoringMethods.ByName("ListFeedback")),
+			connect.WithClientOptions(opts...),
+		),
+		setFeedbackStatus: connect.NewClient[v1.SetFeedbackStatusRequest, v1.SetFeedbackStatusResponse](
+			httpClient,
+			baseURL+MonitoringSetFeedbackStatusProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetFeedbackStatus")),
+			connect.WithClientOptions(opts...),
+		),
+		setProfileSampleRate: connect.NewClient[v1.SetProfileSampleRateRequest, v1.SetProfileSampleRateResponse](
+			httpClient,
+			baseURL+MonitoringSetProfileSampleRateProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetProfileSampleRate")),
+			connect.WithClientOptions(opts...),
+		),
+		getProfiles: connect.NewClient[v1.GetProfilesRequest, v1.GetProfilesResponse](
+			httpClient,
+			baseURL+MonitoringGetProfilesProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetProfiles")),
+			connect.WithClientOptions(opts...),
+		),
+		getPerformanceProfile: connect.NewClient[v1.GetPerformanceProfileRequest, v1.GetPerformanceProfileResponse](
+			httpClient,
+			baseURL+MonitoringGetPerformanceProfileProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetPerformanceProfile")),
+			connect.WithClientOptions(opts...),
+		),
+		setCodeSettings: connect.NewClient[v1.SetCodeSettingsRequest, v1.SetCodeSettingsResponse](
+			httpClient,
+			baseURL+MonitoringSetCodeSettingsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("SetCodeSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		getReleaseCommits: connect.NewClient[v1.GetReleaseCommitsRequest, v1.GetReleaseCommitsResponse](
+			httpClient,
+			baseURL+MonitoringGetReleaseCommitsProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetReleaseCommits")),
+			connect.WithClientOptions(opts...),
+		),
+		getIssueCode: connect.NewClient[v1.GetIssueCodeRequest, v1.GetIssueCodeResponse](
+			httpClient,
+			baseURL+MonitoringGetIssueCodeProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetIssueCode")),
+			connect.WithClientOptions(opts...),
+		),
+		addIssueLink: connect.NewClient[v1.AddIssueLinkRequest, v1.AddIssueLinkResponse](
+			httpClient,
+			baseURL+MonitoringAddIssueLinkProcedure,
+			connect.WithSchema(monitoringMethods.ByName("AddIssueLink")),
+			connect.WithClientOptions(opts...),
+		),
+		removeIssueLink: connect.NewClient[v1.RemoveIssueLinkRequest, v1.RemoveIssueLinkResponse](
+			httpClient,
+			baseURL+MonitoringRemoveIssueLinkProcedure,
+			connect.WithSchema(monitoringMethods.ByName("RemoveIssueLink")),
+			connect.WithClientOptions(opts...),
+		),
 		findInstallations: connect.NewClient[v1.FindInstallationsRequest, v1.FindInstallationsResponse](
 			httpClient,
 			baseURL+MonitoringFindInstallationsProcedure,
@@ -619,6 +837,12 @@ func NewMonitoringClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MonitoringGetScreenshotProcedure,
 			connect.WithSchema(monitoringMethods.ByName("GetScreenshot")),
+			connect.WithClientOptions(opts...),
+		),
+		getAttachedFile: connect.NewClient[v1.GetAttachedFileRequest, v1.GetAttachedFileResponse](
+			httpClient,
+			baseURL+MonitoringGetAttachedFileProcedure,
+			connect.WithSchema(monitoringMethods.ByName("GetAttachedFile")),
 			connect.WithClientOptions(opts...),
 		),
 		purgeScreenshots: connect.NewClient[v1.PurgeScreenshotsRequest, v1.PurgeScreenshotsResponse](
@@ -672,6 +896,7 @@ type monitoringClient struct {
 	getMonitorTargets         *connect.Client[v1.GetMonitorTargetsRequest, v1.GetMonitorTargetsResponse]
 	listReleaseHealth         *connect.Client[v1.ListReleaseHealthRequest, v1.ListReleaseHealthResponse]
 	getReleaseHealth          *connect.Client[v1.GetReleaseHealthRequest, v1.GetReleaseHealthResponse]
+	getVitals                 *connect.Client[v1.GetVitalsRequest, v1.GetVitalsResponse]
 	listLogs                  *connect.Client[v1.ListLogsRequest, v1.ListLogsResponse]
 	listEventLogs             *connect.Client[v1.ListEventLogsRequest, v1.ListEventLogsResponse]
 	setIssuePriority          *connect.Client[v1.SetIssuePriorityRequest, v1.SetIssuePriorityResponse]
@@ -689,12 +914,32 @@ type monitoringClient struct {
 	getGroupingRules          *connect.Client[v1.GetGroupingRulesRequest, v1.GetGroupingRulesResponse]
 	listSimilarIssues         *connect.Client[v1.ListSimilarIssuesRequest, v1.ListSimilarIssuesResponse]
 	setGroupingRules          *connect.Client[v1.SetGroupingRulesRequest, v1.SetGroupingRulesResponse]
+	getScrubRules             *connect.Client[v1.GetScrubRulesRequest, v1.GetScrubRulesResponse]
+	setScrubRules             *connect.Client[v1.SetScrubRulesRequest, v1.SetScrubRulesResponse]
+	getCodeSettings           *connect.Client[v1.GetCodeSettingsRequest, v1.GetCodeSettingsResponse]
+	listMetricNames           *connect.Client[v1.ListMetricNamesRequest, v1.ListMetricNamesResponse]
+	listBuildSizes            *connect.Client[v1.ListBuildSizesRequest, v1.ListBuildSizesResponse]
+	setReplaySampleRate       *connect.Client[v1.SetReplaySampleRateRequest, v1.SetReplaySampleRateResponse]
+	listReplays               *connect.Client[v1.ListReplaysRequest, v1.ListReplaysResponse]
+	getReplay                 *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
+	getReplayFrames           *connect.Client[v1.GetReplayFramesRequest, v1.GetReplayFramesResponse]
+	listFeedback              *connect.Client[v1.ListFeedbackRequest, v1.ListFeedbackResponse]
+	setFeedbackStatus         *connect.Client[v1.SetFeedbackStatusRequest, v1.SetFeedbackStatusResponse]
+	setProfileSampleRate      *connect.Client[v1.SetProfileSampleRateRequest, v1.SetProfileSampleRateResponse]
+	getProfiles               *connect.Client[v1.GetProfilesRequest, v1.GetProfilesResponse]
+	getPerformanceProfile     *connect.Client[v1.GetPerformanceProfileRequest, v1.GetPerformanceProfileResponse]
+	setCodeSettings           *connect.Client[v1.SetCodeSettingsRequest, v1.SetCodeSettingsResponse]
+	getReleaseCommits         *connect.Client[v1.GetReleaseCommitsRequest, v1.GetReleaseCommitsResponse]
+	getIssueCode              *connect.Client[v1.GetIssueCodeRequest, v1.GetIssueCodeResponse]
+	addIssueLink              *connect.Client[v1.AddIssueLinkRequest, v1.AddIssueLinkResponse]
+	removeIssueLink           *connect.Client[v1.RemoveIssueLinkRequest, v1.RemoveIssueLinkResponse]
 	findInstallations         *connect.Client[v1.FindInstallationsRequest, v1.FindInstallationsResponse]
 	getInstallationRecords    *connect.Client[v1.GetInstallationRecordsRequest, v1.GetInstallationRecordsResponse]
 	listSymbolFiles           *connect.Client[v1.ListSymbolFilesRequest, v1.ListSymbolFilesResponse]
 	deleteInstallationRecords *connect.Client[v1.DeleteInstallationRecordsRequest, v1.DeleteInstallationRecordsResponse]
 	setScreenshotCapture      *connect.Client[v1.SetScreenshotCaptureRequest, v1.SetScreenshotCaptureResponse]
 	getScreenshot             *connect.Client[v1.GetScreenshotRequest, v1.GetScreenshotResponse]
+	getAttachedFile           *connect.Client[v1.GetAttachedFileRequest, v1.GetAttachedFileResponse]
 	purgeScreenshots          *connect.Client[v1.PurgeScreenshotsRequest, v1.PurgeScreenshotsResponse]
 	setVideoCapture           *connect.Client[v1.SetVideoCaptureRequest, v1.SetVideoCaptureResponse]
 	getFrames                 *connect.Client[v1.GetFramesRequest, v1.GetFramesResponse]
@@ -840,6 +1085,11 @@ func (c *monitoringClient) GetReleaseHealth(ctx context.Context, req *connect.Re
 	return c.getReleaseHealth.CallUnary(ctx, req)
 }
 
+// GetVitals calls customer.v1.Monitoring.GetVitals.
+func (c *monitoringClient) GetVitals(ctx context.Context, req *connect.Request[v1.GetVitalsRequest]) (*connect.Response[v1.GetVitalsResponse], error) {
+	return c.getVitals.CallUnary(ctx, req)
+}
+
 // ListLogs calls customer.v1.Monitoring.ListLogs.
 func (c *monitoringClient) ListLogs(ctx context.Context, req *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {
 	return c.listLogs.CallUnary(ctx, req)
@@ -925,6 +1175,101 @@ func (c *monitoringClient) SetGroupingRules(ctx context.Context, req *connect.Re
 	return c.setGroupingRules.CallUnary(ctx, req)
 }
 
+// GetScrubRules calls customer.v1.Monitoring.GetScrubRules.
+func (c *monitoringClient) GetScrubRules(ctx context.Context, req *connect.Request[v1.GetScrubRulesRequest]) (*connect.Response[v1.GetScrubRulesResponse], error) {
+	return c.getScrubRules.CallUnary(ctx, req)
+}
+
+// SetScrubRules calls customer.v1.Monitoring.SetScrubRules.
+func (c *monitoringClient) SetScrubRules(ctx context.Context, req *connect.Request[v1.SetScrubRulesRequest]) (*connect.Response[v1.SetScrubRulesResponse], error) {
+	return c.setScrubRules.CallUnary(ctx, req)
+}
+
+// GetCodeSettings calls customer.v1.Monitoring.GetCodeSettings.
+func (c *monitoringClient) GetCodeSettings(ctx context.Context, req *connect.Request[v1.GetCodeSettingsRequest]) (*connect.Response[v1.GetCodeSettingsResponse], error) {
+	return c.getCodeSettings.CallUnary(ctx, req)
+}
+
+// ListMetricNames calls customer.v1.Monitoring.ListMetricNames.
+func (c *monitoringClient) ListMetricNames(ctx context.Context, req *connect.Request[v1.ListMetricNamesRequest]) (*connect.Response[v1.ListMetricNamesResponse], error) {
+	return c.listMetricNames.CallUnary(ctx, req)
+}
+
+// ListBuildSizes calls customer.v1.Monitoring.ListBuildSizes.
+func (c *monitoringClient) ListBuildSizes(ctx context.Context, req *connect.Request[v1.ListBuildSizesRequest]) (*connect.Response[v1.ListBuildSizesResponse], error) {
+	return c.listBuildSizes.CallUnary(ctx, req)
+}
+
+// SetReplaySampleRate calls customer.v1.Monitoring.SetReplaySampleRate.
+func (c *monitoringClient) SetReplaySampleRate(ctx context.Context, req *connect.Request[v1.SetReplaySampleRateRequest]) (*connect.Response[v1.SetReplaySampleRateResponse], error) {
+	return c.setReplaySampleRate.CallUnary(ctx, req)
+}
+
+// ListReplays calls customer.v1.Monitoring.ListReplays.
+func (c *monitoringClient) ListReplays(ctx context.Context, req *connect.Request[v1.ListReplaysRequest]) (*connect.Response[v1.ListReplaysResponse], error) {
+	return c.listReplays.CallUnary(ctx, req)
+}
+
+// GetReplay calls customer.v1.Monitoring.GetReplay.
+func (c *monitoringClient) GetReplay(ctx context.Context, req *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error) {
+	return c.getReplay.CallUnary(ctx, req)
+}
+
+// GetReplayFrames calls customer.v1.Monitoring.GetReplayFrames.
+func (c *monitoringClient) GetReplayFrames(ctx context.Context, req *connect.Request[v1.GetReplayFramesRequest]) (*connect.Response[v1.GetReplayFramesResponse], error) {
+	return c.getReplayFrames.CallUnary(ctx, req)
+}
+
+// ListFeedback calls customer.v1.Monitoring.ListFeedback.
+func (c *monitoringClient) ListFeedback(ctx context.Context, req *connect.Request[v1.ListFeedbackRequest]) (*connect.Response[v1.ListFeedbackResponse], error) {
+	return c.listFeedback.CallUnary(ctx, req)
+}
+
+// SetFeedbackStatus calls customer.v1.Monitoring.SetFeedbackStatus.
+func (c *monitoringClient) SetFeedbackStatus(ctx context.Context, req *connect.Request[v1.SetFeedbackStatusRequest]) (*connect.Response[v1.SetFeedbackStatusResponse], error) {
+	return c.setFeedbackStatus.CallUnary(ctx, req)
+}
+
+// SetProfileSampleRate calls customer.v1.Monitoring.SetProfileSampleRate.
+func (c *monitoringClient) SetProfileSampleRate(ctx context.Context, req *connect.Request[v1.SetProfileSampleRateRequest]) (*connect.Response[v1.SetProfileSampleRateResponse], error) {
+	return c.setProfileSampleRate.CallUnary(ctx, req)
+}
+
+// GetProfiles calls customer.v1.Monitoring.GetProfiles.
+func (c *monitoringClient) GetProfiles(ctx context.Context, req *connect.Request[v1.GetProfilesRequest]) (*connect.Response[v1.GetProfilesResponse], error) {
+	return c.getProfiles.CallUnary(ctx, req)
+}
+
+// GetPerformanceProfile calls customer.v1.Monitoring.GetPerformanceProfile.
+func (c *monitoringClient) GetPerformanceProfile(ctx context.Context, req *connect.Request[v1.GetPerformanceProfileRequest]) (*connect.Response[v1.GetPerformanceProfileResponse], error) {
+	return c.getPerformanceProfile.CallUnary(ctx, req)
+}
+
+// SetCodeSettings calls customer.v1.Monitoring.SetCodeSettings.
+func (c *monitoringClient) SetCodeSettings(ctx context.Context, req *connect.Request[v1.SetCodeSettingsRequest]) (*connect.Response[v1.SetCodeSettingsResponse], error) {
+	return c.setCodeSettings.CallUnary(ctx, req)
+}
+
+// GetReleaseCommits calls customer.v1.Monitoring.GetReleaseCommits.
+func (c *monitoringClient) GetReleaseCommits(ctx context.Context, req *connect.Request[v1.GetReleaseCommitsRequest]) (*connect.Response[v1.GetReleaseCommitsResponse], error) {
+	return c.getReleaseCommits.CallUnary(ctx, req)
+}
+
+// GetIssueCode calls customer.v1.Monitoring.GetIssueCode.
+func (c *monitoringClient) GetIssueCode(ctx context.Context, req *connect.Request[v1.GetIssueCodeRequest]) (*connect.Response[v1.GetIssueCodeResponse], error) {
+	return c.getIssueCode.CallUnary(ctx, req)
+}
+
+// AddIssueLink calls customer.v1.Monitoring.AddIssueLink.
+func (c *monitoringClient) AddIssueLink(ctx context.Context, req *connect.Request[v1.AddIssueLinkRequest]) (*connect.Response[v1.AddIssueLinkResponse], error) {
+	return c.addIssueLink.CallUnary(ctx, req)
+}
+
+// RemoveIssueLink calls customer.v1.Monitoring.RemoveIssueLink.
+func (c *monitoringClient) RemoveIssueLink(ctx context.Context, req *connect.Request[v1.RemoveIssueLinkRequest]) (*connect.Response[v1.RemoveIssueLinkResponse], error) {
+	return c.removeIssueLink.CallUnary(ctx, req)
+}
+
 // FindInstallations calls customer.v1.Monitoring.FindInstallations.
 func (c *monitoringClient) FindInstallations(ctx context.Context, req *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error) {
 	return c.findInstallations.CallUnary(ctx, req)
@@ -953,6 +1298,11 @@ func (c *monitoringClient) SetScreenshotCapture(ctx context.Context, req *connec
 // GetScreenshot calls customer.v1.Monitoring.GetScreenshot.
 func (c *monitoringClient) GetScreenshot(ctx context.Context, req *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error) {
 	return c.getScreenshot.CallUnary(ctx, req)
+}
+
+// GetAttachedFile calls customer.v1.Monitoring.GetAttachedFile.
+func (c *monitoringClient) GetAttachedFile(ctx context.Context, req *connect.Request[v1.GetAttachedFileRequest]) (*connect.Response[v1.GetAttachedFileResponse], error) {
+	return c.getAttachedFile.CallUnary(ctx, req)
 }
 
 // PurgeScreenshots calls customer.v1.Monitoring.PurgeScreenshots.
@@ -1028,6 +1378,8 @@ type MonitoringHandler interface {
 	ListReleaseHealth(context.Context, *connect.Request[v1.ListReleaseHealthRequest]) (*connect.Response[v1.ListReleaseHealthResponse], error)
 	// GetReleaseHealth returns one release's health with its days, OTA updates, new issues and session lengths.
 	GetReleaseHealth(context.Context, *connect.Request[v1.GetReleaseHealthRequest]) (*connect.Response[v1.GetReleaseHealthResponse], error)
+	// GetVitals returns app starts, screens and HTTP calls from the app's sampled traces (ADR-0050).
+	GetVitals(context.Context, *connect.Request[v1.GetVitalsRequest]) (*connect.Response[v1.GetVitalsResponse], error)
 	// ListLogs lists the app's log records in the period, newest first.
 	ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error)
 	// ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -1062,6 +1414,44 @@ type MonitoringHandler interface {
 	ListSimilarIssues(context.Context, *connect.Request[v1.ListSimilarIssuesRequest]) (*connect.Response[v1.ListSimilarIssuesResponse], error)
 	// SetGroupingRules replaces the app's grouping rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
 	SetGroupingRules(context.Context, *connect.Request[v1.SetGroupingRulesRequest]) (*connect.Response[v1.SetGroupingRulesResponse], error)
+	// GetScrubRules is the app's scrubbing rules text (ADR-0051).
+	GetScrubRules(context.Context, *connect.Request[v1.GetScrubRulesRequest]) (*connect.Response[v1.GetScrubRulesResponse], error)
+	// SetScrubRules replaces the app's scrubbing rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
+	SetScrubRules(context.Context, *connect.Request[v1.SetScrubRulesRequest]) (*connect.Response[v1.SetScrubRulesResponse], error)
+	// GetCodeSettings returns an app's code mappings, ownership rules and tracker targets (ADR-0052).
+	GetCodeSettings(context.Context, *connect.Request[v1.GetCodeSettingsRequest]) (*connect.Response[v1.GetCodeSettingsResponse], error)
+	// ListMetricNames lists the custom metrics an app sent in the last 30 days, newest first, at most 200 (ADR-0053).
+	ListMetricNames(context.Context, *connect.Request[v1.ListMetricNamesRequest]) (*connect.Response[v1.ListMetricNamesResponse], error)
+	// ListBuildSizes lists an app's newest 100 build size summaries, newest first (ADR-0055).
+	ListBuildSizes(context.Context, *connect.Request[v1.ListBuildSizesRequest]) (*connect.Response[v1.ListBuildSizesResponse], error)
+	// SetReplaySampleRate sets the share of sessions devices record, 0 to 1 (ADR-0056); owners and admins, audited.
+	SetReplaySampleRate(context.Context, *connect.Request[v1.SetReplaySampleRateRequest]) (*connect.Response[v1.SetReplaySampleRateResponse], error)
+	// ListReplays lists an app's recorded sessions, newest first, at most 100.
+	ListReplays(context.Context, *connect.Request[v1.ListReplaysRequest]) (*connect.Response[v1.ListReplaysResponse], error)
+	// GetReplay returns a recorded session's segments and errors.
+	GetReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error)
+	// GetReplayFrames returns one segment's frames; needs monitoring.sensitive, audited.
+	GetReplayFrames(context.Context, *connect.Request[v1.GetReplayFramesRequest]) (*connect.Response[v1.GetReplayFramesResponse], error)
+	// ListFeedback lists an app's user feedback, newest first, at most 100 (ADR-0057); contact details need monitoring.sensitive.
+	ListFeedback(context.Context, *connect.Request[v1.ListFeedbackRequest]) (*connect.Response[v1.ListFeedbackResponse], error)
+	// SetFeedbackStatus marks feedback resolved or open again; members who triage, audited.
+	SetFeedbackStatus(context.Context, *connect.Request[v1.SetFeedbackStatusRequest]) (*connect.Response[v1.SetFeedbackStatusResponse], error)
+	// SetProfileSampleRate sets the share of sampled traces devices profile, 0 to 1 (ADR-0058); owners and admins, audited.
+	SetProfileSampleRate(context.Context, *connect.Request[v1.SetProfileSampleRateRequest]) (*connect.Response[v1.SetProfileSampleRateResponse], error)
+	// GetProfiles returns an app's newest profiles and the functions with the most self time.
+	GetProfiles(context.Context, *connect.Request[v1.GetProfilesRequest]) (*connect.Response[v1.GetProfilesResponse], error)
+	// GetPerformanceProfile returns one profile's frames and samples.
+	GetPerformanceProfile(context.Context, *connect.Request[v1.GetPerformanceProfileRequest]) (*connect.Response[v1.GetPerformanceProfileResponse], error)
+	// SetCodeSettings checks and saves them; owners and admins, audited.
+	SetCodeSettings(context.Context, *connect.Request[v1.SetCodeSettingsRequest]) (*connect.Response[v1.SetCodeSettingsResponse], error)
+	// GetReleaseCommits returns the commits one app build was made from, as its CI uploaded them.
+	GetReleaseCommits(context.Context, *connect.Request[v1.GetReleaseCommitsRequest]) (*connect.Response[v1.GetReleaseCommitsResponse], error)
+	// GetIssueCode returns an event's suspect commits, the owner ownership rules suggest, and the issue's tracker links.
+	GetIssueCode(context.Context, *connect.Request[v1.GetIssueCodeRequest]) (*connect.Response[v1.GetIssueCodeResponse], error)
+	// AddIssueLink links an issue to a tracker issue; members who triage, audited.
+	AddIssueLink(context.Context, *connect.Request[v1.AddIssueLinkRequest]) (*connect.Response[v1.AddIssueLinkResponse], error)
+	// RemoveIssueLink removes a link; members who triage, audited.
+	RemoveIssueLink(context.Context, *connect.Request[v1.RemoveIssueLinkRequest]) (*connect.Response[v1.RemoveIssueLinkResponse], error)
 	// FindInstallations finds installations by short ID or user ID hash.
 	FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error)
 	// GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
@@ -1077,6 +1467,8 @@ type MonitoringHandler interface {
 	// GetScreenshot returns one stored screenshot's JPEG bytes
 	// (monitoring.sensitive). Audited as monitoring.sensitive_read.
 	GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error)
+	// GetAttachedFile returns a file an app attached to an error (ADR-0051 §3); needs monitoring.sensitive, audited.
+	GetAttachedFile(context.Context, *connect.Request[v1.GetAttachedFileRequest]) (*connect.Response[v1.GetAttachedFileResponse], error)
 	// PurgeScreenshots deletes all of the app's screenshots and frames (apps.manage).
 	// Audited as monitoring.screenshots_purged.
 	PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error)
@@ -1263,6 +1655,12 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("GetReleaseHealth")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringGetVitalsHandler := connect.NewUnaryHandler(
+		MonitoringGetVitalsProcedure,
+		svc.GetVitals,
+		connect.WithSchema(monitoringMethods.ByName("GetVitals")),
+		connect.WithHandlerOptions(opts...),
+	)
 	monitoringListLogsHandler := connect.NewUnaryHandler(
 		MonitoringListLogsProcedure,
 		svc.ListLogs,
@@ -1365,6 +1763,120 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(monitoringMethods.ByName("SetGroupingRules")),
 		connect.WithHandlerOptions(opts...),
 	)
+	monitoringGetScrubRulesHandler := connect.NewUnaryHandler(
+		MonitoringGetScrubRulesProcedure,
+		svc.GetScrubRules,
+		connect.WithSchema(monitoringMethods.ByName("GetScrubRules")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetScrubRulesHandler := connect.NewUnaryHandler(
+		MonitoringSetScrubRulesProcedure,
+		svc.SetScrubRules,
+		connect.WithSchema(monitoringMethods.ByName("SetScrubRules")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetCodeSettingsHandler := connect.NewUnaryHandler(
+		MonitoringGetCodeSettingsProcedure,
+		svc.GetCodeSettings,
+		connect.WithSchema(monitoringMethods.ByName("GetCodeSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListMetricNamesHandler := connect.NewUnaryHandler(
+		MonitoringListMetricNamesProcedure,
+		svc.ListMetricNames,
+		connect.WithSchema(monitoringMethods.ByName("ListMetricNames")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListBuildSizesHandler := connect.NewUnaryHandler(
+		MonitoringListBuildSizesProcedure,
+		svc.ListBuildSizes,
+		connect.WithSchema(monitoringMethods.ByName("ListBuildSizes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetReplaySampleRateHandler := connect.NewUnaryHandler(
+		MonitoringSetReplaySampleRateProcedure,
+		svc.SetReplaySampleRate,
+		connect.WithSchema(monitoringMethods.ByName("SetReplaySampleRate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListReplaysHandler := connect.NewUnaryHandler(
+		MonitoringListReplaysProcedure,
+		svc.ListReplays,
+		connect.WithSchema(monitoringMethods.ByName("ListReplays")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetReplayHandler := connect.NewUnaryHandler(
+		MonitoringGetReplayProcedure,
+		svc.GetReplay,
+		connect.WithSchema(monitoringMethods.ByName("GetReplay")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetReplayFramesHandler := connect.NewUnaryHandler(
+		MonitoringGetReplayFramesProcedure,
+		svc.GetReplayFrames,
+		connect.WithSchema(monitoringMethods.ByName("GetReplayFrames")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringListFeedbackHandler := connect.NewUnaryHandler(
+		MonitoringListFeedbackProcedure,
+		svc.ListFeedback,
+		connect.WithSchema(monitoringMethods.ByName("ListFeedback")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetFeedbackStatusHandler := connect.NewUnaryHandler(
+		MonitoringSetFeedbackStatusProcedure,
+		svc.SetFeedbackStatus,
+		connect.WithSchema(monitoringMethods.ByName("SetFeedbackStatus")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetProfileSampleRateHandler := connect.NewUnaryHandler(
+		MonitoringSetProfileSampleRateProcedure,
+		svc.SetProfileSampleRate,
+		connect.WithSchema(monitoringMethods.ByName("SetProfileSampleRate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetProfilesHandler := connect.NewUnaryHandler(
+		MonitoringGetProfilesProcedure,
+		svc.GetProfiles,
+		connect.WithSchema(monitoringMethods.ByName("GetProfiles")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetPerformanceProfileHandler := connect.NewUnaryHandler(
+		MonitoringGetPerformanceProfileProcedure,
+		svc.GetPerformanceProfile,
+		connect.WithSchema(monitoringMethods.ByName("GetPerformanceProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringSetCodeSettingsHandler := connect.NewUnaryHandler(
+		MonitoringSetCodeSettingsProcedure,
+		svc.SetCodeSettings,
+		connect.WithSchema(monitoringMethods.ByName("SetCodeSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetReleaseCommitsHandler := connect.NewUnaryHandler(
+		MonitoringGetReleaseCommitsProcedure,
+		svc.GetReleaseCommits,
+		connect.WithSchema(monitoringMethods.ByName("GetReleaseCommits")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetIssueCodeHandler := connect.NewUnaryHandler(
+		MonitoringGetIssueCodeProcedure,
+		svc.GetIssueCode,
+		connect.WithSchema(monitoringMethods.ByName("GetIssueCode")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringAddIssueLinkHandler := connect.NewUnaryHandler(
+		MonitoringAddIssueLinkProcedure,
+		svc.AddIssueLink,
+		connect.WithSchema(monitoringMethods.ByName("AddIssueLink")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringRemoveIssueLinkHandler := connect.NewUnaryHandler(
+		MonitoringRemoveIssueLinkProcedure,
+		svc.RemoveIssueLink,
+		connect.WithSchema(monitoringMethods.ByName("RemoveIssueLink")),
+		connect.WithHandlerOptions(opts...),
+	)
 	monitoringFindInstallationsHandler := connect.NewUnaryHandler(
 		MonitoringFindInstallationsProcedure,
 		svc.FindInstallations,
@@ -1399,6 +1911,12 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 		MonitoringGetScreenshotProcedure,
 		svc.GetScreenshot,
 		connect.WithSchema(monitoringMethods.ByName("GetScreenshot")),
+		connect.WithHandlerOptions(opts...),
+	)
+	monitoringGetAttachedFileHandler := connect.NewUnaryHandler(
+		MonitoringGetAttachedFileProcedure,
+		svc.GetAttachedFile,
+		connect.WithSchema(monitoringMethods.ByName("GetAttachedFile")),
 		connect.WithHandlerOptions(opts...),
 	)
 	monitoringPurgeScreenshotsHandler := connect.NewUnaryHandler(
@@ -1477,6 +1995,8 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringListReleaseHealthHandler.ServeHTTP(w, r)
 		case MonitoringGetReleaseHealthProcedure:
 			monitoringGetReleaseHealthHandler.ServeHTTP(w, r)
+		case MonitoringGetVitalsProcedure:
+			monitoringGetVitalsHandler.ServeHTTP(w, r)
 		case MonitoringListLogsProcedure:
 			monitoringListLogsHandler.ServeHTTP(w, r)
 		case MonitoringListEventLogsProcedure:
@@ -1511,6 +2031,44 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringListSimilarIssuesHandler.ServeHTTP(w, r)
 		case MonitoringSetGroupingRulesProcedure:
 			monitoringSetGroupingRulesHandler.ServeHTTP(w, r)
+		case MonitoringGetScrubRulesProcedure:
+			monitoringGetScrubRulesHandler.ServeHTTP(w, r)
+		case MonitoringSetScrubRulesProcedure:
+			monitoringSetScrubRulesHandler.ServeHTTP(w, r)
+		case MonitoringGetCodeSettingsProcedure:
+			monitoringGetCodeSettingsHandler.ServeHTTP(w, r)
+		case MonitoringListMetricNamesProcedure:
+			monitoringListMetricNamesHandler.ServeHTTP(w, r)
+		case MonitoringListBuildSizesProcedure:
+			monitoringListBuildSizesHandler.ServeHTTP(w, r)
+		case MonitoringSetReplaySampleRateProcedure:
+			monitoringSetReplaySampleRateHandler.ServeHTTP(w, r)
+		case MonitoringListReplaysProcedure:
+			monitoringListReplaysHandler.ServeHTTP(w, r)
+		case MonitoringGetReplayProcedure:
+			monitoringGetReplayHandler.ServeHTTP(w, r)
+		case MonitoringGetReplayFramesProcedure:
+			monitoringGetReplayFramesHandler.ServeHTTP(w, r)
+		case MonitoringListFeedbackProcedure:
+			monitoringListFeedbackHandler.ServeHTTP(w, r)
+		case MonitoringSetFeedbackStatusProcedure:
+			monitoringSetFeedbackStatusHandler.ServeHTTP(w, r)
+		case MonitoringSetProfileSampleRateProcedure:
+			monitoringSetProfileSampleRateHandler.ServeHTTP(w, r)
+		case MonitoringGetProfilesProcedure:
+			monitoringGetProfilesHandler.ServeHTTP(w, r)
+		case MonitoringGetPerformanceProfileProcedure:
+			monitoringGetPerformanceProfileHandler.ServeHTTP(w, r)
+		case MonitoringSetCodeSettingsProcedure:
+			monitoringSetCodeSettingsHandler.ServeHTTP(w, r)
+		case MonitoringGetReleaseCommitsProcedure:
+			monitoringGetReleaseCommitsHandler.ServeHTTP(w, r)
+		case MonitoringGetIssueCodeProcedure:
+			monitoringGetIssueCodeHandler.ServeHTTP(w, r)
+		case MonitoringAddIssueLinkProcedure:
+			monitoringAddIssueLinkHandler.ServeHTTP(w, r)
+		case MonitoringRemoveIssueLinkProcedure:
+			monitoringRemoveIssueLinkHandler.ServeHTTP(w, r)
 		case MonitoringFindInstallationsProcedure:
 			monitoringFindInstallationsHandler.ServeHTTP(w, r)
 		case MonitoringGetInstallationRecordsProcedure:
@@ -1523,6 +2081,8 @@ func NewMonitoringHandler(svc MonitoringHandler, opts ...connect.HandlerOption) 
 			monitoringSetScreenshotCaptureHandler.ServeHTTP(w, r)
 		case MonitoringGetScreenshotProcedure:
 			monitoringGetScreenshotHandler.ServeHTTP(w, r)
+		case MonitoringGetAttachedFileProcedure:
+			monitoringGetAttachedFileHandler.ServeHTTP(w, r)
 		case MonitoringPurgeScreenshotsProcedure:
 			monitoringPurgeScreenshotsHandler.ServeHTTP(w, r)
 		case MonitoringSetVideoCaptureProcedure:
@@ -1650,6 +2210,10 @@ func (UnimplementedMonitoringHandler) GetReleaseHealth(context.Context, *connect
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetReleaseHealth is not implemented"))
 }
 
+func (UnimplementedMonitoringHandler) GetVitals(context.Context, *connect.Request[v1.GetVitalsRequest]) (*connect.Response[v1.GetVitalsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetVitals is not implemented"))
+}
+
 func (UnimplementedMonitoringHandler) ListLogs(context.Context, *connect.Request[v1.ListLogsRequest]) (*connect.Response[v1.ListLogsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListLogs is not implemented"))
 }
@@ -1718,6 +2282,82 @@ func (UnimplementedMonitoringHandler) SetGroupingRules(context.Context, *connect
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetGroupingRules is not implemented"))
 }
 
+func (UnimplementedMonitoringHandler) GetScrubRules(context.Context, *connect.Request[v1.GetScrubRulesRequest]) (*connect.Response[v1.GetScrubRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetScrubRules is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetScrubRules(context.Context, *connect.Request[v1.SetScrubRulesRequest]) (*connect.Response[v1.SetScrubRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetScrubRules is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetCodeSettings(context.Context, *connect.Request[v1.GetCodeSettingsRequest]) (*connect.Response[v1.GetCodeSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetCodeSettings is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListMetricNames(context.Context, *connect.Request[v1.ListMetricNamesRequest]) (*connect.Response[v1.ListMetricNamesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListMetricNames is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListBuildSizes(context.Context, *connect.Request[v1.ListBuildSizesRequest]) (*connect.Response[v1.ListBuildSizesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListBuildSizes is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetReplaySampleRate(context.Context, *connect.Request[v1.SetReplaySampleRateRequest]) (*connect.Response[v1.SetReplaySampleRateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetReplaySampleRate is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListReplays(context.Context, *connect.Request[v1.ListReplaysRequest]) (*connect.Response[v1.ListReplaysResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListReplays is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetReplay is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetReplayFrames(context.Context, *connect.Request[v1.GetReplayFramesRequest]) (*connect.Response[v1.GetReplayFramesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetReplayFrames is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) ListFeedback(context.Context, *connect.Request[v1.ListFeedbackRequest]) (*connect.Response[v1.ListFeedbackResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.ListFeedback is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetFeedbackStatus(context.Context, *connect.Request[v1.SetFeedbackStatusRequest]) (*connect.Response[v1.SetFeedbackStatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetFeedbackStatus is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetProfileSampleRate(context.Context, *connect.Request[v1.SetProfileSampleRateRequest]) (*connect.Response[v1.SetProfileSampleRateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetProfileSampleRate is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetProfiles(context.Context, *connect.Request[v1.GetProfilesRequest]) (*connect.Response[v1.GetProfilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetProfiles is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetPerformanceProfile(context.Context, *connect.Request[v1.GetPerformanceProfileRequest]) (*connect.Response[v1.GetPerformanceProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetPerformanceProfile is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) SetCodeSettings(context.Context, *connect.Request[v1.SetCodeSettingsRequest]) (*connect.Response[v1.SetCodeSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.SetCodeSettings is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetReleaseCommits(context.Context, *connect.Request[v1.GetReleaseCommitsRequest]) (*connect.Response[v1.GetReleaseCommitsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetReleaseCommits is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetIssueCode(context.Context, *connect.Request[v1.GetIssueCodeRequest]) (*connect.Response[v1.GetIssueCodeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetIssueCode is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) AddIssueLink(context.Context, *connect.Request[v1.AddIssueLinkRequest]) (*connect.Response[v1.AddIssueLinkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.AddIssueLink is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) RemoveIssueLink(context.Context, *connect.Request[v1.RemoveIssueLinkRequest]) (*connect.Response[v1.RemoveIssueLinkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.RemoveIssueLink is not implemented"))
+}
+
 func (UnimplementedMonitoringHandler) FindInstallations(context.Context, *connect.Request[v1.FindInstallationsRequest]) (*connect.Response[v1.FindInstallationsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.FindInstallations is not implemented"))
 }
@@ -1740,6 +2380,10 @@ func (UnimplementedMonitoringHandler) SetScreenshotCapture(context.Context, *con
 
 func (UnimplementedMonitoringHandler) GetScreenshot(context.Context, *connect.Request[v1.GetScreenshotRequest]) (*connect.Response[v1.GetScreenshotResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetScreenshot is not implemented"))
+}
+
+func (UnimplementedMonitoringHandler) GetAttachedFile(context.Context, *connect.Request[v1.GetAttachedFileRequest]) (*connect.Response[v1.GetAttachedFileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("customer.v1.Monitoring.GetAttachedFile is not implemented"))
 }
 
 func (UnimplementedMonitoringHandler) PurgeScreenshots(context.Context, *connect.Request[v1.PurgeScreenshotsRequest]) (*connect.Response[v1.PurgeScreenshotsResponse], error) {

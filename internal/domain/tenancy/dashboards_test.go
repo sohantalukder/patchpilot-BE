@@ -43,7 +43,7 @@ func TestCheckDashboard(t *testing.T) {
 		"an odd width":       {"D", 7, []Widget{{ID: "a", Title: "T", Kind: "bar", Width: 3, Dataset: "errors", Measure: "count"}}, "1, 2 or 4"},
 		"a bad query":        {"D", 7, []Widget{{ID: "a", Title: "T", Kind: "bar", Width: 1, Dataset: "spans", Measure: "count", Query: "op:db"}}, "widget 1: in op:db"},
 		"a missing title":    {"D", 7, []Widget{{ID: "a", Kind: "bar", Width: 1, Dataset: "errors", Measure: "count"}}, "a title is 1 to 64"},
-		"an unknown dataset": {"D", 7, []Widget{{ID: "a", Title: "T", Kind: "bar", Width: 1, Dataset: "metrics", Measure: "count"}}, "errors, logs, spans or sessions"},
+		"an unknown dataset": {"D", 7, []Widget{{ID: "a", Title: "T", Kind: "bar", Width: 1, Dataset: "profiles", Measure: "count"}}, "errors, logs, spans, metrics or sessions"},
 	} {
 		_, _, err := checkDashboard(c.name, c.days, c.widgets)
 		if !errors.Is(err, ErrInvalidArgument) || !strings.Contains(err.Error(), c.want) {

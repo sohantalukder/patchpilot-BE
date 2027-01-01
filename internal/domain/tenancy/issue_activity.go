@@ -19,8 +19,9 @@ import (
 // IssueActivity is one entry of an issue's history: a comment, or a change
 // of state, priority or assignee with the new value.
 type IssueActivity struct {
-	ID        uuid.UUID
-	Kind      string
+	ID   uuid.UUID
+	Kind string
+	// ActorID is uuid.Nil for an assignment by ownership rules (ADR-0052 §4).
 	ActorID   uuid.UUID
 	ActorName string
 	// Value is the new state or priority, or the assigned member's identity ID ("" for nobody).
@@ -121,7 +122,7 @@ func (s *Service) ListIssueActivity(ctx context.Context, a Actor, orgID, appID u
 			return fmt.Errorf("issue activity: %w", err)
 		}
 		for _, r := range rows {
-			out = append(out, IssueActivity{ID: r.ID, Kind: r.Kind, ActorID: r.ActorID, ActorName: r.ActorName, Value: r.Value.String,
+			out = append(out, IssueActivity{ID: r.ID, Kind: r.Kind, ActorID: r.ActorID.UUID, ActorName: r.ActorName, Value: r.Value.String,
 				ValueName: r.ValueName, Body: r.Body.String, CreatedAt: r.CreatedAt.Time})
 		}
 		return nil

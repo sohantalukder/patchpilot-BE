@@ -45,9 +45,10 @@ var (
 	sha256Pattern    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	// debugIDs is the form of a debug ID for each symbol file kind.
 	debugIDs = map[string]*regexp.Regexp{
-		monitor.SymbolJS:     sha256Pattern,
-		monitor.SymbolR8:     regexp.MustCompile(`^[0-9]{1,19}$`),
-		monitor.SymbolNative: regexp.MustCompile(`^[0-9a-f]{8,64}$`),
+		monitor.SymbolJS:      sha256Pattern,
+		monitor.SymbolR8:      regexp.MustCompile(`^[0-9]{1,19}$`),
+		monitor.SymbolNative:  regexp.MustCompile(`^[0-9a-f]{8,64}$`),
+		monitor.SymbolDartMap: regexp.MustCompile(`^[0-9a-f]{8,64}$`),
 	}
 )
 
@@ -56,7 +57,7 @@ func checkDebugID(kind, id string) error {
 	p, ok := debugIDs[kind]
 	switch {
 	case !ok:
-		return fmt.Errorf("%w: kind must be js_source_map, r8_mapping or native_lines", ErrInvalidArgument)
+		return fmt.Errorf("%w: kind must be js_source_map, r8_mapping, native_lines or dart_obfuscation", ErrInvalidArgument)
 	case !p.MatchString(id):
 		return fmt.Errorf("%w: %s needs a debug ID of the form %s", ErrInvalidArgument, kind, p)
 	}
@@ -86,7 +87,7 @@ func (s *Service) CreateSymbolUpload(ctx context.Context, a Actor, orgID, appID 
 	switch {
 	case in.Platform != "android" && in.Platform != "ios":
 		return SymbolIntent{}, fmt.Errorf("%w: platform must be android or ios", ErrInvalidArgument)
-	case in.Kind != monitor.SymbolJS && in.Platform != "android":
+	case in.Kind != monitor.SymbolJS && in.Kind != monitor.SymbolNative && in.Platform != "android":
 		return SymbolIntent{}, fmt.Errorf("%w: %s is for android", ErrInvalidArgument, in.Kind)
 	case !sha256Pattern.MatchString(in.MapSHA256):
 		return SymbolIntent{}, fmt.Errorf("%w: mapSha256 is 64 lowercase hexadecimal characters", ErrInvalidArgument)

@@ -954,6 +954,97 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/commits:
+    put:
+      operationId: putReleaseCommits
+      summary: Upload the commits an app build was made from
+      description: |
+        Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+        own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+        body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+        A new upload for the same build replaces the list. Audited.
+      tags: [symbols]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutReleaseCommitsRequest"
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseCommitsSaved"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/apps/{appId}/sizes:
+    put:
+      operationId: putBuildSize
+      summary: Upload a build's size summary
+      description: |
+        Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+        summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+        itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+      tags: [symbols]
+      security:
+        - apiToken: []
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutBuildSizeRequest"
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildSizeSaved"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/InvalidBody"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/Unavailable"
   /v1/apps/{appId}/symbols:
     post:
       operationId: createSymbolUpload
@@ -3756,6 +3847,129 @@ components:
         packages:
           description: How many distinct packages were saved.
           type: integer
+    PutReleaseCommitsRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, appVersion, appBuild, commits]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        appVersion:
+          description: The store version, as the SDK reports it.
+          type: string
+          minLength: 1
+          maxLength: 64
+        appBuild:
+          description: The build (Android versionCode, iOS CFBundleVersion), as the SDK reports it.
+          type: string
+          minLength: 1
+          maxLength: 64
+        commits:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/ReleaseCommit"
+    ReleaseCommit:
+      type: object
+      additionalProperties: false
+      required: [sha, author, time, subject, files]
+      properties:
+        sha:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+        author:
+          description: The author's name, never the email.
+          type: string
+          maxLength: 256
+        time:
+          type: string
+          format: date-time
+        subject:
+          description: The first line of the message.
+          type: string
+          maxLength: 1024
+        files:
+          description: Paths the commit changed; the first 100 are kept.
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 1024
+    ReleaseCommitsSaved:
+      type: object
+      additionalProperties: false
+      required: [commits]
+      properties:
+        commits:
+          description: How many distinct commits were saved.
+          type: integer
+    PutBuildSizeRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, appVersion, appBuild, format, download, install, categories, files]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        appVersion:
+          type: string
+          minLength: 1
+          maxLength: 64
+        appBuild:
+          type: string
+          minLength: 1
+          maxLength: 64
+        format:
+          type: string
+          enum: [apk, aab, ipa]
+        download:
+          description: The sum of the archive's compressed entry sizes, in bytes.
+          type: integer
+          format: int64
+          minimum: 0
+        install:
+          description: The sum of the archive's uncompressed entry sizes, in bytes.
+          type: integer
+          format: int64
+          minimum: 0
+        categories:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/SizePart"
+        files:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/SizePart"
+    BuildSizeSaved:
+      type: object
+      additionalProperties: false
+      required: [download, install]
+      properties:
+        download:
+          type: integer
+          format: int64
+        install:
+          type: integer
+          format: int64
+    SizePart:
+      type: object
+      additionalProperties: false
+      required: [name, download, install]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 512
+        download:
+          type: integer
+          format: int64
+          minimum: 0
+        install:
+          type: integer
+          format: int64
+          minimum: 0
     CreateSymbolUploadRequest:
       type: object
       additionalProperties: false
@@ -3768,7 +3982,7 @@ components:
         debugId:
           description: |
             What the file belongs to. js_source_map, the SHA-256 of the bundle as the device reports it; r8_mapping,
-            the Android app build (versionCode); native_lines, the GNU build ID in lowercase hexadecimal.
+            the Android app build (versionCode); native_lines and dart_obfuscation, the GNU build ID in lowercase hexadecimal, or for iOS the Mach-O UUID in 32 lowercase hexadecimal digits.
           type: string
           pattern: "^([0-9a-f]{8,64}|[0-9]{1,19})$"
         bundleSha256:
@@ -3827,9 +4041,10 @@ components:
     SymbolFileKind:
       description: |
         js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
-        R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+        R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file (Android) or a dSYM (iOS, since B2); dart_obfuscation,
+        the JSON file Flutter's --save-obfuscation-map writes, for the Dart build ID of the build.
       type: string
-      enum: [js_source_map, r8_mapping, native_lines]
+      enum: [js_source_map, r8_mapping, native_lines, dart_obfuscation]
     SymbolFileUpload:
       type: object
       additionalProperties: false

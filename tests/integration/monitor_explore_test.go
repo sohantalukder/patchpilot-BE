@@ -108,7 +108,7 @@ func TestExplore(t *testing.T) {
 		t.Fatalf("interval for 14 days = %q", d.GetInterval())
 	}
 	for name, spec := range map[string]*customerv1.ExploreSpec{
-		"an unknown dataset":       {Dataset: "metrics", Measure: "count", Days: 1},
+		"an unknown dataset":       {Dataset: "profiles", Measure: "count", Days: 1},
 		"a span measure on errors": {Dataset: "errors", Measure: "p95", Days: 1},
 		"nine days of sessions":    {Dataset: "sessions", Measure: "count", Days: 9},
 		"a bad filter":             {Dataset: "spans", Measure: "count", Query: "op:db", Days: 1},

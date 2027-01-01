@@ -3,7 +3,7 @@
 -- MonitoringSetup is the app's settings row and the first UTC day a record
 -- was accepted, which only happens once a device has consent.
 -- name: MonitoringSetup :one
-SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video, s.trace_sample_rate,
+SELECT s.monitoring, s.sdk_seen_at, s.test_error_at, s.updated_at, s.capture_screenshot, s.capture_video, s.trace_sample_rate, s.replay_sample_rate, s.profile_sample_rate,
        (SELECT min(d.day) FROM monitor_ingest_daily d
         WHERE d.org_id = s.org_id AND d.app_id = s.app_id AND d.kind IN ('log', 'error', 'session') AND d.outcome = 'accepted')::date AS first_record_day
 FROM app_monitoring_settings s WHERE s.org_id = sqlc.arg(org_id) AND s.app_id = sqlc.arg(app_id);
@@ -151,7 +151,7 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sql
 GROUP BY app_version ORDER BY events DESC, app_version LIMIT 20;
 
 -- name: IssueEvents :many
-SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record, session_id
 FROM app_error_events
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id)
   AND (sqlc.narg(after_time)::timestamptz IS NULL OR (occurred_at, id) < (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid))
@@ -253,11 +253,11 @@ ON CONFLICT (org_id, app_id) DO UPDATE SET capture_video = excluded.capture_vide
 -- EventScreenshots is the state of the screenshots of the given kept errors.
 -- name: EventScreenshots :many
 SELECT error_id, id, state FROM app_attachments
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND error_id = ANY (sqlc.arg(error_ids)::uuid[]) AND kind IN ('screenshot', 'frames');
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND error_id = ANY (sqlc.arg(error_ids)::uuid[]) AND kind IN ('screenshot', 'frames', 'file');
 
 -- name: ScreenshotByID :one
-SELECT error_id, kind, state FROM app_attachments
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind IN ('screenshot', 'frames');
+SELECT error_id, kind, state, coalesce(name, '')::text AS name, coalesce(content_type, '')::text AS content_type FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind IN ('screenshot', 'frames', 'file', 'replay');
 
 -- PurgeScreenshots marks all of an app's screenshots for the worker to delete, and returns how many.
 -- name: PurgeScreenshots :execrows
@@ -278,14 +278,14 @@ RETURNING number;
 -- AddIssueActivity records a change or a comment on the numbered issue; no row means no such issue.
 -- name: AddIssueActivity :one
 INSERT INTO app_issue_activity (org_id, app_id, issue_id, kind, actor_id, value, body)
-SELECT i.org_id, i.app_id, i.id, sqlc.arg(kind), sqlc.arg(actor_id), sqlc.narg(value), sqlc.narg(body)
+SELECT i.org_id, i.app_id, i.id, sqlc.arg(kind), sqlc.arg(actor_id)::uuid, sqlc.narg(value), sqlc.narg(body)
 FROM app_issues i WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = sqlc.arg(number)
 RETURNING id, created_at;
 
 -- AddIssuesActivity records the same change on several numbered issues.
 -- name: AddIssuesActivity :exec
 INSERT INTO app_issue_activity (org_id, app_id, issue_id, kind, actor_id, value)
-SELECT i.org_id, i.app_id, i.id, sqlc.arg(kind), sqlc.arg(actor_id), sqlc.narg(value)
+SELECT i.org_id, i.app_id, i.id, sqlc.arg(kind), sqlc.arg(actor_id)::uuid, sqlc.narg(value)
 FROM app_issues i WHERE i.org_id = sqlc.arg(org_id) AND i.app_id = sqlc.arg(app_id) AND i.number = ANY (sqlc.arg(numbers)::int[]);
 
 -- IssueActivity is the numbered issue's activity, oldest first, with the names of the actor and of an assigned member.
@@ -304,11 +304,11 @@ LIMIT 500;
 -- DeleteIssueComment deletes a comment its author wrote.
 -- name: DeleteIssueComment :execrows
 DELETE FROM app_issue_activity
-WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind = 'comment' AND actor_id = sqlc.arg(actor_id);
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(id) AND kind = 'comment' AND actor_id = sqlc.arg(actor_id)::uuid;
 
 -- IssueTagValues is the top five values of each dimension over the numbered
 -- issue's kept events since since: app version and build, OS version, device
--- model, channel, platform, and each custom tag as "tag:<key>", with how many
+-- model, channel, platform, device class, country and level (since S6), and each custom tag as "tag:<key>", with how many
 -- events had each value and how many had the dimension at all.
 -- name: IssueTagValues :many
 WITH ev AS (
@@ -322,6 +322,9 @@ WITH ev AS (
     UNION ALL SELECT 'device', device->>'model' FROM ev
     UNION ALL SELECT 'channel', channel FROM ev
     UNION ALL SELECT 'platform', platform FROM ev
+    UNION ALL SELECT 'device_class', device->>'class' FROM ev
+    UNION ALL SELECT 'country', record->>'country' FROM ev
+    UNION ALL SELECT 'level', record->>'level' FROM ev
     UNION ALL SELECT 'tag:' || t.key, t.value FROM ev, jsonb_each_text(CASE WHEN jsonb_typeof(ev.record->'tags') = 'object' THEN ev.record->'tags' ELSE '{}' END) t
 ), counted AS (
     SELECT key, value, count(*)::bigint AS events, sum(count(*)) OVER (PARTITION BY key)::bigint AS total,
@@ -333,7 +336,7 @@ ORDER BY key, events DESC, value;
 
 -- MergeIssues merges the source issues into the target (merge_issues) and returns how many were merged.
 -- name: MergeIssues :one
-SELECT merge_issues(sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(target)::int, sqlc.arg(sources)::int[], sqlc.arg(actor_id))::int AS merged;
+SELECT merge_issues(sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(target)::int, sqlc.arg(sources)::int[], sqlc.arg(actor_id)::uuid)::int AS merged;
 
 -- MergedInto is the number of the issue a merged issue's number now belongs to.
 -- name: MergedInto :one
@@ -371,6 +374,13 @@ WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND id = sqlc.arg(
 -- name: GetGroupingRules :one
 SELECT coalesce((SELECT grouping_rules FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)), '')::text;
 
+-- name: GetScrubRules :one
+SELECT coalesce((SELECT scrub_rules FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)), '')::text;
+
+-- name: SetScrubRules :exec
+INSERT INTO app_monitoring_settings (org_id, app_id, scrub_rules) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(scrub_rules))
+ON CONFLICT (org_id, app_id) DO UPDATE SET scrub_rules = excluded.scrub_rules, updated_at = now();
+
 -- name: SetGroupingRules :exec
 INSERT INTO app_monitoring_settings (org_id, app_id, grouping_rules) VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(grouping_rules))
 ON CONFLICT (org_id, app_id) DO UPDATE SET grouping_rules = excluded.grouping_rules, updated_at = now();
@@ -388,7 +398,7 @@ LIMIT 10;
 
 -- IssueEventsOldest is an issue's kept events, oldest first, after a position.
 -- name: IssueEventsOldest :many
-SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record, session_id
 FROM app_error_events
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id)
   AND (sqlc.narg(after_time)::timestamptz IS NULL OR (occurred_at, id) > (sqlc.narg(after_time)::timestamptz, sqlc.narg(after_id)::uuid))
@@ -398,7 +408,7 @@ LIMIT sqlc.arg(max_rows)::int;
 -- IssueEventRecommended is the kept event of the last 7 days (else of all) that
 -- shows the most: a screenshot, threads, then the most steps, then the newest.
 -- name: IssueEventRecommended :many
-SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record
+SELECT id, occurred_at, platform, installation_hash, verified, sdk_name, sdk_version, app_version, update_id, channel, session, device, record, session_id
 FROM app_error_events
 WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND issue_id = sqlc.arg(issue_id)
 ORDER BY (occurred_at > now() - interval '7 days') DESC, (record ? 'screenshot') DESC, (record ? 'threads') DESC,
@@ -494,3 +504,9 @@ SELECT l.id, l.occurred_at, l.session_id, l.installation_hash, l.platform, l.ver
        l.channel, l.debug, l.device, l.screen, l.severity, l.logger, l.body, l.attributes, l.truncated, l.trace_id, l.span_id
 FROM app_log_records l WHERE l.org_id = sqlc.arg(org_id) AND l.app_id = sqlc.arg(app_id) AND l.trace_id = sqlc.arg(trace_id)
 ORDER BY l.occurred_at, l.id LIMIT 200;
+
+-- MetricNames are the custom metric names an app sent in the last 30 days, newest first, with their type and unit.
+-- name: MetricNames :many
+SELECT name, type, unit, max(occurred_at)::timestamptz AS last_seen FROM app_metrics
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND occurred_at >= now() - interval '30 days'
+GROUP BY name, type, unit ORDER BY last_seen DESC, name LIMIT 200;

@@ -47,6 +47,36 @@ RCT_EXPORT_MODULE(PatchPilotMonitor)
   [PatchPilotMonitorBridge log:severity body:body attributes:attributes];
 }
 
+- (void)captureMessage:(NSString *)message level:(NSString *)level
+{
+  [PatchPilotMonitorBridge captureMessage:message level:level];
+}
+
+- (void)setExtra:(NSString *)key value:(id)value
+{
+  [PatchPilotMonitorBridge setExtra:key value:value];
+}
+
+- (void)captureFeedback:(NSString *)message name:(NSString *)name email:(NSString *)email errorId:(NSString *)errorId
+{
+  [PatchPilotMonitorBridge captureFeedback:message name:name email:email errorId:errorId];
+}
+
+- (NSString *)lastErrorId
+{
+  return [PatchPilotMonitorBridge lastErrorId];
+}
+
+- (void)metric:(NSString *)type name:(NSString *)name value:(double)value unit:(NSString *)unit tags:(NSDictionary *)tags
+{
+  [PatchPilotMonitorBridge metric:type name:name value:value unit:unit tags:tags];
+}
+
+- (NSNumber *)addAttachment:(NSString *)name base64:(NSString *)base64 contentType:(NSString *)contentType
+{
+  return @([PatchPilotMonitorBridge addAttachment:name base64:base64 contentType:contentType]);
+}
+
 - (void)addStep:(NSString *)body
 {
   [PatchPilotMonitorBridge addStep:body];

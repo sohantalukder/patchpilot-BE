@@ -14,6 +14,8 @@ import kotlin.test.assertTrue
 @Suppress("UNCHECKED_CAST")
 class CoreTest {
     private val dir = File(SCRATCH_DIR, "core-${System.nanoTime()}")
+    private var traces = 0.0
+    private var profiles = 0.0
     private var now = 1_798_675_200_000L
     private val sent = ArrayList<Pair<String, Map<String, Any?>>>()
     private var configAnswer: () -> HttpAnswer = { config("on") }
@@ -33,7 +35,7 @@ class CoreTest {
 
     private fun config(monitoring: String, wait: Long = 0, token: String = "ppmt_test") = HttpAnswer(
         200,
-        """{"protocols":[1],"monitoring":"$monitoring","capture":{"screenshot":true,"video":false,"taps":false},"launchCrashWaitMs":$wait,"token":"$token","expiresAt":${now + 86_400_000}}""".toByteArray(),
+        """{"protocols":[1],"monitoring":"$monitoring","capture":{"screenshot":true,"video":false,"taps":false,"traces":$traces,"profiles":$profiles},"launchCrashWaitMs":$wait,"token":"$token","expiresAt":${now + 86_400_000}}""".toByteArray(),
         null,
     )
 
@@ -417,6 +419,108 @@ class CoreTest {
         val e = batches().flatMap { records(it) }.single { it["kind"] == "error" }
         assertEquals(listOf("patchpilot-test-error"), e["fingerprint"])
         assertEquals("PatchPilotTestError", (e["exceptions"] as List<Map<String, Any?>>)[0]["type"])
+    }
+
+    @Test
+    fun aProfiledScreenSendsTheMainThreadSamplesWithItsTrace() {
+        traces = 1.0
+        profiles = 1.0
+        val busy = Thread {
+            try {
+                while (true) Thread.sleep(1)
+            } catch (e: InterruptedException) {
+                return@Thread
+            }
+        }.apply { isDaemon = true; start() }
+        val env = MonitorEnvironment(dir, null, "4.2.0", "412", "15", mapOf("model" to "Pixel 8"), mainThread = busy)
+        val c = Core(env, embedded, MonitorOptions(appPackage = "dev.patchpilot"), http, Executors.newSingleThreadExecutor(), { now }).also { cores.add(it) }
+        c.start()
+        c.onForeground()
+        c.drain()
+        c.setConsent(Consent.GRANTED)
+        c.addScreen("Checkout")
+        val p = c.profilerForTests()!!
+        now += 10
+        p.sample()
+        now += 10
+        p.sample()
+        c.addScreen("Cart")
+        c.onBackground()
+        c.drain()
+        busy.interrupt()
+        val profile = batches().flatMap { records(it) }.first { it["kind"] == "profile" }
+        assertEquals("Checkout", profile["screen"])
+        assertEquals(32, (profile["traceId"] as String).length)
+        val samples = profile["samples"] as List<Map<String, Any?>>
+        assertTrue(samples.size >= 2)
+        val frames = profile["frames"] as List<Map<String, Any?>>
+        assertTrue(frames.any { (it["function"] as String).startsWith("java.lang.Thread.sleep") }, "the sampled thread's frames: $frames")
+    }
+
+    @Test
+    fun feedbackNamesTheLastErrorAndLeavesOutABadEmail() {
+        val c = started()
+        c.setConsent(Consent.GRANTED)
+        assertEquals(null, c.lastErrorId())
+        c.captureError(IllegalStateException("boom"))
+        c.drain()
+        val errorId = c.lastErrorId()!!
+        c.captureFeedback("The pay button did nothing", "Dana", "dana@example.com", errorId)
+        c.captureFeedback("Slow search", null, "not an email", null)
+        c.captureFeedback("   ", null, null, null)
+        c.drain()
+        val fb = batches().flatMap { records(it) }.filter { it["kind"] == "feedback" }
+        assertEquals(2, fb.size, "an empty message isn't sent")
+        assertEquals(listOf("The pay button did nothing", "Dana", "dana@example.com", errorId), listOf(fb[0]["message"], fb[0]["name"], fb[0]["email"], fb[0]["error"]))
+        assertEquals(null, fb[1]["email"], "an email that isn't one is left out")
+    }
+
+    @Test
+    fun metricsAreCheckedAndCappedPerMinute() {
+        val c = started()
+        c.setConsent(Consent.GRANTED)
+        c.metric("distribution", "checkout.total_ms", 1840.5, "ms", mapOf("plan" to "pro", "password" to "x"))
+        c.metric("counter", "cart.items", -1.0, null, emptyMap())
+        c.metric("gauge", "bad name", 1.0, null, emptyMap())
+        c.metric("gauge", "cache.size", 12.0, "hours", emptyMap())
+        repeat(MAX_METRICS_PER_MINUTE + 5) { c.metric("counter", "taps", 1.0, null, emptyMap()) }
+        now += 60_000
+        c.metric("counter", "taps", 1.0, null, emptyMap())
+        c.drain()
+        c.flush()
+        c.drain()
+        val metrics = batches().flatMap { records(it) }.filter { it["kind"] == "metric" }
+        val first = metrics.first { it["name"] == "checkout.total_ms" }
+        assertEquals("distribution", first["type"])
+        assertEquals(1840.5, first["value"])
+        assertEquals(mapOf("plan" to "pro", "password" to "[redacted]"), first["tags"])
+        assertEquals(MAX_METRICS_PER_MINUTE, metrics.size - 1, "the cap holds within a minute, over every metric")
+        assertEquals(0, metrics.count { it["name"] in setOf("cart.items", "bad name", "cache.size") }, "a negative counter, a bad name and a bad unit aren't sent")
+        assertEquals(6L, batches().map { (it["dropped"] as? Map<*, *>)?.get("rateLimited") as? Long ?: 0L }.sum(), "the dropped ones are counted")
+    }
+
+    @Test
+    fun messagesCarryTheirLevelAndExtraData() {
+        val c = started()
+        c.setConsent(Consent.GRANTED)
+        c.setExtra("cart", "4 items")
+        c.setExtra("total", 12.5)
+        c.setExtra("bad", listOf(1))
+        c.setExtra("", "x")
+        c.captureMessage("Cache cleared", "warning")
+        c.setExtra("cart", null)
+        c.captureMessage("Forged level", "verbose")
+        c.drain()
+        val errors = batches().flatMap { records(it) }.filter { it["kind"] == "error" }
+        val first = errors.first { (it["exceptions"] as List<Map<String, Any?>>)[0]["message"] == "Cache cleared" }
+        assertEquals("message", first["mechanism"])
+        assertEquals("warning", first["level"])
+        assertEquals(true, first["handled"])
+        assertEquals("Message", (first["exceptions"] as List<Map<String, Any?>>)[0]["type"])
+        assertEquals(mapOf("cart" to "4 items", "total" to 12.5), first["extra"], "only text, numbers and booleans, under a key of 1 to 64 bytes")
+        val second = errors.first { (it["exceptions"] as List<Map<String, Any?>>)[0]["message"] == "Forged level" }
+        assertEquals("info", second["level"], "an unknown level is info")
+        assertEquals(mapOf("total" to 12.5), second["extra"], "null removes a key")
     }
 
     private fun installationId(c: Core) = c.debugState()["installationId"]

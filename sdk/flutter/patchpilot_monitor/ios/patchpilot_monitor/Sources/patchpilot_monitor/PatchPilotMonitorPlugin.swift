@@ -11,7 +11,7 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
     func start(sendDebug: Bool, debugBuild: Bool, sdkVersion: String, accessibilityContext: Bool, integrations: [String], runtime: [String: String]) throws -> Bool {
         MainActor.assumeIsolated {
             PatchPilotMonitor.start(options: MonitorOptions(sendDebug: sendDebug, debugBuild: debugBuild, sdkName: "flutter", sdkVersion: sdkVersion,
-                                                            nativeScreenshots: false, accessibilityContext: accessibilityContext,
+                                                            nativeScreenshots: false, nativeFrames: false, accessibilityContext: accessibilityContext,
                                                             integrations: integrations, runtime: runtime))
         }
     }
@@ -36,6 +36,36 @@ public final class PatchPilotMonitorPlugin: NSObject, FlutterPlugin, PatchPilotM
     func addScreen(name: String) throws { PatchPilotMonitor.addScreen(name) }
 
     func addTap(target: String?) throws { PatchPilotMonitor.addTap(target) }
+
+    func recordFrames(total: Int64, slow: Int64, frozen: Int64) throws { PatchPilotMonitor.recordFrames(total: total, slow: slow, frozen: frozen) }
+
+    func captureMessage(message: String, level: String) throws { PatchPilotMonitor.captureMessage(message, level: level) }
+
+    func setExtra(key: String, value: Any?) throws { PatchPilotMonitor.setExtra(key, value is Int64 ? Int(value as! Int64) : value) }
+
+    func metric(type: String, name: String, value: Double, unit: String?, tags: [String: String]) throws {
+        switch type {
+        case "counter": PatchPilotMonitor.increment(name, by: value, tags: tags)
+        case "distribution": PatchPilotMonitor.distribution(name, value, unit: unit, tags: tags)
+        default: PatchPilotMonitor.gauge(name, value, unit: unit, tags: tags)
+        }
+    }
+
+    func captureFeedback(message: String, name: String?, email: String?, errorId: String?) throws {
+        PatchPilotMonitor.captureFeedback(message, name: name, email: email, errorId: errorId)
+    }
+
+    func lastErrorId() throws -> String? { PatchPilotMonitor.lastErrorId() }
+
+    func replayActive() throws -> Bool { PatchPilotMonitor.replayActive() }
+
+    func addReplayFrame(png: FlutterStandardTypedData) throws {
+        if let frame = PatchPilotMonitor.screenshot(of: png.data, masks: [], maxSide: 480) { PatchPilotMonitor.addReplayFrame(frame) }
+    }
+
+    func addAttachment(name: String, bytes: FlutterStandardTypedData, contentType: String) throws -> Bool {
+        PatchPilotMonitor.addAttachment(name: name, data: bytes.data, contentType: contentType)
+    }
 
     func recordHttp(method: String, host: String?, path: String, status: Int64?, startMs: Int64, durationMs: Int64, failure: String?) throws {
         PatchPilotMonitor.recordHttp(method: method, host: host, path: path, status: status.map { Int($0) }, startMs: startMs, durationMs: durationMs, failure: failure)

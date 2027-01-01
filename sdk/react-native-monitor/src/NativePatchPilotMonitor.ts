@@ -33,6 +33,18 @@ export interface Spec extends TurboModule {
   log(severity: string, body: string, attributes: CodegenTypes.UnsafeObject): void;
   addStep(body: string): void;
   addScreen(name: string): void;
+  /** A message at a level as an issue grouped by its text, since S6. */
+  captureMessage(message: string, level: string): void;
+  /** Extra data sent with each error: a string, number or boolean; null removes the key. Since S6. */
+  setExtra(key: string, value: CodegenTypes.UnsafeMixed): void;
+  /** What the user wrote, the name and email they gave, and the error it is about. Since S11. */
+  captureFeedback(message: string, name: string | null, email: string | null, errorId: string | null): void;
+  /** The last error's ID, kept across a crash; null with none. Since S11. */
+  lastErrorId(): string | null;
+  /** A custom metric: type is counter, distribution or gauge; unit may be null. Since S8. */
+  metric(type: string, name: string, value: number, unit: string | null, tags: CodegenTypes.UnsafeObject): void;
+  /** A file for the next error, its bytes as base64; false when the core didn't keep it. Since S6. */
+  addAttachment(name: string, base64: string, contentType: string): boolean;
   /** A tap on a label (never typed text), since U5. */
   addTap(target: string | null): void;
   /** A finished HTTP call for tracing (ADR-0045); status is -1 when no response came, failure is then set. */

@@ -25,6 +25,12 @@ var dayTables = []struct {
 	{"app_spans_r7", 0, 7},
 	{"app_spans_r30", 0, 30},
 	{"app_spans_r90", 0, 90},
+	{"app_metrics_r7", 0, 7},
+	{"app_metrics_r30", 0, 30},
+	{"app_metrics_r90", 0, 90},
+	{"app_profiles_r7", 0, 7},
+	{"app_profiles_r30", 0, 30},
+	{"app_profiles_r90", 0, 90},
 	{"app_issue_installations", 8, 90},
 }
 

@@ -30,6 +30,10 @@ type MonitoringSetup struct {
 	CaptureScreenshot bool
 	// TraceSampleRate is the share of traces devices send, 0 to 1 (ADR-0045).
 	TraceSampleRate float32
+	// ReplaySampleRate is the share of sessions devices record, 0 to 1 (ADR-0056).
+	ReplaySampleRate float32
+	// ProfileSampleRate is the share of sampled traces devices profile, 0 to 1 (ADR-0058).
+	ProfileSampleRate float32
 	// CaptureVideo says whether devices may send the frames before an error.
 	CaptureVideo bool
 }
@@ -52,7 +56,7 @@ func (s *Service) GetMonitoringSetup(ctx context.Context, a Actor, orgID, appID 
 		}
 		out = MonitoringSetup{Monitoring: row.Monitoring, UpdatedAt: row.UpdatedAt.Time, SDKSeenAt: row.SdkSeenAt.Time,
 			FirstRecordDay: row.FirstRecordDay.Time, TestErrorAt: row.TestErrorAt.Time, CaptureScreenshot: row.CaptureScreenshot, CaptureVideo: row.CaptureVideo,
-			TraceSampleRate: row.TraceSampleRate}
+			TraceSampleRate: row.TraceSampleRate, ReplaySampleRate: row.ReplaySampleRate, ProfileSampleRate: row.ProfileSampleRate}
 		b, err := q.NewestBundle(ctx, tenantstore.NewestBundleParams{OrgID: orgID, AppID: appID})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

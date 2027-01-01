@@ -87,6 +87,21 @@ abstract class PatchPilotMonitorHostApi {
   /// A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came.
   void recordHttp(String method, String? host, String path, int? status, int startMs, int durationMs, String? failure);
 
+  /// Frames Flutter drew since the last call: all, slow and frozen (since S5, ADR-0050).
+  void recordFrames(int total, int slow, int frozen);
+
+  /// A message at [level] as an issue grouped by its text (since S6, ADR-0051).
+  void captureMessage(String message, String level);
+
+  /// Extra data sent with each error: a String, num or bool; null removes [key] (since S6).
+  void setExtra(String key, Object? value);
+
+  /// A custom metric: type is counter, distribution or gauge (since S8, ADR-0053).
+  void metric(String type, String name, double value, String? unit, Map<String, String> tags);
+
+  /// Attaches a file to the next error; false when it was not kept (since S6, ADR-0051).
+  bool addAttachment(String name, Uint8List bytes, String contentType);
+
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
@@ -111,6 +126,18 @@ abstract class PatchPilotMonitorHostApi {
 
   /// Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground.
   bool framesAllowed();
+
+  /// What the user wrote, the name and email they gave, and the error it is about (since S11, ADR-0057).
+  void captureFeedback(String message, String? name, String? email, String? errorId);
+
+  /// The last error's ID, kept across a crash.
+  String? lastErrorId();
+
+  /// Whether this session is recorded for replay, so Dart sends its frames (since S10, ADR-0056).
+  bool replayActive();
+
+  /// A masked PNG frame for the session replay.
+  void addReplayFrame(Uint8List png);
   void setUser(String? id);
   void setCode(String dartBuildId);
   void sendTestError();

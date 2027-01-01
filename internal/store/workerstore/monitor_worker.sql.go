@@ -195,7 +195,7 @@ func (q *Queries) AttachmentKeys(ctx context.Context, arg AttachmentKeysParams) 
 
 const attachmentOrgs = `-- name: AttachmentOrgs :many
 SELECT DISTINCT org_id FROM app_attachments
-WHERE state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')) LIMIT $1::int
+WHERE state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames', 'file', 'replay')) LIMIT $1::int
 `
 
 // AttachmentOrgs are the organizations with screenshots to store or attachments to delete.
@@ -220,6 +220,24 @@ func (q *Queries) AttachmentOrgs(ctx context.Context, maxOrgs int32) ([]uuid.UUI
 	return items, nil
 }
 
+const autoAssignRules = `-- name: AutoAssignRules :one
+SELECT ownership_owners FROM app_monitoring_settings
+WHERE org_id = $1 AND app_id = $2 AND auto_assign
+`
+
+type AutoAssignRulesParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+}
+
+// AutoAssignRules are an app's resolved ownership rules when it assigns new issues by them (ADR-0052 §4).
+func (q *Queries) AutoAssignRules(ctx context.Context, arg AutoAssignRulesParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, autoAssignRules, arg.OrgID, arg.AppID)
+	var ownership_owners []byte
+	err := row.Scan(&ownership_owners)
+	return ownership_owners, err
+}
+
 const bundleFirstSeen = `-- name: BundleFirstSeen :one
 SELECT min(started_at)::timestamptz FROM app_sessions
 WHERE org_id = $1 AND app_id = $2 AND bundle_digest = $3
@@ -240,8 +258,8 @@ func (q *Queries) BundleFirstSeen(ctx context.Context, arg BundleFirstSeenParams
 }
 
 const claimAttachments = `-- name: ClaimAttachments :many
-SELECT app_id, id, kind, state, width, height, frame_sizes, raw FROM app_attachments
-WHERE org_id = $1 AND (state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')))
+SELECT app_id, id, kind, state, width, height, frame_sizes, raw, content_type FROM app_attachments
+WHERE org_id = $1 AND (state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames', 'file', 'replay')))
 ORDER BY created_at LIMIT $2::int FOR UPDATE SKIP LOCKED
 `
 
@@ -251,14 +269,15 @@ type ClaimAttachmentsParams struct {
 }
 
 type ClaimAttachmentsRow struct {
-	AppID      uuid.UUID
-	ID         uuid.UUID
-	Kind       string
-	State      string
-	Width      pgtype.Int4
-	Height     pgtype.Int4
-	FrameSizes []byte
-	Raw        []byte
+	AppID       uuid.UUID
+	ID          uuid.UUID
+	Kind        string
+	State       string
+	Width       pgtype.Int4
+	Height      pgtype.Int4
+	FrameSizes  []byte
+	Raw         []byte
+	ContentType pgtype.Text
 }
 
 // ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
@@ -280,6 +299,7 @@ func (q *Queries) ClaimAttachments(ctx context.Context, arg ClaimAttachmentsPara
 			&i.Height,
 			&i.FrameSizes,
 			&i.Raw,
+			&i.ContentType,
 		); err != nil {
 			return nil, err
 		}
@@ -364,7 +384,9 @@ VALUES ($1, $2, $3,
         $4, $5, $6, $7, $8, $9,
         ARRAY[$10::text], $11, $12, $13, $13,
         $14, $14, $15, $15,
-        CASE WHEN $12::boolean OR $4::text = 'PatchPilotTestError' THEN 'low' ELSE 'high' END)
+        CASE WHEN $12::boolean OR $4::text = 'PatchPilotTestError' THEN 'low'
+             WHEN $8::text = 'performance' OR $16::text = 'warning' THEN 'medium'
+             WHEN $16::text IN ('debug', 'info') THEN 'low' ELSE 'high' END)
 RETURNING number
 `
 
@@ -384,6 +406,7 @@ type CreateIssueParams struct {
 	Seen           pgtype.Timestamptz
 	AppVersion     string
 	UpdateID       uuid.NullUUID
+	Level          string
 }
 
 func (q *Queries) CreateIssue(ctx context.Context, arg CreateIssueParams) (int32, error) {
@@ -403,6 +426,7 @@ func (q *Queries) CreateIssue(ctx context.Context, arg CreateIssueParams) (int32
 		arg.Seen,
 		arg.AppVersion,
 		arg.UpdateID,
+		arg.Level,
 	)
 	var number int32
 	err := row.Scan(&number)
@@ -469,6 +493,21 @@ func (q *Queries) DeleteInstallationEvents(ctx context.Context, arg DeleteInstal
 	return err
 }
 
+const deleteInstallationFeedback = `-- name: DeleteInstallationFeedback :exec
+DELETE FROM app_feedback WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
+`
+
+type DeleteInstallationFeedbackParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+func (q *Queries) DeleteInstallationFeedback(ctx context.Context, arg DeleteInstallationFeedbackParams) error {
+	_, err := q.db.Exec(ctx, deleteInstallationFeedback, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
+}
+
 const deleteInstallationInbox = `-- name: DeleteInstallationInbox :exec
 DELETE FROM app_error_inbox WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
 `
@@ -501,6 +540,36 @@ func (q *Queries) DeleteInstallationLogs(ctx context.Context, arg DeleteInstalla
 	return err
 }
 
+const deleteInstallationMetrics = `-- name: DeleteInstallationMetrics :exec
+DELETE FROM app_metrics WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
+`
+
+type DeleteInstallationMetricsParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+func (q *Queries) DeleteInstallationMetrics(ctx context.Context, arg DeleteInstallationMetricsParams) error {
+	_, err := q.db.Exec(ctx, deleteInstallationMetrics, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
+}
+
+const deleteInstallationProfiles = `-- name: DeleteInstallationProfiles :exec
+DELETE FROM app_profiles WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
+`
+
+type DeleteInstallationProfilesParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+}
+
+func (q *Queries) DeleteInstallationProfiles(ctx context.Context, arg DeleteInstallationProfilesParams) error {
+	_, err := q.db.Exec(ctx, deleteInstallationProfiles, arg.OrgID, arg.AppID, arg.InstallationHash)
+	return err
+}
+
 const deleteInstallationSessions = `-- name: DeleteInstallationSessions :exec
 DELETE FROM app_sessions WHERE org_id = $1 AND app_id = $2 AND installation_hash = $3
 `
@@ -529,6 +598,18 @@ type DeleteInstallationSpansParams struct {
 func (q *Queries) DeleteInstallationSpans(ctx context.Context, arg DeleteInstallationSpansParams) error {
 	_, err := q.db.Exec(ctx, deleteInstallationSpans, arg.OrgID, arg.AppID, arg.InstallationHash)
 	return err
+}
+
+const deleteOldFeedback = `-- name: DeleteOldFeedback :execrows
+DELETE FROM app_feedback WHERE org_id = $1 AND occurred_at < now() - interval '90 days'
+`
+
+func (q *Queries) DeleteOldFeedback(ctx context.Context, orgID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldFeedback, orgID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteReport = `-- name: DeleteReport :exec
@@ -832,6 +913,29 @@ func (q *Queries) InsertErrorEvent(ctx context.Context, arg InsertErrorEventPara
 	return err
 }
 
+const issueAutoAssign = `-- name: IssueAutoAssign :one
+SELECT issue_auto_assign($1::uuid, $2::uuid, $3::uuid, $4::uuid)::boolean
+`
+
+type IssueAutoAssignParams struct {
+	OrgID      uuid.UUID
+	AppID      uuid.UUID
+	IssueID    uuid.UUID
+	IdentityID uuid.UUID
+}
+
+func (q *Queries) IssueAutoAssign(ctx context.Context, arg IssueAutoAssignParams) (bool, error) {
+	row := q.db.QueryRow(ctx, issueAutoAssign,
+		arg.OrgID,
+		arg.AppID,
+		arg.IssueID,
+		arg.IdentityID,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const issueHashes = `-- name: IssueHashes :many
 SELECT h.hash, h.issue_id, i.unsymbolicated
 FROM app_issue_hashes h JOIN app_issues i ON i.org_id = h.org_id AND i.app_id = h.app_id AND i.id = h.issue_id
@@ -933,6 +1037,31 @@ func (q *Queries) NewIssuesThisHour(ctx context.Context, arg NewIssuesThisHourPa
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const oldFeedbackOrgs = `-- name: OldFeedbackOrgs :many
+SELECT DISTINCT org_id FROM app_feedback WHERE occurred_at < now() - interval '90 days'
+`
+
+// OldFeedbackOrgs are the organizations with feedback past 90 days (ADR-0057 §3).
+func (q *Queries) OldFeedbackOrgs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, oldFeedbackOrgs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var org_id uuid.UUID
+		if err := rows.Scan(&org_id); err != nil {
+			return nil, err
+		}
+		items = append(items, org_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const overflowIssue = `-- name: OverflowIssue :one

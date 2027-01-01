@@ -466,6 +466,27 @@ func (e PresignedUploadMethod) Valid() bool {
 	}
 }
 
+// Defines values for PutBuildSizeRequestFormat.
+const (
+	Aab PutBuildSizeRequestFormat = "aab"
+	Apk PutBuildSizeRequestFormat = "apk"
+	Ipa PutBuildSizeRequestFormat = "ipa"
+)
+
+// Valid indicates whether the value is a known member of the PutBuildSizeRequestFormat enum.
+func (e PutBuildSizeRequestFormat) Valid() bool {
+	switch e {
+	case Aab:
+		return true
+	case Apk:
+		return true
+	case Ipa:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReadinessStatus.
 const (
 	ReadinessStatusReady ReadinessStatus = "ready"
@@ -819,14 +840,17 @@ func (e SymbolFileStatus) Valid() bool {
 
 // Defines values for SymbolFileKind.
 const (
-	JsSourceMap SymbolFileKind = "js_source_map"
-	NativeLines SymbolFileKind = "native_lines"
-	R8Mapping   SymbolFileKind = "r8_mapping"
+	DartObfuscation SymbolFileKind = "dart_obfuscation"
+	JsSourceMap     SymbolFileKind = "js_source_map"
+	NativeLines     SymbolFileKind = "native_lines"
+	R8Mapping       SymbolFileKind = "r8_mapping"
 )
 
 // Valid indicates whether the value is a known member of the SymbolFileKind enum.
 func (e SymbolFileKind) Valid() bool {
 	switch e {
+	case DartObfuscation:
+		return true
 	case JsSourceMap:
 		return true
 	case NativeLines:
@@ -1087,6 +1111,12 @@ type BuildPackagesSaved struct {
 	Packages int `json:"packages"`
 }
 
+// BuildSizeSaved defines model for BuildSizeSaved.
+type BuildSizeSaved struct {
+	Download int64 `json:"download"`
+	Install  int64 `json:"install"`
+}
+
 // Channel defines model for Channel.
 type Channel struct {
 	CreateTime time.Time          `json:"createTime"`
@@ -1196,11 +1226,12 @@ type CreateSymbolUploadRequest struct {
 	BundleSha256 *string `json:"bundleSha256,omitempty"`
 
 	// DebugId What the file belongs to. js_source_map, the SHA-256 of the bundle as the device reports it; r8_mapping,
-	// the Android app build (versionCode); native_lines, the GNU build ID in lowercase hexadecimal.
+	// the Android app build (versionCode); native_lines and dart_obfuscation, the GNU build ID in lowercase hexadecimal, or for iOS the Mach-O UUID in 32 lowercase hexadecimal digits.
 	DebugId *string `json:"debugId,omitempty"`
 
 	// Kind js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
-	// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+	// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file (Android) or a dSYM (iOS, since B2); dart_obfuscation,
+	// the JSON file Flutter's --save-obfuscation-map writes, for the Dart build ID of the build.
 	Kind      SymbolFileKind `json:"kind"`
 	MapSha256 string         `json:"mapSha256"`
 	Platform  Platform       `json:"platform"`
@@ -1606,6 +1637,36 @@ type PutBuildPackagesRequest struct {
 	Platform   Platform       `json:"platform"`
 }
 
+// PutBuildSizeRequest defines model for PutBuildSizeRequest.
+type PutBuildSizeRequest struct {
+	AppBuild   string     `json:"appBuild"`
+	AppVersion string     `json:"appVersion"`
+	Categories []SizePart `json:"categories"`
+
+	// Download The sum of the archive's compressed entry sizes, in bytes.
+	Download int64                     `json:"download"`
+	Files    []SizePart                `json:"files"`
+	Format   PutBuildSizeRequestFormat `json:"format"`
+
+	// Install The sum of the archive's uncompressed entry sizes, in bytes.
+	Install  int64    `json:"install"`
+	Platform Platform `json:"platform"`
+}
+
+// PutBuildSizeRequestFormat defines model for PutBuildSizeRequest.Format.
+type PutBuildSizeRequestFormat string
+
+// PutReleaseCommitsRequest defines model for PutReleaseCommitsRequest.
+type PutReleaseCommitsRequest struct {
+	// AppBuild The build (Android versionCode, iOS CFBundleVersion), as the SDK reports it.
+	AppBuild string `json:"appBuild"`
+
+	// AppVersion The store version, as the SDK reports it.
+	AppVersion string          `json:"appVersion"`
+	Commits    []ReleaseCommit `json:"commits"`
+	Platform   Platform        `json:"platform"`
+}
+
 // Readiness defines model for Readiness.
 type Readiness struct {
 	Status ReadinessStatus `json:"status"`
@@ -1671,6 +1732,26 @@ type Release struct {
 
 // ReleaseCreatedBy defines model for Release.CreatedBy.
 type ReleaseCreatedBy string
+
+// ReleaseCommit defines model for ReleaseCommit.
+type ReleaseCommit struct {
+	// Author The author's name, never the email.
+	Author string `json:"author"`
+
+	// Files Paths the commit changed; the first 100 are kept.
+	Files []string `json:"files"`
+	Sha   string   `json:"sha"`
+
+	// Subject The first line of the message.
+	Subject string    `json:"subject"`
+	Time    time.Time `json:"time"`
+}
+
+// ReleaseCommitsSaved defines model for ReleaseCommitsSaved.
+type ReleaseCommitsSaved struct {
+	// Commits How many distinct commits were saved.
+	Commits int `json:"commits"`
+}
 
 // ReleaseList defines model for ReleaseList.
 type ReleaseList struct {
@@ -1753,6 +1834,13 @@ type RuntimeListEnvelope struct {
 
 	// Meta Describes a response (ADR-0018).
 	Meta Meta `json:"meta"`
+}
+
+// SizePart defines model for SizePart.
+type SizePart struct {
+	Download int64  `json:"download"`
+	Install  int64  `json:"install"`
+	Name     string `json:"name"`
 }
 
 // StoreAction defines model for StoreAction.
@@ -1901,7 +1989,8 @@ type SymbolFile struct {
 	DebugId      string    `json:"debugId"`
 
 	// Kind js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
-	// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+	// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file (Android) or a dSYM (iOS, since B2); dart_obfuscation,
+	// the JSON file Flutter's --save-obfuscation-map writes, for the Dart build ID of the build.
 	Kind         SymbolFileKind   `json:"kind"`
 	MapSha256    string           `json:"mapSha256"`
 	Platform     Platform         `json:"platform"`
@@ -1923,7 +2012,8 @@ type SymbolFileEnvelope struct {
 }
 
 // SymbolFileKind js_source_map, a JavaScript source map (for Hermes, the map composed from Metro's and hermesc's); r8_mapping,
-// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file.
+// R8's mapping.txt; native_lines, a line table the CLI converted from an unstripped ELF file (Android) or a dSYM (iOS, since B2); dart_obfuscation,
+// the JSON file Flutter's --save-obfuscation-map writes, for the Dart build ID of the build.
 type SymbolFileKind string
 
 // SymbolFileUpload defines model for SymbolFileUpload.
@@ -2234,6 +2324,9 @@ type ConfirmContactRequestParams struct {
 // CreateArtifactUploadJSONRequestBody defines body for CreateArtifactUpload for application/json ContentType.
 type CreateArtifactUploadJSONRequestBody = CreateArtifactUploadRequest
 
+// PutReleaseCommitsJSONRequestBody defines body for PutReleaseCommits for application/json ContentType.
+type PutReleaseCommitsJSONRequestBody = PutReleaseCommitsRequest
+
 // CreateDataResourceUploadJSONRequestBody defines body for CreateDataResourceUpload for application/json ContentType.
 type CreateDataResourceUploadJSONRequestBody = CreateDataResourceUploadRequest
 
@@ -2266,6 +2359,9 @@ type PushRootJSONRequestBody = Envelope
 
 // RegisterRuntimeJSONRequestBody defines body for RegisterRuntime for application/json ContentType.
 type RegisterRuntimeJSONRequestBody = RuntimeInputs
+
+// PutBuildSizeJSONRequestBody defines body for PutBuildSize for application/json ContentType.
+type PutBuildSizeJSONRequestBody = PutBuildSizeRequest
 
 // CheckStoreActionJSONRequestBody defines body for CheckStoreAction for application/json ContentType.
 type CheckStoreActionJSONRequestBody = StoreActionInput
@@ -2453,6 +2549,30 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/artifacts/{artifactId}/complete (the `CompleteArtifactUpload` operationId).
 	CompleteArtifactUpload(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutReleaseCommitsWithBody Upload the commits an app build was made from
+	//
+	// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+	// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+	// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+	// A new upload for the same build replaces the list. Audited.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+	PutReleaseCommitsWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutReleaseCommits Upload the commits an app build was made from
+	//
+	// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+	// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+	// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+	// A new upload for the same build replaces the list. Audited.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+	PutReleaseCommits(ctx context.Context, appId openapi_types.UUID, body PutReleaseCommitsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListDataResources List an app's data resources
 	//
@@ -2794,6 +2914,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
 	RegisterRuntime(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutBuildSizeWithBody Upload a build's size summary
+	//
+	// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+	// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+	// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+	PutBuildSizeWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutBuildSize Upload a build's size summary
+	//
+	// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+	// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+	// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+	PutBuildSize(ctx context.Context, appId openapi_types.UUID, body PutBuildSizeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CheckStoreActionWithBody Ask before a store change
 	//
@@ -3369,6 +3511,50 @@ func (c *Client) GetArtifact(ctx context.Context, appId openapi_types.UUID, arti
 // Corresponds with POST /v1/apps/{appId}/artifacts/{artifactId}/complete (the `CompleteArtifactUpload` operationId).
 func (c *Client) CompleteArtifactUpload(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCompleteArtifactUploadRequest(c.Server, appId, artifactId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutReleaseCommitsWithBody Upload the commits an app build was made from
+//
+// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+// A new upload for the same build replaces the list. Audited.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+func (c *Client) PutReleaseCommitsWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutReleaseCommitsRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutReleaseCommits Upload the commits an app build was made from
+//
+// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+// A new upload for the same build replaces the list. Audited.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+func (c *Client) PutReleaseCommits(ctx context.Context, appId openapi_types.UUID, body PutReleaseCommitsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutReleaseCommitsRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4060,6 +4246,48 @@ func (c *Client) RegisterRuntimeWithBody(ctx context.Context, appId openapi_type
 // Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
 func (c *Client) RegisterRuntime(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRegisterRuntimeRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutBuildSizeWithBody Upload a build's size summary
+//
+// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+func (c *Client) PutBuildSizeWithBody(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBuildSizeRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PutBuildSize Upload a build's size summary
+//
+// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+func (c *Client) PutBuildSize(ctx context.Context, appId openapi_types.UUID, body PutBuildSizeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBuildSizeRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5187,6 +5415,53 @@ func NewCompleteArtifactUploadRequest(server string, appId openapi_types.UUID, a
 	return req, nil
 }
 
+// NewPutReleaseCommitsRequest calls the generic PutReleaseCommits builder with application/json body
+func NewPutReleaseCommitsRequest(server string, appId openapi_types.UUID, body PutReleaseCommitsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutReleaseCommitsRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewPutReleaseCommitsRequestWithBody constructs an http.Request for the PutReleaseCommits method, with any body, and a specified content type
+func NewPutReleaseCommitsRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/commits"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListDataResourcesRequest constructs an http.Request for the ListDataResources method
 func NewListDataResourcesRequest(server string, appId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -6214,6 +6489,53 @@ func NewRegisterRuntimeRequestWithBody(server string, appId openapi_types.UUID, 
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPutBuildSizeRequest calls the generic PutBuildSize builder with application/json body
+func NewPutBuildSizeRequest(server string, appId openapi_types.UUID, body PutBuildSizeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutBuildSizeRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewPutBuildSizeRequestWithBody constructs an http.Request for the PutBuildSize method, with any body, and a specified content type
+func NewPutBuildSizeRequestWithBody(server string, appId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/v1/apps/" + pathParam0 + "/sizes"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -7725,6 +8047,30 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /v1/apps/{appId}/artifacts/{artifactId}/complete (the `CompleteArtifactUpload` operationId).
 	CompleteArtifactUploadWithResponse(ctx context.Context, appId openapi_types.UUID, artifactId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CompleteArtifactUploadResponse, error)
 
+	// PutReleaseCommitsWithBodyWithResponse Upload the commits an app build was made from
+	//
+	// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+	// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+	// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+	// A new upload for the same build replaces the list. Audited.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+	PutReleaseCommitsWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutReleaseCommitsResponse, error)
+
+	// PutReleaseCommitsWithResponse Upload the commits an app build was made from
+	//
+	// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+	// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+	// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+	// A new upload for the same build replaces the list. Audited.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+	PutReleaseCommitsWithResponse(ctx context.Context, appId openapi_types.UUID, body PutReleaseCommitsJSONRequestBody, reqEditors ...RequestEditorFn) (*PutReleaseCommitsResponse, error)
+
 	// ListDataResourcesWithResponse List an app's data resources
 	//
 	// Needs data:read. Newest first, at most 500.
@@ -8091,6 +8437,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /v1/apps/{appId}/runtimes (the `RegisterRuntime` operationId).
 	RegisterRuntimeWithResponse(ctx context.Context, appId openapi_types.UUID, body RegisterRuntimeJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterRuntimeResponse, error)
+
+	// PutBuildSizeWithBodyWithResponse Upload a build's size summary
+	//
+	// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+	// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+	// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+	PutBuildSizeWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBuildSizeResponse, error)
+
+	// PutBuildSizeWithResponse Upload a build's size summary
+	//
+	// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+	// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+	// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+	PutBuildSizeWithResponse(ctx context.Context, appId openapi_types.UUID, body PutBuildSizeJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBuildSizeResponse, error)
 
 	// CheckStoreActionWithBodyWithResponse Ask before a store change
 	//
@@ -9182,6 +9550,110 @@ func (r CompleteArtifactUploadResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CompleteArtifactUploadResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutReleaseCommitsResponse401Headers the declared response headers of an HTTP 401 response for PutReleaseCommits
+type PutReleaseCommitsResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// PutReleaseCommitsResponse429Headers the declared response headers of an HTTP 429 response for PutReleaseCommits
+type PutReleaseCommitsResponse429Headers struct {
+	RetryAfter *int
+}
+
+type PutReleaseCommitsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ReleaseCommitsSaved
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON413 the response for an HTTP 413 `application/problem+json` response
+	ApplicationproblemJSON413 *InvalidBody
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutReleaseCommitsResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutReleaseCommitsResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutReleaseCommitsResponse) GetJSON200() *ReleaseCommitsSaved {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON413 returns the response for an HTTP 413 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON413() *InvalidBody {
+	return r.ApplicationproblemJSON413
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r PutReleaseCommitsResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r PutReleaseCommitsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutReleaseCommitsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutReleaseCommitsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutReleaseCommitsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11608,6 +12080,110 @@ func (r RegisterRuntimeResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RegisterRuntimeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PutBuildSizeResponse401Headers the declared response headers of an HTTP 401 response for PutBuildSize
+type PutBuildSizeResponse401Headers struct {
+	WWWAuthenticate *string
+}
+
+// PutBuildSizeResponse429Headers the declared response headers of an HTTP 429 response for PutBuildSize
+type PutBuildSizeResponse429Headers struct {
+	RetryAfter *int
+}
+
+type PutBuildSizeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BuildSizeSaved
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *InvalidBody
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Unauthenticated
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Forbidden
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *NotFound
+	// ApplicationproblemJSON413 the response for an HTTP 413 `application/problem+json` response
+	ApplicationproblemJSON413 *InvalidBody
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *TooManyRequests
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *Unavailable
+	// Headers401 the parsed response headers for an HTTP 401 response
+	Headers401 *PutBuildSizeResponse401Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *PutBuildSizeResponse429Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PutBuildSizeResponse) GetJSON200() *BuildSizeSaved {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON400() *InvalidBody {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON401() *Unauthenticated {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON403() *Forbidden {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON404() *NotFound {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON413 returns the response for an HTTP 413 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON413() *InvalidBody {
+	return r.ApplicationproblemJSON413
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON429() *TooManyRequests {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r PutBuildSizeResponse) GetApplicationproblemJSON503() *Unavailable {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r PutBuildSizeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PutBuildSizeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutBuildSizeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PutBuildSizeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14207,6 +14783,42 @@ func (c *ClientWithResponses) CompleteArtifactUploadWithResponse(ctx context.Con
 	return ParseCompleteArtifactUploadResponse(rsp)
 }
 
+// PutReleaseCommitsWithBodyWithResponse Upload the commits an app build was made from
+//
+// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+// A new upload for the same build replaces the list. Audited.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+func (c *ClientWithResponses) PutReleaseCommitsWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutReleaseCommitsResponse, error) {
+	rsp, err := c.PutReleaseCommitsWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutReleaseCommitsResponse(rsp)
+}
+
+// PutReleaseCommitsWithResponse Upload the commits an app build was made from
+//
+// Needs symbols:write (ADR-0052 §2). CI uploads the commits of one platform, app version and build, read from its
+// own git; the release page lists them and the issue page ranks suspect commits from them. 1 to 500 commits, the
+// body at most 2 MiB. Author names and subjects are kept as sent, cut to 128 and 256 bytes; emails are never sent.
+// A new upload for the same build replaces the list. Audited.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/apps/{appId}/commits (the `PutReleaseCommits` operationId).
+func (c *ClientWithResponses) PutReleaseCommitsWithResponse(ctx context.Context, appId openapi_types.UUID, body PutReleaseCommitsJSONRequestBody, reqEditors ...RequestEditorFn) (*PutReleaseCommitsResponse, error) {
+	rsp, err := c.PutReleaseCommits(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutReleaseCommitsResponse(rsp)
+}
+
 // ListDataResourcesWithResponse List an app's data resources
 //
 // Needs data:read. Newest first, at most 500.
@@ -14782,6 +15394,40 @@ func (c *ClientWithResponses) RegisterRuntimeWithResponse(ctx context.Context, a
 		return nil, err
 	}
 	return ParseRegisterRuntimeResponse(rsp)
+}
+
+// PutBuildSizeWithBodyWithResponse Upload a build's size summary
+//
+// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+func (c *ClientWithResponses) PutBuildSizeWithBodyWithResponse(ctx context.Context, appId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBuildSizeResponse, error) {
+	rsp, err := c.PutBuildSizeWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutBuildSizeResponse(rsp)
+}
+
+// PutBuildSizeWithResponse Upload a build's size summary
+//
+// Needs symbols:write (ADR-0055). CI runs `patchpilot builds size` on an .apk, .aab or .ipa and uploads only its
+// summary: download and install size, the size of each category (at most 20) and the 50 largest files. The build
+// itself is never uploaded. A new upload for the same platform, version and build replaces it. Audited.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/apps/{appId}/sizes (the `PutBuildSize` operationId).
+func (c *ClientWithResponses) PutBuildSizeWithResponse(ctx context.Context, appId openapi_types.UUID, body PutBuildSizeJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBuildSizeResponse, error) {
+	rsp, err := c.PutBuildSize(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutBuildSizeResponse(rsp)
 }
 
 // CheckStoreActionWithBodyWithResponse Ask before a store change
@@ -16019,6 +16665,104 @@ func ParseCompleteArtifactUploadResponse(rsp *http.Response) (*CompleteArtifactU
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers CompleteArtifactUploadResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutReleaseCommitsResponse parses an HTTP response from a PutReleaseCommitsWithResponse call
+func ParsePutReleaseCommitsResponse(rsp *http.Response) (*PutReleaseCommitsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutReleaseCommitsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ReleaseCommitsSaved
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers PutReleaseCommitsResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutReleaseCommitsResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
@@ -18301,6 +19045,104 @@ func ParseRegisterRuntimeResponse(rsp *http.Response) (*RegisterRuntimeResponse,
 		response.Headers401 = &headers
 	case rsp.StatusCode == 429:
 		var headers RegisterRuntimeResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParsePutBuildSizeResponse parses an HTTP response from a PutBuildSizeWithResponse call
+func ParsePutBuildSizeResponse(rsp *http.Response) (*PutBuildSizeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutBuildSizeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BuildSizeSaved
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest InvalidBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 401:
+		var headers PutBuildSizeResponse401Headers
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.Headers401 = &headers
+	case rsp.StatusCode == 429:
+		var headers PutBuildSizeResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

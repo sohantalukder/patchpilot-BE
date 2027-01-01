@@ -39,8 +39,13 @@ func ReencodeScreenshot(raw []byte, width, height int) ([]byte, error) {
 // AttachmentKey is where the worker keeps a stored screenshot (.jpg) or frames bundle (.frames) in the monitoring bucket.
 func AttachmentKey(org, app, id uuid.UUID, kind string) string {
 	ext := ".jpg"
-	if kind == KindFrames {
+	switch kind {
+	case KindFrames:
 		ext = ".frames"
+	case KindFile:
+		ext = ".file"
+	case KindReplay:
+		ext = ".replay"
 	}
 	return "attachments/" + org.String() + "/" + app.String() + "/" + id.String() + ext
 }

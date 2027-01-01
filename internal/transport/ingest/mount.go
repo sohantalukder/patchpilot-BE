@@ -40,6 +40,13 @@ type Deps struct {
 	TrustedProxies []netip.Prefix
 	// Records counts records by result: accepted, duplicate, invalid, refused.
 	Records *prometheus.CounterVec
+	// Countries looks a batch's client address up as a country for its errors (a *geoip.Countries; nil for none).
+	Countries CountryLookup
+}
+
+// CountryLookup turns a client address into an ISO country code, "" when unknown.
+type CountryLookup interface {
+	Country(addr netip.Addr) string
 }
 
 // Mount registers this surface on r: REST operations from api/ingest.v1.yaml.
@@ -52,7 +59,7 @@ func Mount(r chi.Router, d Deps) {
 	}
 	r.Use(shed(maxInFlight))
 	s := server{Handlers: httpx.Handlers{Health: d.Health, Docs: httpx.Docs{Title: "PatchPilot Ingest API", Spec: api.Ingest}},
-		monitor: d.Monitor, keys: d.Keys, limits: d.Limits, records: d.Records}
+		monitor: d.Monitor, keys: d.Keys, limits: d.Limits, records: d.Records, countries: d.Countries, trusted: d.TrustedProxies}
 	HandlerWithOptions(s, ChiServerOptions{BaseRouter: r, ErrorHandlerFunc: httpx.InvalidRequest})
 }
 

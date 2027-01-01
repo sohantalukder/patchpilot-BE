@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -26,6 +27,14 @@ type slot struct {
 	Width      int       `json:"width,omitzero"`
 	Height     int       `json:"height,omitzero"`
 	FrameSizes [][2]int  `json:"frame_sizes,omitzero"`
+	// Name and ContentType name a file the app attached (since S6).
+	Name        string `json:"name,omitzero"`
+	ContentType string `json:"content_type,omitzero"`
+	// SessionID, Segment and SegmentAt place a replay segment (since S10).
+	SessionID  uuid.UUID `json:"session_id,omitzero"`
+	Segment    *int      `json:"segment,omitzero"`
+	SegmentAt  time.Time `json:"segment_at,omitzero"`
+	FrameTimes []int     `json:"frame_times,omitzero"`
 }
 
 func framesSlot(errorID uuid.UUID, f *monitor.Frames) slot {
@@ -59,14 +68,18 @@ func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, kind s
 		return ErrNoToken
 	}
 	report := kind == monitor.KindANR || kind == monitor.KindTombstone
+	file := kind == monitor.KindFile
+	if file && len(body) > monitor.MaxFileBytes {
+		return ErrNotJPEG
+	}
 	first := body
-	if kind == monitor.KindFrames {
+	if kind == monitor.KindFrames || kind == monitor.KindReplay {
 		if len(body) < 4 {
 			return ErrNotJPEG
 		}
 		first = body[4:]
 	}
-	if !report && !bytes.HasPrefix(first, jpegMagic) {
+	if !report && !file && !bytes.HasPrefix(first, jpegMagic) {
 		return ErrNotJPEG
 	}
 	if len(body) == 0 {
@@ -82,11 +95,26 @@ func (s *Service) Attach(ctx context.Context, token string, id uuid.UUID, kind s
 		if err != nil {
 			return err
 		}
-		allowed := map[string]bool{monitor.KindScreenshot: a.capture.Screenshot, monitor.KindFrames: a.capture.Video}
+		// An app's own files need no capture option; they count toward the cap like screenshots (ADR-0051 §3).
+		allowed := map[string]bool{monitor.KindScreenshot: a.capture.Screenshot, monitor.KindFrames: a.capture.Video, monitor.KindFile: true,
+			monitor.KindReplay: a.capture.Video && a.capture.Replays > 0}
 		if a.monitoring != On || (!report && !allowed[kind]) {
 			return ErrAttachRefused
 		}
-		if !report {
+		if kind == monitor.KindReplay {
+			plan, _, err := orgPlan(ctx, q, t.Org, now)
+			if err != nil {
+				return err
+			}
+			used, err := q.ReplayBytesSince(ctx, ingeststore.ReplayBytesSinceParams{OrgID: t.Org, AppID: t.App,
+				Since: pgtype.Timestamptz{Time: now.Add(-monitor.AttachmentWindow), Valid: true}})
+			if err != nil {
+				return err
+			}
+			if used+int64(len(body)) > monitor.ReplayCaps[plan] {
+				return ErrAttachRefused
+			}
+		} else if !report {
 			used, err := q.AttachmentBytesSince(ctx, ingeststore.AttachmentBytesSinceParams{OrgID: t.Org, AppID: t.App,
 				Since: pgtype.Timestamptz{Time: now.Add(-monitor.AttachmentWindow), Valid: true}})
 			if err != nil {

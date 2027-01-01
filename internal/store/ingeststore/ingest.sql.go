@@ -103,7 +103,7 @@ func (q *Queries) AppNotDeleted(ctx context.Context, arg AppNotDeletedParams) (b
 const attachmentBytesSince = `-- name: AttachmentBytesSince :one
 SELECT COALESCE(sum(size_bytes), 0)::bigint FROM app_attachments
 WHERE org_id = $1 AND app_id = $2 AND created_at >= $3 AND state <> 'rejected'
-  AND kind IN ('screenshot', 'frames')
+  AND kind IN ('screenshot', 'frames', 'file')
 `
 
 type AttachmentBytesSinceParams struct {
@@ -249,6 +249,35 @@ func (q *Queries) InsertErrors(ctx context.Context, arg InsertErrorsParams) erro
 	return err
 }
 
+const insertFeedback = `-- name: InsertFeedback :exec
+INSERT INTO app_feedback (org_id, app_id, id, occurred_at, installation_hash, session_id, platform, app_version, app_build, channel,
+                          message, name, email, error_id)
+SELECT $1::uuid, $2::uuid, x.id, x.occurred_at, $3::bytea, x.session_id,
+       $4::text, x.app_version, x.app_build, x.channel, x.message, x.name, x.email, x.error_id
+FROM jsonb_to_recordset($5::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
+     channel text, message text, name text, email text, error_id uuid)
+ON CONFLICT DO NOTHING
+`
+
+type InsertFeedbackParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	InstallationHash []byte
+	Platform         string
+	Records          []byte
+}
+
+func (q *Queries) InsertFeedback(ctx context.Context, arg InsertFeedbackParams) error {
+	_, err := q.db.Exec(ctx, insertFeedback,
+		arg.OrgID,
+		arg.AppID,
+		arg.InstallationHash,
+		arg.Platform,
+		arg.Records,
+	)
+	return err
+}
+
 const insertLogs = `-- name: InsertLogs :exec
 INSERT INTO app_log_records (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform, verified,
                              sdk_name, sdk_version, app_version, app_build, update_id, bundle_digest, dart_build_id, channel, debug,
@@ -288,6 +317,76 @@ func (q *Queries) InsertLogs(ctx context.Context, arg InsertLogsParams) error {
 		arg.SdkName,
 		arg.SdkVersion,
 		arg.Device,
+		arg.Records,
+	)
+	return err
+}
+
+const insertMetrics = `-- name: InsertMetrics :exec
+INSERT INTO app_metrics (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform, verified,
+                         app_version, app_build, channel, device, name, type, value, unit, tags)
+SELECT $1::uuid, $2::uuid, $3::smallint, $4::date, x.id, x.occurred_at,
+       $5::bytea, x.session_id, $6::text, $7::boolean,
+       x.app_version, x.app_build, x.channel, $8::jsonb, x.name, x.type, x.value, x.unit, x.tags
+FROM jsonb_to_recordset($9::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
+     channel text, name text, type text, value double precision, unit text, tags jsonb)
+`
+
+type InsertMetricsParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	InstallationHash []byte
+	Platform         string
+	Verified         bool
+	Device           []byte
+	Records          []byte
+}
+
+func (q *Queries) InsertMetrics(ctx context.Context, arg InsertMetricsParams) error {
+	_, err := q.db.Exec(ctx, insertMetrics,
+		arg.OrgID,
+		arg.AppID,
+		arg.RetentionDays,
+		arg.Day,
+		arg.InstallationHash,
+		arg.Platform,
+		arg.Verified,
+		arg.Device,
+		arg.Records,
+	)
+	return err
+}
+
+const insertProfiles = `-- name: InsertProfiles :exec
+INSERT INTO app_profiles (org_id, app_id, retention_days, day, id, occurred_at, installation_hash, session_id, platform,
+                          app_version, app_build, channel, trace_id, screen, duration_ms, profile)
+SELECT $1::uuid, $2::uuid, $3::smallint, $4::date, x.id, x.occurred_at,
+       $5::bytea, x.session_id, $6::text, x.app_version, x.app_build, x.channel, x.trace_id, x.screen,
+       x.duration_ms, x.profile
+FROM jsonb_to_recordset($7::jsonb) AS x(id uuid, occurred_at timestamptz, session_id uuid, app_version text, app_build text,
+     channel text, trace_id text, screen text, duration_ms integer, profile jsonb)
+`
+
+type InsertProfilesParams struct {
+	OrgID            uuid.UUID
+	AppID            uuid.UUID
+	RetentionDays    int16
+	Day              pgtype.Date
+	InstallationHash []byte
+	Platform         string
+	Records          []byte
+}
+
+func (q *Queries) InsertProfiles(ctx context.Context, arg InsertProfilesParams) error {
+	_, err := q.db.Exec(ctx, insertProfiles,
+		arg.OrgID,
+		arg.AppID,
+		arg.RetentionDays,
+		arg.Day,
+		arg.InstallationHash,
+		arg.Platform,
 		arg.Records,
 	)
 	return err
@@ -407,8 +506,9 @@ func (q *Queries) MarkTestError(ctx context.Context, arg MarkTestErrorParams) er
 }
 
 const monitoringSettings = `-- name: MonitoringSettings :one
-SELECT monitoring, capture_screenshot, capture_video, capture_taps, trace_sample_rate, launch_crash_wait_ms
-FROM app_monitoring_settings WHERE org_id = $1 AND app_id = $2
+SELECT s.monitoring, s.capture_screenshot, s.capture_video, s.capture_taps, s.trace_sample_rate, s.replay_sample_rate, s.profile_sample_rate, s.launch_crash_wait_ms, s.scrub_rules,
+       coalesce((SELECT a.record_country FROM apps a WHERE a.org_id = s.org_id AND a.id = s.app_id), false)::boolean AS record_country
+FROM app_monitoring_settings s WHERE s.org_id = $1 AND s.app_id = $2
 `
 
 type MonitoringSettingsParams struct {
@@ -422,7 +522,11 @@ type MonitoringSettingsRow struct {
 	CaptureVideo      bool
 	CaptureTaps       bool
 	TraceSampleRate   float32
+	ReplaySampleRate  float32
+	ProfileSampleRate float32
 	LaunchCrashWaitMs int32
+	ScrubRules        string
+	RecordCountry     bool
 }
 
 func (q *Queries) MonitoringSettings(ctx context.Context, arg MonitoringSettingsParams) (MonitoringSettingsRow, error) {
@@ -434,7 +538,11 @@ func (q *Queries) MonitoringSettings(ctx context.Context, arg MonitoringSettings
 		&i.CaptureVideo,
 		&i.CaptureTaps,
 		&i.TraceSampleRate,
+		&i.ReplaySampleRate,
+		&i.ProfileSampleRate,
 		&i.LaunchCrashWaitMs,
+		&i.ScrubRules,
+		&i.RecordCountry,
 	)
 	return i, err
 }
@@ -475,10 +583,12 @@ func (q *Queries) MonitoringStops(ctx context.Context, arg MonitoringStopsParams
 }
 
 const openAttachments = `-- name: OpenAttachments :exec
-INSERT INTO app_attachments (org_id, app_id, id, error_id, installation_hash, kind, width, height, frame_sizes, expires_at)
+INSERT INTO app_attachments (org_id, app_id, id, error_id, installation_hash, kind, width, height, frame_sizes, name, content_type,
+                             session_id, segment, segment_at, frame_times, expires_at)
 SELECT $1::uuid, $2::uuid, x.id, x.error_id, $3::bytea, x.kind, x.width, x.height,
-       x.frame_sizes, now() + interval '7 days'
-FROM jsonb_to_recordset($4::jsonb) AS x(id uuid, error_id uuid, kind text, width integer, height integer, frame_sizes jsonb)
+       x.frame_sizes, x.name, x.content_type, x.session_id, x.segment, x.segment_at, x.frame_times, now() + interval '7 days'
+FROM jsonb_to_recordset($4::jsonb) AS x(id uuid, error_id uuid, kind text, width integer, height integer, frame_sizes jsonb,
+     name text, content_type text, session_id uuid, segment integer, segment_at timestamptz, frame_times jsonb)
 ON CONFLICT DO NOTHING
 `
 
@@ -525,6 +635,25 @@ func (q *Queries) OrgPlan(ctx context.Context, orgID uuid.UUID) (OrgPlanRow, err
 		&i.RetentionDays,
 	)
 	return i, err
+}
+
+const replayBytesSince = `-- name: ReplayBytesSince :one
+SELECT COALESCE(sum(size_bytes), 0)::bigint FROM app_attachments
+WHERE org_id = $1 AND app_id = $2 AND created_at >= $3 AND state <> 'rejected' AND kind = 'replay'
+`
+
+type ReplayBytesSinceParams struct {
+	OrgID uuid.UUID
+	AppID uuid.UUID
+	Since pgtype.Timestamptz
+}
+
+// ReplayBytesSince is what an app's stored replay segments take since a time, for its replay cap (ADR-0056 §3).
+func (q *Queries) ReplayBytesSince(ctx context.Context, arg ReplayBytesSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, replayBytesSince, arg.OrgID, arg.AppID, arg.Since)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const requestDeletion = `-- name: RequestDeletion :exec

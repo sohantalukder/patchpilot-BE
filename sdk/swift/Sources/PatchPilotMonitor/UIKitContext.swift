@@ -1,5 +1,6 @@
 #if canImport(UIKit) && !os(watchOS)
 import Foundation
+import Network
 import UIKit
 
 /// What iOS tells about the device, read once at start (monitor-v1, "records", device).
@@ -109,6 +110,7 @@ func uikitState() -> [String: MonitorValue] {
 
 /// Turns orientation changes and serious thermal states into steps.
 func watchUIKitDevice(_ event: @escaping @Sendable (String, String, String, String?) -> Void) {
+    watchNetwork { event("network", "state", $0, nil) }
     let center = NotificationCenter.default
     UIDevice.current.beginGeneratingDeviceOrientationNotifications()
     var last = UIDevice.current.orientation.isLandscape
@@ -122,5 +124,26 @@ func watchUIKitDevice(_ event: @escaping @Sendable (String, String, String, Stri
         let s = ProcessInfo.processInfo.thermalState
         if s == .serious || s == .critical { event("device", "event", "thermalWarning", "warning") }
     }
+}
+
+/// The path monitor behind `network` steps (since S6); kept for the process's life.
+nonisolated(unsafe) private var pathMonitor: NWPathMonitor?
+
+/// A `network` step each time the connection changes kind: wifi, cellular, other or none.
+private func watchNetwork(_ changed: @escaping @Sendable (String) -> Void) {
+    let monitor = NWPathMonitor()
+    nonisolated(unsafe) var last: String?
+    monitor.pathUpdateHandler = { path in
+        let kind: String
+        if path.status != .satisfied { kind = "none" }
+        else if path.usesInterfaceType(.wifi) { kind = "wifi" }
+        else if path.usesInterfaceType(.cellular) { kind = "cellular" }
+        else { kind = "other" }
+        guard kind != last else { return }
+        last = kind
+        changed(kind)
+    }
+    monitor.start(queue: DispatchQueue(label: "patchpilot-monitor-network"))
+    pathMonitor = monitor
 }
 #endif

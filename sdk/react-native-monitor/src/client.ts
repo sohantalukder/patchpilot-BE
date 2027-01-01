@@ -52,6 +52,18 @@ export function runtimeContext(runtime: Runtime, reactNativeVersion: string): Re
   return out;
 }
 
+/** How serious a message is (since S6). */
+export type Level = "debug" | "info" | "warning" | "error" | "fatal";
+const LEVELS: readonly Level[] = ["debug", "info", "warning", "error", "fatal"];
+
+/** A custom metric's unit (since S8). */
+export type MetricUnit = "none" | "ms" | "s" | "byte" | "kb" | "mb" | "percent" | "count";
+const METRIC_UNITS: readonly MetricUnit[] = ["none", "ms", "s", "byte", "kb", "mb", "percent", "count"];
+
+/** What a file the app attaches may be (since S6). */
+export type FileType = "text/plain" | "application/json" | "image/png" | "image/jpeg";
+const FILE_TYPES: readonly FileType[] = ["text/plain", "application/json", "image/png", "image/jpeg"];
+
 const CONSENTS: readonly string[] = ["pending", "granted", "refused"];
 
 /** `at fn (location)` or `at location`, from V8 and Hermes. */
@@ -193,6 +205,56 @@ export function createMonitor(native: Spec, runtime: Runtime = globalThis as Run
 
     addStep: (body: string) => native.addStep(body),
     addScreen: (name: string) => native.addScreen(name),
+
+    /** Sends `message` at `level` as an issue grouped by its text. */
+    captureMessage(message: string, level: Level = "info") {
+      if (!LEVELS.includes(level)) throw new TypeError(`level must be ${LEVELS.join(", ")}, not ${String(level)}`);
+      native.captureMessage(message, level);
+    },
+
+    /** Sets extra data sent with each error: a string, number or boolean; null removes `key`. At most 20 keys. */
+    setExtra(key: string, value: string | number | boolean | null) {
+      if (value !== null && !["string", "number", "boolean"].includes(typeof value)) throw new TypeError("extra values are strings, numbers or booleans");
+      native.setExtra(key, value);
+    },
+
+    /**
+     * Sends what the user wrote, and the name and email they chose to give. Pass `errorId` (`lastErrorId()` in a crash
+     * dialog) when it is about an error.
+     */
+    captureFeedback(message: string, contact: { name?: string; email?: string; errorId?: string } = {}) {
+      if (typeof message !== "string" || message.trim() === "") throw new TypeError("feedback needs a message");
+      native.captureFeedback(message, contact.name ?? null, contact.email ?? null, contact.errorId ?? null);
+    },
+
+    /** The last error's ID, kept across a crash, for feedback about it; null with none. */
+    lastErrorId: (): string | null => native.lastErrorId(),
+
+    /** Adds `value` (1 by default) to the counter `name`, like `cart.items_added`. */
+    increment(name: string, value = 1, tags: Record<string, string> = {}) {
+      native.metric("counter", name, value, null, tags);
+    },
+
+    /** Records one measured `value` of `name`, like a duration in `ms`; Explore shows its percentiles. */
+    distribution(name: string, value: number, unit?: MetricUnit, tags: Record<string, string> = {}) {
+      if (unit !== undefined && !METRIC_UNITS.includes(unit)) throw new TypeError(`unit must be ${METRIC_UNITS.join(", ")}, not ${String(unit)}`);
+      native.metric("distribution", name, value, unit ?? null, tags);
+    },
+
+    /** Records the current level of `name`, like a cache size in `mb`; Explore shows its last value. */
+    gauge(name: string, value: number, unit?: MetricUnit, tags: Record<string, string> = {}) {
+      if (unit !== undefined && !METRIC_UNITS.includes(unit)) throw new TypeError(`unit must be ${METRIC_UNITS.join(", ")}, not ${String(unit)}`);
+      native.metric("gauge", name, value, unit ?? null, tags);
+    },
+
+    /**
+     * Attaches a file to the next error: `text/plain`, `application/json`, `image/png` or `image/jpeg`, its bytes as `base64`,
+     * at most 256 KiB, at most 3 files. Returns false when it was not kept. Reading it in the console needs the sensitive-data permission.
+     */
+    addAttachment(name: string, base64: string, contentType: FileType): boolean {
+      if (!FILE_TYPES.includes(contentType)) throw new TypeError(`contentType must be ${FILE_TYPES.join(", ")}, not ${String(contentType)}`);
+      return native.addAttachment(name, base64, contentType);
+    },
 
     /** A tap on `target`, a label and never typed text: a `tap` step when the taps option is on, and a `ui.action` span in the current trace. */
     addTap: (target: string | null) => native.addTap(target),

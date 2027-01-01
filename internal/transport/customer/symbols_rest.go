@@ -130,3 +130,68 @@ func (s server) PutBuildPackages(w http.ResponseWriter, r *http.Request, appID o
 	}
 	writeJSON(w, r, http.StatusOK, BuildPackagesSaved{Packages: n})
 }
+
+// maxCommitsBody is the largest commits upload: 500 commits of 100 paths fit.
+const maxCommitsBody = 2 << 20
+
+// PutReleaseCommits saves the commits an app build was made from (symbols:write, ADR-0052 §2).
+func (s server) PutReleaseCommits(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID) {
+	p, ok := s.token(w, r)
+	if !ok {
+		return
+	}
+	var body PutReleaseCommitsRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCommitsBody))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			httpx.WriteProblem(w, r, http.StatusRequestEntityTooLarge, "too_large", "A commits upload is at most 2 MiB.")
+			return
+		}
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a PutReleaseCommitsRequest JSON object with no unknown fields.")
+		return
+	}
+	list := make([]monitor.Commit, len(body.Commits))
+	for i, c := range body.Commits {
+		list[i] = monitor.Commit{SHA: c.Sha, Author: c.Author, Time: c.Time, Subject: c.Subject, Files: c.Files}
+	}
+	n, err := s.orgs.PutReleaseCommits(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, string(body.Platform), body.AppVersion, body.AppBuild, list)
+	if s.artifactError(w, r, err) {
+		return
+	}
+	writeJSON(w, r, http.StatusOK, ReleaseCommitsSaved{Commits: n})
+}
+
+// PutBuildSize saves a build's size summary (symbols:write, ADR-0055).
+func (s server) PutBuildSize(w http.ResponseWriter, r *http.Request, appID openapi_types.UUID) {
+	p, ok := s.token(w, r)
+	if !ok {
+		return
+	}
+	var body PutBuildSizeRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			httpx.WriteProblem(w, r, http.StatusRequestEntityTooLarge, "too_large", "A size summary is at most 256 KiB.")
+			return
+		}
+		httpx.WriteProblem(w, r, http.StatusBadRequest, "invalid_body", "The body must be a PutBuildSizeRequest JSON object with no unknown fields.")
+		return
+	}
+	parts := func(in []SizePart) []monitor.SizePart {
+		out := make([]monitor.SizePart, len(in))
+		for i, x := range in {
+			out[i] = monitor.SizePart{Name: x.Name, Download: x.Download, Install: x.Install}
+		}
+		return out
+	}
+	err := s.orgs.PutBuildSize(r.Context(), tenancy.TokenActor(p), p.OrgID, appID, string(body.Platform), body.AppVersion, body.AppBuild,
+		monitor.BuildSize{Format: string(body.Format), Download: body.Download, Install: body.Install, Categories: parts(body.Categories), Files: parts(body.Files)})
+	if s.artifactError(w, r, err) {
+		return
+	}
+	writeJSON(w, r, http.StatusOK, BuildSizeSaved{Download: body.Download, Install: body.Install})
+}

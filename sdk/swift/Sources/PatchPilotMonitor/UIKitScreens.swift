@@ -32,7 +32,7 @@ extension PatchPilotMonitor {
 /// Native screen capture (monitor-v1, "Screenshots"): the key window's hierarchy drawn on the main thread, masks
 /// found from the view tree before and after drawing. Different masks or a main thread busy past 500 ms give no
 /// screenshot.
-struct UIKitScreens: ScreenCapture {
+struct UIKitScreens: ScreenCapture, ViewHierarchySource {
     private static let maskColor = UIColor(red: 0x2B / 255.0, green: 0x30 / 255.0, blue: 0x36 / 255.0, alpha: 1)
 
     /// React Native draws text in its own views, not UILabel.
@@ -47,6 +47,42 @@ struct UIKitScreens: ScreenCapture {
             done.signal()
         }
         return done.wait(timeout: .now() + 0.5) == .success ? out : nil
+    }
+
+    /// The key window's view tree (since S6): each view's class, accessibility identifier, frame in points and
+    /// visibility, at most 1,000 views and 30 levels, never text.
+    func viewHierarchy() -> MJSON? {
+        if Thread.isMainThread { return MainActor.assumeIsolated { Self.treeOnMain() } }
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var out: MJSON?
+        DispatchQueue.main.async {
+            out = MainActor.assumeIsolated { Self.treeOnMain() }
+            done.signal()
+        }
+        return done.wait(timeout: .now() + 0.5) == .success ? out : nil
+    }
+
+    @MainActor
+    private static func treeOnMain() -> MJSON? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) else { return nil }
+        var count = 0
+        return node(window, in: window, depth: 1, count: &count)
+    }
+
+    @MainActor
+    private static func node(_ v: UIView, in window: UIWindow, depth: Int, count: inout Int) -> MJSON? {
+        guard count < 1_000 else { return nil }
+        count += 1
+        let f = v.convert(v.bounds, to: window)
+        var m: [String: MJSON] = ["class": .string(String(describing: type(of: v))), "x": .double(f.minX), "y": .double(f.minY),
+                                  "width": .double(f.width), "height": .double(f.height), "visible": .bool(!v.isHidden && v.alpha > 0)]
+        if let id = v.accessibilityIdentifier, !id.isEmpty { m["identifier"] = .string(Text.clean(id, 256)) }
+        if depth < 30 {
+            let children = v.subviews.compactMap { node($0, in: window, depth: depth + 1, count: &count) }
+            if !children.isEmpty { m["children"] = .array(children) }
+        }
+        return .object(m)
     }
 
     @MainActor

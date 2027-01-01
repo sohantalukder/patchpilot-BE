@@ -49,7 +49,7 @@ func NewLookups(store *objstore.Store) *Lookups {
 }
 
 // get is a symbol file's parsed lookup: a *monitor.SourceLookup, a
-// *monitor.R8Map or a nativelines.Table, by kind.
+// *monitor.R8Map, a nativelines.Table or a monitor.DartMap, by kind.
 func (l *Lookups) get(ctx context.Context, org, app uuid.UUID, kind, debugID string) (any, error) {
 	key := monitor.LookupKey(org, app, kind, debugID)
 	l.mu.Lock()
@@ -68,6 +68,8 @@ func (l *Lookups) get(ctx context.Context, org, app uuid.UUID, kind, debugID str
 		v, err = monitor.DecodeR8(data)
 	case monitor.SymbolNative:
 		v, err = nativelines.Decode(data)
+	case monitor.SymbolDartMap:
+		v, err = monitor.DecodeDartMap(data)
 	default:
 		v, err = monitor.DecodeLookup(data)
 	}
@@ -252,6 +254,13 @@ func parseSymbolFile(kind, debugID string, raw []byte) (data []byte, reason stri
 			return nil, "the line table is for build ID " + t.BuildID + ", not " + debugID, nil
 		}
 		return raw, "", nil
+	case monitor.SymbolDartMap:
+		m, perr := monitor.ParseDartMap(raw)
+		if perr != nil {
+			return nil, "not a Flutter obfuscation map: " + perr.Error(), nil
+		}
+		data, err = m.Encode()
+		return data, "", err
 	default:
 		lookup, perr := monitor.ParseSourceMap(raw)
 		if perr != nil {

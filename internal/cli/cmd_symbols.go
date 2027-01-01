@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -22,9 +23,14 @@ const symbolsUsage = `usage:
                                                            upload a store build's JavaScript source map (needs symbols:write)
   patchpilot symbols upload --r8 <mapping.txt> --app-build <versionCode> [--app-version <v>] [--dir <path>]
                                                            upload an Android build's R8 mapping
-  patchpilot symbols upload --native <file> [--native <file>...] [--dir <path>]
+  patchpilot symbols upload --native <file> [--native <file>...] [--dart-obfuscation-map <map.json>] [--dir <path>]
                                                            convert unstripped .so files or Flutter's --split-debug-info
-                                                           app.android-*.symbols files to line tables and upload them
+                                                           app.android-*.symbols files to line tables and upload them;
+                                                           with the map Flutter's --save-obfuscation-map wrote, upload it
+                                                           for each file's build ID too
+  patchpilot symbols upload --dsym <path> [--dsym <path>...] [--dir <path>]
+                                                           convert .dSYM bundles (or unstripped Mach-O files) to line
+                                                           tables, one per architecture, and upload them for iOS
   patchpilot symbols check --platform <android|ios> --bundle <file> [--dir <path>]
                                                            exit 0 when a ready map exists for the bundle, 3 when not
 `
@@ -56,16 +62,25 @@ func symbolsUpload(ctx context.Context, args []string, env Env) error {
 	appBuild := fs.String("app-build", "", "the Android versionCode the R8 mapping belongs to")
 	var natives listFlag
 	fs.Var(&natives, "native", "an unstripped .so or a Flutter app.android-*.symbols file; repeat for more")
+	dartMap := fs.String("dart-obfuscation-map", "", "the map Flutter's --save-obfuscation-map wrote for the same build as --native")
+	var dsyms listFlag
+	fs.Var(&dsyms, "dsym", "a .dSYM bundle or an unstripped Mach-O file; repeat for more")
 	appVersion := fs.String("app-version", "", "the store version, shown in the console")
 	dir := fs.String("dir", env.WorkDir, "the project root")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	switch {
+	case len(dsyms) > 0 && len(natives) == 0 && *r8File == "" && *mapFile == "":
+		return symbolsUploadDSYM(ctx, env, *dir, dsyms)
+	case len(dsyms) > 0:
+		return errors.New("give --dsym on its own")
 	case *r8File != "" && len(natives) == 0 && *mapFile == "":
 		return symbolsUploadR8(ctx, env, *dir, *r8File, *appBuild, *appVersion)
 	case len(natives) > 0 && *r8File == "" && *mapFile == "":
-		return symbolsUploadNative(ctx, env, *dir, natives)
+		return symbolsUploadNative(ctx, env, *dir, natives, *dartMap)
+	case *dartMap != "":
+		return errors.New("--dart-obfuscation-map needs the build's --native symbols files, which name its build IDs")
 	case *r8File != "" || len(natives) > 0:
 		return errors.New("give one of --map, --r8 or --native per upload")
 	}
@@ -117,7 +132,7 @@ func symbolsUploadR8(ctx context.Context, env Env, dir, path, appBuild, appVersi
 // r8ClassLine is a class line of a ProGuard or R8 mapping.
 var r8ClassLine = regexp.MustCompile(`(?m)^[^\s#][^\n]* -> [^\n]*:\r?$`)
 
-func symbolsUploadNative(ctx context.Context, env Env, dir string, paths []string) error {
+func symbolsUploadNative(ctx context.Context, env Env, dir string, paths []string, dartMap string) error {
 	type table struct {
 		path, buildID string
 		data          []byte
@@ -142,6 +157,20 @@ func symbolsUploadNative(ctx context.Context, env Env, dir string, paths []strin
 		}
 		tables = append(tables, table{p, t.BuildID, data})
 	}
+	var dm []byte
+	if dartMap != "" {
+		var err error
+		if dm, err = os.ReadFile(dartMap); err != nil {
+			return err
+		}
+		if len(dm) > maxMapBytes {
+			return fmt.Errorf("%s is %d bytes; the API takes symbol files up to 64 MiB", dartMap, len(dm))
+		}
+		var names []string
+		if json.Unmarshal(dm, &names) != nil || len(names) == 0 || len(names)%2 != 0 {
+			return fmt.Errorf("%s is not a Flutter obfuscation map: a JSON array of original and obfuscated names", dartMap)
+		}
+	}
 	project, c, err := projectClient(env, dir)
 	if err != nil {
 		return err
@@ -149,6 +178,75 @@ func symbolsUploadNative(ctx context.Context, env Env, dir string, paths []strin
 	for _, t := range tables {
 		fmt.Fprintf(env.Stdout, "%s: build ID %s\n", t.path, t.buildID)
 		if err := uploadSymbols(ctx, env, c, project.AppID, "android", apiclient.NativeLines, t.buildID, newLocalFile(t.path, "native_lines", t.data), ""); err != nil {
+			return err
+		}
+		if dm != nil {
+			if err := uploadSymbols(ctx, env, c, project.AppID, "android", apiclient.DartObfuscation, t.buildID, newLocalFile(dartMap, "dart_obfuscation", dm), ""); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// dsymFiles are the DWARF files of a .dSYM bundle (Contents/Resources/DWARF/*), or the path itself when it is a file.
+func dsymFiles(path string) ([]string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return []string{path}, nil
+	}
+	out, err := filepath.Glob(filepath.Join(path, "Contents", "Resources", "DWARF", "*"))
+	if err != nil || len(out) == 0 {
+		return nil, fmt.Errorf("%s has no Contents/Resources/DWARF files: is it a .dSYM bundle?", path)
+	}
+	return out, nil
+}
+
+// symbolsUploadDSYM converts each architecture of each dSYM to a line table keyed by its UUID and uploads it for iOS
+// (ADR-0054 §3). Only the line tables leave the machine.
+func symbolsUploadDSYM(ctx context.Context, env Env, dir string, paths []string) error {
+	type table struct {
+		path, uuid string
+		data       []byte
+	}
+	var tables []table
+	for _, p := range paths {
+		files, err := dsymFiles(p)
+		if err != nil {
+			return err
+		}
+		for _, name := range files {
+			f, err := os.Open(name)
+			if err != nil {
+				return err
+			}
+			ts, err := nativelines.FromMachO(f)
+			f.Close()
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			for _, t := range ts {
+				data, err := t.Encode()
+				if err != nil {
+					return err
+				}
+				if len(data) > maxMapBytes {
+					return fmt.Errorf("%s: its line table is %d bytes; the API takes symbol files up to 64 MiB", name, len(data))
+				}
+				tables = append(tables, table{name, t.BuildID, data})
+			}
+		}
+	}
+	project, c, err := projectClient(env, dir)
+	if err != nil {
+		return err
+	}
+	for _, t := range tables {
+		fmt.Fprintf(env.Stdout, "%s: UUID %s\n", t.path, t.uuid)
+		if err := uploadSymbols(ctx, env, c, project.AppID, "ios", apiclient.NativeLines, t.uuid, newLocalFile(t.path, "native_lines", t.data), ""); err != nil {
 			return err
 		}
 	}
@@ -162,6 +260,8 @@ func symbolNoun(kind apiclient.SymbolFileKind) string {
 		return "R8 mapping"
 	case apiclient.NativeLines:
 		return "line table"
+	case apiclient.DartObfuscation:
+		return "Dart obfuscation map"
 	}
 	return "source map"
 }
@@ -171,7 +271,7 @@ func debugNoun(kind apiclient.SymbolFileKind) string {
 	switch kind {
 	case apiclient.R8Mapping:
 		return "app build"
-	case apiclient.NativeLines:
+	case apiclient.NativeLines, apiclient.DartObfuscation:
 		return "build ID"
 	}
 	return "bundle"

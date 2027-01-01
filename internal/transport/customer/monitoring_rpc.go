@@ -63,7 +63,7 @@ func monitoringSetupToProto(s tenancy.MonitoringSetup) *customerv1.MonitoringSet
 	out := &customerv1.MonitoringSetup{Monitoring: s.Monitoring, UpdateTime: optTimestamp(s.UpdatedAt),
 		SdkSeenTime: optTimestamp(s.SDKSeenAt), TestErrorTime: optTimestamp(s.TestErrorAt),
 		NewestBundleSha256: s.NewestBundle, NewestBundleAppVersion: s.NewestBundleVersion, NewestBundleMap: s.NewestBundleMap,
-		CaptureScreenshot: s.CaptureScreenshot, CaptureVideo: s.CaptureVideo, TraceSampleRate: s.TraceSampleRate}
+		CaptureScreenshot: s.CaptureScreenshot, CaptureVideo: s.CaptureVideo, TraceSampleRate: s.TraceSampleRate, ReplaySampleRate: s.ReplaySampleRate, ProfileSampleRate: s.ProfileSampleRate}
 	if !s.FirstRecordDay.IsZero() {
 		out.FirstRecordDay = day(s.FirstRecordDay)
 	}
@@ -484,7 +484,7 @@ func assigneeFilter(v string, me uuid.UUID) string {
 }
 
 func activityToProto(a tenancy.IssueActivity) *customerv1.IssueActivityEntry {
-	return &customerv1.IssueActivityEntry{Id: a.ID.String(), Kind: a.Kind, ActorId: a.ActorID.String(), ActorName: a.ActorName, Value: a.Value,
+	return &customerv1.IssueActivityEntry{Id: a.ID.String(), Kind: a.Kind, ActorId: idOrEmpty(a.ActorID), ActorName: a.ActorName, Value: a.Value,
 		ValueName: a.ValueName, Body: a.Body, CreateTime: optTimestamp(a.CreatedAt)}
 }
 
@@ -713,6 +713,33 @@ func (h monitoringRPC) SetGroupingRules(ctx context.Context, r *connect.Request[
 	})
 }
 
+func (h monitoringRPC) GetScrubRules(ctx context.Context, r *connect.Request[customerv1.GetScrubRulesRequest]) (*connect.Response[customerv1.GetScrubRulesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetScrubRulesRequest) (*customerv1.GetScrubRulesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		rules, err := h.orgs.ScrubRules(ctx, tenancy.IdentityActor(me), orgID, appID)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.GetScrubRulesResponse{Data: &customerv1.ScrubRulesData{Rules: rules}}, nil
+	})
+}
+
+func (h monitoringRPC) SetScrubRules(ctx context.Context, r *connect.Request[customerv1.SetScrubRulesRequest]) (*connect.Response[customerv1.SetScrubRulesResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.SetScrubRulesRequest) (*customerv1.SetScrubRulesResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		if err := h.orgs.SetScrubRules(ctx, tenancy.IdentityActor(me), orgID, appID, m.GetRules()); err != nil {
+			return nil, err
+		}
+		return &customerv1.SetScrubRulesResponse{Data: &customerv1.ScrubRulesData{Rules: m.GetRules()}}, nil
+	})
+}
+
 func (h monitoringRPC) ListSimilarIssues(ctx context.Context, r *connect.Request[customerv1.ListSimilarIssuesRequest]) (*connect.Response[customerv1.ListSimilarIssuesResponse], error) {
 	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.ListSimilarIssuesRequest) (*customerv1.ListSimilarIssuesResponse, error) {
 		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
@@ -812,6 +839,14 @@ func framesToProto(frames []monitor.Frame) []*customerv1.StackFrame {
 	return out
 }
 
+func viewToProto(n monitor.ViewNode) *customerv1.ViewNode {
+	out := &customerv1.ViewNode{Class: n.Class, Identifier: n.Identifier, X: n.X, Y: n.Y, Width: n.Width, Height: n.Height, Visible: n.Visible}
+	for _, c := range n.Children {
+		out.Children = append(out.Children, viewToProto(c))
+	}
+	return out
+}
+
 func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 	x := e.Error
 	out := &customerv1.IssueEvent{Id: e.ID.String(), Time: optTimestamp(e.Time), Platform: e.Platform, Installation: e.Installation, Verified: e.Verified,
@@ -820,6 +855,22 @@ func issueEventToProto(e tenancy.IssueEvent) *customerv1.IssueEvent {
 		Flags: map[string]string{}, LaunchCrash: x.LaunchCrash, UserIdHash: e.UserHash}
 	if x.Trace != nil {
 		out.TraceId, out.SpanId = x.Trace.TraceID, x.Trace.SpanID
+	}
+	out.Level, out.Country = x.Level, x.Country
+	for k, v := range x.Extra {
+		if out.Extra == nil {
+			out.Extra = map[string]string{}
+		}
+		out.Extra[k] = string(v)
+	}
+	if x.ViewHierarchy != nil {
+		out.ViewHierarchy = viewToProto(*x.ViewHierarchy)
+	}
+	for _, f := range x.Attachments {
+		out.Files = append(out.Files, &customerv1.EventFile{Id: f.ID.String(), Name: f.Name, ContentType: f.ContentType, Size: int32(f.Size), State: e.FileStates[f.ID]})
+	}
+	if e.SessionID != uuid.Nil {
+		out.SessionId = e.SessionID.String()
 	}
 	for _, ex := range x.Exceptions {
 		out.Exceptions = append(out.Exceptions, &customerv1.ErrorException{Type: ex.Type, Message: ex.Message, Language: ex.Language, Frames: framesToProto(ex.Frames)})
@@ -934,6 +985,24 @@ func (h monitoringRPC) SetScreenshotCapture(ctx context.Context, r *connect.Requ
 			return nil, err
 		}
 		return &customerv1.SetScreenshotCaptureResponse{Data: monitoringSetupToProto(s)}, nil
+	})
+}
+
+func (h monitoringRPC) GetAttachedFile(ctx context.Context, r *connect.Request[customerv1.GetAttachedFileRequest]) (*connect.Response[customerv1.GetAttachedFileResponse], error) {
+	return call(ctx, organizationRPC(h), r.Msg, func(me uuid.UUID, m *customerv1.GetAttachedFileRequest) (*customerv1.GetAttachedFileResponse, error) {
+		orgID, appID, err := orgAndApp(m.GetOrganizationId(), m.GetAppId())
+		if err != nil {
+			return nil, err
+		}
+		id, err := parseID(m.GetId())
+		if err != nil {
+			return nil, err
+		}
+		f, err := h.orgs.GetAttachedFile(ctx, tenancy.IdentityActor(me), orgID, appID, id)
+		if err != nil {
+			return nil, err
+		}
+		return &customerv1.GetAttachedFileResponse{Data: &customerv1.GetAttachedFileData{Name: f.Name, ContentType: f.ContentType, Data: f.Data}}, nil
 	})
 }
 

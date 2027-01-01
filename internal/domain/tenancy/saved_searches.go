@@ -160,3 +160,34 @@ func (s *Service) SetGroupingRules(ctx context.Context, a Actor, orgID, appID uu
 		return audit(ctx, q, m, "monitoring.grouping_rules_set", "success", "app", appID)
 	})
 }
+
+// ScrubRules returns an app's scrubbing rules text (ADR-0051 §8).
+func (s *Service) ScrubRules(ctx context.Context, a Actor, orgID, appID uuid.UUID) (string, error) {
+	var out string
+	err := s.as(ctx, a, orgID, needMonitoringRead, "monitoring.scrub_rules", func(q *tenantstore.Queries, _ member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		var err error
+		out, err = q.GetScrubRules(ctx, tenantstore.GetScrubRulesParams{OrgID: orgID, AppID: appID})
+		return err
+	})
+	return out, err
+}
+
+// SetScrubRules replaces an app's scrubbing rules after checking every line; ingest applies them to records that
+// arrive from then on. Owners and admins; audited.
+func (s *Service) SetScrubRules(ctx context.Context, a Actor, orgID, appID uuid.UUID, text string) error {
+	if _, err := monitor.ParseScrubRules(text); err != nil {
+		return fmt.Errorf("%w: %v", ErrInvalidArgument, err)
+	}
+	return s.as(ctx, a, orgID, needAppsManage, "monitoring.scrub_rules_set", func(q *tenantstore.Queries, m member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		if err := q.SetScrubRules(ctx, tenantstore.SetScrubRulesParams{OrgID: orgID, AppID: appID, ScrubRules: text}); err != nil {
+			return fmt.Errorf("set scrub rules: %w", err)
+		}
+		return audit(ctx, q, m, "monitoring.scrub_rules_set", "success", "app", appID)
+	})
+}

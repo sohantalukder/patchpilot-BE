@@ -12,12 +12,14 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'src/frame_counts.dart';
 import 'src/frame_ring.dart';
 import 'src/frames.dart';
 import 'src/handlers.dart';
 import 'src/messages.g.dart';
 import 'src/screen.dart';
 
+export 'src/feedback_dialog.dart' show showMonitorFeedback;
 export 'src/screen.dart' show MonitorMask, MonitorScreen, MonitorUnmask;
 
 /// Whether records may leave the device. The core saves it across starts.
@@ -31,6 +33,9 @@ enum Consent {
   /// Records held are deleted and nothing more is collected.
   refused,
 }
+
+/// How serious a message is (since S6).
+enum MonitorLevel { debug, info, warning, error, fatal }
 
 /// App monitoring through the native PatchPilot monitor core.
 ///
@@ -62,6 +67,7 @@ abstract final class Monitor {
     'navigatorObserver',
     'dartScreenshots',
     'dartFrames',
+    'frameTimings',
   ];
 
   /// The Flutter runtime context: the Flutter version when the tool passes
@@ -124,6 +130,7 @@ abstract final class Monitor {
       UncaughtHandlers((type, message, trace, mechanism) {
         _send(type, message, trace, false, mechanism).ignore();
       }).install();
+      watchFrames((c) => api.recordFrames(c.total, c.slow, c.frozen).ignore());
     }
     return true;
   }
@@ -134,6 +141,72 @@ abstract final class Monitor {
 
   /// Adds a `step` to the steps sent with the next error.
   static Future<void> addStep(String body) => api.addStep(body);
+
+  /// Sends [message] at [level] as an issue grouped by its text.
+  static Future<void> captureMessage(
+    String message, {
+    MonitorLevel level = MonitorLevel.info,
+  }) => api.captureMessage(message, level.name);
+
+  /// Sets extra data sent with each error: a [String], [num] or [bool]; null
+  /// removes [key]. At most 20 keys of 1 to 64 bytes.
+  static Future<void> setExtra(String key, Object? value) {
+    assert(value == null || value is String || value is num || value is bool);
+    return api.setExtra(key, value);
+  }
+
+  /// Sends what the user wrote, and the [name] and [email] they chose to give.
+  ///
+  /// Pass [errorId] ([lastErrorId] in a crash dialog) when it is about an
+  /// error. [showMonitorFeedback] is a ready dialog that calls this.
+  static Future<void> captureFeedback(
+    String message, {
+    String? name,
+    String? email,
+    String? errorId,
+  }) => api.captureFeedback(message, name, email, errorId);
+
+  /// The last error's ID, kept across a crash, for feedback about it.
+  static Future<String?> lastErrorId() => api.lastErrorId();
+
+  /// Adds [value] (1 by default) to the counter [name], like `cart.items_added`.
+  static Future<void> increment(
+    String name, {
+    double value = 1,
+    Map<String, String> tags = const {},
+  }) => api.metric('counter', name, value, null, tags);
+
+  /// Records one measured [value] of [name], like a duration in `ms`.
+  ///
+  /// Explore shows its percentiles. [unit] is `none`, `ms`, `s`, `byte`,
+  /// `kb`, `mb`, `percent` or `count`.
+  static Future<void> distribution(
+    String name,
+    double value, {
+    String? unit,
+    Map<String, String> tags = const {},
+  }) => api.metric('distribution', name, value, unit, tags);
+
+  /// Records the current level of [name], like a cache size in `mb`.
+  ///
+  /// Explore shows its last value.
+  static Future<void> gauge(
+    String name,
+    double value, {
+    String? unit,
+    Map<String, String> tags = const {},
+  }) => api.metric('gauge', name, value, unit, tags);
+
+  /// Attaches a file to the next error and reports whether it was kept.
+  ///
+  /// The file is `text/plain`, `application/json`, `image/png` or
+  /// `image/jpeg`, at most 256 KiB; an error carries at most 3. Reading it in
+  /// the console needs the sensitive-data permission.
+  static Future<bool> addAttachment(
+    String name,
+    Uint8List bytes,
+    String contentType,
+  ) => api.addAttachment(name, bytes, contentType);
 
   /// Adds a `screen` step and names the screen errors happen on.
   static Future<void> addScreen(String name) => api.addScreen(name);
@@ -230,7 +303,9 @@ abstract final class Monitor {
       return;
     }
     final frame = await captureScreenshot(maxSide: maxFrameSide);
-    if (frame != null) _ring.add(frame.png);
+    if (frame == null) return;
+    _ring.add(frame.png);
+    if (await api.replayActive()) await api.addReplayFrame(frame.png);
   }
 
   /// Allows a masked screenshot with each error from now on, within what the

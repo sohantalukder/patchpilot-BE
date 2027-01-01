@@ -25,6 +25,11 @@ public protocol ScreenCapture: Sendable {
     func capture(maxSide: Int) -> MonitorScreenshot?
 }
 
+/// A screen capture that can also read the view tree (monitor-v1 "Error", `viewHierarchy`, since S6).
+protocol ViewHierarchySource {
+    func viewHierarchy() -> MJSON?
+}
+
 enum Screenshots {
     static let maxSide = 1_280
     static let maxBytes = 1 << 20

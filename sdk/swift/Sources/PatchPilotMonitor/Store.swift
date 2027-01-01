@@ -187,7 +187,7 @@ final class Store {
         return n
     }
 
-    /// Keeps a screenshot (`ext` "jpg") or frames bundle ("frames") as `<time>-<id>-<recordId>.<ext>`, at most
+    /// Keeps a screenshot (`ext` "jpg"), frames bundle ("frames") or app file ("file") as `<time>-<id>-<recordId>.<ext>`, at most
     /// `maxAttachments` of both: a new one replaces the oldest.
     func addAttachment(time: Int64, id: String, recordId: String, data: Data, ext: String = "jpg") {
         try? FileManager.default.createDirectory(at: attachDir, withIntermediateDirectories: true)
@@ -195,9 +195,9 @@ final class Store {
         atomic(attachDir.appendingPathComponent(String(format: "%013lld-%@-%@.%@", time, id, recordId, ext)), data)
     }
 
-    /// Waiting screenshots and frame bundles, oldest first.
+    /// Waiting screenshots, frame bundles and app files, oldest first.
     func attachmentNames() -> [String] {
-        ((try? FileManager.default.contentsOfDirectory(atPath: attachDir.path)) ?? []).filter { $0.hasSuffix(".jpg") || $0.hasSuffix(".frames") }.sorted()
+        ((try? FileManager.default.contentsOfDirectory(atPath: attachDir.path)) ?? []).filter { $0.hasSuffix(".jpg") || $0.hasSuffix(".frames") || $0.hasSuffix(".file") || $0.hasSuffix(".replay") }.sorted()
     }
 
     func readAttachment(_ name: String) -> Data? { try? Data(contentsOf: attachDir.appendingPathComponent(name)) }

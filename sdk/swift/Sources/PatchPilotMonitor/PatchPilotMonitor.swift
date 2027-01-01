@@ -68,6 +68,59 @@ public enum PatchPilotMonitor {
     /// A handled error.
     public static func captureError(_ error: Error) { current?.captureError(error) }
 
+    /// Sends `message` at `level` (`debug`, `info`, `warning`, `error` or `fatal`) as an issue grouped by its text.
+    public static func captureMessage(_ message: String, level: String = "info") { current?.captureMessage(message, level: level) }
+
+    /// Attaches a file to the next error: text/plain, application/json, image/png or image/jpeg, at most 256 KiB, at most 3 files.
+    /// Returns false when it was not kept. Reading it in the console needs the sensitive-data permission.
+    @discardableResult
+    public static func addAttachment(name: String, data: Data, contentType: String) -> Bool {
+        current?.addAttachment(name, data, contentType) ?? false
+    }
+
+    /// Sends what the user wrote: `message`, and the `name` and `email` they chose to give. Pass `errorId`
+    /// (`lastErrorId()` in a crash dialog) when it is about an error.
+    public static func captureFeedback(_ message: String, name: String? = nil, email: String? = nil, errorId: String? = nil) {
+        current?.captureFeedback(message, name: name, email: email, errorId: errorId)
+    }
+
+    /// The last error's ID, kept across a crash, for a feedback dialog about it.
+    public static func lastErrorId() -> String? { current?.lastErrorId() }
+
+    /// For wrappers: whether this session is being recorded for replay, so they send their frames (ADR-0056).
+    public static func replayActive() -> Bool { current?.replayActive() ?? false }
+
+    /// For wrappers: a masked frame for the session replay, from `screenshot(of:masks:maxSide:)`.
+    public static func addReplayFrame(_ image: MonitorScreenshot) { current?.addReplayFrame(image) }
+
+    /// Adds `value` (1 by default) to the counter `name`, e.g. `cart.items_added`.
+    public static func increment(_ name: String, by value: Double = 1, tags: [String: String] = [:]) {
+        current?.metric("counter", name, value, unit: nil, tags: tags)
+    }
+
+    /// Records one measured `value` of `name`, e.g. a duration in `ms`; Explore shows its percentiles.
+    public static func distribution(_ name: String, _ value: Double, unit: String? = nil, tags: [String: String] = [:]) {
+        current?.metric("distribution", name, value, unit: unit, tags: tags)
+    }
+
+    /// Records the current level of `name`, e.g. a cache size in `mb`; Explore shows its last value.
+    public static func gauge(_ name: String, _ value: Double, unit: String? = nil, tags: [String: String] = [:]) {
+        current?.metric("gauge", name, value, unit: unit, tags: tags)
+    }
+
+    /// Sets extra data sent with each error: text, a number or a boolean; nil removes the key. At most 20 keys.
+    public static func setExtra(_ key: String, _ value: Any?) {
+        let v: MJSON?
+        switch value {
+        case let s as String: v = .string(s)
+        case let b as Bool: v = .bool(b)
+        case let i as Int: v = .int(Int64(i))
+        case let d as Double where d.isFinite: v = .double(d)
+        default: v = nil
+        }
+        current?.setExtra(key, v)
+    }
+
     /// For wrappers: an error already in protocol form. With `fatal` the error and a `crashed` session record are
     /// on disk when this returns.
     public static func captureException(_ exceptions: [MonitorException], handled: Bool, mechanism: String, rawTrace: String? = nil,
@@ -90,6 +143,12 @@ public enum PatchPilotMonitor {
 
     /// Errors carry this ID (stored hashed by the server) until it is set to nil.
     public static func setUser(_ id: String?) { current?.setUser(id) }
+
+    /// Frames drawn since the last call while the current screen showed: all, slow and frozen (ADR-0050 §2).
+    public static func recordFrames(total: Int64, slow: Int64, frozen: Int64) { current?.recordFrames(total, slow, frozen) }
+
+    /// An app start from `startMs` (milliseconds since the epoch) lasting `durationMs`; `cold` for a new process.
+    public static func recordAppStart(cold: Bool, startMs: Int64, durationMs: Int64) { current?.recordAppStart(cold: cold, startMs: startMs, durationMs: durationMs) }
 
     /// The code the current session runs: the OTA update and bundle digest (React Native) or the Dart build ID.
     public static func setCode(updateId: String? = nil, bundleDigest: String? = nil, dartBuildId: String? = nil) {
@@ -157,9 +216,12 @@ extension PatchPilotMonitor {
             deviceDetails: uikitDevice(),
             contexts: { uikitContexts($0) },
             state: { uikitState() },
-            integrations: ["appLifecycle", "deviceEvents"] + (options.nativeScreenshots ? ["screenshots", "frames"] : [])
+            integrations: ["appLifecycle", "deviceEvents", "appStart", "metricKit"] + (options.nativeScreenshots ? ["screenshots", "frames"] : [])
+                + (options.nativeFrames ? ["displayLink"] : [])
         )
         guard start(env, options: options) else { return false }
+        UIKitVitals.shared.start(countFrames: options.nativeFrames)
+        if #available(iOS 14.0, *) { MetricKitExits.shared.start { current?.takeOSReports($0, appBinaries: $1) } }
         watchUIKitDevice { event($0, $1, $2, $3) }
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in onForeground() }

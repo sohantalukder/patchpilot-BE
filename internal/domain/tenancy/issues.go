@@ -97,9 +97,11 @@ type SeenBy struct {
 
 // IssueEvent is one kept error, decoded.
 type IssueEvent struct {
-	ID                        uuid.UUID
-	Time                      time.Time
-	Platform, Installation    string
+	ID                     uuid.UUID
+	Time                   time.Time
+	Platform, Installation string
+	// SessionID is the session the error happened in, for its replay (ADR-0056 §4).
+	SessionID                 uuid.UUID
 	Verified                  bool
 	SDK, AppVersion, AppBuild string
 	UpdateID, Channel         string
@@ -112,6 +114,8 @@ type IssueEvent struct {
 	ScreenshotState string
 	// FramesState is the same for Error.Frames.
 	FramesState string
+	// FileStates are the same for each of Error.Attachments, by ID (since S6).
+	FileStates map[uuid.UUID]string
 }
 
 // MonitoredInstallation is one installation records came from, by short ID.
@@ -366,7 +370,7 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 		rows, next = paging.Trim(rows, size, func(r tenantstore.IssueEventsRow) string { return paging.TimeToken(r.OccurredAt.Time, r.ID) })
 		for _, r := range rows {
 			ev := IssueEvent{ID: r.ID, Time: r.OccurredAt.Time, Platform: r.Platform, Installation: shortID(r.InstallationHash), Verified: r.Verified,
-				SDK: r.SdkName + " " + r.SdkVersion, AppVersion: r.AppVersion, Channel: r.Channel.String}
+				SDK: r.SdkName + " " + r.SdkVersion, AppVersion: r.AppVersion, Channel: r.Channel.String, SessionID: r.SessionID}
 			if r.UpdateID.Valid {
 				ev.UpdateID = r.UpdateID.UUID.String()
 			}
@@ -382,7 +386,7 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 			}
 			ev.Error.User = nil
 			if !includeUser {
-				ev.Error.Screenshot, ev.Error.Frames = nil, nil
+				ev.Error.Screenshot, ev.Error.Frames, ev.Error.ViewHierarchy, ev.Error.Attachments = nil, nil, nil, nil
 				for i := range ev.Error.Exceptions {
 					for j := range ev.Error.Exceptions[i].Frames {
 						ev.Error.Exceptions[i].Frames[j].Context = nil
@@ -404,6 +408,12 @@ func (s *Service) ListIssueEvents(ctx context.Context, a Actor, orgID, appID uui
 			}
 			if f := out[i].Error.Frames; f != nil {
 				out[i].FramesState = screenshotState(states[f.ID])
+			}
+			for _, f := range out[i].Error.Attachments {
+				if out[i].FileStates == nil {
+					out[i].FileStates = map[uuid.UUID]string{}
+				}
+				out[i].FileStates[f.ID] = screenshotState(states[f.ID])
 			}
 		}
 		return audit(ctx, q, m, "monitoring.sensitive_read", "success", "app", appID)

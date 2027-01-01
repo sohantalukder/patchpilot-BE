@@ -123,9 +123,10 @@ paths:
   /v1/monitor/attachments/{attachmentId}:
     post:
       operationId: uploadMonitorAttachment
-      summary: Upload an error's screenshot, frames or OS report
+      summary: Upload an error's screenshot, frames, OS report or attached file
       description: |
-        At most 1,048,576 bytes of JPEG for a screenshot, or 2,097,152 bytes of frames or of an Android OS report, that an accepted error record named.
+        At most 1,048,576 bytes of JPEG for a screenshot, 2,097,152 bytes of frames or of an Android OS report, or 262,144 bytes of a file the app
+        attached (since S6), that an accepted error record named.
         The installation token names the organization, app and installation. A slot takes one upload within 7 days; the worker draws images again
         before they are stored, and parses a report into the error's threads and deletes it. Rate limited to 10 calls a minute per installation.
       tags: [monitor]
@@ -161,6 +162,16 @@ paths:
               type: string
               format: binary
               description: The protobuf tombstone Android 12 and later kept for a native crash. At most 2,097,152 bytes.
+          application/vnd.patchpilot.replay:
+            schema:
+              type: string
+              format: binary
+              description: A recorded session's segment (monitor-v1 "Replay"), in the frames format. At most 2,097,152 bytes.
+          application/vnd.patchpilot.file:
+            schema:
+              type: string
+              format: binary
+              description: A file the app attached to the error (monitor-v1 "Error", `attachments`), of the type the record declared. At most 262,144 bytes.
       responses:
         "202":
           description: Stored for processing. No body.
@@ -330,6 +341,18 @@ components:
               type: boolean
             traces:
               description: Share of traces to send, 0 to 1 (since U5, ADR-0045). Absent from older servers, which means 0.
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+            replays:
+              description: Share of sessions to record for replay, 0 to 1, with video on (since S10, ADR-0056). Absent from older servers, which means 0.
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+            profiles:
+              description: Share of sampled traces to profile, 0 to 1 (since S13, ADR-0058). Absent from older servers, which means 0.
               type: number
               format: float
               minimum: 0

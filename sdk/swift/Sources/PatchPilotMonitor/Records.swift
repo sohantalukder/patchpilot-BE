@@ -39,8 +39,12 @@ enum Records {
     static let languages: Set<String> = ["javascript", "dart", "jvm", "native"]
     static let mechanisms: Set<String> = [
         "captured", "jsGlobal", "jsPromise", "dartFlutter", "dartPlatform", "dartIsolate", "jvmUncaught", "kotlinNative",
-        "nsException", "signal", "mach", "osCrash", "osAnr", "osHang", "watchdog", "oom",
+        "nsException", "signal", "mach", "osCrash", "osAnr", "osHang", "watchdog", "oom", "message",
     ]
+    /// Error levels since S6 (ADR-0051 §1).
+    static let levels: Set<String> = ["debug", "info", "warning", "error", "fatal"]
+    /// The most extra keys an error carries (since S6).
+    static let maxExtra = 20
 
     struct ErrorInput {
         var exceptions: [MonitorException]
@@ -48,10 +52,48 @@ enum Records {
         var mechanism: String
         var rawTrace: String? = nil
         var fingerprint: [String]? = nil
+        var level: String? = nil
     }
 
     static func common(_ id: String, _ kind: String, _ time: Int64) -> [String: MJSON] {
         ["id": .string(id), "kind": .string(kind), "time": .int(time), "session": .int(0)]
+    }
+
+    /// A `feedback` record (monitor-v1 "Feedback", since S11), or nil with no message. An email that isn't one is left out.
+    static func feedback(_ id: String, _ time: Int64, message: String, name: String?, email: String?, errorId: String?) -> MJSON? {
+        let text = Text.clean(Text.redact(message.trimmingCharacters(in: .whitespacesAndNewlines)), 4_000)
+        guard !text.isEmpty else { return nil }
+        var r = common(id, "feedback", time)
+        r["message"] = .string(text)
+        if let n = name.map({ Text.clean($0.trimmingCharacters(in: .whitespaces), 128) }), !n.isEmpty { r["name"] = .string(n) }
+        if let e = email?.trimmingCharacters(in: .whitespaces), e.count <= 254,
+           e.range(of: #"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{1,63}$"#, options: .regularExpression) != nil { r["email"] = .string(e) }
+        if let id = errorId?.lowercased(), id.range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", options: .regularExpression) != nil {
+            r["error"] = .string(id)
+        }
+        return .object(r)
+    }
+
+    static let metricUnits: Set<String> = ["none", "ms", "s", "byte", "kb", "mb", "percent", "count"]
+
+    /// A `metric` record (monitor-v1 "Metric", since S8), or nil when the name, value or unit can't be sent.
+    static func metric(_ id: String, _ time: Int64, type: String, name: String, value: Double, unit: String?, tags: [String: String]) -> MJSON? {
+        guard name.range(of: "^[A-Za-z][A-Za-z0-9._-]{0,127}$", options: .regularExpression) != nil, value.isFinite, abs(value) <= 1e15,
+              unit.map(metricUnits.contains) ?? true, type != "counter" || (0...1e9).contains(value) else { return nil }
+        var r = common(id, "metric", time)
+        r["name"] = .string(name)
+        r["type"] = .string(type)
+        r["value"] = .double(value)
+        if let unit { r["unit"] = .string(unit) }
+        var t: [String: MJSON] = [:]
+        for (k, v) in tags.sorted(by: { $0.key < $1.key }) {
+            if t.count == 10 { break }
+            let key = Text.clean(k, 64)
+            guard !key.isEmpty else { continue }
+            t[key] = .string(Text.secretKey(key) ? Text.redacted : Text.clean(Text.redact(v), 256))
+        }
+        if !t.isEmpty { r["tags"] = .object(t) }
+        return .object(r)
     }
 
     /// A log record, or nil when the body is empty after cleaning. Attributes keep their order of `attributes`.
@@ -129,7 +171,8 @@ enum Records {
     }
 
     static func error(_ id: String, _ time: Int64, _ input: ErrorInput, steps: [MJSON], state: [String: MJSON], user: String?,
-                      screen: String?, launchCrash: Bool, contexts: [String: [String: MJSON]] = [:]) -> MJSON {
+                      screen: String?, launchCrash: Bool, contexts: [String: [String: MJSON]] = [:],
+                      extra: [(String, MJSON)] = [], viewHierarchy: MJSON? = nil) -> MJSON {
         var r = common(id, "error", time)
         if let s = screen { r["screen"] = .string(Text.clean(s, 128)) }
         let ex = input.exceptions.prefix(8).map(exception)
@@ -158,6 +201,13 @@ enum Records {
         }
         if !groups.isEmpty { r["contexts"] = .object(groups.mapValues { .object($0) }) }
         if launchCrash { r["launchCrash"] = .bool(true) }
+        if let l = input.level, levels.contains(l) { r["level"] = .string(l) }
+        var kept: [String: MJSON] = [:]
+        for (k, v) in extra.prefix(maxExtra) {
+            if case .string(let s) = v { kept[k] = .string(Text.clean(Text.redact(s), 1_024)) } else { kept[k] = v }
+        }
+        if !kept.isEmpty { r["extra"] = .object(kept) }
+        if let v = viewHierarchy { r["viewHierarchy"] = v }
         return fit(.object(r))
     }
 
@@ -167,6 +217,7 @@ enum Records {
         guard case .object(var r) = record, record.data.count > maxRecordBytes else { return record }
         r["truncated"] = .bool(true)
         func small() -> Bool { MJSON.object(r).data.count <= maxRecordBytes }
+        r["viewHierarchy"] = nil
         var steps = r["steps"]?.array ?? []
         while !steps.isEmpty && !small() {
             steps.removeFirst(max(1, steps.count / 4))

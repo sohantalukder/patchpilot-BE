@@ -69,6 +69,8 @@ service Monitoring {
   rpc ListReleaseHealth(ListReleaseHealthRequest) returns (ListReleaseHealthResponse);
   // GetReleaseHealth returns one release's health with its days, OTA updates, new issues and session lengths.
   rpc GetReleaseHealth(GetReleaseHealthRequest) returns (GetReleaseHealthResponse);
+  // GetVitals returns app starts, screens and HTTP calls from the app's sampled traces (ADR-0050).
+  rpc GetVitals(GetVitalsRequest) returns (GetVitalsResponse);
   // ListLogs lists the app's log records in the period, newest first.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse);
   // ListEventLogs lists the log records of a kept error's session around the error, newest first.
@@ -103,6 +105,44 @@ service Monitoring {
   rpc ListSimilarIssues(ListSimilarIssuesRequest) returns (ListSimilarIssuesResponse);
   // SetGroupingRules replaces the app's grouping rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
   rpc SetGroupingRules(SetGroupingRulesRequest) returns (SetGroupingRulesResponse);
+  // GetScrubRules is the app's scrubbing rules text (ADR-0051).
+  rpc GetScrubRules(GetScrubRulesRequest) returns (GetScrubRulesResponse);
+  // SetScrubRules replaces the app's scrubbing rules; a line that doesn't parse is refused with its number. Owners and admins; audited.
+  rpc SetScrubRules(SetScrubRulesRequest) returns (SetScrubRulesResponse);
+  // GetCodeSettings returns an app's code mappings, ownership rules and tracker targets (ADR-0052).
+  rpc GetCodeSettings(GetCodeSettingsRequest) returns (GetCodeSettingsResponse);
+  // ListMetricNames lists the custom metrics an app sent in the last 30 days, newest first, at most 200 (ADR-0053).
+  rpc ListMetricNames(ListMetricNamesRequest) returns (ListMetricNamesResponse);
+  // ListBuildSizes lists an app's newest 100 build size summaries, newest first (ADR-0055).
+  rpc ListBuildSizes(ListBuildSizesRequest) returns (ListBuildSizesResponse);
+  // SetReplaySampleRate sets the share of sessions devices record, 0 to 1 (ADR-0056); owners and admins, audited.
+  rpc SetReplaySampleRate(SetReplaySampleRateRequest) returns (SetReplaySampleRateResponse);
+  // ListReplays lists an app's recorded sessions, newest first, at most 100.
+  rpc ListReplays(ListReplaysRequest) returns (ListReplaysResponse);
+  // GetReplay returns a recorded session's segments and errors.
+  rpc GetReplay(GetReplayRequest) returns (GetReplayResponse);
+  // GetReplayFrames returns one segment's frames; needs monitoring.sensitive, audited.
+  rpc GetReplayFrames(GetReplayFramesRequest) returns (GetReplayFramesResponse);
+  // ListFeedback lists an app's user feedback, newest first, at most 100 (ADR-0057); contact details need monitoring.sensitive.
+  rpc ListFeedback(ListFeedbackRequest) returns (ListFeedbackResponse);
+  // SetFeedbackStatus marks feedback resolved or open again; members who triage, audited.
+  rpc SetFeedbackStatus(SetFeedbackStatusRequest) returns (SetFeedbackStatusResponse);
+  // SetProfileSampleRate sets the share of sampled traces devices profile, 0 to 1 (ADR-0058); owners and admins, audited.
+  rpc SetProfileSampleRate(SetProfileSampleRateRequest) returns (SetProfileSampleRateResponse);
+  // GetProfiles returns an app's newest profiles and the functions with the most self time.
+  rpc GetProfiles(GetProfilesRequest) returns (GetProfilesResponse);
+  // GetPerformanceProfile returns one profile's frames and samples.
+  rpc GetPerformanceProfile(GetPerformanceProfileRequest) returns (GetPerformanceProfileResponse);
+  // SetCodeSettings checks and saves them; owners and admins, audited.
+  rpc SetCodeSettings(SetCodeSettingsRequest) returns (SetCodeSettingsResponse);
+  // GetReleaseCommits returns the commits one app build was made from, as its CI uploaded them.
+  rpc GetReleaseCommits(GetReleaseCommitsRequest) returns (GetReleaseCommitsResponse);
+  // GetIssueCode returns an event's suspect commits, the owner ownership rules suggest, and the issue's tracker links.
+  rpc GetIssueCode(GetIssueCodeRequest) returns (GetIssueCodeResponse);
+  // AddIssueLink links an issue to a tracker issue; members who triage, audited.
+  rpc AddIssueLink(AddIssueLinkRequest) returns (AddIssueLinkResponse);
+  // RemoveIssueLink removes a link; members who triage, audited.
+  rpc RemoveIssueLink(RemoveIssueLinkRequest) returns (RemoveIssueLinkResponse);
   // FindInstallations finds installations by short ID or user ID hash.
   rpc FindInstallations(FindInstallationsRequest) returns (FindInstallationsResponse);
   // GetInstallationRecords returns one installation's sessions, errors and logs, newest first.
@@ -118,6 +158,8 @@ service Monitoring {
   // GetScreenshot returns one stored screenshot's JPEG bytes
   // (monitoring.sensitive). Audited as monitoring.sensitive_read.
   rpc GetScreenshot(GetScreenshotRequest) returns (GetScreenshotResponse);
+  // GetAttachedFile returns a file an app attached to an error (ADR-0051 §3); needs monitoring.sensitive, audited.
+  rpc GetAttachedFile(GetAttachedFileRequest) returns (GetAttachedFileResponse);
   // PurgeScreenshots deletes all of the app's screenshots and frames (apps.manage).
   // Audited as monitoring.screenshots_purged.
   rpc PurgeScreenshots(PurgeScreenshotsRequest) returns (PurgeScreenshotsResponse);
@@ -165,6 +207,10 @@ message MonitoringSetup {
   bool capture_video = 10;
   // trace_sample_rate is the share of traces devices send, 0 to 1; 0 means tracing is off (ADR-0045).
   float trace_sample_rate = 11;
+  // replay_sample_rate is the share of sessions devices record for replay, 0 to 1, with capture_video on (ADR-0056).
+  float replay_sample_rate = 12;
+  // profile_sample_rate is the share of sampled traces Android devices profile, 0 to 1 (ADR-0058).
+  float profile_sample_rate = 13;
 }
 
 // GetMonitoringSetupResponse is the setup and the response meta (ADR-0018).
@@ -519,6 +565,41 @@ message IssueEvent {
   // trace_id and span_id name the span open when the error was captured (since U5); empty outside a trace.
   string trace_id = 31;
   string span_id = 32;
+  // level is debug, info, warning, error or fatal (since S6); empty for older events.
+  string level = 33;
+  // extra is the app's additional data (since S6), each value as JSON text.
+  map<string, string> extra = 34;
+  // view_hierarchy is the native view tree at the error (since S6); set only with include_sensitive.
+  ViewNode view_hierarchy = 35;
+  // country is the ISO code looked up from the batch's address when the app records country (since S6).
+  string country = 36;
+  // files are the files the app attached (since S6); set only with include_sensitive.
+  repeated EventFile files = 37;
+  // session_id is the session the error happened in (since S10), for its replay.
+  string session_id = 38;
+}
+// EventFile is a file an app attached to an error.
+message EventFile {
+  string id = 1;
+  // name is what the app called it, 1 to 128 bytes; member input, render as text.
+  string name = 2;
+  // content_type is text/plain, application/json, image/png or image/jpeg.
+  string content_type = 3;
+  // size is what the app declared, in bytes.
+  int32 size = 4;
+  // state is "waiting", "ready", "rejected" or "deleted".
+  string state = 5;
+}
+// ViewNode is one view of a view hierarchy: no text, only its class, identifier and frame in points.
+message ViewNode {
+  string class = 1;
+  string identifier = 2;
+  double x = 3;
+  double y = 4;
+  double width = 5;
+  double height = 6;
+  bool visible = 7;
+  repeated ViewNode children = 8;
 }
 
 // ErrorThread is one thread of an error, with its frames, the innermost first.
@@ -759,7 +840,7 @@ message SetTraceSampleRateResponse {
   common.v1.Meta meta = 2;
 }
 message ExploreSpec {
-  // dataset is "errors", "logs", "spans" or "sessions".
+  // dataset is "errors", "logs", "spans", "metrics" (since S8) or "sessions".
   string dataset = 1;
   // measure is "count" or "installations"; spans add "avg", "p50", "p95" and "max" of the duration, sessions "crash_free".
   string measure = 2;
@@ -1115,7 +1196,7 @@ message IssueActivityEntry {
   string id = 1;
   // kind is "comment", "state", "priority" or "assignee".
   string kind = 2;
-  // actor_id is who made it.
+  // actor_id is who made it; empty for an assignment by ownership rules (ADR-0052 §4).
   string actor_id = 3;
   // actor_name is their display name or email, empty once they left the organization.
   string actor_name = 4;
@@ -1188,7 +1269,7 @@ message ListIssueTagsRequest {
 }
 // IssueTagValue is one value of a dimension. Custom tags are device input; render as text.
 message IssueTagValue {
-  // key is "app_version", "app_build", "os_version", "device", "channel", "platform" or "tag:<name>".
+  // key is "app_version", "app_build", "os_version", "device", "channel", "platform", "device_class", "country", "level" (since S6) or "tag:<name>".
   string key = 1;
   // value is the value.
   string value = 2;
@@ -1708,7 +1789,7 @@ message IssueMonitorRule {
 }
 // MetricMonitorRule is a number monitor's rule: an Explore measure over a window and its levels.
 message MetricMonitorRule {
-  // dataset is "sessions", "spans" or "logs"; measure is one the dataset offers in Explore.
+  // dataset is "sessions", "spans", "logs" or "metrics"; measure is one the dataset offers in Explore.
   string dataset = 1;
   string measure = 2;
   // query is an Explore filter for the dataset.
@@ -2024,6 +2105,595 @@ message GetReleaseHealthData {
 message GetReleaseHealthResponse {
   // data is the result.
   GetReleaseHealthData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+// VitalStart is app start times for one kind, overall or for one release; durations in ms.
+message VitalStart {
+  // op is "app.start.cold" or "app.start.warm".
+  string op = 1;
+  // version is empty for all releases together.
+  string version = 2;
+  int64 count = 3;
+  double p50_ms = 4;
+  double p75_ms = 5;
+  double p95_ms = 6;
+}
+// VitalScreen is one screen's loads and frames; durations in ms.
+message VitalScreen {
+  string screen = 1;
+  int64 loads = 2;
+  double p50_ms = 3;
+  double p95_ms = 4;
+  // frames counted while the screen was shown, and how many were slow or frozen.
+  int64 frames = 5;
+  int64 slow_frames = 6;
+  int64 frozen_frames = 7;
+}
+// VitalCall is one HTTP call by host and description; durations in ms.
+message VitalCall {
+  string host = 1;
+  string description = 2;
+  int64 calls = 3;
+  // failed counts calls whose span status isn't ok.
+  int64 failed = 4;
+  double p50_ms = 5;
+  double p95_ms = 6;
+}
+message GetVitalsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // days is the period, 1 to 30 (default 7).
+  int32 days = 3;
+  // version is one release, or empty for all.
+  string version = 4;
+  // platform is "", "android" or "ios".
+  string platform = 5;
+}
+message GetVitalsData {
+  // starts are overall first for each kind, then by release with the most starts.
+  repeated VitalStart starts = 1;
+  // screens are the 50 with the most loads.
+  repeated VitalScreen screens = 2;
+  // calls are the 50 with the most calls.
+  repeated VitalCall calls = 3;
+}
+message GetVitalsResponse {
+  // data is the result.
+  GetVitalsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetScrubRulesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message ScrubRulesData {
+  // rules is one rule a line: "text: <pattern>" or "key: <name>". Member input; render as text.
+  string rules = 1;
+}
+message GetScrubRulesResponse {
+  // data is the result.
+  ScrubRulesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SetScrubRulesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // rules is at most 4,096 bytes, at most 50 rules.
+  string rules = 3;
+}
+message SetScrubRulesResponse {
+  // data is the saved rules.
+  ScrubRulesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetAttachedFileRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the file's ID from EventFile.
+  string id = 3;
+}
+message GetAttachedFileData {
+  string name = 1;
+  string content_type = 2;
+  // data is the stored file, checked and for images drawn again by the server; at most 256 KiB.
+  bytes data = 3;
+}
+message GetAttachedFileResponse {
+  // data is the result.
+  GetAttachedFileData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+// CodeMapping maps a stack path prefix to a place in a repository.
+message CodeMapping {
+  string prefix = 1;
+  // repository is an https URL.
+  string repository = 2;
+  string branch = 3;
+  // path is what the prefix stands for in the repository.
+  string path = 4;
+}
+// Tracker is where new issues for the app can be created with a prefilled link.
+message Tracker {
+  // kind is "github", "gitlab" or "jira".
+  string kind = 1;
+  // url is the repository, project or Jira site, https.
+  string url = 2;
+  // project_id and issue_type_id are Jira's numeric IDs.
+  string project_id = 3;
+  string issue_type_id = 4;
+}
+message CodeSettingsData {
+  // code_mappings, ownership_rules and trackers are the texts as saved, one rule a line.
+  string code_mappings = 1;
+  string ownership_rules = 2;
+  string trackers = 3;
+  // auto_assign assigns new issues to their owner.
+  bool auto_assign = 4;
+  // mappings and tracker_list are what the texts parse to.
+  repeated CodeMapping mappings = 5;
+  repeated Tracker tracker_list = 6;
+}
+message GetCodeSettingsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+message GetCodeSettingsResponse {
+  // data is the result.
+  CodeSettingsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SetCodeSettingsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  string code_mappings = 3;
+  string ownership_rules = 4;
+  string trackers = 5;
+  bool auto_assign = 6;
+}
+message SetCodeSettingsResponse {
+  // data is the saved settings.
+  CodeSettingsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+// Commit is one commit of a release.
+message Commit {
+  // sha is the full 40-character SHA.
+  string sha = 1;
+  // author is the author's name; member input, render as text.
+  string author = 2;
+  google.protobuf.Timestamp time = 3;
+  // subject is the first line of the message; member input, render as text.
+  string subject = 4;
+  // files are the paths it changed, at most 100.
+  repeated string files = 5;
+}
+message GetReleaseCommitsRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // platform is "android" or "ios"; with no platform and build, the newest upload for the version.
+  string platform = 3;
+  // app_version and app_build name the build.
+  string app_version = 4;
+  string app_build = 5;
+}
+message GetReleaseCommitsData {
+  repeated Commit commits = 1;
+  google.protobuf.Timestamp update_time = 2;
+  // platform and app_build name the build the commits are of.
+  string platform = 3;
+  string app_build = 4;
+}
+message GetReleaseCommitsResponse {
+  // data is the result.
+  GetReleaseCommitsData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetIssueCodeRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue.
+  int32 number = 3;
+  // platform, app_version and app_build name the event's build; without them there are no suspects.
+  string platform = 4;
+  string app_version = 5;
+  string app_build = 6;
+  // files are the event's in-app frame files, the failing frame first; at most 50.
+  repeated string files = 7;
+  // type is the event's exception type.
+  string type = 8;
+}
+// SuspectCommit is a commit that changed a file in the event's stack.
+message SuspectCommit {
+  Commit commit = 1;
+  // frame is the index in files of the highest frame it changed.
+  int32 frame = 2;
+  // file is the changed path that matched.
+  string file = 3;
+}
+// IssueLink is a link from an issue to a tracker issue.
+message IssueLink {
+  string id = 1;
+  // url is https; member input.
+  string url = 2;
+  string created_by = 3;
+  string created_by_name = 4;
+  google.protobuf.Timestamp create_time = 5;
+}
+message GetIssueCodeData {
+  // has_commits is whether CI uploaded commits for the build.
+  bool has_commits = 1;
+  repeated SuspectCommit suspects = 2;
+  // owner_id is empty when no ownership rule matched or its member left.
+  string owner_id = 3;
+  string owner_name = 4;
+  // owner_rule is the rule that matched, as kind:pattern.
+  string owner_rule = 5;
+  repeated IssueLink links = 6;
+}
+message GetIssueCodeResponse {
+  // data is the result.
+  GetIssueCodeData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message AddIssueLinkRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue.
+  int32 number = 3;
+  // url is an https URL of at most 2,048 characters.
+  string url = 4;
+}
+message AddIssueLinkResponse {
+  // data is the new link.
+  IssueLink data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message RemoveIssueLinkRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // number is the issue.
+  int32 number = 3;
+  // id is the link.
+  string id = 4;
+}
+message RemoveIssueLinkResponse {
+  // meta describes the response.
+  common.v1.Meta meta = 1;
+}
+
+message ListMetricNamesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+// MetricName is a custom metric an app sent.
+message MetricName {
+  // name is device input; render as text.
+  string name = 1;
+  // type is "counter", "distribution" or "gauge".
+  string type = 2;
+  // unit is "", "none", "ms", "s", "byte", "kb", "mb", "percent" or "count".
+  string unit = 3;
+  google.protobuf.Timestamp last_seen_time = 4;
+}
+message ListMetricNamesData {
+  repeated MetricName metrics = 1;
+}
+message ListMetricNamesResponse {
+  // data is the result.
+  ListMetricNamesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+message ListBuildSizesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+// SizePart is a category's or a file's size, in bytes.
+message SizePart {
+  // name is from the customer's build; render as text.
+  string name = 1;
+  int64 download = 2;
+  int64 install = 3;
+}
+// BuildSize is one build's size summary and its platform's previous build's sizes.
+message BuildSize {
+  string platform = 1;
+  string app_version = 2;
+  string app_build = 3;
+  // format is "apk", "aab" or "ipa".
+  string format = 4;
+  // download is the sum of compressed entry sizes, an estimate; install the sum of uncompressed ones.
+  int64 download = 5;
+  int64 install = 6;
+  // categories are largest first; files are the 50 largest.
+  repeated SizePart categories = 7;
+  repeated SizePart files = 8;
+  google.protobuf.Timestamp update_time = 9;
+  // prev_version and prev_build are empty for a platform's first build; prev_download and prev_install are then -1.
+  string prev_version = 10;
+  string prev_build = 11;
+  int64 prev_download = 12;
+  int64 prev_install = 13;
+}
+message ListBuildSizesData {
+  repeated BuildSize builds = 1;
+}
+message ListBuildSizesResponse {
+  // data is the result.
+  ListBuildSizesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+message SetReplaySampleRateRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // rate is 0 to 1; 0 turns replay off.
+  float rate = 3;
+}
+message SetReplaySampleRateResponse {
+  // meta describes the response.
+  common.v1.Meta meta = 1;
+}
+message ListReplaysRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+}
+// Replay is a recorded session.
+message Replay {
+  string session_id = 1;
+  // first_segment_time and last_segment_time are when its first and last stored segments ended.
+  google.protobuf.Timestamp first_segment_time = 2;
+  google.protobuf.Timestamp last_segment_time = 3;
+  int32 segments = 4;
+  // errors is how many errors the session had.
+  int32 errors = 5;
+  // app_version, app_build and platform are empty once the session row is gone (after 8 days).
+  string app_version = 6;
+  string app_build = 7;
+  string platform = 8;
+}
+message ListReplaysData {
+  repeated Replay replays = 1;
+}
+message ListReplaysResponse {
+  // data is the result.
+  ListReplaysData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetReplayRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // session_id is the recorded session.
+  string session_id = 3;
+}
+// ReplaySegment is one stored 30-second segment.
+message ReplaySegment {
+  string id = 1;
+  int32 segment = 2;
+  // time is when the segment ended; frame_times are each frame's milliseconds before it, oldest first.
+  google.protobuf.Timestamp time = 3;
+  repeated int32 frame_times = 4;
+}
+// SessionError is an error of a recorded session.
+message SessionError {
+  google.protobuf.Timestamp time = 1;
+  int32 number = 2;
+  // type is device input; render as text.
+  string type = 3;
+}
+message GetReplayData {
+  repeated ReplaySegment segments = 1;
+  repeated SessionError errors = 2;
+}
+message GetReplayResponse {
+  // data is the result.
+  GetReplayData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetReplayFramesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the segment's ID.
+  string id = 3;
+}
+message GetReplayFramesData {
+  // jpegs are the segment's frames, oldest first, each drawn again by the server.
+  repeated bytes jpegs = 1;
+}
+message GetReplayFramesResponse {
+  // data is the result.
+  GetReplayFramesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+
+message ListFeedbackRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // status is "open", "resolved" or empty for both.
+  string status = 3;
+  // issue_number, when set, lists only feedback about that issue's errors.
+  int32 issue_number = 4;
+  // include_contact adds the name and email the user gave; needs monitoring.sensitive, audited.
+  bool include_contact = 5;
+}
+// UserFeedback is what a user wrote in the app.
+message UserFeedback {
+  string id = 1;
+  google.protobuf.Timestamp time = 2;
+  string platform = 3;
+  string app_version = 4;
+  string app_build = 5;
+  // message is user input; render as text.
+  string message = 6;
+  // name and email are set only with include_contact; user input, render as text.
+  string name = 7;
+  string email = 8;
+  // status is "open" or "resolved".
+  string status = 9;
+  google.protobuf.Timestamp resolve_time = 10;
+  // issue_number and issue_type name the issue of the error it is about, 0 and empty when none is known.
+  int32 issue_number = 11;
+  string issue_type = 12;
+}
+message ListFeedbackData {
+  repeated UserFeedback feedback = 1;
+}
+message ListFeedbackResponse {
+  // data is the result.
+  ListFeedbackData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message SetFeedbackStatusRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the feedback.
+  string id = 3;
+  // status is "open" or "resolved".
+  string status = 4;
+}
+message SetFeedbackStatusResponse {
+  // meta describes the response.
+  common.v1.Meta meta = 1;
+}
+
+message SetProfileSampleRateRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // rate is 0 to 1; 0 turns profiling off.
+  float rate = 3;
+}
+message SetProfileSampleRateResponse {
+  // meta describes the response.
+  common.v1.Meta meta = 1;
+}
+message GetProfilesRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // screen narrows to one screen; empty for all.
+  string screen = 3;
+  // days is 1 to 30.
+  int32 days = 4;
+}
+// ProfileInfo is one profile as lists show it.
+message ProfileInfo {
+  string id = 1;
+  google.protobuf.Timestamp time = 2;
+  string platform = 3;
+  string app_version = 4;
+  string app_build = 5;
+  string trace_id = 6;
+  // screen is device input; render as text.
+  string screen = 7;
+  int32 duration_ms = 8;
+}
+// FunctionTime is a function's self time across profiles.
+message FunctionTime {
+  // function and module are device input; render as text.
+  string function = 1;
+  string module = 2;
+  bool in_app = 3;
+  int32 self_ms = 4;
+}
+message GetProfilesData {
+  repeated ProfileInfo profiles = 1;
+  repeated FunctionTime functions = 2;
+  // total_ms is the sampled time the functions share.
+  int32 total_ms = 3;
+}
+message GetProfilesResponse {
+  // data is the result.
+  GetProfilesData data = 1;
+  // meta describes the response.
+  common.v1.Meta meta = 2;
+}
+message GetPerformanceProfileRequest {
+  // organization_id is the organization.
+  string organization_id = 1;
+  // app_id is the app.
+  string app_id = 2;
+  // id is the profile.
+  string id = 3;
+}
+// ProfileFrame is one distinct frame of a profile; device input, render as text.
+message ProfileFrame {
+  string function = 1;
+  string module = 2;
+  string file = 3;
+  int64 line = 4;
+  bool in_app = 5;
+}
+// ProfileSample is one reading of the stack.
+message ProfileSample {
+  // t is milliseconds after the profile started.
+  int32 t = 1;
+  // stack are frame indexes, innermost first.
+  repeated int32 stack = 2;
+}
+message GetPerformanceProfileData {
+  ProfileInfo info = 1;
+  repeated ProfileFrame frames = 2;
+  repeated ProfileSample samples = 3;
+}
+message GetPerformanceProfileResponse {
+  // data is the result.
+  GetPerformanceProfileData data = 1;
   // meta describes the response.
   common.v1.Meta meta = 2;
 }

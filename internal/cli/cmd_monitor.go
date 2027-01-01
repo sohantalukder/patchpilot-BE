@@ -18,6 +18,12 @@ const monitorUsage = `usage:
   patchpilot monitor packages --platform <android|ios> --app-version <v> --app-build <b> --lockfile <file>... [--dir <path>]
                                                            upload the packages of one build from its pubspec.lock,
                                                            package-lock.json, yarn.lock or Podfile.lock (needs symbols:write)
+  patchpilot monitor commits --platform <android|ios> --app-version <v> --app-build <b> [--since <ref>] [--dir <path>]
+                                                           upload the commits of one build from git, since the previous
+                                                           tag by default (needs symbols:write); author emails are never sent
+  patchpilot monitor size --platform <android|ios> --app-version <v> --app-build <b> --file <app.apk|app.aab|App.ipa> [--dir <path>]
+                                                           analyse a build on this machine and upload only its size
+                                                           summary (needs symbols:write)
 `
 
 // monitorEmbeddedFile is PatchPilotMonitor.embedded.json, what the monitor SDKs read at start (monitor-v1, "Device SDK").
@@ -44,6 +50,10 @@ func monitor(ctx context.Context, args []string, env Env) error {
 		return monitorEmbed(ctx, args[1:], env)
 	case len(args) > 0 && args[0] == "packages":
 		return monitorPackages(ctx, args[1:], env)
+	case len(args) > 0 && args[0] == "commits":
+		return monitorCommits(ctx, args[1:], env)
+	case len(args) > 0 && args[0] == "size":
+		return monitorSize(ctx, args[1:], env)
 	}
 	fmt.Fprint(env.Stderr, monitorUsage)
 	return errUsage

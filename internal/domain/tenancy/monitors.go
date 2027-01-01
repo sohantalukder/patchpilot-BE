@@ -31,7 +31,7 @@ const (
 )
 
 var (
-	monitorDatasets  = []string{"sessions", "spans", "logs"}
+	monitorDatasets  = []string{"sessions", "spans", "logs", "metrics"}
 	slackHookPattern = regexp.MustCompile(`^https://hooks\.slack\.com/services/[A-Za-z0-9_/-]{10,300}$`)
 )
 

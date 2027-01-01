@@ -3542,7 +3542,8 @@
     "screenDensity": 2.625,
     "processorCount": 8,
     "memoryTotalBytes": 4000000000,
-    "simulator": true
+    "simulator": true,
+    "class": "medium"
    },
    "contexts": {
     "app": {
@@ -4213,6 +4214,133 @@
    "invalid",
    "invalid"
   ]
+ },
+ {
+  "name": "S5 frame counts on a screen load",
+  "now": 1798675200000,
+  "body": {
+   "protocol": 1,
+   "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+   "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+   "appId": "0193f1c2-0000-7000-8000-000000000002",
+   "platform": "android",
+   "installationId": "install-0001",
+   "sdk": {
+    "name": "flutter",
+    "version": "0.1.0"
+   },
+   "sentAt": 1798675200000,
+   "device": {
+    "osVersion": "15",
+    "model": "Pixel 8"
+   },
+   "sessions": [
+    {
+     "id": "0193f1c2-0000-7000-8000-0000000000aa",
+     "startedAt": 1798675140000,
+     "foreground": true,
+     "channel": "production",
+     "code": {
+      "appVersion": "4.2.0 (beta)",
+      "appBuild": "412"
+     }
+    }
+   ],
+   "records": [
+    {
+     "id": "0193f1c2-0511-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "a3ce929d0e0e4736",
+     "op": "ui.load",
+     "description": "CheckoutPage",
+     "durationMs": 640,
+     "status": "ok",
+     "data": {
+      "frames.total": 1200,
+      "frames.slow": 30,
+      "frames.frozen": 1,
+      "frames.delay": 5
+     }
+    }
+   ]
+  },
+  "expect": [
+   "valid"
+  ],
+  "out": {
+   "span": {
+    "description": "CheckoutPage",
+    "data": {
+     "frames.total": 1200,
+     "frames.slow": 30,
+     "frames.frozen": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "S5 inconsistent frame counts are dropped",
+  "now": 1798675200000,
+  "body": {
+   "protocol": 1,
+   "batchId": "0193f1c2-ffff-7000-8000-000000000000",
+   "organizationId": "0193f1c2-0000-7000-8000-000000000001",
+   "appId": "0193f1c2-0000-7000-8000-000000000002",
+   "platform": "android",
+   "installationId": "install-0001",
+   "sdk": {
+    "name": "flutter",
+    "version": "0.1.0"
+   },
+   "sentAt": 1798675200000,
+   "device": {
+    "osVersion": "15",
+    "model": "Pixel 8"
+   },
+   "sessions": [
+    {
+     "id": "0193f1c2-0000-7000-8000-0000000000aa",
+     "startedAt": 1798675140000,
+     "foreground": true,
+     "channel": "production",
+     "code": {
+      "appVersion": "4.2.0 (beta)",
+      "appBuild": "412"
+     }
+    }
+   ],
+   "records": [
+    {
+     "id": "0193f1c2-0511-7000-8000-000000000000",
+     "kind": "span",
+     "time": 1798675190000,
+     "session": 0,
+     "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+     "spanId": "a3ce929d0e0e4736",
+     "op": "ui.load",
+     "description": "CheckoutPage",
+     "durationMs": 640,
+     "status": "ok",
+     "data": {
+      "frames.total": 10,
+      "frames.slow": 11,
+      "frames.frozen": 0
+     }
+    }
+   ]
+  },
+  "expect": [
+   "valid"
+  ],
+  "out": {
+   "span": {
+    "description": "CheckoutPage",
+    "data": {}
+   }
+  }
  }
  ],
   "grouping": {

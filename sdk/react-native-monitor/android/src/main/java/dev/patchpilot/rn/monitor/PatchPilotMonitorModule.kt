@@ -60,6 +60,34 @@ class PatchPilotMonitorModule(private val context: ReactApplicationContext) : Na
 
     override fun addStep(body: String) = PatchPilotMonitor.addStep(body)
 
+    override fun captureMessage(message: String, level: String) = PatchPilotMonitor.captureMessage(message, level)
+
+    override fun captureFeedback(message: String, name: String?, email: String?, errorId: String?) =
+        PatchPilotMonitor.captureFeedback(message, name, email, errorId)
+
+    override fun lastErrorId(): String? = PatchPilotMonitor.lastErrorId()
+
+    override fun metric(type: String, name: String, value: Double, unit: String?, tags: ReadableMap) {
+        val t = tags.toHashMap().mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+        when (type) {
+            "counter" -> PatchPilotMonitor.increment(name, value, t)
+            "distribution" -> PatchPilotMonitor.distribution(name, value, unit, t)
+            else -> PatchPilotMonitor.gauge(name, value, unit, t)
+        }
+    }
+
+    override fun addAttachment(name: String, base64: String, contentType: String): Boolean {
+        val bytes = runCatching { android.util.Base64.decode(base64, android.util.Base64.DEFAULT) }.getOrNull() ?: return false
+        return PatchPilotMonitor.addAttachment(name, bytes, contentType)
+    }
+
+    override fun setExtra(key: String, value: com.facebook.react.bridge.Dynamic) = PatchPilotMonitor.setExtra(key, when (value.type) {
+        com.facebook.react.bridge.ReadableType.String -> value.asString()
+        com.facebook.react.bridge.ReadableType.Number -> value.asDouble()
+        com.facebook.react.bridge.ReadableType.Boolean -> value.asBoolean()
+        else -> null
+    })
+
     override fun addScreen(name: String) = PatchPilotMonitor.addScreen(name)
 
     override fun addTap(target: String?) = PatchPilotMonitor.addTap(target)

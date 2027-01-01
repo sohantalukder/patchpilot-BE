@@ -20,7 +20,7 @@ import (
 
 // ExploreSpec is one Explore query (ADR-0046).
 type ExploreSpec struct {
-	// Dataset is errors, logs, spans or sessions.
+	// Dataset is errors, logs, spans, metrics or sessions.
 	Dataset string `json:"dataset"`
 	// Measure is count or installations; spans add avg, p50, p95 and max of the duration, sessions crash_free.
 	Measure string `json:"measure"`
@@ -76,8 +76,8 @@ var (
 		"errors": {
 			keys: map[string]exploreKey{"release": {field: "app_version"}, "build": {field: "app_build"}, "channel": {field: "channel"},
 				"device": {field: "device"}, "os": {field: "os_version"}, "platform": {"platform", platforms}, "type": {field: "type"},
-				"level": {"level", []string{"fatal", "error"}}, "issue": {field: "issue"}},
-			groups:   []string{"release", "build", "channel", "device", "os", "platform", "type", "level", "issue"},
+				"level": {"level", []string{"fatal", "error", "warning", "info", "debug"}}, "issue": {field: "issue"}, "country": {field: "country"}},
+			groups:   []string{"release", "build", "channel", "device", "os", "platform", "type", "level", "issue", "country"},
 			measures: []string{"count", "installations"}, open: "tag:", text: true, maxDays: 90,
 		},
 		"logs": {
@@ -91,6 +91,14 @@ var (
 				"screen": {field: "screen"}, "http.method": {field: "http.method"}, "http.status_code": {field: "http.status_code"}, "http.host": {field: "http.host"}},
 			groups:   []string{"op", "status", "description", "release", "build", "channel", "device", "os", "platform", "screen", "http.method", "http.status_code", "http.host"},
 			measures: []string{"count", "installations", "avg", "p50", "p95", "max"}, text: true, maxDays: 90,
+		},
+		"metrics": {
+			keys: map[string]exploreKey{"name": {field: "name"}, "type": {"type", []string{"counter", "distribution", "gauge"}},
+				"unit": {"unit", []string{"none", "ms", "s", "byte", "kb", "mb", "percent", "count"}}, "release": {field: "app_version"},
+				"build": {field: "app_build"}, "channel": {field: "channel"}, "device": {field: "device"}, "os": {field: "os_version"},
+				"platform": {"platform", platforms}},
+			groups:   []string{"name", "type", "unit", "release", "build", "channel", "device", "os", "platform"},
+			measures: []string{"count", "installations", "sum", "avg", "min", "max", "p50", "p95", "last"}, open: "tag:", text: true, maxDays: 90,
 		},
 		"sessions": {
 			keys: map[string]exploreKey{"status": {"status", []string{"started", "ok", "abnormal", "crashed"}}, "release": {field: "app_version"},
@@ -106,7 +114,7 @@ func checkExplore(spec ExploreSpec) ([]queryTerm, error) {
 	ds, ok := exploreDatasets[spec.Dataset]
 	switch {
 	case !ok:
-		return nil, fmt.Errorf("%w: the dataset is errors, logs, spans or sessions", ErrInvalidArgument)
+		return nil, fmt.Errorf("%w: the dataset is errors, logs, spans, metrics or sessions", ErrInvalidArgument)
 	case !slices.Contains(ds.measures, spec.Measure):
 		return nil, fmt.Errorf("%w: %s can show %s", ErrInvalidArgument, spec.Dataset, strings.Join(ds.measures, ", "))
 	case spec.Days < 1 || spec.Days > ds.maxDays:
@@ -226,6 +234,10 @@ func (s *Service) RunExplore(ctx context.Context, a Actor, orgID, appID uuid.UUI
 			var r []tenantstore.ExploreSpansRow
 			r, err = q.ExploreSpans(ctx, tenantstore.ExploreSpansParams{OrgID: orgID, AppID: appID, Since: at, GroupBy: spec.GroupBy, Bucket: out.Interval, Terms: raw, Measure: spec.Measure})
 			rows = convertRows(r, func(x tenantstore.ExploreSpansRow) exploreRow { return exploreRow(x) })
+		case "metrics":
+			var r []tenantstore.ExploreMetricsRow
+			r, err = q.ExploreMetrics(ctx, tenantstore.ExploreMetricsParams{OrgID: orgID, AppID: appID, Since: at, GroupBy: spec.GroupBy, Bucket: out.Interval, Terms: raw, Measure: spec.Measure})
+			rows = convertRows(r, func(x tenantstore.ExploreMetricsRow) exploreRow { return exploreRow(x) })
 		case "sessions":
 			var r []tenantstore.ExploreSessionsRow
 			r, err = q.ExploreSessions(ctx, tenantstore.ExploreSessionsParams{OrgID: orgID, AppID: appID, Since: at, GroupBy: spec.GroupBy, Bucket: out.Interval, Terms: raw, Measure: spec.Measure})
@@ -336,4 +348,29 @@ func (s *Service) DeleteExploreQuery(ctx context.Context, a Actor, orgID, appID,
 		}
 		return nil
 	})
+}
+
+// MetricName is a custom metric an app sent, with when it was last seen.
+type MetricName struct {
+	Name, Type, Unit string
+	LastSeen         time.Time
+}
+
+// ListMetricNames returns the custom metrics an app sent in the last 30 days, newest first, at most 200 (ADR-0053).
+func (s *Service) ListMetricNames(ctx context.Context, a Actor, orgID, appID uuid.UUID) ([]MetricName, error) {
+	var out []MetricName
+	err := s.as(ctx, a, orgID, needMonitoringRead, "monitoring.metric_names", func(q *tenantstore.Queries, _ member) error {
+		if _, err := loadApp(ctx, q, orgID, appID); err != nil {
+			return err
+		}
+		rows, err := q.MetricNames(ctx, tenantstore.MetricNamesParams{OrgID: orgID, AppID: appID})
+		if err != nil {
+			return fmt.Errorf("metric names: %w", err)
+		}
+		for _, r := range rows {
+			out = append(out, MetricName{Name: r.Name, Type: r.Type, Unit: r.Unit, LastSeen: r.LastSeen.Time})
+		}
+		return nil
+	})
+	return out, err
 }

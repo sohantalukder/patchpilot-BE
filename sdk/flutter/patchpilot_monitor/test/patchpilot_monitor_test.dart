@@ -52,6 +52,46 @@ class FakeHostApi extends PatchPilotMonitorHostApi {
   @override
   Future<void> addStep(String body) async => calls.add(['addStep', body]);
 
+  bool replaying = false;
+  String? lastError = 'e1';
+
+  @override
+  Future<void> captureFeedback(
+    String message,
+    String? name,
+    String? email,
+    String? errorId,
+  ) async => calls.add(['captureFeedback', message, name, email, errorId]);
+
+  @override
+  Future<String?> lastErrorId() async => lastError;
+
+  @override
+  Future<bool> replayActive() async => replaying;
+
+  @override
+  Future<void> addReplayFrame(Uint8List png) async =>
+      calls.add(['addReplayFrame', png.length]);
+
+  @override
+  Future<void> metric(
+    String type,
+    String name,
+    double value,
+    String? unit,
+    Map<String, String> tags,
+  ) async => calls.add(['metric', type, name, value, unit, tags]);
+
+  @override
+  Future<bool> addAttachment(
+    String name,
+    Uint8List bytes,
+    String contentType,
+  ) async {
+    calls.add(['addAttachment', name, bytes.length, contentType]);
+    return true;
+  }
+
   @override
   Future<void> addScreen(String name) async => calls.add(['addScreen', name]);
 
@@ -188,6 +228,42 @@ void main() {
       ],
     ]);
   });
+
+  test('metrics pass their type, unit and tags to the core', () async {
+    await Monitor.increment('cart.items_added');
+    await Monitor.distribution(
+      'checkout.total_ms',
+      1840.5,
+      unit: 'ms',
+      tags: {'plan': 'pro'},
+    );
+    await Monitor.gauge('cache.size', 12, unit: 'mb');
+    expect(api.calls.skip(api.calls.length - 3), [
+      ['metric', 'counter', 'cart.items_added', 1.0, null, <String, String>{}],
+      [
+        'metric',
+        'distribution',
+        'checkout.total_ms',
+        1840.5,
+        'ms',
+        {'plan': 'pro'},
+      ],
+      ['metric', 'gauge', 'cache.size', 12.0, 'mb', <String, String>{}],
+    ]);
+  });
+
+  test(
+    'addAttachment passes the file to the core and its answer back',
+    () async {
+      final kept = await Monitor.addAttachment(
+        'sync.log',
+        Uint8List.fromList(utf8.encode('failed at 3')),
+        'text/plain',
+      );
+      expect(kept, isTrue);
+      expect(api.calls.last, ['addAttachment', 'sync.log', 11, 'text/plain']);
+    },
+  );
 
   test('log sends each severity with its attributes', () async {
     await Monitor.log.debug('d');
@@ -375,6 +451,66 @@ void main() {
       expect(api.sentFrames.last, isNull);
     },
   );
+
+  testWidgets('showMonitorFeedback sends the message with the last error', (
+    tester,
+  ) async {
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final sent = showMonitorFeedback(ctx, aboutLastError: true);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Send'))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'What were you doing?'),
+      'Pay did nothing',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Email (optional)'),
+      ' dana@example.com ',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(await sent, isTrue);
+    expect(api.calls.last, [
+      'captureFeedback',
+      'Pay did nothing',
+      null,
+      'dana@example.com',
+      'e1',
+    ]);
+  });
+
+  test('frames go to the replay only while the core records', () async {
+    var n = 0;
+    Monitor.captureScreenshot = ({int maxSide = 1280}) async =>
+        ScreenshotMessage(png: Uint8List.fromList([n++, 1, 2]), masks: []);
+    addTearDown(() => Monitor.captureScreenshot = captureScreenForTests);
+    await Monitor.startCapture();
+    addTearDown(Monitor.stopCapture);
+    await Monitor.tickFrame();
+    api.replaying = true;
+    await Monitor.tickFrame();
+    await Monitor.tickFrame();
+    expect(api.calls.where((c) => c.first == 'addReplayFrame'), [
+      ['addReplayFrame', 3],
+      ['addReplayFrame', 3],
+    ]);
+  });
 
   test('a tick that overlaps a slow capture is skipped', () async {
     var captures = 0;

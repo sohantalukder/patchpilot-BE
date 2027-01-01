@@ -38,7 +38,9 @@ VALUES (sqlc.arg(org_id), sqlc.arg(app_id), sqlc.arg(id),
         sqlc.arg(type), sqlc.arg(message), sqlc.arg(culprit), sqlc.arg(language), sqlc.arg(mechanism), sqlc.arg(handled),
         ARRAY[sqlc.arg(platform)::text], sqlc.arg(unsymbolicated), sqlc.arg(overflow), sqlc.arg(seen), sqlc.arg(seen),
         sqlc.arg(app_version), sqlc.arg(app_version), sqlc.narg(update_id), sqlc.narg(update_id),
-        CASE WHEN sqlc.arg(overflow)::boolean OR sqlc.arg(type)::text = 'PatchPilotTestError' THEN 'low' ELSE 'high' END)
+        CASE WHEN sqlc.arg(overflow)::boolean OR sqlc.arg(type)::text = 'PatchPilotTestError' THEN 'low'
+             WHEN sqlc.arg(mechanism)::text = 'performance' OR sqlc.arg(level)::text = 'warning' THEN 'medium'
+             WHEN sqlc.arg(level)::text IN ('debug', 'info') THEN 'low' ELSE 'high' END)
 RETURNING number;
 
 -- name: OverflowIssue :one
@@ -116,6 +118,22 @@ DELETE FROM app_log_records WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.ar
 -- name: DeleteInstallationSpans :exec
 DELETE FROM app_spans WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
 
+-- name: DeleteInstallationFeedback :exec
+DELETE FROM app_feedback WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- OldFeedbackOrgs are the organizations with feedback past 90 days (ADR-0057 §3).
+-- name: OldFeedbackOrgs :many
+SELECT DISTINCT org_id FROM app_feedback WHERE occurred_at < now() - interval '90 days';
+
+-- name: DeleteOldFeedback :execrows
+DELETE FROM app_feedback WHERE org_id = sqlc.arg(org_id) AND occurred_at < now() - interval '90 days';
+
+-- name: DeleteInstallationProfiles :exec
+DELETE FROM app_profiles WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
+-- name: DeleteInstallationMetrics :exec
+DELETE FROM app_metrics WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
+
 -- name: DeleteInstallationSessions :exec
 DELETE FROM app_sessions WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND installation_hash = sqlc.arg(installation_hash);
 
@@ -168,12 +186,12 @@ WHERE org_id = sqlc.arg(org_id) AND (sqlc.narg(app_id)::uuid IS NULL OR app_id =
 -- Uploaded OS reports wait for the inbox worker instead.
 -- name: AttachmentOrgs :many
 SELECT DISTINCT org_id FROM app_attachments
-WHERE state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')) LIMIT sqlc.arg(max_orgs)::int;
+WHERE state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames', 'file', 'replay')) LIMIT sqlc.arg(max_orgs)::int;
 
 -- ClaimAttachments takes uploaded screenshots to store and purged ones to delete; a second worker skips them.
 -- name: ClaimAttachments :many
-SELECT app_id, id, kind, state, width, height, frame_sizes, raw FROM app_attachments
-WHERE org_id = sqlc.arg(org_id) AND (state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames')))
+SELECT app_id, id, kind, state, width, height, frame_sizes, raw, content_type FROM app_attachments
+WHERE org_id = sqlc.arg(org_id) AND (state = 'purging' OR (state = 'uploaded' AND kind IN ('screenshot', 'frames', 'file', 'replay')))
 ORDER BY created_at LIMIT sqlc.arg(max_rows)::int FOR UPDATE SKIP LOCKED;
 
 -- name: FinishAttachment :exec
@@ -221,3 +239,11 @@ DELETE FROM app_attachments WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.ar
 -- GroupingRules is an app's grouping rules text, empty when it has none.
 -- name: GroupingRules :one
 SELECT coalesce((SELECT grouping_rules FROM app_monitoring_settings WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id)), '')::text;
+
+-- AutoAssignRules are an app's resolved ownership rules when it assigns new issues by them (ADR-0052 §4).
+-- name: AutoAssignRules :one
+SELECT ownership_owners FROM app_monitoring_settings
+WHERE org_id = sqlc.arg(org_id) AND app_id = sqlc.arg(app_id) AND auto_assign;
+
+-- name: IssueAutoAssign :one
+SELECT issue_auto_assign(sqlc.arg(org_id)::uuid, sqlc.arg(app_id)::uuid, sqlc.arg(issue_id)::uuid, sqlc.arg(identity_id)::uuid)::boolean;

@@ -13,6 +13,8 @@ internal class Tracer(private val sampleRate: () -> Double, private val random: 
     private var sampled = false
     private var root: Open? = null
     private var action: Open? = null
+    private val frames = LongArray(3)
+    private var pendingStart: Triple<String, Long, Long>? = null
 
     /** The span logs and errors written now belong to, or null outside a trace. */
     fun current(now: Long): Map<String, String>? {
@@ -27,7 +29,37 @@ internal class Tracer(private val sampleRate: () -> Double, private val random: 
         traceId = newId(16)
         sampled = random() < sampleRate().coerceIn(0.0, 1.0)
         root = Open(newId(8), now, Text.clean(name, 200).ifEmpty { "screen" }, now)
-        return done
+        val start = pendingStart?.let { (op, at, ms) -> startSpan(op, at, ms) }
+        pendingStart = null
+        return if (start == null) done else done + start
+    }
+
+    /** Adds frames the platform drew while the current screen showed (ADR-0050 §2); sent on its `ui.load`. */
+    fun frames(total: Long, slow: Long, frozen: Long) {
+        if (root == null || total < 0 || slow !in 0..total || frozen !in 0..total) return
+        frames[0] += total
+        frames[1] += slow
+        frames[2] += frozen
+    }
+
+    /**
+     * An app start ([op] `app.start.cold` or `app.start.warm`) from [start] lasting [durationMs], as a child of the
+     * current screen's `ui.load`, or of the next screen's when none shows yet. Over a minute isn't a start.
+     */
+    fun appStart(op: String, start: Long, durationMs: Long): List<Map<String, Any?>> {
+        if (op != "app.start.cold" && op != "app.start.warm" || durationMs !in 0..MAX_START_MS) return emptyList()
+        if (root == null) {
+            pendingStart = Triple(op, start, durationMs)
+            return emptyList()
+        }
+        return listOfNotNull(startSpan(op, start, durationMs))
+    }
+
+    private fun startSpan(op: String, start: Long, durationMs: Long): Map<String, Any?>? {
+        val id = traceId ?: return null
+        val parent = root ?: return null
+        if (!sampled) return null
+        return span(id, newId(8), parent.spanId, op, if (op == "app.start.cold") "Cold start" else "Warm start", start, durationMs, "ok", emptyMap())
     }
 
     /** Opens a `ui.action` span for a tap; returns the previous action if it ended. */
@@ -70,13 +102,15 @@ internal class Tracer(private val sampleRate: () -> Double, private val random: 
         traceId = null
         root = null
         action = null
+        frames.fill(0)
         return out
     }
 
     private fun closed(o: Open, op: String, parent: String?): Map<String, Any?>? {
         val id = traceId ?: return null
         if (!sampled) return null
-        return span(id, o.spanId, parent, op, o.description, o.start, o.end - o.start, "ok", emptyMap())
+        val data = if (op == "ui.load" && frames[0] > 0) mapOf("frames.total" to frames[0], "frames.slow" to frames[1], "frames.frozen" to frames[2]) else emptyMap()
+        return span(id, o.spanId, parent, op, o.description, o.start, o.end - o.start, "ok", data)
     }
 
     private fun span(trace: String, id: String, parent: String?, op: String, description: String, start: Long, durationMs: Long, status: String, data: Map<String, Any?>): Map<String, Any?> {
@@ -96,6 +130,8 @@ internal class Tracer(private val sampleRate: () -> Double, private val random: 
         /** How long after a screen or a tap an HTTP call still counts as part of it. */
         const val WINDOW_MS = 1_000L
         const val MAX_MS = 3_600_000L
+        /** The longest app start; a longer one is a process that sat in the background. */
+        const val MAX_START_MS = 60_000L
         private val METHODS = setOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
 
         /** [n] random bytes as lowercase hexadecimal, never all zero. */

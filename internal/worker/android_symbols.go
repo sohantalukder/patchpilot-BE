@@ -60,9 +60,22 @@ func (s *symbolFiles) get(kind, debugID string) (any, error) {
 // symbolicateAndroid rewrites an error's JVM frames with the R8 mapping of
 // its app build, its native frames with their images' line tables, and an
 // obfuscated Dart trace with the line table of its build ID (monitor-v1
-// "Symbol files"). A missing file leaves frames as they are.
+// "Symbol files"). On iOS only native frames apply, with dSYM line tables
+// (ADR-0054 §4). A missing file leaves frames as they are.
 func symbolicateAndroid(ctx context.Context, q *workerstore.Queries, l *Lookups, org uuid.UUID, r workerstore.ClaimInboxRow, e *monitor.Error, appBuild string) error {
-	if l == nil || r.Platform != "android" {
+	if l == nil || (r.Platform != "android" && r.Platform != "ios") {
+		return nil
+	}
+	if r.Platform == "ios" {
+		s := &symbolFiles{ctx: ctx, q: q, l: l, org: org, app: r.AppID, found: map[string]any{}}
+		for _, frames := range append(exceptionFrames(e), threadFrames(e)...) {
+			if frames.lang != "native" {
+				continue
+			}
+			if _, err := s.native(*frames.list, e.Images); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 	s := &symbolFiles{ctx: ctx, q: q, l: l, org: org, app: r.AppID, found: map[string]any{}}
@@ -79,7 +92,9 @@ func symbolicateAndroid(ctx context.Context, q *workerstore.Queries, l *Lookups,
 		x := &e.Exceptions[i]
 		var err error
 		if x.Language == "dart" && len(x.Frames) == 0 && e.RawTrace != "" {
-			x.Frames, err = s.dart(e.RawTrace)
+			if x.Frames, err = s.dart(e.RawTrace); err == nil {
+				err = s.deobfuscate(x, e.RawTrace)
+			}
 		} else {
 			x.Frames, err = fix(x.Language, x.Frames)
 		}
@@ -195,9 +210,50 @@ func (s *symbolFiles) dart(raw string) ([]monitor.Frame, error) {
 	return out, nil
 }
 
+// deobfuscate renames an obfuscated Dart exception's type and frame names with
+// the Flutter obfuscation map of its build ID, so it groups by original names.
+func (s *symbolFiles) deobfuscate(x *monitor.Exception, raw string) error {
+	id := dartBuildID.FindStringSubmatch(raw)
+	if id == nil {
+		return nil
+	}
+	v, err := s.get(monitor.SymbolDartMap, id[1])
+	if v == nil || err != nil {
+		return err
+	}
+	m := v.(monitor.DartMap)
+	x.Type = m.Rename(x.Type)
+	for i := range x.Frames {
+		x.Frames[i].Function = m.Rename(x.Frames[i].Function)
+	}
+	return nil
+}
+
 func cmpOr(a, b string) string {
 	if a != "" {
 		return a
 	}
 	return b
+}
+
+// stack is one exception's or thread's frames and their language.
+type stack struct {
+	lang string
+	list *[]monitor.Frame
+}
+
+func exceptionFrames(e *monitor.Error) []stack {
+	out := make([]stack, len(e.Exceptions))
+	for i := range e.Exceptions {
+		out[i] = stack{e.Exceptions[i].Language, &e.Exceptions[i].Frames}
+	}
+	return out
+}
+
+func threadFrames(e *monitor.Error) []stack {
+	out := make([]stack, len(e.Threads))
+	for i := range e.Threads {
+		out[i] = stack{e.Threads[i].Language, &e.Threads[i].Frames}
+	}
+	return out
 }

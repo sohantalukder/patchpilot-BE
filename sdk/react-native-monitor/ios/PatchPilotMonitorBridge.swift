@@ -50,6 +50,40 @@ public final class PatchPilotMonitorBridge: NSObject {
 
     @objc public static func addStep(_ body: String) { PatchPilotMonitor.addStep(body) }
 
+    @objc public static func captureMessage(_ message: String, level: String) { PatchPilotMonitor.captureMessage(message, level: level) }
+
+    @objc public static func captureFeedback(_ message: String, name: String?, email: String?, errorId: String?) {
+        PatchPilotMonitor.captureFeedback(message, name: name, email: email, errorId: errorId)
+    }
+
+    @objc public static func lastErrorId() -> String? { PatchPilotMonitor.lastErrorId() }
+
+    /// Tag values that aren't strings are left out.
+    @objc public static func metric(_ type: String, name: String, value: Double, unit: String?, tags: [String: Any]) {
+        let t = tags.compactMapValues { $0 as? String }
+        switch type {
+        case "counter": PatchPilotMonitor.increment(name, by: value, tags: t)
+        case "distribution": PatchPilotMonitor.distribution(name, value, unit: unit, tags: t)
+        default: PatchPilotMonitor.gauge(name, value, unit: unit, tags: t)
+        }
+    }
+
+    /// The bytes arrive as base64; false when they don't decode or the core didn't keep the file.
+    @objc public static func addAttachment(_ name: String, base64: String, contentType: String) -> Bool {
+        guard let data = Data(base64Encoded: base64) else { return false }
+        return PatchPilotMonitor.addAttachment(name: name, data: data, contentType: contentType)
+    }
+
+    /// JavaScript numbers arrive as NSNumber; a boolean is kept as one.
+    @objc public static func setExtra(_ key: String, value: Any?) {
+        switch value {
+        case let n as NSNumber where CFGetTypeID(n) == CFBooleanGetTypeID(): PatchPilotMonitor.setExtra(key, n.boolValue)
+        case let n as NSNumber: PatchPilotMonitor.setExtra(key, n.doubleValue)
+        case let s as String: PatchPilotMonitor.setExtra(key, s)
+        default: PatchPilotMonitor.setExtra(key, nil)
+        }
+    }
+
     @objc public static func addScreen(_ name: String) { PatchPilotMonitor.addScreen(name) }
 
     @objc public static func addTap(_ target: String?) { PatchPilotMonitor.addTap(target) }

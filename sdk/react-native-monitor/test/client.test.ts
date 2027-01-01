@@ -22,6 +22,15 @@ function fakeNative() {
     addStep: record("addStep"),
     addScreen: record("addScreen"),
     addTap: record("addTap"),
+    captureMessage: record("captureMessage"),
+    setExtra: record("setExtra"),
+    metric: record("metric"),
+    captureFeedback: record("captureFeedback"),
+    lastErrorId: () => "e1",
+    addAttachment: (...args: unknown[]) => {
+      calls.push(["addAttachment", ...args]);
+      return true;
+    },
     recordHttp: record("recordHttp"),
     captureException: (...args: unknown[]) => {
       calls.push(["captureException", ...args]);
@@ -134,6 +143,18 @@ test("the other calls pass straight through", () => {
   assert.deepEqual(f.calls, [
     ["addStep", "Tapped Pay"], ["addScreen", "Checkout"], ["setUser", "u-4821"], ["setUser", null], ["sendTestError"], ["flush"], ["deleteData"], ["setCapture", true], ["setCapture", false],
   ]);
+});
+
+test("messages and extra data are checked, then passed through", () => {
+  const f = fakeNative();
+  const m = createMonitor(f.native);
+  m.captureMessage("Cache cleared");
+  m.captureMessage("Low disk", "warning");
+  m.setExtra("cart", 4);
+  m.setExtra("cart", null);
+  assert.throws(() => m.captureMessage("x", "verbose" as never), /level must be/);
+  assert.throws(() => m.setExtra("x", { a: 1 } as never), /strings, numbers or booleans/);
+  assert.deepEqual(f.calls, [["captureMessage", "Cache cleared", "info"], ["captureMessage", "Low disk", "warning"], ["setExtra", "cart", 4], ["setExtra", "cart", null]]);
 });
 
 test("parseStack reads Hermes release and dev frames", () => {
@@ -307,4 +328,38 @@ test("taps, recorded calls and the fetch wrapper reach the core for tracing", as
   assert.equal(http[1][7], null);
   assert.deepEqual([http[2][1], http[2][3], http[2][4], http[2][7]], ["POST", "/v1/cart", -1, "cancelled"]);
   await assert.rejects(createMonitor(native as unknown as Spec, {} as Runtime).fetch("/x"), TypeError);
+});
+
+test("files are checked for their type, then passed through", () => {
+  const f = fakeNative();
+  const m = createMonitor(f.native);
+  assert.equal(m.addAttachment("sync.log", "ZmFpbGVk", "text/plain"), true);
+  assert.throws(() => m.addAttachment("a.zip", "UEs=", "application/zip" as never), /contentType must be/);
+  assert.deepEqual(f.calls.filter((c) => c[0] === "addAttachment"), [["addAttachment", "sync.log", "ZmFpbGVk", "text/plain"]]);
+});
+
+test("metrics pass their type and unit, and a bad unit throws", () => {
+  const f = fakeNative();
+  const m = createMonitor(f.native);
+  m.increment("cart.items_added");
+  m.distribution("checkout.total_ms", 1840.5, "ms", { plan: "pro" });
+  m.gauge("cache.size", 12);
+  assert.throws(() => m.gauge("cache.size", 12, "hours" as never), /unit must be/);
+  assert.deepEqual(f.calls.filter((c) => c[0] === "metric"), [
+    ["metric", "counter", "cart.items_added", 1, null, {}],
+    ["metric", "distribution", "checkout.total_ms", 1840.5, "ms", { plan: "pro" }],
+    ["metric", "gauge", "cache.size", 12, null, {}],
+  ]);
+});
+
+test("feedback passes its contact and the last error, and needs a message", () => {
+  const f = fakeNative();
+  const m = createMonitor(f.native);
+  m.captureFeedback("Pay did nothing", { email: "dana@example.com", errorId: m.lastErrorId() ?? undefined });
+  m.captureFeedback("Slow search");
+  assert.throws(() => m.captureFeedback("  "), /needs a message/);
+  assert.deepEqual(f.calls.filter((c) => c[0] === "captureFeedback"), [
+    ["captureFeedback", "Pay did nothing", null, "dana@example.com", "e1"],
+    ["captureFeedback", "Slow search", null, null, null],
+  ]);
 });

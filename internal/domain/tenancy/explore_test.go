@@ -37,7 +37,7 @@ func TestCheckExploreRefuses(t *testing.T) {
 		spec ExploreSpec
 		want string
 	}{
-		{ExploreSpec{Dataset: "metrics", Measure: "count", Days: 1}, "errors, logs, spans or sessions"},
+		{ExploreSpec{Dataset: "profiles", Measure: "count", Days: 1}, "errors, logs, spans, metrics or sessions"},
 		{ExploreSpec{Dataset: "errors", Measure: "p95", Days: 1}, "errors can show count, installations"},
 		{ExploreSpec{Dataset: "sessions", Measure: "count", Days: 9}, "1 to 8 days"},
 		{ExploreSpec{Dataset: "errors", Measure: "count", Days: 0}, "1 to 90 days"},

@@ -42,11 +42,15 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
         processSummary = if (Build.VERSION.SDK_INT >= 30) { id -> app.getSystemService(ActivityManager::class.java).setProcessStateSummary(id.toByteArray()) } else null,
         contexts = { accessibility -> androidContexts(app, accessibility) },
         state = { androidState(app) },
-        integrations = listOfNotNull("activityLifecycle", "deviceEvents", "exitReasons".takeIf { Build.VERSION.SDK_INT >= 30 },
-            "screenshots".takeIf { options.nativeScreenshots }, "frames".takeIf { options.nativeScreenshots }),
+        integrations = listOfNotNull("activityLifecycle", "deviceEvents", "appStart", "frameMetrics".takeIf { options.nativeFrames }, "exitReasons".takeIf { Build.VERSION.SDK_INT >= 30 },
+            "screenshots".takeIf { options.nativeScreenshots }, "frames".takeIf { options.nativeScreenshots }, "profiling"),
+        mainThread = android.os.Looper.getMainLooper().thread,
     )
     if (!start(env, options)) return false
     watchDevice(app, ::event)
+    // A cold start counts only for a process started in the last minute to show an activity (ADR-0050 §1).
+    val young = Build.VERSION.SDK_INT >= 24 && android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis() < Tracer.MAX_START_MS
+    val vitals = AndroidVitals(options.nativeFrames, young && env.foregroundAtStart)
     app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
         private var started = 0
         override fun onActivityStarted(activity: Activity) {
@@ -57,11 +61,17 @@ public fun PatchPilotMonitor.start(context: Context, options: MonitorOptions = M
             started = maxOf(0, started - 1)
             if (started == 0 && !activity.isChangingConfigurations) onBackground()
         }
-        override fun onActivityCreated(activity: Activity, state: Bundle?) {}
-        override fun onActivityResumed(activity: Activity) = AndroidScreens.resumed(activity)
-        override fun onActivityPaused(activity: Activity) = AndroidScreens.paused(activity)
+        override fun onActivityCreated(activity: Activity, state: Bundle?) = vitals.created(activity)
+        override fun onActivityResumed(activity: Activity) {
+            AndroidScreens.resumed(activity)
+            vitals.resumed(activity)
+        }
+        override fun onActivityPaused(activity: Activity) {
+            AndroidScreens.paused(activity)
+            vitals.paused(activity)
+        }
         override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
-        override fun onActivityDestroyed(activity: Activity) {}
+        override fun onActivityDestroyed(activity: Activity) = vitals.destroyed()
     })
     return true
 }

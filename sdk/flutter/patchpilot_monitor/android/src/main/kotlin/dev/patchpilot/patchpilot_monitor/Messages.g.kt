@@ -460,6 +460,16 @@ interface PatchPilotMonitorHostApi {
   fun addTap(target: String?)
   /** A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came. */
   fun recordHttp(method: String, host: String?, path: String, status: Long?, startMs: Long, durationMs: Long, failure: String?)
+  /** Frames Flutter drew since the last call: all, slow and frozen (since S5, ADR-0050). */
+  fun recordFrames(total: Long, slow: Long, frozen: Long)
+  /** A message at [level] as an issue grouped by its text (since S6, ADR-0051). */
+  fun captureMessage(message: String, level: String)
+  /** Extra data sent with each error: a String, num or bool; null removes [key] (since S6). */
+  fun setExtra(key: String, value: Any?)
+  /** A custom metric: type is counter, distribution or gauge (since S8, ADR-0053). */
+  fun metric(type: String, name: String, value: Double, unit: String?, tags: Map<String, String>)
+  /** Attaches a file to the next error; false when it was not kept (since S6, ADR-0051). */
+  fun addAttachment(name: String, bytes: ByteArray, contentType: String): Boolean
   /**
    * One Dart exception of language `dart`, its frames failing frame first.
    *
@@ -473,6 +483,14 @@ interface PatchPilotMonitorHostApi {
   fun captureAllowed(): Boolean
   /** Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground. */
   fun framesAllowed(): Boolean
+  /** What the user wrote, the name and email they gave, and the error it is about (since S11, ADR-0057). */
+  fun captureFeedback(message: String, name: String?, email: String?, errorId: String?)
+  /** The last error's ID, kept across a crash. */
+  fun lastErrorId(): String?
+  /** Whether this session is recorded for replay, so Dart sends its frames (since S10, ADR-0056). */
+  fun replayActive(): Boolean
+  /** A masked PNG frame for the session replay. */
+  fun addReplayFrame(png: ByteArray)
   fun setUser(id: String?)
   fun setCode(dartBuildId: String)
   fun sendTestError()
@@ -628,6 +646,105 @@ interface PatchPilotMonitorHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.recordFrames$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val totalArg = args[0] as Long
+            val slowArg = args[1] as Long
+            val frozenArg = args[2] as Long
+            val wrapped: List<Any?> = try {
+              api.recordFrames(totalArg, slowArg, frozenArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureMessage$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val messageArg = args[0] as String
+            val levelArg = args[1] as String
+            val wrapped: List<Any?> = try {
+              api.captureMessage(messageArg, levelArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setExtra$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val keyArg = args[0] as String
+            val valueArg = args[1]
+            val wrapped: List<Any?> = try {
+              api.setExtra(keyArg, valueArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.metric$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val typeArg = args[0] as String
+            val nameArg = args[1] as String
+            val valueArg = args[2] as Double
+            val unitArg = args[3] as String?
+            val tagsArg = args[4] as Map<String, String>
+            val wrapped: List<Any?> = try {
+              api.metric(typeArg, nameArg, valueArg, unitArg, tagsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addAttachment$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val nameArg = args[0] as String
+            val bytesArg = args[1] as ByteArray
+            val contentTypeArg = args[2] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.addAttachment(nameArg, bytesArg, contentTypeArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureError$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -692,6 +809,75 @@ interface PatchPilotMonitorHostApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.framesAllowed())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureFeedback$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val messageArg = args[0] as String
+            val nameArg = args[1] as String?
+            val emailArg = args[2] as String?
+            val errorIdArg = args[3] as String?
+            val wrapped: List<Any?> = try {
+              api.captureFeedback(messageArg, nameArg, emailArg, errorIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.lastErrorId$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.lastErrorId())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.replayActive$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.replayActive())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addReplayFrame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pngArg = args[0] as ByteArray
+            val wrapped: List<Any?> = try {
+              api.addReplayFrame(pngArg)
+              listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

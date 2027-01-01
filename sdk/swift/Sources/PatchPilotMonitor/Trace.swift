@@ -7,6 +7,8 @@ import Foundation
 final class Tracer {
     static let window: Int64 = 1_000
     static let maxMs: Int64 = 3_600_000
+    /// The longest app start; a longer one is a process that sat in the background.
+    static let maxStartMs: Int64 = 60_000
     private static let methods: Set<String> = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
     private final class Open {
@@ -27,6 +29,8 @@ final class Tracer {
     private var sampled = false
     private var root: Open?
     private var action: Open?
+    private var frames: [Int64] = [0, 0, 0]
+    private var pendingStart: (op: String, start: Int64, durationMs: Int64)?
 
     init(sampleRate: @escaping () -> Double, random: @escaping () -> Double, newId: @escaping (Int) -> String) {
         self.sampleRate = sampleRate
@@ -49,7 +53,33 @@ final class Tracer {
         sampled = random() < min(max(sampleRate(), 0), 1)
         let text = Text.clean(name, 200)
         root = Open(newId(8), now, text.isEmpty ? "screen" : text)
-        return done
+        let start = pendingStart.flatMap { startSpan($0.op, $0.start, $0.durationMs) }
+        pendingStart = nil
+        return start.map { done + [$0] } ?? done
+    }
+
+    /// Adds frames the platform drew while the current screen showed (ADR-0050 §2); sent on its `ui.load`.
+    func frames(_ total: Int64, _ slow: Int64, _ frozen: Int64) {
+        guard root != nil, total >= 0, (0...total).contains(slow), (0...total).contains(frozen) else { return }
+        frames[0] += total
+        frames[1] += slow
+        frames[2] += frozen
+    }
+
+    /// An app start (`op` `app.start.cold` or `app.start.warm`) from `start` lasting `durationMs`, as a child of the
+    /// current screen's `ui.load`, or of the next screen's when none shows yet. Over a minute isn't a start.
+    func appStart(_ op: String, _ start: Int64, _ durationMs: Int64) -> [MJSON] {
+        guard op == "app.start.cold" || op == "app.start.warm", (0...Self.maxStartMs).contains(durationMs) else { return [] }
+        guard root != nil else {
+            pendingStart = (op, start, durationMs)
+            return []
+        }
+        return startSpan(op, start, durationMs).map { [$0] } ?? []
+    }
+
+    private func startSpan(_ op: String, _ start: Int64, _ durationMs: Int64) -> MJSON? {
+        guard let id = traceId, let parent = root, sampled else { return nil }
+        return span(id, newId(8), parent.spanId, op, op == "app.start.cold" ? "Cold start" : "Warm start", start, durationMs, "ok", [:])
     }
 
     /// Opens a `ui.action` span for a tap; returns the previous action if it ended.
@@ -94,12 +124,15 @@ final class Tracer {
         traceId = nil
         root = nil
         action = nil
+        frames = [0, 0, 0]
         return out
     }
 
     private func closed(_ o: Open, _ op: String, _ parent: String?) -> MJSON? {
         guard let id = traceId, sampled else { return nil }
-        return span(id, o.spanId, parent, op, o.description, o.start, o.end - o.start, "ok", [:])
+        let data: [String: MJSON] = op == "ui.load" && frames[0] > 0
+            ? ["frames.total": .int(frames[0]), "frames.slow": .int(frames[1]), "frames.frozen": .int(frames[2])] : [:]
+        return span(id, o.spanId, parent, op, o.description, o.start, o.end - o.start, "ok", data)
     }
 
     private func span(_ trace: String, _ id: String, _ parent: String?, _ op: String, _ description: String, _ start: Int64,

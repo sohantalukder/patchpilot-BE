@@ -53,6 +53,8 @@ public struct MonitorOptions: Sendable {
     public var sdkName: String, sdkVersion: String
     /// Native screen capture for screenshots. The Flutter wrapper turns it off and captures in Dart.
     public var nativeScreenshots: Bool
+    /// Native frame counting for traces (ADR-0050 §2). The Flutter wrapper turns it off and counts in Dart.
+    public var nativeFrames: Bool
     /// Send accessibility settings with errors (monitor-v1, "Contexts"). Off unless the app turns it on.
     public var accessibilityContext: Bool
     /// What the wrapper turned on, added to the core's own in sdk.integrations.
@@ -61,9 +63,10 @@ public struct MonitorOptions: Sendable {
     public var runtime: [String: String]
 
     public init(sendDebug: Bool = false, debugBuild: Bool = false, sdkName: String = "ios", sdkVersion: String = PatchPilotMonitor.version,
-                nativeScreenshots: Bool = true, accessibilityContext: Bool = false, integrations: [String] = [], runtime: [String: String] = [:]) {
+                nativeScreenshots: Bool = true, nativeFrames: Bool = true, accessibilityContext: Bool = false, integrations: [String] = [],
+                runtime: [String: String] = [:]) {
         self.sendDebug = sendDebug; self.debugBuild = debugBuild; self.sdkName = sdkName; self.sdkVersion = sdkVersion
-        self.nativeScreenshots = nativeScreenshots; self.accessibilityContext = accessibilityContext
+        self.nativeScreenshots = nativeScreenshots; self.nativeFrames = nativeFrames; self.accessibilityContext = accessibilityContext
         self.integrations = integrations; self.runtime = runtime
     }
 }
@@ -89,6 +92,8 @@ final class Core: @unchecked Sendable {
     private var pendingTimeline: [String] = []
     private var timelineLines = 0
     private var user: String?
+    private var extra: [(String, MJSON)] = []
+    private var files: [(name: String, data: Data, contentType: String)] = []
     private var screen: String?
     private lazy var tracer = Tracer(
         sampleRate: { [unowned self] in
@@ -185,6 +190,37 @@ final class Core: @unchecked Sendable {
                    "channel": .string(embedded.channel), "code": .object(code)]
         sessionStarted = false
         store.writeJSON("session.json", session)
+        state["recentSessions"] = .array(Array(((state["recentSessions"]?.array ?? []) + [.object(session)]).suffix(10)))
+        saveState()
+    }
+
+    /// Records the crashes and hangs of past processes that MetricKit reported (ADR-0054 §1, §2): each under the
+    /// newest recent session that started before the payload's end, else the current one. A crash also ends that
+    /// session as `crashed`, unless a wrapper already recorded a fatal error for it.
+    func takeOSReports(_ payload: Data, appBinaries: Set<String>) {
+        let now = clock()
+        let reports = MetricKitReports.reports(payload, appBinaries: appBinaries, now: now)
+        guard !reports.isEmpty else { return }
+        let took: Bool = locked {
+            guard collecting() else { return false }
+            let recent = (state["recentSessions"]?.array ?? []).compactMap(\.object)
+            let fatal = Set((state["fatalSessions"]?.array ?? []).compactMap(\.string))
+            for rep in reports {
+                let owner = recent.last { ($0["startedAt"]?.int ?? .max) <= rep.time } ?? session
+                if rep.mechanism == "osCrash", let id = owner["id"]?.string, fatal.contains(id) { continue }
+                var r = rep.record
+                let time = max(rep.time, owner["startedAt"]?.int ?? rep.time)
+                r["id"] = .string(Store.uuid7(time))
+                r["time"] = .int(time)
+                write(.object(r), ["session": .object(owner), "record": .object(r)])
+                if rep.mechanism == "osCrash" {
+                    let end = Records.session(Store.uuid7(time), time, "crashed", time - (owner["startedAt"]?.int ?? time))
+                    write(end, ["session": .object(owner), "record": end])
+                }
+            }
+            return true
+        }
+        if took { io.async { self.send() } }
     }
 
     // MARK: state
@@ -206,6 +242,7 @@ final class Core: @unchecked Sendable {
     private func wipe() {
         store.clearQueue()
         store.clearAttachments()
+        files.removeAll()
         ring.clear()
         store.clearTimeline()
         steps = []
@@ -231,6 +268,7 @@ final class Core: @unchecked Sendable {
             if c == .refused {
                 drop("consentRefused", store.clearQueue())
                 store.clearAttachments()
+                files.removeAll()
                 ring.clear()
                 state["pendingCrash"] = nil
             }
@@ -238,6 +276,48 @@ final class Core: @unchecked Sendable {
             return true
         }
         if ok && c == .granted { io.async { self.send() } }
+    }
+
+    private var lastError: String?
+
+    /// The last error's ID in this process, else the fatal one saved before the last crash; for a feedback dialog (ADR-0057).
+    func lastErrorId() -> String? { locked { lastError ?? state["lastErrorId"]?.string } }
+
+    /// A `feedback` record: what the user wrote, the name and email they chose to give, and the error it is about.
+    func captureFeedback(_ message: String, name: String?, email: String?, errorId: String?) {
+        let now = clock()
+        guard let r = Records.feedback(Store.uuid7(now), now, message: message, name: name, email: email, errorId: errorId) else { return }
+        enqueue(r)
+        flush()
+    }
+
+    /// How many metric records a core sends a minute (ADR-0053 §2).
+    static let maxMetricsPerMinute = 120
+    private var metricMinute: Int64 = 0
+    private var metricsThisMinute = 0
+    private var metricsDropped = 0
+
+    /// A custom metric (ADR-0053): `counter`, `distribution` or `gauge`. At most `maxMetricsPerMinute` a minute; the rest
+    /// are counted as `dropped.rateLimited` when the next minute starts.
+    func metric(_ type: String, _ name: String, _ value: Double, unit: String?, tags: [String: String]) {
+        let now = clock()
+        guard let r = Records.metric(Store.uuid7(now), now, type: type, name: name, value: value, unit: unit, tags: tags) else { return }
+        let allowed: Bool = locked {
+            guard collecting() else { return false }
+            if now / 60_000 != metricMinute {
+                drop("rateLimited", metricsDropped)
+                metricMinute = now / 60_000
+                metricsThisMinute = 0
+                metricsDropped = 0
+            }
+            metricsThisMinute += 1
+            if metricsThisMinute > Core.maxMetricsPerMinute {
+                metricsDropped += 1
+                return false
+            }
+            return true
+        }
+        if allowed { enqueue(r) }
     }
 
     func log(_ severity: Severity, _ body: String, _ attributes: [(String, Any)]) {
@@ -280,6 +360,14 @@ final class Core: @unchecked Sendable {
         enqueue(span)
     }
 
+    /// Frames drawn while the current screen showed, as the platform or a wrapper counted them (ADR-0050 §2).
+    func recordFrames(_ total: Int64, _ slow: Int64, _ frozen: Int64) { locked { tracer.frames(total, slow, frozen) } }
+
+    /// An app start from `startMs` lasting `durationMs`: cold for a new process, else warm (ADR-0050 §1).
+    func recordAppStart(cold: Bool, startMs: Int64, durationMs: Int64) {
+        locked { tracer.appStart(cold ? "app.start.cold" : "app.start.warm", startMs, durationMs) }.forEach(enqueue)
+    }
+
     /// A step the platform glue saw: an `orientation` or `device` change (monitor-v1, "Error", steps).
     func addEvent(_ type: String, _ member: String, _ value: String, level: String? = nil) {
         addStep(Records.step(clock(), type, [member: value, "level": level ?? ""]))
@@ -305,6 +393,39 @@ final class Core: @unchecked Sendable {
         capture(Records.ErrorInput(exceptions: [MonitorException(type: type, message: message, language: "native")], handled: true, mechanism: "captured"), fatal: false)
     }
 
+    /// A message at `level` (mechanism `message`, since S6): an issue grouped by its text, with the caller's stack.
+    func captureMessage(_ message: String, level: String) {
+        let frames = Thread.callStackReturnAddresses.prefix(50).map { MonitorFrame(address: String(format: "0x%llx", $0.uint64Value)) }
+        capture(Records.ErrorInput(exceptions: [MonitorException(type: "Message", message: message, language: "native", frames: Array(frames))],
+                                   handled: true, mechanism: "message", level: Records.levels.contains(level) ? level : "info"), fatal: false)
+    }
+
+    /// Sets `key` to `value` in the extra data sent with each error; nil removes it. At most 20 keys of 1 to 64 bytes.
+    func setExtra(_ key: String, _ value: MJSON?) {
+        locked {
+            extra.removeAll { $0.0 == key }
+            guard let value, (1...64).contains(key.utf8.count), extra.count < Records.maxExtra else { return }
+            switch value {
+            case .string, .bool, .int, .double: extra.append((key, value))
+            default: break
+            }
+        }
+    }
+
+    /// Attaches a file to the next error (monitor-v1 "Error", `attachments`): at most 3, each text/plain, application/json, image/png
+    /// or image/jpeg of 1 byte to 256 KiB, the name 1 to 128 bytes. Returns false when the file was not kept.
+    func addAttachment(_ name: String, _ data: Data, _ contentType: String) -> Bool {
+        let n = Text.clean(name, 128)
+        return locked {
+            guard !disabled, !n.isEmpty, Core.fileTypes.contains(contentType), (1...Core.maxFileBytes).contains(data.count), files.count < 3 else { return false }
+            files.append((n, data, contentType))
+            return true
+        }
+    }
+
+    static let fileTypes: Set<String> = ["text/plain", "application/json", "image/png", "image/jpeg"]
+    static let maxFileBytes = 256 * 1024
+
     func captureException(_ input: Records.ErrorInput, fatal: Bool, screenshot: MonitorScreenshot? = nil, frames: [CapturedFrame]? = nil) {
         capture(input, fatal: fatal, given: screenshot, givenFrames: frames)
     }
@@ -326,6 +447,64 @@ final class Core: @unchecked Sendable {
     func tickFrame() {
         guard framesAllowed(), let f = env.screenCapture?.capture(maxSide: FrameRing.maxSide) else { return }
         ring.add(f)
+        addReplayFrame(f)
+    }
+
+    /// How many segments one session's replay sends: 30 minutes.
+    static let maxReplaySegments = 60
+    private var replayDecided = false
+    private var replaying = false
+    private var replaySegment = 0
+    private var replayFrames: [(Int64, MonitorScreenshot)] = []
+
+    /// Whether this session is being recorded for replay (ADR-0056 §2): frames are allowed, the session was drawn under
+    /// the console's rate the first time it was asked, and it hasn't sent `maxReplaySegments` segments yet.
+    func replayActive() -> Bool {
+        guard framesAllowed() else { return false }
+        return locked {
+            if !replayDecided {
+                replayDecided = true
+                let rate: Double
+                if case .double(let d) = answer()?["capture"]?["replays"] { rate = d } else { rate = 0 }
+                replaying = rate > 0 && Double.random(in: 0..<1) < rate
+            }
+            return replaying && replaySegment < Core.maxReplaySegments
+        }
+    }
+
+    /// A masked frame for the replay; every 30 seconds or 30 frames the segment is sent. Wrappers call it with their frames.
+    func addReplayFrame(_ image: MonitorScreenshot) {
+        guard replayActive() else { return }
+        let full: Bool = locked {
+            if replayFrames.last?.1.jpeg != image.jpeg { replayFrames.append((clock(), image)) }
+            return replayFrames.count >= FrameRing.max || clock() - (replayFrames.first?.0 ?? clock()) >= FrameRing.windowMs
+        }
+        if full { flushReplay() }
+    }
+
+    /// Sends the frames since the last segment as a `replay` record, its bundle following like an error's frames.
+    private func flushReplay() {
+        let job: (MJSON, [String: MJSON], String, Data, Int)? = locked {
+            guard !replayFrames.isEmpty, collecting() else { return nil }
+            let now = clock()
+            let frames = replayFrames.map { CapturedFrame(msBefore: now - $0.0, image: $0.1) }
+            replayFrames = []
+            let id = Store.uuid7(now)
+            guard let member = FrameRing.member(id, frames) else { return nil }
+            var r = Records.common(Store.uuid7(now), "replay", now)
+            r["segment"] = .int(Int64(replaySegment))
+            r["frames"] = member.0
+            replaySegment += 1
+            return (.object(r), ["session": .object(session), "record": .object(r)], id, member.1, epoch)
+        }
+        guard let (r, entry, id, bundle, e) = job else { return }
+        io.async {
+            self.locked {
+                guard e == self.epoch else { return }
+                self.write(r, entry)
+                self.store.addAttachment(time: r["time"]?.int ?? 0, id: id, recordId: r["id"]?.string ?? "", data: bundle, ext: "replay")
+            }
+        }
     }
 
     /// Whether an error may carry a screenshot now: the build, the saved answer, consent and the app all allow it.
@@ -389,6 +568,10 @@ final class Core: @unchecked Sendable {
 
     /// Marks the current session as reaching the foreground and records `started`. Holds `lock`.
     private func beginSession() {
+        replayDecided = false
+        replaying = false
+        replaySegment = 0
+        replayFrames = []
         sessionStarted = true
         session["foreground"] = .bool(true)
         store.writeJSON("session.json", session)
@@ -405,6 +588,7 @@ final class Core: @unchecked Sendable {
         guard let done else { return }
         done.forEach(enqueue)
         ring.clear()
+        flushReplay()
         addStep(Records.step(clock(), "lifecycle", ["event": "background"]))
         flush()
     }
@@ -463,7 +647,9 @@ final class Core: @unchecked Sendable {
 
     private func capture(_ input: Records.ErrorInput, fatal: Bool, given: MonitorScreenshot? = nil, givenFrames: [CapturedFrame]? = nil) {
         // Outside the lock: native capture waits for the main thread.
-        let shot = screenshotAllowed() ? (given ?? env.screenCapture?.capture(maxSide: Screenshots.maxSide)) : nil
+        let allowed = screenshotAllowed()
+        let shot = allowed ? (given ?? env.screenCapture?.capture(maxSide: Screenshots.maxSide)) : nil
+        let views = allowed ? (env.screenCapture as? ViewHierarchySource)?.viewHierarchy() : nil
         let frames: [CapturedFrame]
         if framesAllowed() {
             frames = givenFrames ?? ring.take()
@@ -483,8 +669,9 @@ final class Core: @unchecked Sendable {
             st["foreground"] = .bool(sessionStarted && backgroundAt == nil)
             st["uptimeMs"] = .int(now - startedAt)
             let id = Store.uuid7(now)
+            lastError = id
             var r = Records.error(id, now, input, steps: stepValues, state: st, user: user, screen: screen,
-                                  launchCrash: now - startedAt < 5_000, contexts: contexts)
+                                  launchCrash: now - startedAt < 5_000, contexts: contexts, extra: extra, viewHierarchy: views)
             if let t = tracer.current(now), case .object(var o) = r {
                 o["trace"] = t
                 r = .object(o)
@@ -501,15 +688,28 @@ final class Core: @unchecked Sendable {
                 o["frames"] = bundle.0
                 r = .object(o)
             }
+            let sent = files.map { (id: Store.uuid7(now), file: $0) }
+            files.removeAll()
+            if !sent.isEmpty, case .object(var o) = r {
+                o["attachments"] = .array(sent.map {
+                    .object(["id": .string($0.id), "name": .string($0.file.name), "contentType": .string($0.file.contentType), "size": .int(Int64($0.file.data.count))])
+                })
+                r = .object(o)
+            }
             let attach = {
                 if member != nil, let shot { self.store.addAttachment(time: now, id: shotId, recordId: id, data: shot.jpeg) }
                 if let bundle { self.store.addAttachment(time: now, id: framesId, recordId: id, data: bundle.1, ext: "frames") }
+                for s in sent { self.store.addAttachment(time: now, id: s.id, recordId: id, data: s.file.data, ext: "file") }
             }
             if fatal {
                 record(r)
                 attach()
                 record(Records.session(Store.uuid7(now), now, "crashed", now - (session["startedAt"]?.int ?? now)))
                 state["pendingCrash"] = .bool(true)
+                state["lastErrorId"] = .string(id)
+                if let id = session["id"] {
+                    state["fatalSessions"] = .array(Array(((state["fatalSessions"]?.array ?? []) + [id]).suffix(10)))
+                }
                 saveState()
                 store.appendTimeline(pendingTimeline)
                 pendingTimeline = []
@@ -582,6 +782,9 @@ final class Core: @unchecked Sendable {
         var traces = 0.0
         if case .double(let d) = capture["traces"] { traces = d } else if let n = capture["traces"]?.int { traces = Double(n) }
         cap["traces"] = .double(min(max(traces, 0), 1))
+        var replays = 0.0
+        if case .double(let d) = capture["replays"] { replays = d } else if let n = capture["replays"]?.int { replays = Double(n) }
+        cap["replays"] = .double(min(max(replays, 0), 1))
         return ["monitoring": .string(m), "capture": .object(cap),
                 "launchCrashWaitMs": .int(min(max(o["launchCrashWaitMs"]?.int ?? 0, 0), 2_000)),
                 "token": o["token"]?.string.map { .string($0) } ?? .null,
@@ -716,7 +919,8 @@ final class Core: @unchecked Sendable {
             let jpeg = store.readAttachment(name)
             let answer = jpeg.flatMap {
                 try? http.upload(embedded.ingestUrl + "/v1/monitor/attachments/" + id, body: $0, token: token,
-                                 contentType: isFrames ? "application/vnd.patchpilot.frames" : "image/jpeg")
+                                 contentType: isFrames ? "application/vnd.patchpilot.frames" : name.hasSuffix(".file") ? "application/vnd.patchpilot.file"
+                                     : name.hasSuffix(".replay") ? "application/vnd.patchpilot.replay" : "image/jpeg")
             }
             let goOn: Bool = locked {
                 switch jpeg == nil ? 400 : (answer?.status ?? 0) {

@@ -449,6 +449,16 @@ protocol PatchPilotMonitorHostApi {
   func addTap(target: String?) throws
   /// A finished HTTP call for tracing (since U5, ADR-0045). [status] is null when no response came.
   func recordHttp(method: String, host: String?, path: String, status: Int64?, startMs: Int64, durationMs: Int64, failure: String?) throws
+  /// Frames Flutter drew since the last call: all, slow and frozen (since S5, ADR-0050).
+  func recordFrames(total: Int64, slow: Int64, frozen: Int64) throws
+  /// A message at [level] as an issue grouped by its text (since S6, ADR-0051).
+  func captureMessage(message: String, level: String) throws
+  /// Extra data sent with each error: a String, num or bool; null removes [key] (since S6).
+  func setExtra(key: String, value: Any?) throws
+  /// A custom metric: type is counter, distribution or gauge (since S8, ADR-0053).
+  func metric(type: String, name: String, value: Double, unit: String?, tags: [String: String]) throws
+  /// Attaches a file to the next error; false when it was not kept (since S6, ADR-0051).
+  func addAttachment(name: String, bytes: FlutterStandardTypedData, contentType: String) throws -> Bool
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
@@ -460,6 +470,14 @@ protocol PatchPilotMonitorHostApi {
   func captureAllowed() throws -> Bool
   /// Whether the frame ring may run now: as for a screenshot, with the video option, in the foreground.
   func framesAllowed() throws -> Bool
+  /// What the user wrote, the name and email they gave, and the error it is about (since S11, ADR-0057).
+  func captureFeedback(message: String, name: String?, email: String?, errorId: String?) throws
+  /// The last error's ID, kept across a crash.
+  func lastErrorId() throws -> String?
+  /// Whether this session is recorded for replay, so Dart sends its frames (since S10, ADR-0056).
+  func replayActive() throws -> Bool
+  /// A masked PNG frame for the session replay.
+  func addReplayFrame(png: FlutterStandardTypedData) throws
   func setUser(id: String?) throws
   func setCode(dartBuildId: String) throws
   func sendTestError() throws
@@ -597,6 +615,96 @@ class PatchPilotMonitorHostApiSetup {
     } else {
       recordHttpChannel.setMessageHandler(nil)
     }
+    /// Frames Flutter drew since the last call: all, slow and frozen (since S5, ADR-0050).
+    let recordFramesChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.recordFrames\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      recordFramesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let totalArg = args[0] as! Int64
+        let slowArg = args[1] as! Int64
+        let frozenArg = args[2] as! Int64
+        do {
+          try api.recordFrames(total: totalArg, slow: slowArg, frozen: frozenArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      recordFramesChannel.setMessageHandler(nil)
+    }
+    /// A message at [level] as an issue grouped by its text (since S6, ADR-0051).
+    let captureMessageChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureMessage\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      captureMessageChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let messageArg = args[0] as! String
+        let levelArg = args[1] as! String
+        do {
+          try api.captureMessage(message: messageArg, level: levelArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      captureMessageChannel.setMessageHandler(nil)
+    }
+    /// Extra data sent with each error: a String, num or bool; null removes [key] (since S6).
+    let setExtraChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setExtra\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setExtraChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let keyArg = args[0] as! String
+        let valueArg: Any? = args[1]
+        do {
+          try api.setExtra(key: keyArg, value: valueArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setExtraChannel.setMessageHandler(nil)
+    }
+    /// A custom metric: type is counter, distribution or gauge (since S8, ADR-0053).
+    let metricChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.metric\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      metricChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let typeArg = args[0] as! String
+        let nameArg = args[1] as! String
+        let valueArg = args[2] as! Double
+        let unitArg: String? = nilOrValue(args[3])
+        let tagsArg = args[4] as! [String: String]
+        do {
+          try api.metric(type: typeArg, name: nameArg, value: valueArg, unit: unitArg, tags: tagsArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      metricChannel.setMessageHandler(nil)
+    }
+    /// Attaches a file to the next error; false when it was not kept (since S6, ADR-0051).
+    let addAttachmentChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addAttachment\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      addAttachmentChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let nameArg = args[0] as! String
+        let bytesArg = args[1] as! FlutterStandardTypedData
+        let contentTypeArg = args[2] as! String
+        do {
+          let result = try api.addAttachment(name: nameArg, bytes: bytesArg, contentType: contentTypeArg)
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      addAttachmentChannel.setMessageHandler(nil)
+    }
     /// One Dart exception of language `dart`, its frames failing frame first.
     ///
     /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
@@ -667,6 +775,69 @@ class PatchPilotMonitorHostApiSetup {
       }
     } else {
       framesAllowedChannel.setMessageHandler(nil)
+    }
+    /// What the user wrote, the name and email they gave, and the error it is about (since S11, ADR-0057).
+    let captureFeedbackChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureFeedback\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      captureFeedbackChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let messageArg = args[0] as! String
+        let nameArg: String? = nilOrValue(args[1])
+        let emailArg: String? = nilOrValue(args[2])
+        let errorIdArg: String? = nilOrValue(args[3])
+        do {
+          try api.captureFeedback(message: messageArg, name: nameArg, email: emailArg, errorId: errorIdArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      captureFeedbackChannel.setMessageHandler(nil)
+    }
+    /// The last error's ID, kept across a crash.
+    let lastErrorIdChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.lastErrorId\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      lastErrorIdChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.lastErrorId()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      lastErrorIdChannel.setMessageHandler(nil)
+    }
+    /// Whether this session is recorded for replay, so Dart sends its frames (since S10, ADR-0056).
+    let replayActiveChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.replayActive\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      replayActiveChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.replayActive()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      replayActiveChannel.setMessageHandler(nil)
+    }
+    /// A masked PNG frame for the session replay.
+    let addReplayFrameChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addReplayFrame\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      addReplayFrameChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let pngArg = args[0] as! FlutterStandardTypedData
+        do {
+          try api.addReplayFrame(png: pngArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      addReplayFrameChannel.setMessageHandler(nil)
     }
     let setUserChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setUser\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

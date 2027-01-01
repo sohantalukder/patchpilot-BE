@@ -11,7 +11,9 @@ import (
 // PartitionedByDay are the parents cmd/migrate's partitions command keeps
 // day partitions for (ADR-0036 §15); its test checks both lists agree.
 var PartitionedByDay = []string{"monitor_record_ids", "app_sessions", "app_log_records_r7", "app_log_records_r30", "app_log_records_r90",
-	"app_error_events_r7", "app_error_events_r30", "app_error_events_r90", "app_spans_r7", "app_spans_r30", "app_spans_r90", "app_issue_installations"}
+	"app_error_events_r7", "app_error_events_r30", "app_error_events_r90", "app_spans_r7", "app_spans_r30", "app_spans_r90",
+	"app_metrics_r7", "app_metrics_r30", "app_metrics_r90",
+	"app_profiles_r7", "app_profiles_r30", "app_profiles_r90", "app_issue_installations"}
 
 type partitionCollector struct {
 	pool  *pgxpool.Pool

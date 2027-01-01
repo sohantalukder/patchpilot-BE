@@ -86,7 +86,10 @@ func StoreScreenshots(ctx context.Context, pool *pgxpool.Pool, mon *objstore.Sto
 
 // reencode draws an uploaded screenshot, or each frame of a bundle, again.
 func reencode(r workerstore.ClaimAttachmentsRow) ([]byte, error) {
-	if r.Kind != monitor.KindFrames {
+	if r.Kind == monitor.KindFile {
+		return monitor.CleanFile(r.ContentType.String, r.Raw)
+	}
+	if r.Kind != monitor.KindFrames && r.Kind != monitor.KindReplay {
 		return monitor.ReencodeScreenshot(r.Raw, int(r.Width.Int32), int(r.Height.Int32))
 	}
 	var sizes [][2]int

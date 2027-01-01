@@ -21,6 +21,7 @@ class ScreenshotTest {
     private var video = true
     private val types = ArrayList<String>()
     private var frame = 0
+    private var replays = 0.0
 
     private val http = object : MonitorHttp {
         override fun post(url: String, body: ByteArray): HttpAnswer {
@@ -28,7 +29,7 @@ class ScreenshotTest {
             return when (url.substringAfter("/v1/monitor/")) {
                 "config" -> HttpAnswer(
                     200,
-                    """{"protocols":[1],"monitoring":"on","capture":{"screenshot":$allowed,"video":$video,"taps":false},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":${now + 86_400_000}}""".toByteArray(),
+                    """{"protocols":[1],"monitoring":"on","capture":{"screenshot":$allowed,"video":$video,"taps":false,"replays":$replays},"launchCrashWaitMs":0,"token":"ppmt_test","expiresAt":${now + 86_400_000}}""".toByteArray(),
                     null,
                 )
                 else -> {
@@ -80,6 +81,40 @@ class ScreenshotTest {
     @AfterTest
     fun cleanup() {
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun aSampledSessionSendsReplaySegmentsAndAnUnsampledOneNone() {
+        replays = 1.0
+        val c = started()
+        assertTrue(c.replayActive())
+        repeat(31) {
+            frame += 2
+            now += 1_000
+            c.tickFrame()
+        }
+        c.drain()
+        c.onBackground()
+        c.drain()
+        val segments = records.filter { it["kind"] == "replay" }
+        assertEquals(listOf(0L, 1L), segments.map { it["segment"] }, "a full segment at 30 frames, the rest at background")
+        val first = segments[0]["frames"] as Map<String, Any?>
+        assertEquals(30, (first["items"] as List<*>).size)
+        assertEquals(setOf("application/vnd.patchpilot.replay"), types.toSet())
+        assertEquals(setOf(first["id"], (segments[1]["frames"] as Map<*, *>)["id"]), uploads.map { it.first }.toSet())
+
+        records.clear()
+        replays = 0.0
+        val dir2 = File(SCRATCH_DIR, "shot-${System.nanoTime()}")
+        val env = MonitorEnvironment(dir2, null, "4.2.0", "412", "15", screenCapture = screen)
+        val off = Core(env, embedded, MonitorOptions(), http, Executors.newSingleThreadExecutor(), { now }).also {
+            it.start(); it.onForeground(); it.setConsent(Consent.GRANTED); it.setCapturing(true); it.drain()
+        }
+        repeat(3) { frame += 2; now += 1_000; off.tickFrame() }
+        off.onBackground()
+        off.drain()
+        assertTrue(!off.replayActive() && records.none { it["kind"] == "replay" }, "the rate at 0 records nothing")
+        dir2.deleteRecursively()
     }
 
     @Test

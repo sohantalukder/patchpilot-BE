@@ -164,6 +164,41 @@ internal object AndroidScreens : ScreenCapture {
 
     private val ALWAYS = setOf("secure", "web", "video")
 
+    /**
+     * The resumed window's view tree (monitor-v1 "Error", `viewHierarchy`, since S6): each view's class, resource name,
+     * frame in density-independent points and visibility, at most [MAX_VIEWS] views and [MAX_DEPTH] levels, never text.
+     */
+    override fun viewHierarchy(): Map<String, Any?>? {
+        val activity = resumed?.get() ?: return null
+        return onMain {
+            val root = activity.window?.decorView ?: return@onMain null
+            val density = root.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+            val count = intArrayOf(0)
+            node(root, 1, density, count, IntArray(2))
+        }
+    }
+
+    private fun node(v: View, depth: Int, density: Float, count: IntArray, loc: IntArray): Map<String, Any?>? {
+        if (count[0] >= MAX_VIEWS) return null
+        count[0]++
+        v.getLocationInWindow(loc)
+        val m = linkedMapOf<String, Any?>("class" to v.javaClass.simpleName.ifEmpty { v.javaClass.name })
+        if (v.id != View.NO_ID) runCatching { v.resources.getResourceEntryName(v.id) }.getOrNull()?.let { m["identifier"] = it }
+        m["x"] = loc[0] / density
+        m["y"] = loc[1] / density
+        m["width"] = v.width / density
+        m["height"] = v.height / density
+        m["visible"] = v.visibility == View.VISIBLE
+        if (v is ViewGroup && depth < MAX_DEPTH) {
+            val children = (0 until v.childCount).mapNotNull { node(v.getChildAt(it), depth + 1, density, count, loc) }
+            if (children.isNotEmpty()) m["children"] = children
+        }
+        return m
+    }
+
+    private const val MAX_VIEWS = 1_000
+    private const val MAX_DEPTH = 30
+
     /** React Native's newer text view is a ViewGroup, not a TextView. */
     private const val RN_TEXT = "com.facebook.react.views.text.PreparedLayoutTextView"
 

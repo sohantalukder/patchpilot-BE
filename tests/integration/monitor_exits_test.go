@@ -145,6 +145,12 @@ func TestMonitorExits(t *testing.T) {
 	if f := ship("native_lines", "0011223344556677", lines); f["status"] != "rejected" || !strings.Contains(f["rejectReason"].(string), lib.BuildID) {
 		t.Fatalf("a line table under another build ID = %v", f)
 	}
+	if f := ship("dart_obfuscation", lib.BuildID, []byte(`["CheckoutError","ab"]`)); f["status"] != "ready" {
+		t.Fatalf("Dart obfuscation map = %v", f)
+	}
+	if f := ship("dart_obfuscation", "0011223344556677", []byte(`["odd"]`)); f["status"] != "rejected" {
+		t.Fatalf("a broken Dart obfuscation map = %v", f)
+	}
 	if code, f := rest(t, srv, "POST", "/v1/apps/"+app+"/symbols", token, map[string]any{"kind": "r8_mapping", "platform": "android",
 		"debugId": "1.2", "mapSha256": sha256Hex(lines), "sizeBytes": 10}); code != 400 {
 		t.Fatalf("an R8 mapping for a non-numeric build = %d %v", code, f)
@@ -162,6 +168,16 @@ func TestMonitorExits(t *testing.T) {
 		_, ans, _ := postMonitor(t, in, "/v1/monitor/records", monitorBatch(t, org, app, installation, tok, newV7(t), monitorRecord(t, "error", e)))
 		return id, ans
 	}
+	var main nativelines.Function
+	for _, f := range lib.Functions {
+		if f.Name == "main.main" {
+			main = f
+		}
+	}
+	obfuscated := monitorRecord(t, "error", map[string]any{"handled": true, "mechanism": "captured",
+		"exceptions": []any{map[string]any{"type": "ab", "message": "declined", "language": "dart", "frames": []any{}}},
+		"rawTrace":   fmt.Sprintf("build_id: '%s'\n    #00 abs 0000007a00001000 virt %016x _kDartIsolateSnapshotInstructions+0x10\n", lib.BuildID, main.Start+4)})
+	postMonitor(t, in, "/v1/monitor/records", monitorBatch(t, org, app, installation, tok, newV7(t), obfuscated))
 	native, ans := exit(tok, "NativeCrash", "native", "osCrash", "tombstone")
 	wantCounts(t, ans, 1, 0, 0, 0, "on")
 	anr, _ := exit(tok, "ApplicationNotResponding", "jvm", "osAnr", "anr")
@@ -173,13 +189,6 @@ func TestMonitorExits(t *testing.T) {
 	unverified, _ := exit("", "Unverified", "jvm", "osAnr", "anr")
 	if n := countInOrg(t, org, "SELECT count(*) FROM app_attachments WHERE app_id = $1 AND kind IN ('anr', 'tombstone')", app); n != 3 {
 		t.Fatalf("%d report slots, want 3 (verified exit records only)", n)
-	}
-
-	var main nativelines.Function
-	for _, f := range lib.Functions {
-		if f.Name == "main.main" {
-			main = f
-		}
 	}
 	const base = 0x7a00000000
 	for name, c := range map[string]struct {
@@ -260,7 +269,10 @@ func TestMonitorExits(t *testing.T) {
 		t.Fatalf("an error whose report never came = %v", ev)
 	}
 	files, err := mon.ListSymbolFiles(ctx, req(&customerv1.ListSymbolFilesRequest{OrganizationId: org, AppId: app}))
-	if err != nil || len(files.Msg.GetData().GetFiles()) != 3 {
+	if ev := event("CheckoutError"); ev.GetExceptions()[0].GetFrames()[0].GetFunction() != "main.main" {
+		t.Fatalf("the deobfuscated Dart error = %v", ev)
+	}
+	if err != nil || len(files.Msg.GetData().GetFiles()) != 5 {
 		t.Fatalf("symbol files = %v, %v", files, err)
 	}
 }

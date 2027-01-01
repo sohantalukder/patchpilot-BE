@@ -543,6 +543,117 @@ class PatchPilotMonitorHostApi {
     );
   }
 
+  /// Frames Flutter drew since the last call: all, slow and frozen (since S5, ADR-0050).
+  Future<void> recordFrames(int total, int slow, int frozen) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.recordFrames$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[total, slow, frozen],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// A message at [level] as an issue grouped by its text (since S6, ADR-0051).
+  Future<void> captureMessage(String message, String level) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureMessage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[message, level],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Extra data sent with each error: a String, num or bool; null removes [key] (since S6).
+  Future<void> setExtra(String key, Object? value) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.setExtra$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[key, value],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// A custom metric: type is counter, distribution or gauge (since S8, ADR-0053).
+  Future<void> metric(
+    String type,
+    String name,
+    double value,
+    String? unit,
+    Map<String, String> tags,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.metric$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[type, name, value, unit, tags],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Attaches a file to the next error; false when it was not kept (since S6, ADR-0051).
+  Future<bool> addAttachment(
+    String name,
+    Uint8List bytes,
+    String contentType,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addAttachment$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[name, bytes, contentType],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
   /// One Dart exception of language `dart`, its frames failing frame first.
   ///
   /// [rawTrace] is set when the trace gave no frames (an obfuscated AOT trace).
@@ -642,6 +753,89 @@ class PatchPilotMonitorHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as bool;
+  }
+
+  /// What the user wrote, the name and email they gave, and the error it is about (since S11, ADR-0057).
+  Future<void> captureFeedback(
+    String message,
+    String? name,
+    String? email,
+    String? errorId,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.captureFeedback$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[message, name, email, errorId],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// The last error's ID, kept across a crash.
+  Future<String?> lastErrorId() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.lastErrorId$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  /// Whether this session is recorded for replay, so Dart sends its frames (since S10, ADR-0056).
+  Future<bool> replayActive() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.replayActive$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// A masked PNG frame for the session replay.
+  Future<void> addReplayFrame(Uint8List png) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.patchpilot_monitor.PatchPilotMonitorHostApi.addReplayFrame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[png],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> setUser(String? id) async {

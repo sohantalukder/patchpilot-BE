@@ -374,6 +374,89 @@ final class CoreTests: XCTestCase {
         XCTAssertNotNil(e["exceptions"]?.array?[0]["frames"]?.array?.first?["address"])
     }
 
+    func testOSReportsGoToTheirSessionAndEndItAsCrashed() throws {
+        let c = started()
+        c.setConsent(.granted)
+        let payload = """
+        {"timeStampEnd":"2026-12-31 00:00:00 +0000","crashDiagnostics":[{"diagnosticMetaData":{"signal":6},
+          "callStackTree":{"callStacks":[{"threadAttributed":true,"callStackRootFrames":[{"binaryUUID":"11111111-2222-3333-4444-555555555555","binaryName":"Shop","offsetIntoBinaryTextSegment":1,"address":4294967297}]}]}}],
+         "hangDiagnostics":[{"diagnosticMetaData":{"hangDuration":"2 sec"},
+          "callStackTree":{"callStacks":[{"threadAttributed":true,"callStackRootFrames":[{"binaryUUID":"11111111-2222-3333-4444-555555555555","binaryName":"Shop","offsetIntoBinaryTextSegment":2,"address":4294967298}]}]}}]}
+        """
+        c.takeOSReports(Data(payload.utf8), appBinaries: ["Shop"])
+        c.drain()
+        c.flush()
+        c.drain()
+        let records = allRecords()
+        let errors = records.filter { $0["kind"] == .string("error") && $0["mechanism"] != nil }
+        XCTAssertEqual(errors.compactMap { $0["mechanism"]?.string }.sorted(), ["osCrash", "osHang"])
+        XCTAssertEqual(errors.first { $0["mechanism"] == .string("osCrash") }?["exceptions"]?.array?.first?["type"], .string("SIGABRT"))
+        XCTAssertTrue(records.contains { $0["kind"] == .string("session") && $0["status"] == .string("crashed") }, "a crash ends its session")
+        XCTAssertGreaterThanOrEqual(errors[0]["time"]?.int ?? 0, now, "no earlier than the session it goes to")
+    }
+
+    func testFeedbackNamesTheLastErrorAndLeavesOutABadEmail() {
+        let c = started()
+        c.setConsent(.granted)
+        XCTAssertNil(c.lastErrorId())
+        c.captureMessage("boom", level: "error")
+        c.drain()
+        let errorId = c.lastErrorId()
+        XCTAssertNotNil(errorId)
+        c.captureFeedback("The pay button did nothing", name: "Dana", email: "dana@example.com", errorId: errorId)
+        c.captureFeedback("Slow search", name: nil, email: "not an email", errorId: nil)
+        c.captureFeedback("   ", name: nil, email: nil, errorId: nil)
+        c.drain()
+        let fb = allRecords().filter { $0["kind"] == .string("feedback") }
+        XCTAssertEqual(fb.count, 2, "a blank message isn't sent")
+        XCTAssertEqual(fb.first?["email"], .string("dana@example.com"))
+        XCTAssertEqual(fb.first?["error"], errorId.map { .string($0) })
+        XCTAssertNil(fb.last?["email"], "an email that isn't one is left out")
+    }
+
+    func testMetricsAreCheckedAndCappedPerMinute() {
+        let c = started()
+        c.setConsent(.granted)
+        c.metric("distribution", "checkout.total_ms", 1840.5, unit: "ms", tags: ["plan": "pro", "password": "x"])
+        c.metric("counter", "cart.items", -1, unit: nil, tags: [:])
+        c.metric("gauge", "bad name", 1, unit: nil, tags: [:])
+        c.metric("gauge", "cache.size", 12, unit: "hours", tags: [:])
+        for _ in 0..<(Core.maxMetricsPerMinute + 5) { c.metric("counter", "taps", 1, unit: nil, tags: [:]) }
+        now += 60_000
+        c.metric("counter", "taps", 1, unit: nil, tags: [:])
+        c.drain()
+        c.flush()
+        c.drain()
+        let metrics = allRecords().filter { $0["kind"] == .string("metric") }
+        let first = metrics.first { $0["name"] == .string("checkout.total_ms") }
+        XCTAssertEqual(first?["value"], .double(1840.5))
+        XCTAssertEqual(first?["tags"], .object(["plan": .string("pro"), "password": .string("[redacted]")]))
+        XCTAssertEqual(metrics.count - 1, Core.maxMetricsPerMinute, "the cap holds within a minute, over every metric")
+        XCTAssertEqual(batches().compactMap { $0["dropped"]?["rateLimited"]?.int }.reduce(0, +), 6, "the dropped ones are counted")
+    }
+
+    func testMessagesCarryTheirLevelAndExtraData() {
+        let c = started()
+        c.setConsent(.granted)
+        c.setExtra("cart", .string("4 items"))
+        c.setExtra("total", .double(12.5))
+        c.setExtra("bad", .array([.int(1)]))
+        c.setExtra("", .string("x"))
+        c.captureMessage("Cache cleared", level: "warning")
+        c.setExtra("cart", nil)
+        c.captureMessage("Forged level", level: "verbose")
+        c.drain()
+        let errors = allRecords().filter { $0["kind"] == .string("error") }
+        let first = errors.first { $0["exceptions"]?.array?[0]["message"] == .string("Cache cleared") }!
+        XCTAssertEqual(first["mechanism"], .string("message"))
+        XCTAssertEqual(first["level"], .string("warning"))
+        XCTAssertEqual(first["exceptions"]?.array?[0]["type"], .string("Message"))
+        XCTAssertEqual(first["extra"], .object(["cart": .string("4 items"), "total": .double(12.5)]), "only text, numbers and booleans, under a key of 1 to 64 bytes")
+        let second = errors.first { $0["exceptions"]?.array?[0]["message"] == .string("Forged level") }!
+        XCTAssertEqual(second["level"], .string("info"), "an unknown level is info")
+        XCTAssertEqual(second["extra"], .object(["total": .double(12.5)]), "nil removes a key")
+    }
+
     private func installationId(_ c: Core) -> MJSON? { c.debugState()["installationId"] }
     private func status(_ code: Int) -> HTTPAnswer { HTTPAnswer(status: code, body: Data(), retryAfterSeconds: nil) }
 
