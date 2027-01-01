@@ -584,6 +584,19 @@ The same names in Kotlin and Swift; the wrappers mirror them.
 | `flush()` | Sends now. |
 | `startCapture()`, `stopCapture()` | Since A4. Allows or stops screenshots for this process, within what the build, the console and consent allow. Off at start. |
 | `mask(view)`, `unmask(view)` | Since A4, Kotlin and Swift. Masks a view whole, or lifts the default masking for it and its children. Flutter has the `MonitorMask` and `MonitorUnmask` widgets. |
+| `addTap(target)` | Since U5. A `tap` step when the taps option is on, and a `ui.action` span (see "Traces"). `target` is a label, never typed text; it goes into the span's description only when the taps option is on. |
+| `recordHttp(method, host, path, status, startMs, durationMs, failure)` | Since U5. A finished HTTP call as an `http.client` span. `status` is null when no response came; `failure` is then `cancelled`, `timeout` or another reason. The core removes the path's query and fragment. |
+
+### Traces
+
+Since U5 (ADR-0045). The core keeps one trace at a time and decides whether to send it when it starts, at the saved answer's `capture.traces`.
+
+- `addScreen` ends the current trace and starts one whose `ui.load` root span is the screen. Going to the background ends the trace; returning to the foreground starts a new one for the same screen.
+- `addTap` opens a `ui.action` span under the root, ending the previous one.
+- `recordHttp` adds an `http.client` span under the action when the call started within 1 second of the tap, else under the root.
+- The root and an action last until the last HTTP call that started within 1 second of them ends; with none, 0 ms. They are written when the trace ends.
+- A log or an error written inside a trace carries `trace`: the action within 1 second of its tap, else the root. An unsampled trace sends no spans but its logs and errors still carry its IDs.
+- Wrappers: Swift has `PatchPilotMonitor.data(for:session:)` over URLSession; React Native has `Monitor.fetch`. Kotlin (OkHttp) and Flutter (`package:http`) apps call `recordHttp` from an interceptor or client of their own; each README shows one.
 
 ## Vector classes
 

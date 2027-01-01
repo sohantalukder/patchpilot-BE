@@ -95,6 +95,8 @@ Exit records (B1): Android 11 (API 30) and later report ANRs and Java crashes th
 
 Event details (U2, ADR-0042): the Kotlin and Swift cores, and through them the Flutter and React Native wrappers, send context groups, more device members, step levels, the previous screen, orientation and device steps, and the SDK's integrations. These SDK versions need a server with U2: an older server refuses a step with `level` or `from` and so the whole error. Accessibility settings are sent only with `accessibilityContext`. Packages come from CI (`patchpilot monitor packages`). After U2, Kotlin runs 40 core tests, Swift 34, React Native 15 and Flutter 24; the Flutter demo sent every new member from the Android emulator on 2027-01-01.
 
+Traces (U5, ADR-0045): both cores keep a trace per screen and send spans for sampled traces at the app's trace sample rate (off by default). Taps come through `addTap`, HTTP calls through `recordHttp`: Swift has `PatchPilotMonitor.data(for:)`, React Native `Monitor.fetch`; Kotlin and Flutter apps add the interceptor or client shown in their README. Logs and errors carry the trace they happened in. A server older than U5 refuses a `span` record, and a log or error that carries `trace`, so these SDK versions need a U5 server, as with U2. After U5's SDK slice, Kotlin runs 44 core tests, Swift 38 (1 skipped), React Native 17 and Flutter 25; not yet run on a device or emulator.
+
 ## What is tested where
 
 | SDK | Where | What runs | Command |
