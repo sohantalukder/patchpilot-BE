@@ -100,9 +100,10 @@ A record is verified when its batch carries a valid token for the batch's instal
 | `protocol` | A version from `protocols`. Any other value: 400. |
 | `batchId` | Makes a re-sent batch's `dropped` counts idempotent. |
 | `organizationId`, `appId`, `platform`, `installationId`, `sdk` | As in `config`. Malformed: 400. |
+| `sdk.integrations` | Optional, since U2. Up to 32 names of what the SDK has turned on, each `^[A-Za-z][A-Za-z0-9]{0,39}$`; other entries are dropped, and only the first 32 kept. The server copies the list onto each error record of the batch as `sdkIntegrations`. |
 | `token` | Optional. |
 | `sentAt` | The device's clock when the request was made. |
-| `device` | Open map. Known members: `osVersion`, `manufacturer`, `model`, `arch`, `locale`, `timezone`, `screenWidth`, `screenHeight`. Strings at most 64 bytes. |
+| `device` | Open map. Known members: `osVersion`, `manufacturer`, `model`, `arch`, `locale`, `timezone`, `osBuild`, `kernelVersion` (strings, at most 64 bytes); `thermalState` (`nominal`, `fair`, `serious`, `critical`); `screenWidth`, `screenHeight` (pixels, 1 to 99,999); `screenDensity` (above 0, at most 10); `processorCount` (1 to 1,024); `memoryTotalBytes` (above 0); `simulator` (boolean). Since U2 for the members after `timezone` (ADR-0042). Other members, and members of the wrong kind or out of range, are dropped. |
 | `sessions` | 1 to 16 entries. |
 | `dropped` | Optional. Records the SDK discarded since its last accepted batch, by reason: `queueFull`, `tooLarge`, `beforeSend`, `consentRefused`, `expired`. Non-negative integers. |
 | `records` | 1 to 100. |
@@ -169,6 +170,8 @@ One record is at most 131,072 bytes as encoded JSON. An SDK that has a larger on
 | `screenshot` | Optional, since A4. The masked screen at the moment of the error; see "Screenshots". |
 | `frames` | Optional, since A5. The masked screen over the 30 seconds before the error; see "Frames". |
 | `report` | Optional, since B1. The OS report of an exit record; see "Exit records". |
+| `contexts` | Optional, since U2. Details of the app, OS, culture, accessibility and runtime when the error happened; see "Contexts". |
+| `sdkIntegrations` | Set by the server from `sdk.integrations`. A record that carries it is invalid. |
 
 An exception is `{ "type", "message", "language", "frames" }`. `type` is 1 to 256 bytes. `message` is optional, at most 8,192 bytes. `language` is `javascript`, `dart`, `jvm` or `native`. `frames` holds 0 to 50 frames, the failing frame first.
 
@@ -176,19 +179,33 @@ A frame may have `function` and `file` (at most 512 bytes each), `module` (at mo
 
 The SDK sets `inApp`: for JavaScript, a file outside `node_modules`; for Dart, a `package:` of the app itself; for JVM frames, a class under the app's package name; for native frames, an image inside the app bundle. The worker may change it after symbolication.
 
-A step is `{ "time", "type", … }` with the members its type allows:
+A step is `{ "time", "type", "level", … }` with the members its type allows. `level` is optional on every type, since U2: `debug`, `info`, `warning` or `error`; any other value makes the record invalid.
 
 | `type` | Members |
 |---|---|
-| `screen` | `name`, at most 128 bytes |
+| `screen` | `name`, at most 128 bytes; `from`, the screen before it, at most 128 bytes (since U2) |
 | `lifecycle` | `event`: `foreground`, `background`, `lowMemory` |
 | `network` | `state`: `wifi`, `cellular`, `other`, `none` |
 | `http` | `method` (at most 8 bytes), `host` (at most 255), `path` (at most 512; the SDK removes everything from the first `?` or `#`), `status` (0 for no response, else 100 to 599), `durationMs` |
 | `log` | `severity`, `body` (at most 512 bytes) |
 | `step` | `body` (at most 256 bytes), added by the app |
 | `tap` | `target` (at most 128 bytes). Dropped unless the taps option is on |
+| `orientation` | `orientation`: `portrait`, `landscape` (since U2) |
+| `device` | `event`: `batteryLow`, `powerConnected`, `powerDisconnected`, `thermalWarning` (since U2) |
 
 A step of an unknown type is dropped; the record stays valid.
+
+### Contexts
+
+Since U2 (ADR-0042). `contexts` holds up to five known groups. An unknown group, an unknown member and a member of the wrong kind or out of range are dropped; the record stays valid. Text is at most the bytes shown, cleaned like other strings.
+
+| Group | Members |
+|---|---|
+| `app` | `name` (text, 128), `identifier` (text, 128: the package name or bundle ID), `startTime` (when the process started, milliseconds since the epoch, above 0), `memoryUsedBytes` (0 or more) |
+| `os` | `theme` (`light`, `dark`) |
+| `culture` | `locale` (text, 35), `timezone` (text, 64), `calendar` (text, 32), `is24Hour` (boolean) |
+| `accessibility` | `fontScale` (above 0, at most 10), `boldText`, `reduceMotion`, `highContrast`, `invertColors`, `screenReader` (booleans). Sent only when the app passes `accessibilityContext: true` to `start`. |
+| `runtime` | `name` (text, 32, e.g. `flutter`, `react-native`), `version` (text, 64), `engine` (text, 32, e.g. `dart`, `hermes`), `engineVersion` (text, 64), `mode` (`debug`, `profile`, `release`) |
 
 ### Session
 
@@ -347,6 +364,10 @@ The worker applies them after a report is parsed and before grouping:
 - A `native` frame with an image whose build ID has a ready `native_lines` file takes the function, file and line of its address.
 - A `dart` exception with no frames whose `rawTrace` is a `--split-debug-info` trace (`build_id: '…'` and `#NN abs … virt …` lines) gets one frame per `virt` line from the `native_lines` of that build ID. Obfuscated type names stay as they are.
 - `symbolication` stays about JavaScript. A file that is missing doesn't hold the error; the error is grouped from what it has, and a later file only helps later errors.
+
+## Build packages
+
+Since U2 (ADR-0042). The packages an app build was made with come from its CI, never from devices: `patchpilot monitor packages --platform <p> --app-version <v> --app-build <b> --lockfile <file>…` reads `pubspec.lock`, `package-lock.json` (lockfile versions 2 and 3), `yarn.lock` (v1) and `Podfile.lock`, and uploads `{ "packages": [ { "name", "version" } ] }` for that version, build and platform with an API token that can upload symbols. Up to 2,000 packages, names at most 214 bytes, versions at most 64. A new upload replaces the last. The issue page shows the list of the event's version, build and platform.
 
 ## Screenshots
 
@@ -529,7 +550,7 @@ The same names in Kotlin and Swift; the wrappers mirror them.
 
 | Call | Does |
 |---|---|
-| `start(options)` | Reads the embedded file and saved state, applies the saved answer, installs the handlers. Options: `sendDebug`, `appPackage` (Kotlin, for `inApp`), `nativeScreenshots` (default true; the Flutter wrapper sets false). |
+| `start(options)` | Reads the embedded file and saved state, applies the saved answer, installs the handlers. Options: `sendDebug`, `appPackage` (Kotlin, for `inApp`), `nativeScreenshots` (default true; the Flutter wrapper sets false), `accessibilityContext` (default false; since U2, see "Contexts"). |
 | `setConsent(pending \| granted \| refused)` | As above. |
 | `log(severity, body, attributes)` | A log record, and a `log` step. |
 | `addStep(body)`, `addScreen(name)` | A `step` or `screen` step. |

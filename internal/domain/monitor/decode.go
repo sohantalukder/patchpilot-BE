@@ -62,6 +62,8 @@ var strict = jsontext.AllowInvalidUTF8(true)
 type SDK struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
+	// Integrations are what the SDK turned on (since U2); DecodeBatch keeps the valid names.
+	Integrations []string `json:"integrations,omitzero"`
 }
 
 // ConfigRequest is a config call.
@@ -250,6 +252,10 @@ type Error struct {
 	Symbolication *Symbolication `json:"symbolication,omitzero"`
 	// Grouping is how the worker grouped the error; a device can't send it.
 	Grouping *Grouping `json:"grouping,omitzero"`
+	// Contexts are the known context groups (since U2), each cleaned to its known members.
+	Contexts map[string]jsontext.Value `json:"contexts,omitzero"`
+	// SDKIntegrations is copied from the batch's sdk member; a device can't send it on a record.
+	SDKIntegrations []string `json:"sdkIntegrations,omitzero"`
 }
 
 // Screenshot names the masked screen captured with an error (monitor-v1
@@ -353,6 +359,7 @@ func DecodeBatch(body []byte, now time.Time) (Batch, error) {
 		}
 	}
 	b.SDK.Version = clean(b.SDK.Version, 32)
+	b.SDK.Integrations = integrations(b.SDK.Integrations)
 	shift := time.Duration(0)
 	if d := now.Sub(time.UnixMilli(b.SentAt)); d > clockTolerance || d < -clockTolerance {
 		shift = d
@@ -385,6 +392,9 @@ func DecodeBatch(body []byte, now time.Time) (Batch, error) {
 	b.Records = make([]Record, len(b.RawRecords))
 	for i, raw := range b.RawRecords {
 		b.Records[i] = decodeRecord(raw, len(b.Sessions), b.Platform, now, at)
+		if e := b.Records[i].Error; e != nil && !b.Records[i].Invalid {
+			e.SDKIntegrations = b.SDK.Integrations
+		}
 	}
 	return b, nil
 }
@@ -494,7 +504,7 @@ func textValue(key, v string, max int) string {
 }
 
 func (e *Error) check(platform string, at func(int64) time.Time) bool {
-	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil || e.Grouping != nil ||
+	if n := len(e.Exceptions); n < 1 || n > 8 || e.Handled == nil || !mechanisms[e.Mechanism] || e.Symbolication != nil || e.Grouping != nil || e.SDKIntegrations != nil ||
 		len(e.Threads) > 64 || len(e.Images) > 128 || len(e.Fingerprint) > 8 || len(e.Steps) > 100 ||
 		len(e.Tags) > 16 || len(e.Flags) > 32 || (e.Screenshot != nil && !e.Screenshot.valid()) ||
 		(e.Frames != nil && !e.Frames.valid()) || (e.Report != nil && !e.Report.valid(platform, e.Mechanism)) {
@@ -539,6 +549,7 @@ func (e *Error) check(platform string, at func(int64) time.Time) bool {
 	}
 	e.Steps = steps
 	e.State = state(e.State, platform)
+	e.Contexts = contexts(e.Contexts)
 	if e.User != nil {
 		if e.User.IDHash != "" {
 			return false
@@ -577,26 +588,35 @@ func frames(fs []Frame, images int) bool {
 
 // stepMembers lists, per step type, the members it may have besides time and type.
 var stepMembers = map[string]map[string]bool{
-	"screen":    {"name": true},
-	"lifecycle": {"event": true},
-	"network":   {"state": true},
-	"http":      {"method": true, "host": true, "path": true, "status": true, "durationMs": true},
-	"log":       {"severity": true, "body": true},
-	"step":      {"body": true},
-	"tap":       {"target": true},
+	"screen":      {"level": true, "name": true, "from": true},
+	"lifecycle":   {"level": true, "event": true},
+	"network":     {"level": true, "state": true},
+	"http":        {"level": true, "method": true, "host": true, "path": true, "status": true, "durationMs": true},
+	"log":         {"level": true, "severity": true, "body": true},
+	"step":        {"level": true, "body": true},
+	"tap":         {"level": true, "target": true},
+	"orientation": {"level": true, "orientation": true},
+	"device":      {"level": true, "event": true},
 }
 
 var stepEnums = map[string]map[string]bool{
-	"event":    {"foreground": true, "background": true, "lowMemory": true},
-	"state":    {"wifi": true, "cellular": true, "other": true, "none": true},
-	"severity": severities,
+	"event":       {"foreground": true, "background": true, "lowMemory": true},
+	"state":       {"wifi": true, "cellular": true, "other": true, "none": true},
+	"severity":    severities,
+	"level":       severities,
+	"orientation": {"portrait": true, "landscape": true},
+}
+
+// typeEnums overrides stepEnums for a member of one step type.
+var typeEnums = map[string]map[string]bool{
+	"device.event": {"batteryLow": true, "powerConnected": true, "powerDisconnected": true, "thermalWarning": true},
 }
 
 // stepText is the byte limit of each text member of a step, and whether it is redacted.
 var stepText = map[string]struct {
 	max    int
 	redact bool
-}{"name": {128, false}, "method": {8, false}, "host": {255, false}, "path": {512, false}, "target": {128, true}}
+}{"name": {128, false}, "from": {128, false}, "method": {8, false}, "host": {255, false}, "path": {512, false}, "target": {128, true}}
 
 // step checks one step and returns it cleaned. keep is false for an unknown
 // type, which is dropped; ok is false when a known type breaks a rule.
@@ -635,9 +655,13 @@ func step(raw jsontext.Value, at func(int64) time.Time) (out jsontext.Value, kee
 		if json.Unmarshal(v, &str, jsontext.AllowInvalidUTF8(true)) != nil {
 			return nil, false, false
 		}
+		enum := stepEnums[k]
+		if e := typeEnums[typ+"."+k]; e != nil {
+			enum = e
+		}
 		switch {
-		case stepEnums[k] != nil:
-			if !stepEnums[k][str] {
+		case enum != nil:
+			if !enum[str] {
 				return nil, false, false
 			}
 		case k == "body":
@@ -697,7 +721,19 @@ func state(m map[string]jsontext.Value, platform string) map[string]jsontext.Val
 	return m
 }
 
-var deviceText = map[string]bool{"osVersion": true, "manufacturer": true, "model": true, "arch": true, "locale": true, "timezone": true}
+var deviceText = map[string]bool{"osVersion": true, "manufacturer": true, "model": true, "arch": true, "locale": true, "timezone": true,
+	"osBuild": true, "kernelVersion": true}
+
+// deviceRules are the device members that aren't free text (since U2).
+var deviceRules = map[string]rule{
+	"thermalState":     {kind: '"', enum: map[string]bool{"nominal": true, "fair": true, "serious": true, "critical": true}},
+	"screenWidth":      {kind: '0', above: 0, max: 99999, whole: true},
+	"screenHeight":     {kind: '0', above: 0, max: 99999, whole: true},
+	"screenDensity":    {kind: '0', above: 0, max: 10},
+	"processorCount":   {kind: '0', above: 0, max: 1024, whole: true},
+	"memoryTotalBytes": {kind: '0', above: 0, max: math.MaxInt64, whole: true},
+	"simulator":        {kind: 'b'},
+}
 
 // device keeps the known device members that pass their checks.
 func device(m map[string]jsontext.Value) map[string]any {
@@ -711,10 +747,9 @@ func device(m map[string]jsontext.Value) map[string]any {
 					out[k] = s
 				}
 			}
-		case (k == "screenWidth" || k == "screenHeight") && v.Kind() == '0':
-			var n int64
-			if json.Unmarshal(v, &n) == nil && n > 0 && n < 100000 {
-				out[k] = n
+		case deviceRules[k].kind != 0:
+			if x, ok := deviceRules[k].value(v); ok {
+				out[k] = x
 			}
 		}
 	}

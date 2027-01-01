@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -25,15 +26,16 @@ type vectorFile struct {
 	Redact  []struct{ In, Out string } `json:"redact"`
 	Trace   []struct{ In, Out string } `json:"trace"`
 	Batches []struct {
-		Name   string         `json:"name"`
-		Now    int64          `json:"now"`
-		Body   jsontext.Value `json:"body"`
-		Raw    string         `json:"raw"`
-		Expect jsontext.Value `json:"expect"`
+		Name   string                    `json:"name"`
+		Now    int64                     `json:"now"`
+		Body   jsontext.Value            `json:"body"`
+		Raw    string                    `json:"raw"`
+		Expect jsontext.Value            `json:"expect"`
+		Out    map[string]jsontext.Value `json:"out"`
 	} `json:"batches"`
 }
 
-func loadVectors(t *testing.T) vectorFile {
+func loadVectors(t testing.TB) vectorFile {
 	t.Helper()
 	b, err := os.ReadFile(vectorsFile)
 	if err != nil {
@@ -96,6 +98,38 @@ func TestVectors(t *testing.T) {
 			if got := map[bool]string{true: "invalid", false: "valid"}[r.Invalid]; got != want[i] {
 				t.Errorf("%s: record %d is %s, want %s", c.Name, i, got, want[i])
 			}
+		}
+		checkOut(t, c.Name, c.Out, b)
+	}
+}
+
+// checkOut compares what a vector's out names with the decoded batch.
+func checkOut(t *testing.T, name string, out map[string]jsontext.Value, b Batch) {
+	t.Helper()
+	var e *Error
+	for _, r := range b.Records {
+		if r.Error != nil {
+			e = r.Error
+			break
+		}
+	}
+	for k, want := range out {
+		var got any = b.Device
+		switch k {
+		case "contexts":
+			got = e.Contexts
+		case "steps":
+			got = e.Steps
+		case "sdkIntegrations":
+			got = e.SDKIntegrations
+		}
+		g, err := json.Marshal(got, json.Deterministic(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var a, w any
+		if json.Unmarshal(g, &a) != nil || json.Unmarshal(want, &w) != nil || !reflect.DeepEqual(a, w) {
+			t.Errorf("%s: %s = %s, want %s", name, k, g, want)
 		}
 	}
 }
